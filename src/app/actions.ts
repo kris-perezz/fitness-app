@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { authUser, createClient, plain } from "@/lib/supabase/server";
+import { adminClient } from "@/lib/supabase/admin";
 import { fetchOffProduct, isBarcode, searchOff, type OffSearchResult } from "@/lib/off";
 import { fetchCnfFood, searchCnf, type CnfSearchResult } from "@/lib/cnf";
 import type { LabelDraft } from "@/lib/label";
@@ -545,7 +546,7 @@ export async function saveScannedFood(food: Food) {
   if (remote.status === "error") return { error: remote.message };
   if (remote.status === "miss") return { error: "That product isn't on Open Food Facts" };
 
-  const { error } = await supabase.from("foods").insert({
+  const { error } = await adminClient().from("foods").insert({
     ...remote.food,
     created_by: user.id,
   });
@@ -632,7 +633,7 @@ export async function addCnfFood(
 
   // Micros ride INSIDE the food now (S36), so there is nothing to add here
   // beyond the owner -- the special case this insert used to carry is gone.
-  const { error } = await supabase.from("foods").insert({
+  const { error } = await adminClient().from("foods").insert({
     ...result.food,
     created_by: user.id,
   });
@@ -978,6 +979,9 @@ export async function deleteFood(id: string): Promise<{ error: string | null }> 
   // reports success having matched no rows.
   if (food.created_by !== user.id) {
     return { error: "That food is not yours to delete." };
+  }
+  if (food.source === "cnf" || food.source === "off") {
+    return { error: "Shared foods can't be deleted." };
   }
 
   // A recipe's row is generated output, and the next save of the recipe would
