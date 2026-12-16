@@ -24,9 +24,11 @@ export async function POST(request: NextRequest) {
   }
 
   const { data: allowed, error } = await supabase.rpc("take_ai_call");
-  // Fails open so the feature works before the 0039 migration has been run.
-  if (error) console.error("take_ai_call failed", error.message);
-  else if (allowed === false) {
+  if (error) {
+    console.error("take_ai_call failed", error.message);
+    return NextResponse.json({ status: "error", message: "Try again in a minute." }, { status: 503 });
+  }
+  if (allowed === false) {
     return NextResponse.json(
       { status: "error", message: "Daily AI limit reached. Try again tomorrow." },
       { status: 429 },
