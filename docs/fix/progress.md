@@ -15,7 +15,7 @@ Phase: 0 (safety net, no UI changes)
 - [x] `scripts/fix/coverage.mjs`: 825/825 FAIL rows mapped, GAP rows included
 - [x] Re-measure port: `npm run measure`
 - [ ] Existing suites green against local Supabase: 80 of 84 browser tests pass. The other 4 fail on real app faults and wait for question 5, so go on with the next item
-- [ ] `docs/fix/baseline.json` and the first baseline report
+- [x] `docs/fix/baseline.json` and the first baseline report (`docs/fix/baseline-report.md`)
 - [ ] `.github/workflows/ci.yml`, green on the branch
 - [ ] Gate 0: the two scratch commits rejected by guard.mjs, output saved, commits reverted
 
@@ -148,6 +148,13 @@ Phase: 0 (safety net, no UI changes)
   - The suite uses the real clock, and it has only run on the seed's own day (`SEED_TODAY`, 2026-12-22). Whether it passes on a later day is not known.
   - `npm test` 220 pass, type check and `check:ui` clean, lint 0 errors and the same 27 warnings, coverage and guard pass.
 
+- First baseline (2026-12-22): `docs/fix/baseline.json` holds 442 counts for 15 rules, and `docs/fix/baseline-report.md` compares them with the review. Red proof in `docs/fix/red/phase0-baseline.txt` (3 of 37 failed at f4de1e4).
+  - Those 15 rules stand for 230 of the 825 review failures. The other 595 belong to the 125 rules that only a row's own test can guard.
+  - Every screen and overlay that failed one of the ten screen rules in the review also fails it here, except the add sheet under COL-01.
+  - `measure` now compares with the baseline. Checked by lowering one saved count by hand: the run named only that count, exited 1, and `--save` left the file alone. The count was then put back.
+  - The comparing code is in `scripts/fix/baseline.mjs`, and the guard uses the same function, so both read R2 alike.
+  - Two measurements after the saved one gave the same counts. `npm test` 223 pass, type check and `check:ui` clean, lint 0 errors and the same 27 warnings, coverage and guard pass. No app code changed and the browser suite was not run.
+
 ## Filling in the test column
 
 - A named test is the file, a space, and the name in double quotes: `e2e/ring.spec.ts "F-002 focus ring is 3:1"`. Write the name exactly as it is in the source, including any `${path}`. Separate several with `; ` and write a pipe as `\|`. Only files in `e2e/` and `src/` count, and the call must be plain `test(`.
@@ -163,17 +170,21 @@ Run `node scripts/fix/coverage.mjs`. Stage the files, then run `node scripts/fix
 2. `npx supabase --workdir scripts/fix/db start -x realtime,storage-api,imgproxy,mailpit,postgres-meta,studio,edge-runtime,logflare,vector,supavisor`
 3. `node scripts/fix/with-local-db.mjs <npm script> [args]`, for example `test:e2e --project=phone routes`. It reads the keys from `supabase status`, creates both test users (`TEST_EMAIL`, `TEST_EMPTY_EMAIL`) and runs the script.
 4. `node scripts/fix/with-local-db.mjs seed` resets both users to the fixed data. Run it before any browser suite or measurement.
-5. `node scripts/fix/with-local-db.mjs measure` seeds and then measures. Add `--now=<iso time>` for another moment.
+5. `node scripts/fix/with-local-db.mjs measure` seeds, measures and compares with the baseline. It exits 1 when a count rose, vanished or was never saved. Add `--save` to write lower counts, or `--now=<iso time>` to look at another moment without comparing.
 6. `npx supabase --workdir scripts/fix/db stop` keeps the data. After a migration changes, sync and then run `npx supabase --workdir scripts/fix/db db reset --local` (not tried yet).
 
 ## Next
 
-Do "`docs/fix/baseline.json` and the first baseline report". After that comes the CI workflow.
+Do "`.github/workflows/ci.yml`, green on the branch". After that come the two scratch commits for Gate 0.
 
-1. Start the local stack (see "Using the local stack") and run `node scripts/fix/with-local-db.mjs measure`. It seeds first and writes `scripts/fix/measure/out/counts.json`. Run it twice and check that the counts are the same.
-2. Add a command that writes those counts to `docs/fix/baseline.json`, and one that compares a new run with it and fails when a count is higher or a key is missing. Test the comparing first, in `scripts/fix/measure.test.mjs`. `guard.mjs` already compares the committed file with the older one (R2), so look there for the format it reads.
-3. Write the report as `docs/fix/baseline-report.md`: the counts next to the review's 825 failures, and why they differ. The run log explains the differences for each rule, and `scripts/fix/measure/unmeasured.json` lists the 125 rules that are not counted. Do not quote review text that shows the account's own data (R11).
-4. If the browser suite runs on a day after 2026-12-22, note whether it still passes (see "Existing suites" in the run log). The four `/goals` and `/foods` failures are expected until question 5 is answered. A full run takes about two and a half minutes. Run it alone: it shares one account and one build folder with the measurement, and some of its tests measure time.
+1. Read plan sections 8 and 9. The workflow runs on pushes to `fix/ui-backlog` and on pull requests to main, on `ubuntu-latest`, with a job or check named `ci`, because that is the name main will require. It also needs the nightly run on the branch. A scheduled workflow only starts once its file is on main, so the nightly part cannot be proven before Kristian merges.
+2. Check out with `fetch-depth: 0` and make sure `origin/main` exists, or the guard stops. Use Node 24 or later. On a pull request, check out the branch's own commit, because GitHub's temporary merge commit is not on the branch.
+3. Jobs that do not depend on each other can run side by side. Without a database: guard, lint, `npm test`, `check:ui`, type check, coverage. With one, each on its own machine with its own local stack: `test:e2e`, and `measure`. The start commands are under "Using the local stack". The login is the local one that `with-local-db.mjs` creates, so no secret is needed.
+4. The email check in the guard is skipped in CI, because the address file is not committed. That is expected; the runner checks it on this PC before pushing.
+5. `measure` has only run on Windows. If fonts on Linux give other counts, do not raise the baseline. Compare the counts first, and record what differs; which computer decides may then be a question for Kristian.
+6. The browser job will be red until question 5 is answered: `/goals` and `/foods` in `a11y.spec.ts`. Do not hide that in the workflow. Everything else should be green.
+7. A run cannot see the CI result in the same run, because the runner pushes afterwards. The repo is public, so try reading the result from GitHub's public page in the next run. If the settings deny that, record it as blocked. A push that adds a workflow file can also be refused if the PC's GitHub login lacks the workflow permission; look in `docs/fix/runner/log.txt`.
+8. If the browser suite runs on a day after 2026-12-22, note whether it still passes (see "Existing suites" in the run log). CI will always run on a later day. A full run takes about two and a half minutes. On this PC, run it alone: it shares one account and one build folder with the measurement, and some of its tests measure time.
 
 How the measuring script is built: `scripts/fix/measure.mjs` builds and starts the app, signs in and visits every screen and overlay in each theme, ten pages at a time. `collectResized` gets a page of its own, because it leaves the text at 200%. A collector in `scripts/fix/measure/` runs inside the page, takes the area to measure (the whole page or one overlay) and returns raw data. It can call only the helpers in `shown.mjs` (`isShown`, `within`) and `paint.mjs` (`rgba`, `behind`, `fillOf`, `ringsOf`) from outside, which are loaded into every page. `collectFocus` must stay last, because it moves the focus. `code.mjs` reads the source and needs no browser. `rules.mjs` holds one entry per rule that returns what breaks it, as a list or as one list per theme. Collect what does not depend on the theme only in dark, as the tap targets do. To add a rule, add its collector's result to what `measureScreen` returns and an entry to `RULES`. Name any other script that reaches the database `measure*.mjs`, or the guard will not check it for the production refusal.
 
@@ -186,16 +197,16 @@ What to know about measuring:
 - Which file counts what: `targets.mjs` INT-01, `contrast.mjs` COL-01, `scale.mjs` LAY-01, SHP-01, TYP-01 and TYP-02, `marks.mjs` COL-02 and COL-07, `resize.mjs` A11Y-06, `axe.mjs` A11Y-01, `code.mjs` the COD rules. `overlays.mjs` opens the overlays and the set form.
 - Helpers on this PC only, in `scripts/fix/measure/out/`: `summary.mjs` lists the wrong values per screen, `large.mjs [view ...]` lists what breaks A11Y-01 and A11Y-06, `inspect.mjs <view> <text>` shows the raw boxes at 200%, `overlays.mjs` compares with the counts kept by `overlays.mjs save`, and `repeat.mjs` measures again and says if anything changed.
 
-Only the baseline step writes `docs/fix/baseline.json`. Test the pure counting functions with `node --test`, test first, in `scripts/fix/measure.test.mjs`. Keep a run with a reused build under about a minute. Run the checks that do not depend on each other (`npm test`, type check, lint, `check:ui`, coverage) at the same time, but measure alone. Runs may not use `node -e`, shell redirects or `cp`; the edit tools and scripts under `scripts/fix/` work.
+Only `measure --save` writes `docs/fix/baseline.json`; never edit it by hand. Test the pure counting functions with `node --test`, test first, in `scripts/fix/measure.test.mjs`. Keep a run with a reused build under about a minute. Run the checks that do not depend on each other (`npm test`, type check, lint, `check:ui`, coverage) at the same time, but measure alone. Runs may not use `node -e`, shell redirects or `cp`; the edit tools and scripts under `scripts/fix/` work.
 
 ## Status
 
 ```
 Phase: 0 (GATE 0 not yet run)
 Rows: 0 fixed / 0 red / 189 open / 0 wontfix (of 189), grouping not approved yet
-This run: full browser suite run locally, 77 → 80 of 84 pass; the other 4 are real app faults (F-004, F-129)
-Baseline: not taken yet
-CI: no workflow yet (it will need fetch-depth: 0 for the guard)
-Next: docs/fix/baseline.json and the first baseline report
+This run: first baseline and its report; npm run measure now fails on a worse count
+Baseline: taken, 442 counts for 15 rules, 4102 places that break a rule (not comparable with 825)
+CI: no workflow yet
+Next: .github/workflows/ci.yml
 Blocked: "existing suites green" waits for Kristian's answer to question 5; the next items do not
 ```
