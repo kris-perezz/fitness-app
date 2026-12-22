@@ -27,5 +27,7 @@ test("add-food sheet has no accessibility violations", async ({ page }) => {
   await page.goto("/log");
   await page.getByRole("button", { name: "Add food to Breakfast" }).click();
   await expect(page.getByRole("dialog")).toBeVisible();
+  // Axe would measure the half-transparent colours of a sheet that is still fading in.
+  await page.waitForTimeout(600);
   await expectNoViolations(page, '[role="dialog"]');
 });
