@@ -1,0 +1,21 @@
+$ node --test scripts/fix/backlog.test.mjs
+(2026-12-22, against a backlog.mjs whose three functions return nothing; stack traces trimmed)
+
+✖ only FAIL and GAP table rows are read, by their verdict column
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal: actual []
+✖ a cause that names a screen wins over one that takes the rest of the rule
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal: actual {}
+✖ a row without a cause is refused
+  AssertionError [ERR_ASSERTION]: Missing expected exception.
+✖ a row claimed by two causes is refused
+  AssertionError [ERR_ASSERTION]: Missing expected exception.
+✖ a cause naming a row the review does not have is refused
+  AssertionError [ERR_ASSERTION]: Missing expected exception.
+✖ a repeated id and a repeated grade row are refused
+  AssertionError [ERR_ASSERTION]: Missing expected exception.
+✖ the table has the plan's columns, in working order, with approval left empty
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal: actual undefined
+✖ a rerun keeps hand-edited columns and rows added by hand
+  TypeError: Cannot read properties of undefined (reading 'split')
+
+tests 8, pass 0, fail 8
