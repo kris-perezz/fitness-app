@@ -24,8 +24,7 @@ const days = (rows) => [...new Set(rows.map((r) => r.log_date))].toSorted();
 
 test("seeding refuses a hosted Supabase project and an unset URL", () => {
   for (const url of ["https://example.supabase.co", undefined]) {
-    const env = { ...process.env };
-    delete env.ALLOW_PROD_TEST_USER;
+    const env = { ...process.env, ALLOW_PROD_TEST_USER: "1" };
     delete env.NEXT_PUBLIC_SUPABASE_URL;
     if (url) env.NEXT_PUBLIC_SUPABASE_URL = url;
     const run = spawnSync(process.execPath, ["scripts/fix/seed.mjs"], { cwd: root, env, encoding: "utf8" });

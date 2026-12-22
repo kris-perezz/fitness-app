@@ -12,7 +12,8 @@
     "eval:describe": "node scripts/eval/run.mjs",
     "eval:score": "node scripts/eval/score.mjs",
     "check:paint": "node scripts/check-paint-cost.mjs",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "seed": "node scripts/fix/seed.mjs"
   },
   "engines": {
     "node": ">=24"

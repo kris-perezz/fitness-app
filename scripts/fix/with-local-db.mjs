@@ -26,18 +26,17 @@ const env = {
   // Next.js would otherwise read the real key from .env.local.
   OPENAI_API_KEY: "disabled-for-tests",
   TEST_EMAIL: "e2e@example.test",
+  TEST_EMPTY_EMAIL: "e2e-empty@example.test",
   TEST_PASSWORD: "local-only-password",
 };
 delete env.ALLOW_PROD_TEST_USER;
 assertLocalSupabase(env);
 
 const admin = createClient(local.API_URL, local.SERVICE_ROLE_KEY, { auth: { persistSession: false } });
-const { error } = await admin.auth.admin.createUser({
-  email: env.TEST_EMAIL,
-  password: env.TEST_PASSWORD,
-  email_confirm: true,
-});
-if (error && error.code !== "email_exists") throw error;
+for (const email of [env.TEST_EMAIL, env.TEST_EMPTY_EMAIL]) {
+  const { error } = await admin.auth.admin.createUser({ email, password: env.TEST_PASSWORD, email_confirm: true });
+  if (error && error.code !== "email_exists") throw error;
+}
 
 // npm is a .cmd file on Windows, which only starts through a shell.
 const command = ["npm", "run", script, "--", ...args.map((a) => JSON.stringify(a))].join(" ");
