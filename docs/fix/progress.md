@@ -72,6 +72,14 @@ Phase: 0 (safety net, no UI changes)
   - Limits: it reads test files as text. A test inside a `/* */` comment or a skipped `describe` still counts as existing, and it does not run the test.
   - `npm test` 185 pass, type check and `check:ui` clean, lint 0 errors and the same 27 warnings. No app code changed and the browser suite was not run.
 
+- Re-measure slice 1 (2026-12-22): `npm run measure` counts INT-01 on the 14 screens (aa5d1b3). Red proof in `docs/fix/red/phase0-measure-frame.txt` (6 of 6 failed at 1999478).
+  - `scripts/fix/measure/clock.mjs` is preloaded into the app server and freezes only `new Date()`. `Date.now()` stays real, because Supabase checks token expiry with it. Proof: with `--now=2027-01-05T20:00:00.000Z` sign-in worked, the server asked the database for days up to 2027-01-05, and Train's count fell from 10 to 0.
+  - Three runs on the seeded day gave the same counts. INT-01, review then seeded: foods 1 and 1, goals 8 and 8, notfound 1 and 1, progress 28 and 31, train 3 and 10, workout 8 and 4, the other eight screens 0 and 0. On the three that differ, the small targets are the kinds the review names (calendar days, weigh-in rows, exercise links), so the seeded data gives a different number of them.
+  - The clock is 13:00 in Edmonton on `SEED_TODAY`. The page is 390 px wide, dark and touch, as in the review, and every request that is not a read is blocked.
+  - The build is reused only if this script made it from the same source and Supabase address. A run with a reused build took 16 seconds.
+  - Not measured yet: the 12 overlays, and the workout set form, which the review also counted under INT-01.
+  - `npm test` 191 pass, type check and `check:ui` clean, lint 0 errors and the same 27 warnings, coverage and guard pass. No app code changed and the browser suite was not run.
+
 ## Filling in the test column
 
 - A named test is the file, a space, and the name in double quotes: `e2e/ring.spec.ts "F-002 focus ring is 3:1"`. Write the name exactly as it is in the source, including any `${path}`. Separate several with `; ` and write a pipe as `\|`. Only files in `e2e/` and `src/` count, and the call must be plain `test(`.
@@ -87,33 +95,37 @@ Run `node scripts/fix/coverage.mjs`. Stage the files, then run `node scripts/fix
 2. `npx supabase --workdir scripts/fix/db start -x realtime,storage-api,imgproxy,mailpit,postgres-meta,studio,edge-runtime,logflare,vector,supavisor`
 3. `node scripts/fix/with-local-db.mjs <npm script> [args]`, for example `test:e2e --project=phone routes`. It reads the keys from `supabase status`, creates both test users (`TEST_EMAIL`, `TEST_EMPTY_EMAIL`) and runs the script.
 4. `node scripts/fix/with-local-db.mjs seed` resets both users to the fixed data. Run it before any browser suite or measurement.
-5. `npx supabase --workdir scripts/fix/db stop` keeps the data. After a migration changes, sync and then run `npx supabase --workdir scripts/fix/db db reset --local` (not tried yet).
+5. `node scripts/fix/with-local-db.mjs measure` seeds and then measures. Add `--now=<iso time>` for another moment.
+6. `npx supabase --workdir scripts/fix/db stop` keeps the data. After a migration changes, sync and then run `npx supabase --workdir scripts/fix/db db reset --local` (not tried yet).
 
 ## Next
 
-Start the re-measure port, `npm run measure` (plan 4.3, layer 3). It is too big for one run, so do it in the slices below, one per run, and tick the phase 0 item only when all are done.
+Do slice 2 of the re-measure port, `npm run measure` (plan 4.3, layer 3). It is too big for one run, so do it in the slices below, one per run, and tick the phase 0 item only when all are done.
+
+How the script is built: `scripts/fix/measure.mjs` builds and starts the app, signs in and visits the screens, four at a time. A collector in `scripts/fix/measure/` runs inside the page and returns raw data, and `rules.mjs` holds one entry per rule that returns what breaks it. To add a rule, add its collector's result to what `measureScreen` returns and an entry to `RULES`. Name any other script that reaches the database `measure*.mjs`, or the guard will not check it for the production refusal.
 
 What to know first:
 - The review's measuring scripts are `docs/strict-review/scripts/measure-*.mjs`. They get their browser and address from `docs/strict-review/runner/pw.mjs`, whose `BASE` is the production site with Kristian's login. Do not run them. Copy the in-page measuring functions into `scripts/fix/measure/`, which must work in CI without the review folder.
 - They write raw measurements, not counts. The verdicts are in `docs/strict-review/scripts/grades/<angle>.mjs`, partly written by hand (see `int.mjs`), so many rules have no script that decides PASS or FAIL. Those cannot be in the baseline as measured counts. List them in a committed file with a reason, so the gap is visible and the first baseline report can explain it.
-- The scripts name production's session id and depend on Kristian's data. Find the recipe, session and exercise from the seeded user instead, as `e2e/routes.spec.ts` does.
+- The scripts name production's session id. Use the paths in `scripts/fix/measure/screens.mjs` instead.
+- `scripts/fix/measure/out/` holds `counts.json` and the raw `pages.json`. It is gitignored and must stay so: the raw file holds the contact address from the legal pages.
 
 Slices:
-1. The clock, then the frame. The seed ends on a fixed day, `SEED_TODAY` (2026-12-22), but the server works out today from its own clock (`src/lib/server-time.ts`), and `page.clock` freezes only the browser. Try a preload script that shifts `Date` in the server process, and check that sign-in still works, because Supabase tokens carry real times. Then build the frame: call `assertLocalSupabase()` first (the guard requires it of scripts that reach a database), start the production build, sign in as the seeded user, visit the 14 screens, and write counts as `{ "<rule>": { "<screen>": n } }`. Use the screen names from `row-map.json`. Write to an ignored output file; only the baseline step writes `docs/fix/baseline.json`. Prove the frame with one rule, INT-01 (targets under 44 px), from `measure-targets-contrast.mjs`.
-2. Contrast in the three themes, from the same script (COL-01).
+1. Done: the clock, the frame and INT-01.
+2. Contrast in the three themes (COL-01), from `measure-targets-contrast.mjs`, which is also where INT-01 came from. The frame has only a dark context, so give `phone()` a theme. The review sets `localStorage.theme` to `dark`, `light` or `strawberry-matcha`, with a light colour scheme for strawberry, and reads the class on `<html>` to confirm the theme rendered. First look up in `docs/strict-review/grades/` which themes and widths decide COL-01, and how a screen that fails in two themes counts. Compare the result with the review per screen, as slice 1 did.
 3. Type, spacing, radius and shadow, from `measure-styles.mjs`, `measure-typ-shp.mjs` and `measure-lay-cht.mjs`. These cover most of the rules Gate A needs. The code rules (COD) come from `scan-code.mjs`, which needs no browser.
-4. The 12 overlays, 200% text and axe, then the list of rules that stay unmeasured.
+4. The 12 overlays and the workout set form (INT-01 needs both), 200% text and axe, then the list of rules that stay unmeasured.
 
-Test the pure counting functions with `node --test`, test first. `npm run measure` should run through `node scripts/fix/with-local-db.mjs measure` after a `seed`.
+Only the baseline step writes `docs/fix/baseline.json`. Test the pure counting functions with `node --test`, test first, in `scripts/fix/measure.test.mjs`. Keep a run with a reused build under about a minute.
 
 ## Status
 
 ```
 Phase: 0 (GATE 0 not yet run)
 Rows: 0 fixed / 0 red / 189 open / 0 wontfix (of 189), grouping not approved yet
-This run: coverage.mjs done, 825/825 FAIL and 85/85 GAP rows covered
+This run: re-measure port slice 1 of 4 done (server clock, frame, INT-01)
 Baseline: not taken yet
 CI: no workflow yet (it will need fetch-depth: 0 for the guard)
-Next: re-measure port, slice 1 (server clock, frame, INT-01)
+Next: re-measure port, slice 2 (contrast in three themes, COL-01)
 Blocked: none
 ```
