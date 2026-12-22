@@ -30,6 +30,7 @@ export function collectTexts() {
       size: parseFloat(cs.fontSize),
       weight: +cs.fontWeight,
       disabled: !!el.closest("[disabled],[aria-disabled=true]"),
+      prose: !!el.closest("main p,main li"),
     };
   };
   const texts = [];

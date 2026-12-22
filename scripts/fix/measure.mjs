@@ -7,6 +7,7 @@ import { chromium } from "@playwright/test";
 import { assertLocalSupabase } from "./local-only.mjs";
 import { collectTexts } from "./measure/contrast.mjs";
 import { countRules } from "./measure/rules.mjs";
+import { collectBoxes } from "./measure/scale.mjs";
 import { SCREENS } from "./measure/screens.mjs";
 import { isShown } from "./measure/shown.mjs";
 import { collectTargets } from "./measure/targets.mjs";
@@ -128,11 +129,12 @@ async function measureScreen(context, theme, name) {
   const themed = await page.evaluate((c) => document.documentElement.classList.contains(c), THEMES[theme]);
   if (!themed) throw new Error(`${name}: the ${theme} theme did not render`);
   const texts = await page.evaluate(collectTexts);
-  // Size does not depend on the theme.
+  // Sizes, spacing and corners do not depend on the theme.
   const targets = theme === "dark" ? await page.evaluate(collectTargets) : null;
+  const boxes = theme === "dark" ? await page.evaluate(collectBoxes) : null;
   if (crashes.length) throw new Error(`${name}: ${crashes.join("; ")}`);
   await page.close();
-  return { texts, targets };
+  return { texts, targets, boxes };
 }
 
 const server = await startServer();
@@ -142,7 +144,7 @@ try {
   const login = await signIn(browser);
   const themes = Object.keys(THEMES);
   // Listed up front, so the output keeps one order whichever page finishes first.
-  const empty = () => ({ targets: null, texts: Object.fromEntries(themes.map((theme) => [theme, null])) });
+  const empty = () => ({ targets: null, boxes: null, texts: Object.fromEntries(themes.map((theme) => [theme, null])) });
   const pages = Object.fromEntries(Object.keys(SCREENS).map((name) => [name, empty()]));
   const queue = [];
   for (const theme of themes) {
@@ -152,9 +154,10 @@ try {
   const worker = async () => {
     for (let next; (next = queue.shift()); ) {
       const [context, theme, name] = next;
-      const { texts, targets } = await measureScreen(context, theme, name);
+      const { texts, targets, boxes } = await measureScreen(context, theme, name);
       pages[name].texts[theme] = texts;
       pages[name].targets ??= targets;
+      pages[name].boxes ??= boxes;
     }
   };
   await Promise.all(Array.from({ length: TABS }, worker));
