@@ -1,4 +1,5 @@
 // Counts rule failures per screen on the seeded user: node scripts/fix/with-local-db.mjs measure [--now=<iso time>]
+// It fails when a count is worse than docs/fix/baseline.json. Add --save to write the lower counts there.
 import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -6,6 +7,7 @@ import { fileURLToPath } from "node:url";
 import { chromium } from "@playwright/test";
 import axe from "axe-core";
 import { assertLocalSupabase } from "./local-only.mjs";
+import { compare } from "./baseline.mjs";
 import { collectViolations } from "./measure/axe.mjs";
 import { countCode } from "./measure/code.mjs";
 import { collectTexts } from "./measure/contrast.mjs";
@@ -25,7 +27,8 @@ assertLocalSupabase({ ...process.env, ALLOW_PROD_TEST_USER: undefined });
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
 const OUT = new URL("./measure/out/", import.meta.url);
-const NEXT = "node_modules/next/dist/bin/next";
+const BASELINE = new URL("../../docs/fix/baseline.json", import.meta.url);
+const NEXT ="node_modules/next/dist/bin/next";
 const PORT = "3101";
 const BASE = `http://localhost:${PORT}`;
 const ZONE = "America/Edmonton";
@@ -38,7 +41,26 @@ const { TEST_EMAIL, TEST_PASSWORD } = process.env;
 if (!TEST_EMAIL || !TEST_PASSWORD) throw new Error("Run this through with-local-db.mjs");
 
 // Early afternoon in ZONE: lunch is logged and dinner is not, as the seed leaves today.
-const now = process.argv.find((a) => a.startsWith("--now="))?.slice(6) ?? `${SEED_TODAY}T20:00:00.000Z`;
+const otherMoment = process.argv.find((a) => a.startsWith("--now="))?.slice(6);
+const now = otherMoment ?? `${SEED_TODAY}T20:00:00.000Z`;
+const save = process.argv.includes("--save");
+if (save && otherMoment) throw new Error("--save needs the seed's own moment, so leave out --now");
+
+/** Fails the run when a count rose, vanished or is not in the baseline yet. Saving never accepts a rise. */
+function checkBaseline(counts) {
+  const saved = existsSync(BASELINE) ? readFileSync(BASELINE, "utf8") : null;
+  const { worse, unsaved, lower } = compare(saved, counts);
+  for (const line of lower) console.log(`baseline lower: ${line}`);
+  for (const line of worse) console.error(`baseline ${line}`);
+  if (!worse.length && save) {
+    writeFileSync(BASELINE, counts);
+    console.log(`baseline: saved, ${lower.length} lower and ${unsaved.length} new`);
+    return;
+  }
+  for (const key of unsaved) console.error(`baseline not saved yet: ${key}`);
+  if (worse.length || unsaved.length) process.exitCode = 1;
+  else console.log(`baseline: ok, ${lower.length} lower${lower.length ? ", keep them with --save" : ""}`);
+}
 
 const listFiles = (...paths) =>
   execFileSync("git", ["ls-files", "-co", "--exclude-standard", "-z", ...paths], { cwd: root, encoding: "utf8" })
@@ -237,11 +259,13 @@ try {
   };
   await Promise.all(Array.from({ length: TABS }, worker));
 
-  const counts = { ...countRules(pages), ...countCode(readSources()) };
+  const counts = `${JSON.stringify({ ...countRules(pages), ...countCode(readSources()) }, null, 2)}\n`;
   mkdirSync(OUT, { recursive: true });
-  writeFileSync(new URL("counts.json", OUT), `${JSON.stringify(counts, null, 2)}\n`);
+  writeFileSync(new URL("counts.json", OUT), counts);
   writeFileSync(new URL("pages.json", OUT), `${JSON.stringify(pages, null, 2)}\n`);
-  console.log(JSON.stringify(counts, null, 2));
+  console.log(counts);
+  // Another moment shows other data, so its counts say nothing about the baseline.
+  if (!otherMoment) checkBaseline(counts);
 } finally {
   await browser?.close();
   server.kill();

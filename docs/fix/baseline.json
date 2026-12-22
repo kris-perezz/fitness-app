@@ -1,0 +1,636 @@
+{
+  "INT-01": {
+    "log": 0,
+    "logmonth": 0,
+    "foods": 1,
+    "recipes": 0,
+    "recipe": 0,
+    "goals": 8,
+    "progress": 31,
+    "trends": 0,
+    "train": 10,
+    "workout": 4,
+    "exercise": 0,
+    "privacy": 0,
+    "terms": 0,
+    "notfound": 1,
+    "addsheet": 2,
+    "addsheetmenu": 0,
+    "entrydrawer": 5,
+    "foodsave": 1,
+    "newrecipe": 0,
+    "addingredient": 1,
+    "deleterecipeconfirm": 2,
+    "goalshint": 0,
+    "thememenu": 4,
+    "whichday": 0,
+    "weighin": 0,
+    "exercisepicker": 1,
+    "setform": 3
+  },
+  "COL-01": {
+    "log": {
+      "dark": 0,
+      "light": 0,
+      "strawberry": 4
+    },
+    "logmonth": {
+      "dark": 2,
+      "light": 2,
+      "strawberry": 2
+    },
+    "foods": {
+      "dark": 0,
+      "light": 2,
+      "strawberry": 2
+    },
+    "recipes": {
+      "dark": 0,
+      "light": 0,
+      "strawberry": 0
+    },
+    "recipe": {
+      "dark": 0,
+      "light": 0,
+      "strawberry": 0
+    },
+    "goals": {
+      "dark": 0,
+      "light": 0,
+      "strawberry": 2
+    },
+    "progress": {
+      "dark": 19,
+      "light": 0,
+      "strawberry": 21
+    },
+    "trends": {
+      "dark": 15,
+      "light": 0,
+      "strawberry": 0
+    },
+    "train": {
+      "dark": 18,
+      "light": 0,
+      "strawberry": 12
+    },
+    "workout": {
+      "dark": 0,
+      "light": 0,
+      "strawberry": 1
+    },
+    "exercise": {
+      "dark": 8,
+      "light": 0,
+      "strawberry": 0
+    },
+    "privacy": {
+      "dark": 0,
+      "light": 0,
+      "strawberry": 0
+    },
+    "terms": {
+      "dark": 0,
+      "light": 0,
+      "strawberry": 0
+    },
+    "notfound": {
+      "dark": 0,
+      "light": 0,
+      "strawberry": 1
+    },
+    "addsheet": {
+      "dark": 0,
+      "light": 0,
+      "strawberry": 0
+    },
+    "addsheetmenu": {
+      "dark": 0,
+      "light": 0,
+      "strawberry": 0
+    },
+    "entrydrawer": {
+      "dark": 0,
+      "light": 1,
+      "strawberry": 2
+    },
+    "foodsave": {
+      "dark": 0,
+      "light": 0,
+      "strawberry": 0
+    },
+    "newrecipe": {
+      "dark": 0,
+      "light": 0,
+      "strawberry": 0
+    },
+    "addingredient": {
+      "dark": 0,
+      "light": 0,
+      "strawberry": 0
+    },
+    "deleterecipeconfirm": {
+      "dark": 0,
+      "light": 0,
+      "strawberry": 1
+    },
+    "goalshint": {
+      "dark": 0,
+      "light": 0,
+      "strawberry": 0
+    },
+    "thememenu": {
+      "dark": 0,
+      "light": 0,
+      "strawberry": 0
+    },
+    "whichday": {
+      "dark": 0,
+      "light": 0,
+      "strawberry": 2
+    },
+    "weighin": {
+      "dark": 0,
+      "light": 0,
+      "strawberry": 1
+    },
+    "exercisepicker": {
+      "dark": 0,
+      "light": 0,
+      "strawberry": 0
+    },
+    "setform": {
+      "dark": 0,
+      "light": 0,
+      "strawberry": 1
+    }
+  },
+  "COL-02": {
+    "log": {
+      "dark": 20,
+      "light": 20,
+      "strawberry": 20
+    },
+    "logmonth": {
+      "dark": 43,
+      "light": 90,
+      "strawberry": 43
+    },
+    "foods": {
+      "dark": 14,
+      "light": 14,
+      "strawberry": 14
+    },
+    "recipes": {
+      "dark": 10,
+      "light": 10,
+      "strawberry": 10
+    },
+    "recipe": {
+      "dark": 19,
+      "light": 19,
+      "strawberry": 19
+    },
+    "goals": {
+      "dark": 24,
+      "light": 24,
+      "strawberry": 24
+    },
+    "progress": {
+      "dark": 25,
+      "light": 26,
+      "strawberry": 25
+    },
+    "trends": {
+      "dark": 7,
+      "light": 11,
+      "strawberry": 9
+    },
+    "train": {
+      "dark": 19,
+      "light": 19,
+      "strawberry": 19
+    },
+    "workout": {
+      "dark": 33,
+      "light": 33,
+      "strawberry": 33
+    },
+    "exercise": {
+      "dark": 7,
+      "light": 8,
+      "strawberry": 8
+    },
+    "privacy": {
+      "dark": 6,
+      "light": 6,
+      "strawberry": 6
+    },
+    "terms": {
+      "dark": 6,
+      "light": 6,
+      "strawberry": 6
+    },
+    "notfound": {
+      "dark": 5,
+      "light": 5,
+      "strawberry": 5
+    },
+    "addsheet": {
+      "dark": 14,
+      "light": 14,
+      "strawberry": 14
+    },
+    "addsheetmenu": {
+      "dark": 4,
+      "light": 4,
+      "strawberry": 4
+    },
+    "entrydrawer": {
+      "dark": 4,
+      "light": 4,
+      "strawberry": 4
+    },
+    "foodsave": {
+      "dark": 3,
+      "light": 3,
+      "strawberry": 3
+    },
+    "newrecipe": {
+      "dark": 1,
+      "light": 1,
+      "strawberry": 1
+    },
+    "addingredient": {
+      "dark": 3,
+      "light": 3,
+      "strawberry": 3
+    },
+    "deleterecipeconfirm": {
+      "dark": 2,
+      "light": 2,
+      "strawberry": 2
+    },
+    "goalshint": {
+      "dark": 0,
+      "light": 0,
+      "strawberry": 0
+    },
+    "thememenu": {
+      "dark": 4,
+      "light": 4,
+      "strawberry": 4
+    },
+    "whichday": {
+      "dark": 4,
+      "light": 4,
+      "strawberry": 4
+    },
+    "weighin": {
+      "dark": 3,
+      "light": 3,
+      "strawberry": 3
+    },
+    "exercisepicker": {
+      "dark": 10,
+      "light": 10,
+      "strawberry": 10
+    },
+    "setform": {
+      "dark": 6,
+      "light": 6,
+      "strawberry": 6
+    }
+  },
+  "COL-07": {
+    "log": 19,
+    "logmonth": 26,
+    "foods": 14,
+    "recipes": 10,
+    "recipe": 19,
+    "goals": 24,
+    "progress": 42,
+    "trends": 7,
+    "train": 37,
+    "workout": 33,
+    "exercise": 7,
+    "privacy": 6,
+    "terms": 6,
+    "notfound": 5,
+    "addsheet": 14,
+    "addsheetmenu": 4,
+    "entrydrawer": 4,
+    "foodsave": 3,
+    "newrecipe": 1,
+    "addingredient": 3,
+    "deleterecipeconfirm": 2,
+    "goalshint": 0,
+    "thememenu": 4,
+    "whichday": 22,
+    "weighin": 3,
+    "exercisepicker": 10,
+    "setform": 6
+  },
+  "LAY-01": {
+    "log": 60,
+    "logmonth": 10,
+    "foods": 42,
+    "recipes": 22,
+    "recipe": 56,
+    "goals": 36,
+    "progress": 55,
+    "trends": 48,
+    "train": 45,
+    "workout": 49,
+    "exercise": 40,
+    "privacy": 8,
+    "terms": 8,
+    "notfound": 12,
+    "addsheet": 30,
+    "addsheetmenu": 8,
+    "entrydrawer": 16,
+    "foodsave": 10,
+    "newrecipe": 5,
+    "addingredient": 10,
+    "deleterecipeconfirm": 7,
+    "goalshint": 5,
+    "thememenu": 12,
+    "whichday": 5,
+    "weighin": 7,
+    "exercisepicker": 15,
+    "setform": 13
+  },
+  "SHP-01": {
+    "log": 19,
+    "logmonth": 99,
+    "foods": 15,
+    "recipes": 7,
+    "recipe": 22,
+    "goals": 24,
+    "progress": 83,
+    "trends": 9,
+    "train": 90,
+    "workout": 34,
+    "exercise": 8,
+    "privacy": 4,
+    "terms": 4,
+    "notfound": 6,
+    "addsheet": 14,
+    "addsheetmenu": 5,
+    "entrydrawer": 10,
+    "foodsave": 6,
+    "newrecipe": 3,
+    "addingredient": 6,
+    "deleterecipeconfirm": 4,
+    "goalshint": 1,
+    "thememenu": 5,
+    "whichday": 11,
+    "weighin": 4,
+    "exercisepicker": 3,
+    "setform": 9
+  },
+  "TYP-01": {
+    "log": 13,
+    "logmonth": 53,
+    "foods": 5,
+    "recipes": 5,
+    "recipe": 8,
+    "goals": 9,
+    "progress": 32,
+    "trends": 20,
+    "train": 42,
+    "workout": 4,
+    "exercise": 15,
+    "privacy": 4,
+    "terms": 4,
+    "notfound": 4,
+    "addsheet": 0,
+    "addsheetmenu": 0,
+    "entrydrawer": 7,
+    "foodsave": 0,
+    "newrecipe": 0,
+    "addingredient": 0,
+    "deleterecipeconfirm": 0,
+    "goalshint": 0,
+    "thememenu": 0,
+    "whichday": 7,
+    "weighin": 0,
+    "exercisepicker": 0,
+    "setform": 0
+  },
+  "TYP-02": {
+    "log": 5,
+    "logmonth": 46,
+    "foods": 4,
+    "recipes": 4,
+    "recipe": 4,
+    "goals": 4,
+    "progress": 23,
+    "trends": 20,
+    "train": 35,
+    "workout": 4,
+    "exercise": 13,
+    "privacy": 18,
+    "terms": 12,
+    "notfound": 4,
+    "addsheet": 0,
+    "addsheetmenu": 0,
+    "entrydrawer": 0,
+    "foodsave": 0,
+    "newrecipe": 0,
+    "addingredient": 0,
+    "deleterecipeconfirm": 0,
+    "goalshint": 0,
+    "thememenu": 0,
+    "whichday": 0,
+    "weighin": 0,
+    "exercisepicker": 0,
+    "setform": 0
+  },
+  "A11Y-01": {
+    "log": {
+      "dark": 0,
+      "light": 0,
+      "strawberry": 4
+    },
+    "logmonth": {
+      "dark": 44,
+      "light": 44,
+      "strawberry": 44
+    },
+    "foods": {
+      "dark": 0,
+      "light": 2,
+      "strawberry": 2
+    },
+    "recipes": {
+      "dark": 0,
+      "light": 0,
+      "strawberry": 0
+    },
+    "recipe": {
+      "dark": 0,
+      "light": 0,
+      "strawberry": 0
+    },
+    "goals": {
+      "dark": 1,
+      "light": 1,
+      "strawberry": 3
+    },
+    "progress": {
+      "dark": 52,
+      "light": 52,
+      "strawberry": 66
+    },
+    "trends": {
+      "dark": 0,
+      "light": 0,
+      "strawberry": 0
+    },
+    "train": {
+      "dark": 42,
+      "light": 42,
+      "strawberry": 51
+    },
+    "workout": {
+      "dark": 0,
+      "light": 0,
+      "strawberry": 1
+    },
+    "exercise": {
+      "dark": 0,
+      "light": 0,
+      "strawberry": 0
+    },
+    "privacy": {
+      "dark": 0,
+      "light": 0,
+      "strawberry": 0
+    },
+    "terms": {
+      "dark": 0,
+      "light": 0,
+      "strawberry": 0
+    },
+    "notfound": {
+      "dark": 0,
+      "light": 0,
+      "strawberry": 1
+    },
+    "addsheet": {
+      "dark": 0,
+      "light": 0,
+      "strawberry": 0
+    },
+    "addsheetmenu": {
+      "dark": 0,
+      "light": 0,
+      "strawberry": 0
+    },
+    "entrydrawer": {
+      "dark": 0,
+      "light": 0,
+      "strawberry": 0
+    },
+    "foodsave": {
+      "dark": 0,
+      "light": 0,
+      "strawberry": 0
+    },
+    "newrecipe": {
+      "dark": 0,
+      "light": 0,
+      "strawberry": 0
+    },
+    "addingredient": {
+      "dark": 0,
+      "light": 0,
+      "strawberry": 0
+    },
+    "deleterecipeconfirm": {
+      "dark": 0,
+      "light": 0,
+      "strawberry": 1
+    },
+    "goalshint": {
+      "dark": 1,
+      "light": 1,
+      "strawberry": 1
+    },
+    "thememenu": {
+      "dark": 2,
+      "light": 2,
+      "strawberry": 2
+    },
+    "whichday": {
+      "dark": 42,
+      "light": 42,
+      "strawberry": 42
+    },
+    "weighin": {
+      "dark": 0,
+      "light": 0,
+      "strawberry": 0
+    },
+    "exercisepicker": {
+      "dark": 0,
+      "light": 0,
+      "strawberry": 0
+    },
+    "setform": {
+      "dark": 0,
+      "light": 0,
+      "strawberry": 1
+    }
+  },
+  "A11Y-06": {
+    "log": 19,
+    "logmonth": 95,
+    "foods": 4,
+    "recipes": 9,
+    "recipe": 14,
+    "goals": 15,
+    "progress": 56,
+    "trends": 19,
+    "train": 69,
+    "workout": 33,
+    "exercise": 18,
+    "privacy": 4,
+    "terms": 4,
+    "notfound": 4,
+    "addsheet": 2,
+    "addsheetmenu": 0,
+    "entrydrawer": 8,
+    "foodsave": 0,
+    "newrecipe": 0,
+    "addingredient": 0,
+    "deleterecipeconfirm": 0,
+    "goalshint": 1,
+    "thememenu": 0,
+    "whichday": 33,
+    "weighin": 0,
+    "exercisepicker": 0,
+    "setform": 8
+  },
+  "COD-01": {
+    "app": 5,
+    "registry": 8
+  },
+  "COD-02": {
+    "app": 4,
+    "registry": 10
+  },
+  "COD-03": {
+    "app": 14,
+    "registry": 4
+  },
+  "COD-06": {
+    "app": 4,
+    "registry": 12
+  },
+  "COD-09": {
+    "app": 2,
+    "registry": 0
+  }
+}

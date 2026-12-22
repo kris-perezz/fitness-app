@@ -4,6 +4,7 @@
 import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { raisedOrRemoved } from "./baseline.mjs";
 
 const BASE = "origin/main";
 const BACKLOG = "docs/fix/backlog.md";
@@ -40,29 +41,11 @@ function lost(a, b) {
   return [...Map.groupBy(a, (l) => l)].filter(([l, copies]) => copies.length > (left.get(l)?.length ?? 0)).map(([l]) => l);
 }
 
-function counts(json) {
-  const flat = new Map();
-  const walk = (value, key) => {
-    if (typeof value === "number") flat.set(key, value);
-    else if (value && typeof value === "object") for (const k in value) walk(value[k], key ? `${key} ${k}` : k);
-  };
-  try {
-    walk(JSON.parse(json ?? "{}"), "");
-  } catch {
-    // Unreadable counts as empty, so every key reads as removed.
-  }
-  return flat;
-}
-
 /** R1 and R2: every way `after` is weaker than `before`, as key -> problem. */
 function weakened(path, before, after) {
   const found = new Map();
   if (path === BASELINE) {
-    const now = counts(after);
-    for (const [key, was] of counts(before)) {
-      if (!now.has(key)) found.set(key, `R2 removed: ${key}`);
-      else if (now.get(key) > was) found.set(key, `R2 raised: ${key} from ${was} to ${now.get(key)}`);
-    }
+    for (const [key, problem] of raisedOrRemoved(before, after)) found.set(key, `R2 ${problem}`);
   } else if (path === THRESHOLDS) {
     for (const l of lost(codeLines(before), codeLines(after))) found.set(l, `R1 threshold changed: ${l}`);
   } else if (isTest(path)) {
