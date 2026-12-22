@@ -1,0 +1,16 @@
+$ node --test scripts/fix/seed.test.mjs
+(2026-12-22, before seed.mjs and seed-data.mjs existed; stack traces trimmed)
+
+✖ seeding refuses a hosted Supabase project and an unset URL
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /Refusing to run/
+✖ the same user always gets the same rows
+  Error [ERR_MODULE_NOT_FOUND]: Cannot find module 'scripts/fix/seed-data.mjs'
+✖ every seeded row belongs to the test user, directly or through its parent
+  Error [ERR_MODULE_NOT_FOUND]: Cannot find module 'scripts/fix/seed-data.mjs'
+✖ food covers about 60 days up to a half-logged today
+  Error [ERR_MODULE_NOT_FOUND]: Cannot find module 'scripts/fix/seed-data.mjs'
+✖ training has 30 ended sessions, one a day, with exactly one long gap
+  Error [ERR_MODULE_NOT_FOUND]: Cannot find module 'scripts/fix/seed-data.mjs'
+✖ both test users reach every npm script
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /TEST_EMPTY_EMAIL/
+tests 6, pass 0, fail 6
