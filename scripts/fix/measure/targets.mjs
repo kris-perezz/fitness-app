@@ -1,19 +1,11 @@
-/** Runs in the page, so it can use nothing from this file. Every visible control, with its size in CSS px. */
+/** Runs in the page, so it can use only isShown from outside. Every visible control, with its size in CSS px. */
 export function collectTargets() {
-  const visible = (el) => {
-    const cs = getComputedStyle(el);
-    if (cs.display === "none" || cs.visibility === "hidden") return false;
-    const r = el.getBoundingClientRect();
-    if (r.width < 1 || r.height < 1) return false;
-    // Text kept for screen readers only.
-    return cs.clip !== "rect(0px, 0px, 0px, 0px)" && cs.clipPath !== "inset(50%)";
-  };
   const roles = ["button", "tab", "checkbox", "switch", "menuitem", "link", "option", "radio", "slider", "combobox"];
   const controls = [
     "a[href]", "button", "input:not([type=hidden])", "select", "textarea", "summary",
     ...roles.map((role) => `[role=${role}]`), "[tabindex]:not([tabindex='-1'])",
   ].join();
-  const found = [...document.querySelectorAll(controls)].filter(visible);
+  const found = [...document.querySelectorAll(controls)].filter(isShown);
   // A control inside another control is one target, not two.
   const outer = found.filter(
     (el) => !found.some((o) => o !== el && o.contains(el) && o.matches("a[href],button,label[for],[role=button]")),

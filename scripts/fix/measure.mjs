@@ -5,8 +5,10 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { chromium } from "@playwright/test";
 import { assertLocalSupabase } from "./local-only.mjs";
+import { collectTexts } from "./measure/contrast.mjs";
 import { countRules } from "./measure/rules.mjs";
 import { SCREENS } from "./measure/screens.mjs";
+import { isShown } from "./measure/shown.mjs";
 import { collectTargets } from "./measure/targets.mjs";
 import { SEED_TODAY } from "./seed-data.mjs";
 
@@ -19,7 +21,9 @@ const NEXT = "node_modules/next/dist/bin/next";
 const PORT = "3101";
 const BASE = `http://localhost:${PORT}`;
 const ZONE = "America/Edmonton";
-const TABS = 4;
+const TABS = 7;
+// The stored name of each theme, which is also its class on <html>.
+const THEMES = { dark: "dark", light: "light", strawberry: "strawberry-matcha" };
 
 const { TEST_EMAIL, TEST_PASSWORD } = process.env;
 if (!TEST_EMAIL || !TEST_PASSWORD) throw new Error("Run this through with-local-db.mjs");
@@ -91,13 +95,14 @@ async function signIn(browser) {
   return state;
 }
 
-/** One phone context, as the review used: 390 px wide, touch, dark. */
-async function phone(browser, storageState) {
+/** One phone context, as the review used: 390 px wide and touch, with strawberry on a light system. */
+async function phone(browser, storageState, theme) {
   const context = await browser.newContext({
-    storageState, timezoneId: ZONE, colorScheme: "dark",
+    storageState, timezoneId: ZONE, colorScheme: theme === "dark" ? "dark" : "light",
     viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true,
   });
-  await context.addInitScript(() => localStorage.setItem("theme", "dark"));
+  await context.addInitScript((name) => localStorage.setItem("theme", name), THEMES[theme]);
+  await context.addInitScript(`globalThis.isShown = ${isShown}`);
   await context.clock.setFixedTime(now);
   // Read only: a write would change what the next screen shows.
   await context.route("**/*", (route) =>
@@ -106,7 +111,8 @@ async function phone(browser, storageState) {
   return context;
 }
 
-async function measureScreen(context, name, path) {
+async function measureScreen(context, theme, name) {
+  const path = SCREENS[name];
   const page = await context.newPage();
   const crashes = [];
   page.on("pageerror", (e) => crashes.push(e.message));
@@ -119,22 +125,37 @@ async function measureScreen(context, name, path) {
   if (await page.getByText("Couldn't load this page").isVisible()) throw new Error(`${name}: error screen`);
   // Charts and rings animate in.
   await page.waitForTimeout(1800);
-  const targets = await page.evaluate(collectTargets);
+  const themed = await page.evaluate((c) => document.documentElement.classList.contains(c), THEMES[theme]);
+  if (!themed) throw new Error(`${name}: the ${theme} theme did not render`);
+  const texts = await page.evaluate(collectTexts);
+  // Size does not depend on the theme.
+  const targets = theme === "dark" ? await page.evaluate(collectTargets) : null;
   if (crashes.length) throw new Error(`${name}: ${crashes.join("; ")}`);
   await page.close();
-  return { path, targets };
+  return { texts, targets };
 }
 
 const server = await startServer();
 let browser;
 try {
   browser = await chromium.launch({ channel: "chrome" });
-  const context = await phone(browser, await signIn(browser));
-  const queue = Object.entries(SCREENS);
-  // Listed up front, so the output keeps the screens in one order whichever finishes first.
-  const pages = Object.fromEntries(queue.map(([name]) => [name, null]));
+  const login = await signIn(browser);
+  const themes = Object.keys(THEMES);
+  // Listed up front, so the output keeps one order whichever page finishes first.
+  const empty = () => ({ targets: null, texts: Object.fromEntries(themes.map((theme) => [theme, null])) });
+  const pages = Object.fromEntries(Object.keys(SCREENS).map((name) => [name, empty()]));
+  const queue = [];
+  for (const theme of themes) {
+    const context = await phone(browser, login, theme);
+    for (const name of Object.keys(SCREENS)) queue.push([context, theme, name]);
+  }
   const worker = async () => {
-    for (let next; (next = queue.shift()); ) pages[next[0]] = await measureScreen(context, ...next);
+    for (let next; (next = queue.shift()); ) {
+      const [context, theme, name] = next;
+      const { texts, targets } = await measureScreen(context, theme, name);
+      pages[name].texts[theme] = texts;
+      pages[name].targets ??= targets;
+    }
   };
   await Promise.all(Array.from({ length: TABS }, worker));
 
