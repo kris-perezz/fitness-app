@@ -48,7 +48,7 @@ test.afterAll(async () => {
 });
 
 for (const route of ROUTES) {
-  test.skip(`${route} loads without errors`, async ({ page }) => {
+  test(`${route} loads without errors`, async ({ page }) => {
     const missing = route === "/no-such-page";
     const path = route.replace("[id]", ids[route] ?? "");
     const problems: string[] = [];
