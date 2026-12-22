@@ -89,6 +89,15 @@ Phase: 0 (safety net, no UI changes)
   - Three runs gave the same counts, the first with four pages at once and the others with seven. Seven cut a run with a reused build from 37 to 24 seconds. INT-01 did not change.
   - `npm test` 194 pass, type check and `check:ui` clean, lint 0 errors and the same 27 warnings, coverage and guard pass. No app code changed and the browser suite was not run.
 
+- Re-measure slice 3 (2026-12-22): `npm run measure` also counts LAY-01, SHP-01, TYP-01 and TYP-02 on the 14 screens (dff445f). The gitignored `scripts/fix/measure/out/summary.mjs`, on this PC only, lists the wrong values per screen from the last run. Red proof in `docs/fix/red/phase0-measure-scale.txt` (5 of 14 failed at 8973a35; the 9 that passed are from slices 1 and 2).
+  - What one count means. LAY-01: one padding, margin or gap value that is not a multiple of 4 px, so a box with two wrong sides counts twice. SHP-01: one box with a corner that is not 0, 8, 12, 16 or a full pill. TYP-01: one text whose size is not 12, 14, 16, 20, 24 or 40. TYP-02: one text under 12 px, plus running text under 16 px on privacy and terms.
+  - Why: TYP-01 and SHP-01 limit distinct values over the whole app, which cannot be split per screen. With every value on the locked scale (plan 4.4) both limits hold, so the count is what is still off it. LAY-01 keeps the review's rule, so 20 px passes it although it is not on the locked scale. The phase A lint has to catch that.
+  - Counts, in the order log, logmonth, foods, recipes, recipe, goals, progress, trends, train, workout, exercise, privacy, terms, notfound. LAY-01: 60, 10, 42, 22, 56, 36, 55, 48, 45, 49, 40, 8, 8, 12. SHP-01: 19, 99, 15, 7, 22, 24, 83, 9, 90, 34, 8, 4, 4, 6. TYP-01: 13, 53, 5, 5, 8, 9, 32, 20, 42, 4, 15, 4, 4, 4. TYP-02: 5, 46, 4, 4, 4, 4, 23, 20, 35, 4, 13, 18, 12, 4. Three runs gave the same LAY-01, SHP-01 and TYP-01 counts, and the last two the same TYP-02 counts with its final code. INT-01 and COL-01 did not change in the first run.
+  - Compared with the review: LAY-01, TYP-01 and TYP-02 fail on all 14 screens in both, and the wrong values are the ones it names (6, 10 and 14 px spacing; 10, 11, 12.8, 15, 17, 18 and 36 px type). One extra is Progress's 10 px chart text, which the review's script skipped because it is SVG.
+  - SHP-01 differs on purpose: the review passed 11 of the 14 screens because 14 and 19.6 px were the app's own steps, and here every screen fails because the locked scale replaces them. The values are the review's: 10, 11.2, 14, 19.6 and 36.4 px.
+  - Limits: SHP-01 does not check that one kind of component uses one radius. The value typed into a field is not collected, so neither its size nor its contrast is counted. Spacing, corners and sizes are read in the dark theme only, although strawberry restates `--radius`. Only 390 px is measured.
+  - `npm test` 199 pass, type check and `check:ui` clean, lint 0 errors and the same 27 warnings, coverage and guard pass. No app code changed and the browser suite was not run. A run with a reused build took 24 seconds.
+
 ## Filling in the test column
 
 - A named test is the file, a space, and the name in double quotes: `e2e/ring.spec.ts "F-002 focus ring is 3:1"`. Write the name exactly as it is in the source, including any `${path}`. Separate several with `; ` and write a pipe as `\|`. Only files in `e2e/` and `src/` count, and the call must be plain `test(`.
@@ -109,7 +118,7 @@ Run `node scripts/fix/coverage.mjs`. Stage the files, then run `node scripts/fix
 
 ## Next
 
-Do slice 3 of the re-measure port, `npm run measure` (plan 4.3, layer 3). It is too big for one run, so do it in the slices below, one per run, and tick the phase 0 item only when all are done.
+Do slice 4 of the re-measure port, `npm run measure` (plan 4.3, layer 3). It is too big for one run, so do it in the slices below, one per run, and tick the phase 0 item only when all are done.
 
 How the script is built: `scripts/fix/measure.mjs` builds and starts the app, signs in and visits every screen in each theme, seven pages at a time. A collector in `scripts/fix/measure/` runs inside the page and returns raw data. It can call only `isShown` from outside, which is loaded into every page. `rules.mjs` holds one entry per rule that returns what breaks it, as a list or as one list per theme. Collect what does not depend on the theme only in dark, as the tap targets do. To add a rule, add its collector's result to what `measureScreen` returns and an entry to `RULES`. Name any other script that reaches the database `measure*.mjs`, or the guard will not check it for the production refusal.
 
@@ -122,20 +131,20 @@ What to know first:
 Slices:
 1. Done: the clock, the frame and INT-01.
 2. Done: contrast in the three themes (COL-01).
-3. Type, spacing, radius and shadow: LAY-01, TYP-01, TYP-02 and SHP-01, which Gate A needs, from `measure-styles.mjs`, `measure-typ-shp.mjs` and `measure-lay-cht.mjs`. First read the fail test of each rule in `docs/strict-review/rulebook.md`, and in `docs/strict-review/grades/` (`lay.md`, `typ.md`, `shp.md`) how each screen was judged. TYP-01 and SHP-01 set a limit on distinct values over the whole app, so decide what a per-screen count means, for example the number of off-scale elements, and write the choice down. Compare the result with the review per screen, as slices 1 and 2 did.
-4. The code rules COD-01, COD-02, COD-03, COD-06 and COD-09, from `scan-code.mjs`, which needs no browser. Then COL-02 (focus rings from `focus-proof.mjs`, chart marks and rings from the `svgFills` part of `measure-targets-contrast.mjs`) and COL-07, which Gate A also needs. `contrastOf` in `contrast.mjs` works for these too.
-5. The 12 overlays and the workout set form (INT-01 needs both, COL-01 the overlays), 200% text and axe, then the list of rules that stay unmeasured.
+3. Done: spacing, corners and type sizes (LAY-01, SHP-01, TYP-01, TYP-02), in `scale.mjs`. Shadows are rule SHP-04, which Gate A does not name, so they are not measured. Slice 5 adds them or lists them as unmeasured.
+4. First read the fail test of each rule in `docs/strict-review/rulebook.md` and how each screen was judged in `docs/strict-review/grades/` (`cod.md`, `col.md`). Then compare the result with the review, as the earlier slices did. The code rules COD-01, COD-02, COD-03, COD-06 and COD-09, from `scan-code.mjs`, which needs no browser. Then COL-02 (focus rings from `focus-proof.mjs`, chart marks and rings from the `svgFills` part of `measure-targets-contrast.mjs`) and COL-07, which Gate A also needs. `contrastOf` in `contrast.mjs` works for these too.
+5. The 12 overlays and the workout set form (INT-01 needs both, COL-01 and the slice 3 rules the overlays), 200% text and axe, then the list of rules that stay unmeasured.
 
-Only the baseline step writes `docs/fix/baseline.json`. Test the pure counting functions with `node --test`, test first, in `scripts/fix/measure.test.mjs`. Keep a run with a reused build under about a minute.
+Only the baseline step writes `docs/fix/baseline.json`. Test the pure counting functions with `node --test`, test first, in `scripts/fix/measure.test.mjs`. Keep a run with a reused build under about a minute. Run the checks that do not depend on each other (`npm test`, type check, lint, `check:ui`, coverage) at the same time, but measure alone. Runs may not use `node -e`, shell redirects or `cp`; the edit tools and scripts under `scripts/fix/` work.
 
 ## Status
 
 ```
 Phase: 0 (GATE 0 not yet run)
 Rows: 0 fixed / 0 red / 189 open / 0 wontfix (of 189), grouping not approved yet
-This run: re-measure port slice 2 of 5 done (contrast in three themes, COL-01)
+This run: re-measure port slice 3 of 5 done (LAY-01, SHP-01, TYP-01, TYP-02)
 Baseline: not taken yet
 CI: no workflow yet (it will need fetch-depth: 0 for the guard)
-Next: re-measure port, slice 3 (type, spacing, radius: LAY-01, TYP-01, TYP-02, SHP-01)
+Next: re-measure port, slice 4 (code rules COD-01/02/03/06/09, then COL-02 and COL-07)
 Blocked: none
 ```
