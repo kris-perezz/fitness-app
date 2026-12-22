@@ -16,7 +16,7 @@ Phase: 0 (safety net, no UI changes)
 - [x] Re-measure port: `npm run measure`
 - [ ] Existing suites green against local Supabase: 80 of 84 browser tests pass. The other 4 fail on real app faults and wait for question 5, so go on with the next item
 - [x] `docs/fix/baseline.json` and the first baseline report (`docs/fix/baseline-report.md`)
-- [ ] `.github/workflows/ci.yml`, green on the branch: written in c77cfc0. The first run failed at `npm ci`; repaired in 351b92a, second result not read yet
+- [ ] `.github/workflows/ci.yml`, green on the branch: the workflow works on GitHub (393cf8d). `checks` and `measure` are green; `test:e2e`, and so `ci`, is red on five browser tests that wait for questions 5 and 7
 - [x] Gate 0: the two scratch commits rejected by guard.mjs, output saved (`docs/fix/red/gate0-guard.txt`), commits reverted
 
 ## Questions for Kristian
@@ -34,6 +34,9 @@ Phase: 0 (safety net, no UI changes)
    - Foods (`/foods`): the Open Food Facts badge is too faint in the light theme, 4.01 where 4.5 is needed. Backlog row F-004, in phase A.
    - Suggestion: let Gate 0 pass with exactly these four listed as known failures, and move F-129 forward to phase A. The alternative is to fix both rows before Gate 0. Until they are fixed, a `ci` check that runs the whole browser suite is red, so do not make it required on main yet.
 6. (Not blocking) The first time the add-food sheet opens in a freshly started browser, one frame takes 68 to 110 ms on this PC; the test's limit is 50 ms. Later openings pass. No backlog row names this fault; F-176 only checks response times. Should it get its own row?
+7. (Needed before `ci` becomes required on main) On GitHub one more test failed, by a hair: `P1-P3: opening the sheet on /recipes` on desktop took 50.1 ms for its longest frame, where the limit is 50. It passed on this PC. A 60 Hz screen draws a frame every 16.67 ms, so a gap of three frames is exactly 50.0 ms, and the smallest timing noise pushes it over. It may therefore fail now and then without any change to the app. Runs may not change a limit (R1). How should it be treated?
+   - Suggestion: allow 1 ms for timing noise (limit 51), which still fails a four-frame gap of 66.7 ms. This needs your approval in a backlog row, because it changes the test.
+   - The alternative is to leave the frame-time tests out of CI and run them only on this PC.
 
 ## Run log
 
@@ -171,6 +174,19 @@ Phase: 0 (safety net, no UI changes)
   - Failed CI steps gave only "exit code 1" without a login. `scripts/fix/ci-shell.mjs` now runs each step of the `checks`, `test:e2e` and `measure` jobs, and reports the last 4000 characters of a failed one as an annotation (fb094c2). Tried here on a step that failed halfway: it stopped there, kept the exit code and printed the annotation. Not yet run on GitHub. Its unit test was written together with the script, so it has no red proof.
   - `npm test` 224 pass, plus the 2 new reporting tests run on their own; the production build, type check and `check:ui` pass, lint 0 errors and the same 27 warnings, coverage and guard pass. No app code changed, and neither the browser suite nor the measurement was run.
 
+- Second CI result and Gate 0 evidence (2026-12-22, run 51154902763 on 393cf8d): the lock file repair works, and every step of the workflow now runs on GitHub.
+  - `checks` green in 44 seconds: guard, coverage, lint, unit tests, `check:ui` and types, including `npx next typegen`.
+  - `measure` green in under 3 minutes: Linux gives no count above the Windows baseline, so one baseline serves both.
+  - `test:e2e` red: 79 passed, 5 failed. Four are question 5. The fifth is the frame-time test of question 7, seen once. `ci` is red because of it, as intended.
+  - The annotations of `ci-shell.mjs` can be read without a login, so later failures can be found the same way.
+  - Same day on this PC: browser suite 80 of 84 (only the four of question 5), `measure` "baseline: ok, 0 lower", `npm test` 226 pass, type check and `check:ui` clean, lint 0 errors and the same 27 warnings, coverage 825/825 and 85/85, guard ok on 61 commits. No app code changed.
+  - Branch protection: GitHub's public data says main is protected. It lists no required checks, and it does not show the other settings, so Kristian has to confirm those.
+  - Not known yet: whether the browser suite passes on a later day than the seed's.
+
+## Gate lines
+
+GATE 0: AWAITING KRISTIAN 2026-12-22 Not every suite is green: four browser tests fail on two real app faults (question 5), and on GitHub a fifth failed by 0.1 ms (question 7). Everything else passed: coverage 825/825 mapped; baseline committed and matched on this PC and on GitHub; both scratch commits refused and reverted (docs/fix/red/gate0-guard.txt); guard, unit tests, lint, types and check:ui green on this PC and in CI run 51154902763 on 393cf8d. Kristian must confirm: (1) the backlog grouping, question 3; (2) how the four known failures count, question 5; (3) how to treat the frame-time test, question 7; (4) in GitHub settings, that main requires a pull request and blocks force pushes and deletion, leaving `ci` not required until it is green.
+
 ## Filling in the test column
 
 - A named test is the file, a space, and the name in double quotes: `e2e/ring.spec.ts "F-002 focus ring is 3:1"`. Write the name exactly as it is in the source, including any `${path}`. Separate several with `; ` and write a pipe as `\|`. Only files in `e2e/` and `src/` count, and the call must be plain `test(`.
@@ -191,16 +207,20 @@ Run `node scripts/fix/coverage.mjs`. Stage the files, then run `node scripts/fix
 
 ## Next
 
-Read the CI result for the newest pushed commit and fix what is wrong with the workflow. When only the four failures of question 5 are left, collect the Gate 0 evidence.
+Gate 0 waits for Kristian (see "Gate lines"). Nothing in phase 0 is left that a run can do alone. Once "Approved gates" names gate 0:
 
-1. Check in `docs/fix/runner/log.txt` that the push worked. The first push of the workflow file did.
+1. Read Kristian's answers to questions 3, 5 and 7 and do what they ask. If an answer is missing, do not guess: record it as blocked. If the grouping is approved, set `"status": "frozen"` in `docs/fix/row-map.json`. Regrouping goes through `scripts/fix/causes.mjs`.
+2. Run all checks again and append the PASS line only if they agree with those answers. Then phase L starts: backlog row F-001, the only one in that phase.
+
+How to read a CI result:
+
+1. Check in `docs/fix/runner/log.txt` that the push worked.
 2. Read the result with WebFetch, no login needed; this works. `git remote -v` gives OWNER/REPO. Start with `https://api.github.com/repos/OWNER/REPO/commits/HASH/check-runs`, which lists the jobs, then `.../actions/runs/RUN_ID/jobs` for each job's steps, and `.../check-runs/JOB_ID/annotations` for the failures (a job's id is also its check run's id). The next run starts seconds after the push, so CI will still be busy. WebFetch keeps an answer for 15 minutes: add something new to the address, such as `?per_page=51`, to ask again.
 3. Expected red: `test:e2e`, only for `/goals` and `/foods` in `a11y.spec.ts` (question 5), and therefore `ci`. Do not hide that in the workflow. `checks` and `measure` should be green.
-4. `measure` has only run on Windows. If fonts on Linux give other counts, do not raise the baseline. Record what differs from the annotation; which computer decides may then be a question for Kristian.
-5. `perf.spec.ts` and the frame-time tests in `rules.spec.ts` measure time, so a slower GitHub machine may fail them. Do not raise their limits (R1); record it as a question.
+4. `measure` gives no higher count on Linux than on Windows. If that changes, do not raise the baseline; record what differs from the annotation.
+5. The frame-time tests in `rules.spec.ts` sit right at their limit on GitHub (question 7). `perf.spec.ts` passed there. Do not raise any limit without approval (R1).
 6. The email check in the guard is skipped in CI, because the address file is not committed. That is expected; the runner checks it on this PC before pushing.
-7. Gate 0 then waits only for Kristian: questions 3 and 5, and the branch protection rule on main. The gate line must say openly that four browser tests fail and that question 5 asks how to treat them. Run all checks and the full browser suite once more first, and give their results as evidence.
-8. If the browser suite runs on a day after 2026-12-22, note whether it still passes (see "Existing suites" in the run log). CI will always run on a later day. A full run takes about two and a half minutes. On this PC, run it alone: it shares one account and one build folder with the measurement, and some of its tests measure time.
+7. If the browser suite runs on a day after 2026-12-22, note whether it still passes (see "Existing suites" in the run log). CI will always run on a later day. A full run takes about two and a half minutes. On this PC, run it alone: it shares one account and one build folder with the measurement, and some of its tests measure time.
 
 How the measuring script is built: `scripts/fix/measure.mjs` builds and starts the app, signs in and visits every screen and overlay in each theme, ten pages at a time. `collectResized` gets a page of its own, because it leaves the text at 200%. A collector in `scripts/fix/measure/` runs inside the page, takes the area to measure (the whole page or one overlay) and returns raw data. It can call only the helpers in `shown.mjs` (`isShown`, `within`) and `paint.mjs` (`rgba`, `behind`, `fillOf`, `ringsOf`) from outside, which are loaded into every page. `collectFocus` must stay last, because it moves the focus. `code.mjs` reads the source and needs no browser. `rules.mjs` holds one entry per rule that returns what breaks it, as a list or as one list per theme. Collect what does not depend on the theme only in dark, as the tap targets do. To add a rule, add its collector's result to what `measureScreen` returns and an entry to `RULES`. Name any other script that reaches the database `measure*.mjs`, or the guard will not check it for the production refusal.
 
@@ -218,11 +238,11 @@ Only `measure --save` writes `docs/fix/baseline.json`; never edit it by hand. Te
 ## Status
 
 ```
-Phase: 0 (GATE 0 not yet run)
+Phase: 0 (GATE 0 awaiting Kristian)
 Rows: 0 fixed / 0 red / 189 open / 0 wontfix (of 189), grouping not approved yet
-This run: both Gate 0 scratch commits refused and undone; the lock file repaired for Linux (351b92a); failed CI steps report why (fb094c2)
-Baseline: taken, 442 counts for 15 rules, 4102 places that break a rule (not comparable with 825); unchanged
-CI: red on 7c5ff3e, npm ci failed; the repair is not proven on GitHub yet. test:e2e and ci stay red until question 5 is settled
-Next: read the CI result for the repair, then collect the Gate 0 evidence
-Blocked: "existing suites green" waits for Kristian's answer to question 5; the next items do not
+This run: CI read, the workflow works on GitHub; Gate 0 evidence collected; question 7 added
+Baseline: taken, 442 counts for 15 rules, 4102 places that break a rule (not comparable with 825); unchanged, and confirmed on Linux
+CI: 393cf8d: checks and measure green, test:e2e red (79 passed, 5 failed: four of question 5, one of question 7), so ci red
+Next: Kristian answers questions 3, 5 and 7 and confirms the protection of main; then the Gate 0 PASS line and phase L
+Blocked: Gate 0, on those answers
 ```
