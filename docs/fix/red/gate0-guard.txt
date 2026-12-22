@@ -1,0 +1,18 @@
+Two scratch commits, each followed by `node scripts/fix/guard.mjs`, 2026-12-22.
+
+a75f020 test: switch the route check off to prove the guard refuses it
+$ node scripts/fix/guard.mjs
+R1 a75f020 e2e/routes.spec.ts test switched off: test.skip(`${route} loads without errors`, async ({ page }) => {
+guard: 1 problem(s)
+exit code 1
+
+481fb3e test: raise one saved count to prove the guard refuses it
+$ node scripts/fix/guard.mjs
+R1 a75f020 e2e/routes.spec.ts test switched off: test.skip(`${route} loads without errors`, async ({ page }) => {
+R2 481fb3e docs/fix/baseline.json raised: INT-01 foods from 1 to 2
+guard: 2 problem(s)
+exit code 1
+
+Both undone in b9fc6c5 and 5d52353. No file differs from 7c5ff3e, the commit before them.
+$ node scripts/fix/guard.mjs
+guard: ok, 56 commits and the staged files
