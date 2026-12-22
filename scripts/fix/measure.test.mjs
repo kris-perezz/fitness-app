@@ -52,8 +52,8 @@ test("a target counts as too small when either side is under 44 px, except links
 test("counts hold every measured screen, zeros included", async () => {
   const { countRules } = await import("./measure/rules.mjs");
   const counts = countRules({
-    log: { targets: [{ w: 44, h: 44, inline: false }] },
-    foods: { targets: [{ w: 340, h: 32, inline: false }] },
+    log: { targets: [{ w: 44, h: 44, inline: false }], texts: {} },
+    foods: { targets: [{ w: 340, h: 32, inline: false }], texts: {} },
   });
   assert.deepEqual(counts["INT-01"], { log: 0, foods: 1 });
 });
@@ -64,4 +64,34 @@ test("the 14 screens use the review's names", async () => {
   const known = new Set([...Object.keys(map.fail), ...Object.keys(map.gap)].map((key) => key.split(" ")[0]));
   assert.equal(Object.keys(SCREENS).length, 14);
   assert.deepEqual(Object.keys(SCREENS).filter((name) => !known.has(name)), []);
+});
+
+const text = (color, layers, more = {}) => ({ color, layers, size: 14, weight: 400, disabled: false, ...more });
+const WHITE = [255, 255, 255, 1];
+
+test("contrast blends see-through text and backgrounds before comparing them", async () => {
+  const { contrastOf } = await import("./measure/contrast.mjs");
+  const ratio = (color, layers) => +contrastOf(text(color, layers)).toFixed(2);
+  assert.equal(ratio([0, 0, 0, 1], [WHITE]), 21);
+  assert.equal(ratio([102, 102, 102, 1], [[23, 23, 23, 1]]), 3.12);
+  // Nearest layer first: half black over white is mid grey, and so is half black text on white.
+  assert.equal(ratio([255, 255, 255, 1], [[0, 0, 0, 0.5], WHITE]), 3.98);
+  assert.equal(ratio([0, 0, 0, 0.5], [WHITE]), 3.98);
+  assert.equal(ratio([0, 0, 0, 1], []), 21);
+});
+
+test("text is too faint under 4.5:1, or under 3:1 when large, unless it is disabled", async () => {
+  const { tooFaint } = await import("./measure/contrast.mjs");
+  // 3.98:1 on white.
+  const grey = (more) => text([127.5, 127.5, 127.5, 1], [WHITE], more);
+  const faint = [grey(), grey({ size: 23.9 }), grey({ size: 18.66, weight: 600 }), text([200, 200, 200, 1], [WHITE], { size: 40 })];
+  const fine = [grey({ size: 24 }), grey({ size: 18.66, weight: 700 }), grey({ disabled: true }), text([0, 0, 0, 1], [WHITE])];
+  assert.deepEqual(tooFaint([...fine, ...faint]), faint);
+});
+
+test("faint text is counted per theme, so one theme cannot hide another getting worse", async () => {
+  const { countRules } = await import("./measure/rules.mjs");
+  const faint = text([200, 200, 200, 1], [WHITE]);
+  const counts = countRules({ log: { targets: [], texts: { dark: [], light: [faint], strawberry: [faint, faint] } } });
+  assert.deepEqual(counts["COL-01"], { log: { dark: 0, light: 1, strawberry: 2 } });
 });

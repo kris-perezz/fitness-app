@@ -1,0 +1,18 @@
+$ node --test scripts/fix/measure.test.mjs
+(2026-12-22, before scripts/fix/measure/contrast.mjs existed; paths shortened, stack traces trimmed)
+
+✔ measuring refuses a hosted Supabase project, even with the production opt-in
+✔ the server clock freezes the current day but not token expiry times
+✔ the server clock refuses to start without a valid time
+✔ a target counts as too small when either side is under 44 px, except links inside text
+✔ counts hold every measured screen, zeros included
+✔ the 14 screens use the review's names
+✖ contrast blends see-through text and backgrounds before comparing them
+  Error [ERR_MODULE_NOT_FOUND]: Cannot find module 'scripts/fix/measure/contrast.mjs'
+✖ text is too faint under 4.5:1, or under 3:1 when large, unless it is disabled
+  Error [ERR_MODULE_NOT_FOUND]: Cannot find module 'scripts/fix/measure/contrast.mjs'
+✖ faint text is counted per theme, so one theme cannot hide another getting worse
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + undefined
+  - { log: { dark: 0, light: 1, strawberry: 2 } }
+tests 9, pass 6, fail 3
