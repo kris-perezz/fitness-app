@@ -13,7 +13,7 @@ Phase: 0 (safety net, no UI changes)
 - [x] `scripts/fix/guard.mjs` (R1, R2, R4, R5, R7, R8, R10 to R12), with a unit test
 - [x] `scripts/fix/backlog.mjs`: `docs/fix/backlog.md` and a draft `docs/fix/row-map.json`
 - [x] `scripts/fix/coverage.mjs`: 825/825 FAIL rows mapped, GAP rows included
-- [ ] Re-measure port: `npm run measure`
+- [x] Re-measure port: `npm run measure`
 - [ ] Existing suites green against local Supabase
 - [ ] `docs/fix/baseline.json` and the first baseline report
 - [ ] `.github/workflows/ci.yml`, green on the branch
@@ -127,6 +127,13 @@ Phase: 0 (safety net, no UI changes)
   - `axe-core` comes in through `@axe-core/playwright`. If that package goes, add it as its own dev dependency.
   - Ten pages are now measured at once instead of seven, because most of the time is waiting. A run with a reused build, seeding included, takes 48 seconds. Two runs of the final code gave the same counts, and the 13 older rules did not change. `npm test` 218 pass, type check and `check:ui` clean, lint 0 errors and the same 27 warnings, coverage and guard pass. No app code changed and the browser suite was not run.
 
+- Re-measure slice 5c (2026-12-22): `scripts/fix/measure/unmeasured.json` lists the 125 failed review rules that `npm run measure` does not count, each with a reason (5ab64ce). With the 15 it counts, that is all 140 rules behind the 825 failures. Red proof in `docs/fix/red/phase0-measure-unmeasured.txt` (the new test failed at 9005d75, while the list was empty). This was the last slice of the port.
+  - The test in `scripts/fix/measure.test.mjs` fails when a failed rule is neither counted nor listed, is both, or has no reason. When a rule gets counted later, take it off the list in the same commit.
+  - The same file says what the counts leave out: `views` for all rules (390 px and the first view of each overlay only) and `limits` for single rules.
+  - What this means for later phases: the baseline cannot notice these 125 rules getting worse, only each row's own test can. For a row whose rules are all on the list, "the row's counts drop" (plan section 7) cannot be shown, so its test and screenshots are the proof. Seven rules start their reason with "Countable": a script could count them at least in part, and the reason says why it does not yet.
+  - The reasons come from the rulebook and most of the review's grading scripts. The scripts for content, resilience, trust, code and licences were not read, so those reasons rest on the rulebook and the backlog titles.
+  - `npm test` 219 pass, type check and `check:ui` clean, lint 0 errors and the same 27 warnings, coverage and guard pass. No app code or measuring code changed, so neither the measurement nor the browser suite was run.
+
 ## Filling in the test column
 
 - A named test is the file, a space, and the name in double quotes: `e2e/ring.spec.ts "F-002 focus ring is 3:1"`. Write the name exactly as it is in the source, including any `${path}`. Separate several with `; ` and write a pipe as `\|`. Only files in `e2e/` and `src/` count, and the call must be plain `test(`.
@@ -147,27 +154,23 @@ Run `node scripts/fix/coverage.mjs`. Stage the files, then run `node scripts/fix
 
 ## Next
 
-Do slice 5c, the last of the re-measure port (plan 4.3, layer 3), then tick the phase 0 item. After that comes "Existing suites green against local Supabase".
+Do "Existing suites green against local Supabase". After that comes the baseline.
 
-For 5c, take every rule that has a FAIL row in `docs/fix/row-map.json` (keys look like `log INT-01`) and is not in `RULES` (`rules.mjs`) or counted by `code.mjs`. Write each with a reason into a committed file such as `scripts/fix/measure/unmeasured.json`, and add a unit test that fails when a rule is in neither place or in both. Do not quote the account's data in the reasons. Slice 5b leaves two views short of the review: axe at 1440 px, and the later steps of overlays. Name those there too.
+1. Start the local stack and seed it (see "Using the local stack"). Then run `node scripts/fix/with-local-db.mjs test:e2e`, both projects, and write down every test that fails and why. So far only `routes.spec.ts` has run against the local stack. The suite uses port 3100, the real clock and the seeded user. Seed again before each run, because the specs write data.
+2. Sort the failures. One that comes from the local stack or the seeded data (no recent food, another date, another count of rows) is fixed in the seed or in the way the suite is started. R1 forbids removing or changing an `expect(` line, skipping a test, or raising a timeout.
+3. Expect a conflict in `e2e/a11y.spec.ts`. It demands no axe violations on 7 pages and the add sheet, and the re-measure already counts some on several of them. Its axe tags are not the ones the measurement uses (`TAGS` in the spec), so check which pages really fail. Such a failure is a real app fault: phase 0 may not change the UI, and R1 forbids weakening the test. If it happens, name the backlog rows that will fix each one, and ask Kristian under "Questions" how Gate 0 ("every suite runs green") should treat them. Do not decide that alone. Then go on with the next item.
+4. `e2e/perf.spec.ts` compares with times in `e2e/perf-baseline.json`, which were not measured on this stack. It allows 80 ms or 30% more, whichever is larger. If the times are recorded again for the local stack, say so in this file, because it moves a limit.
 
-How the script is built: `scripts/fix/measure.mjs` builds and starts the app, signs in and visits every screen and overlay in each theme, ten pages at a time. `collectResized` gets a page of its own, because it leaves the text at 200%. A collector in `scripts/fix/measure/` runs inside the page, takes the area to measure (the whole page or one overlay) and returns raw data. It can call only the helpers in `shown.mjs` (`isShown`, `within`) and `paint.mjs` (`rgba`, `behind`, `fillOf`, `ringsOf`) from outside, which are loaded into every page. `collectFocus` must stay last, because it moves the focus. `code.mjs` reads the source and needs no browser. `rules.mjs` holds one entry per rule that returns what breaks it, as a list or as one list per theme. Collect what does not depend on the theme only in dark, as the tap targets do. To add a rule, add its collector's result to what `measureScreen` returns and an entry to `RULES`. Name any other script that reaches the database `measure*.mjs`, or the guard will not check it for the production refusal.
+How the measuring script is built: `scripts/fix/measure.mjs` builds and starts the app, signs in and visits every screen and overlay in each theme, ten pages at a time. `collectResized` gets a page of its own, because it leaves the text at 200%. A collector in `scripts/fix/measure/` runs inside the page, takes the area to measure (the whole page or one overlay) and returns raw data. It can call only the helpers in `shown.mjs` (`isShown`, `within`) and `paint.mjs` (`rgba`, `behind`, `fillOf`, `ringsOf`) from outside, which are loaded into every page. `collectFocus` must stay last, because it moves the focus. `code.mjs` reads the source and needs no browser. `rules.mjs` holds one entry per rule that returns what breaks it, as a list or as one list per theme. Collect what does not depend on the theme only in dark, as the tap targets do. To add a rule, add its collector's result to what `measureScreen` returns and an entry to `RULES`. Name any other script that reaches the database `measure*.mjs`, or the guard will not check it for the production refusal.
 
-What to know first:
+What to know about measuring:
 - The review's measuring scripts are `docs/strict-review/scripts/measure-*.mjs`. They get their browser and address from `docs/strict-review/runner/pw.mjs`, whose `BASE` is the production site with Kristian's login. Do not run them. Copy the in-page measuring functions into `scripts/fix/measure/`, which must work in CI without the review folder.
-- They write raw measurements, not counts. The verdicts are in `docs/strict-review/scripts/grades/<angle>.mjs`, partly written by hand (see `int.mjs`), so many rules have no script that decides PASS or FAIL. Those cannot be in the baseline as measured counts. List them in a committed file with a reason, so the gap is visible and the first baseline report can explain it.
+- They write raw measurements, not counts. The verdicts are in `docs/strict-review/scripts/grades/<angle>.mjs`, partly written by hand (see `int.mjs`), so many rules have no script that decides PASS or FAIL. Those are in `scripts/fix/measure/unmeasured.json`, which the first baseline report should use to explain the gap.
 - The scripts name production's session id. Use the paths in `scripts/fix/measure/screens.mjs` instead.
 - `scripts/fix/measure/out/` holds `counts.json` and the raw `pages.json`. It is gitignored and must stay so: the raw file holds the contact address from the legal pages.
 
-Slices:
-1. Done: the clock, the frame and INT-01.
-2. Done: contrast in the three themes (COL-01).
-3. Done: spacing, corners and type sizes (LAY-01, SHP-01, TYP-01, TYP-02), in `scale.mjs`. Shadows are rule SHP-04, which Gate A does not name, so they are not measured. Slice 5 adds them or lists them as unmeasured.
-4. Done: the code rules (COD-01, COD-02, COD-03, COD-06, COD-09) in `code.mjs`, and COL-02 and COL-07 in `marks.mjs`.
-5. What is left. Read each rule's fail test in `docs/strict-review/rulebook.md` and compare the result with `docs/strict-review/grades/`, as the earlier slices did.
-   - 5a. Done: the 12 overlays and the workout set form, in `overlays.mjs`.
-   - 5b. Done: 200% text in `resize.mjs` and axe in `axe.mjs`. Helpers on this PC only: `out/large.mjs [view ...]` lists what breaks both rules, `out/inspect.mjs <view> <text>` shows the raw boxes at 200%, `out/overlays.mjs` compares with the counts kept by `out/overlays.mjs save`, and `out/repeat.mjs` measures again and says if anything changed.
-   - 5c. A committed file that lists every rule in the review's failures that is not measured, each with a reason. SHP-04 (shadows) goes there unless it is measured.
+- Which file counts what: `targets.mjs` INT-01, `contrast.mjs` COL-01, `scale.mjs` LAY-01, SHP-01, TYP-01 and TYP-02, `marks.mjs` COL-02 and COL-07, `resize.mjs` A11Y-06, `axe.mjs` A11Y-01, `code.mjs` the COD rules. `overlays.mjs` opens the overlays and the set form.
+- Helpers on this PC only, in `scripts/fix/measure/out/`: `summary.mjs` lists the wrong values per screen, `large.mjs [view ...]` lists what breaks A11Y-01 and A11Y-06, `inspect.mjs <view> <text>` shows the raw boxes at 200%, `overlays.mjs` compares with the counts kept by `overlays.mjs save`, and `repeat.mjs` measures again and says if anything changed.
 
 Only the baseline step writes `docs/fix/baseline.json`. Test the pure counting functions with `node --test`, test first, in `scripts/fix/measure.test.mjs`. Keep a run with a reused build under about a minute. Run the checks that do not depend on each other (`npm test`, type check, lint, `check:ui`, coverage) at the same time, but measure alone. Runs may not use `node -e`, shell redirects or `cp`; the edit tools and scripts under `scripts/fix/` work.
 
@@ -176,9 +179,9 @@ Only the baseline step writes `docs/fix/baseline.json`. Test the pure counting f
 ```
 Phase: 0 (GATE 0 not yet run)
 Rows: 0 fixed / 0 red / 189 open / 0 wontfix (of 189), grouping not approved yet
-This run: re-measure port slice 5b done (200% text and axe, on the 14 screens, 12 overlays and set form)
+This run: re-measure port finished with slice 5c (15 rules counted, 125 listed with a reason)
 Baseline: not taken yet
 CI: no workflow yet (it will need fetch-depth: 0 for the guard)
-Next: re-measure port, slice 5c (the committed list of rules that are not measured, with reasons)
+Next: existing suites green against local Supabase, starting with a full browser run
 Blocked: none
 ```
