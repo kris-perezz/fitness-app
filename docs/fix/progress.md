@@ -98,6 +98,17 @@ Phase: 0 (safety net, no UI changes)
   - Limits: SHP-01 does not check that one kind of component uses one radius. The value typed into a field is not collected, so neither its size nor its contrast is counted. Spacing, corners and sizes are read in the dark theme only, although strawberry restates `--radius`. Only 390 px is measured.
   - `npm test` 199 pass, type check and `check:ui` clean, lint 0 errors and the same 27 warnings, coverage and guard pass. No app code changed and the browser suite was not run. A run with a reused build took 24 seconds.
 
+- Re-measure slice 4 (2026-12-22): `npm run measure` also counts COD-01, COD-02, COD-03, COD-06 and COD-09 in the code, and COL-02 and COL-07 on the 14 screens (6579552). Red proof in `docs/fix/red/phase0-measure-code-marks.txt` (9 of 23 failed before the code existed; the 14 that passed are from slices 1 to 3).
+  - The code rules have no screens. Shared code is counted where it is written, as `COD-03 app` and `COD-03 registry` (`src/components/ui/`), so a gain in one cannot hide a loss in the other. App and registry: COD-01 5 and 8, COD-02 4 and 10, COD-03 14 and 4, COD-06 4 and 12, COD-09 2 and 0.
+  - What one code count means. COD-01: one hex, colour function or palette class. COD-02: one spacing or size class in px, rem or em, unless a comment on the line or right above it gives the same number. COD-03 and COD-06: one arbitrary font size, and one arbitrary corner or shadow class. COD-09: one `style` with at least one value that never changes. Comments never count, and neither do the generated icons, the manifest, the browser's theme colour and `global-error.tsx`, because the theme's variables do not exist there.
+  - Compared with the review: COD-03 is the same 18 uses. COD-06 is the same 16. COD-01 also counts the shadow colour in `day-rings.tsx`, which the review did not name. COD-02 also counts four rem margins in `input-group.tsx`, because the review searched for px only. COD-09 counts the calorie ring's caption, which the review took for a calculated value, and misses the skeleton heights in `page-skeleton.tsx:37`: they come from a fixed list, but the code cannot tell that from a changing value. F-016 therefore needs its own test for the skeleton.
+  - COL-02 is stored per theme. It counts each Tab stop whose focus mark is under 3:1 or missing, plus each colour under 3:1 in a chart or ring, once per drawing. Counts are dark, light, strawberry: log 20/20/20, logmonth 43/90/43, foods 14/14/14, recipes 10/10/10, recipe 19/19/19, goals 24/24/24, progress 25/26/25, trends 7/11/9, train 19/19/19, workout 33/33/33, exercise 7/8/8, privacy and terms 6/6/6, notfound 5/5/5.
+  - COL-07 is dark only: Tab stops as above, today and selected marks under 3:1, and disabled text under 3:1. Counts in the usual screen order: 19, 26, 14, 10, 19, 24, 42, 7, 37, 33, 7, 6, 6, 5.
+  - Every Tab stop on every screen fails today, as in the review: the ring measures 1.89 dark and 1.55 light on a card (review 1.87 and 1.54). The six charts that take focus show nothing at all. Ring tracks, chart dots, faded bars and disabled days also match the review's numbers. Today and selected marks all pass in dark.
+  - New against the review: strawberry's faded Trends bars measure 1.65, and the first laps of the month rings outside the month are faint in every theme.
+  - Limits: field borders, the off state of switches and icons are not measured, and the review did not grade them either. The Trends goal line where it crosses a bar is measured against the card only. Overlays are slice 5.
+  - Three runs gave the same counts, and the six older rules did not change. A run with a reused build, seeding included, took 25 seconds. `npm test` 208 pass, type check and `check:ui` clean, lint 0 errors and the same 27 warnings, coverage and guard pass. No app code changed and the browser suite was not run.
+
 ## Filling in the test column
 
 - A named test is the file, a space, and the name in double quotes: `e2e/ring.spec.ts "F-002 focus ring is 3:1"`. Write the name exactly as it is in the source, including any `${path}`. Separate several with `; ` and write a pipe as `\|`. Only files in `e2e/` and `src/` count, and the call must be plain `test(`.
@@ -118,9 +129,9 @@ Run `node scripts/fix/coverage.mjs`. Stage the files, then run `node scripts/fix
 
 ## Next
 
-Do slice 4 of the re-measure port, `npm run measure` (plan 4.3, layer 3). It is too big for one run, so do it in the slices below, one per run, and tick the phase 0 item only when all are done.
+Do slice 5, the last of the re-measure port, `npm run measure` (plan 4.3, layer 3). It may be too big for one run: do 5a, 5b and 5c below, one per run if needed, and tick the phase 0 item only when all are done.
 
-How the script is built: `scripts/fix/measure.mjs` builds and starts the app, signs in and visits every screen in each theme, seven pages at a time. A collector in `scripts/fix/measure/` runs inside the page and returns raw data. It can call only `isShown` from outside, which is loaded into every page. `rules.mjs` holds one entry per rule that returns what breaks it, as a list or as one list per theme. Collect what does not depend on the theme only in dark, as the tap targets do. To add a rule, add its collector's result to what `measureScreen` returns and an entry to `RULES`. Name any other script that reaches the database `measure*.mjs`, or the guard will not check it for the production refusal.
+How the script is built: `scripts/fix/measure.mjs` builds and starts the app, signs in and visits every screen in each theme, seven pages at a time. A collector in `scripts/fix/measure/` runs inside the page and returns raw data. It can call only `isShown` and the helpers in `paint.mjs` (`rgba`, `behind`, `ringsOf`) from outside, which are loaded into every page. `collectFocus` must stay last, because it moves the focus. `code.mjs` reads the source and needs no browser. `rules.mjs` holds one entry per rule that returns what breaks it, as a list or as one list per theme. Collect what does not depend on the theme only in dark, as the tap targets do. To add a rule, add its collector's result to what `measureScreen` returns and an entry to `RULES`. Name any other script that reaches the database `measure*.mjs`, or the guard will not check it for the production refusal.
 
 What to know first:
 - The review's measuring scripts are `docs/strict-review/scripts/measure-*.mjs`. They get their browser and address from `docs/strict-review/runner/pw.mjs`, whose `BASE` is the production site with Kristian's login. Do not run them. Copy the in-page measuring functions into `scripts/fix/measure/`, which must work in CI without the review folder.
@@ -132,8 +143,11 @@ Slices:
 1. Done: the clock, the frame and INT-01.
 2. Done: contrast in the three themes (COL-01).
 3. Done: spacing, corners and type sizes (LAY-01, SHP-01, TYP-01, TYP-02), in `scale.mjs`. Shadows are rule SHP-04, which Gate A does not name, so they are not measured. Slice 5 adds them or lists them as unmeasured.
-4. First read the fail test of each rule in `docs/strict-review/rulebook.md` and how each screen was judged in `docs/strict-review/grades/` (`cod.md`, `col.md`). Then compare the result with the review, as the earlier slices did. The code rules COD-01, COD-02, COD-03, COD-06 and COD-09, from `scan-code.mjs`, which needs no browser. Then COL-02 (focus rings from `focus-proof.mjs`, chart marks and rings from the `svgFills` part of `measure-targets-contrast.mjs`) and COL-07, which Gate A also needs. `contrastOf` in `contrast.mjs` works for these too.
-5. The 12 overlays and the workout set form (INT-01 needs both, COL-01 and the slice 3 rules the overlays), 200% text and axe, then the list of rules that stay unmeasured.
+4. Done: the code rules (COD-01, COD-02, COD-03, COD-06, COD-09) in `code.mjs`, and COL-02 and COL-07 in `marks.mjs`.
+5. What is left. Read each rule's fail test in `docs/strict-review/rulebook.md` and compare the result with `docs/strict-review/grades/`, as the earlier slices did.
+   - 5a. The 12 overlays (names and how to open each: `docs/strict-review/inventory.md`) and the workout set form. Add INT-01, COL-01, COL-02, COL-07 and the slice 3 rules for the overlays, and INT-01 for the set form. Collect inside the open overlay only, so the page behind it is not counted twice. Dropdown menus show the highlighted item by its fill and not by a ring, so `collectFocus` needs that case. Writes are blocked while measuring, so open overlays without saving anything.
+   - 5b. 200% text and axe on the 14 screens.
+   - 5c. A committed file that lists every rule in the review's failures that is not measured, each with a reason. SHP-04 (shadows) goes there unless it is measured.
 
 Only the baseline step writes `docs/fix/baseline.json`. Test the pure counting functions with `node --test`, test first, in `scripts/fix/measure.test.mjs`. Keep a run with a reused build under about a minute. Run the checks that do not depend on each other (`npm test`, type check, lint, `check:ui`, coverage) at the same time, but measure alone. Runs may not use `node -e`, shell redirects or `cp`; the edit tools and scripts under `scripts/fix/` work.
 
@@ -142,9 +156,9 @@ Only the baseline step writes `docs/fix/baseline.json`. Test the pure counting f
 ```
 Phase: 0 (GATE 0 not yet run)
 Rows: 0 fixed / 0 red / 189 open / 0 wontfix (of 189), grouping not approved yet
-This run: re-measure port slice 3 of 5 done (LAY-01, SHP-01, TYP-01, TYP-02)
+This run: re-measure port slice 4 of 5 done (COD-01, COD-02, COD-03, COD-06, COD-09, COL-02, COL-07)
 Baseline: not taken yet
 CI: no workflow yet (it will need fetch-depth: 0 for the guard)
-Next: re-measure port, slice 4 (code rules COD-01/02/03/06/09, then COL-02 and COL-07)
+Next: re-measure port, slice 5a (the 12 overlays and the workout set form)
 Blocked: none
 ```
