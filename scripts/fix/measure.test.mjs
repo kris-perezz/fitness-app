@@ -41,6 +41,8 @@ test("the server clock refuses to start without a valid time", () => {
   assert.match(stderr, /FROZEN_NOW/);
 });
 
+const NO_MARKS = { dark: { shapes: [], focus: [], states: [] } };
+
 test("a target counts as too small when either side is under 44 px, except links inside text", async () => {
   const { tooSmall } = await import("./measure/targets.mjs");
   const target = (w, h, inline = false) => ({ w, h, inline });
@@ -52,8 +54,8 @@ test("a target counts as too small when either side is under 44 px, except links
 test("counts hold every measured screen, zeros included", async () => {
   const { countRules } = await import("./measure/rules.mjs");
   const counts = countRules({
-    log: { targets: [{ w: 44, h: 44, inline: false }], texts: { dark: [] }, boxes: [] },
-    foods: { targets: [{ w: 340, h: 32, inline: false }], texts: { dark: [] }, boxes: [] },
+    log: { targets: [{ w: 44, h: 44, inline: false }], texts: { dark: [] }, boxes: [], marks: NO_MARKS },
+    foods: { targets: [{ w: 340, h: 32, inline: false }], texts: { dark: [] }, boxes: [], marks: NO_MARKS },
   });
   assert.deepEqual(counts["INT-01"], { log: 0, foods: 1 });
 });
@@ -92,7 +94,7 @@ test("text is too faint under 4.5:1, or under 3:1 when large, unless it is disab
 test("faint text is counted per theme, so one theme cannot hide another getting worse", async () => {
   const { countRules } = await import("./measure/rules.mjs");
   const faint = text([200, 200, 200, 1], [WHITE]);
-  const page = { targets: [], texts: { dark: [], light: [faint], strawberry: [faint, faint] }, boxes: [] };
+  const page = { targets: [], texts: { dark: [], light: [faint], strawberry: [faint, faint] }, boxes: [], marks: NO_MARKS };
   const counts = countRules({ log: page });
   assert.deepEqual(counts["COL-01"], { log: { dark: 0, light: 1, strawberry: 2 } });
 });
@@ -133,10 +135,109 @@ test("a text is too small under 12 px, and running text on a reading page under 
 test("spacing, radius and type are counted per screen from the dark theme", async () => {
   const { countRules } = await import("./measure/rules.mjs");
   const dark = [text([0, 0, 0, 1], [WHITE], { size: 14, prose: true }), text([0, 0, 0, 1], [WHITE], { size: 11 })];
-  const page = { targets: [], texts: { dark }, boxes: [{ el: "div", spacing: [6, 6, 8], radii: ["14px"] }] };
+  const page = { targets: [], texts: { dark }, boxes: [{ el: "div", spacing: [6, 6, 8], radii: ["14px"] }], marks: NO_MARKS };
   const counts = countRules({ log: page, terms: page });
   assert.deepEqual(counts["LAY-01"], { log: 2, terms: 2 });
   assert.deepEqual(counts["SHP-01"], { log: 1, terms: 1 });
   assert.deepEqual(counts["TYP-01"], { log: 1, terms: 1 });
   assert.deepEqual(counts["TYP-02"], { log: 1, terms: 2 });
+});
+
+const FAINT = { color: [200, 200, 200, 1], layers: [WHITE] };
+const CLEAR = { color: [0, 0, 0, 1], layers: [WHITE] };
+
+test("a chart mark is too faint under 3:1", async () => {
+  const { faintMarks } = await import("./measure/marks.mjs");
+  // 3.98:1 and 2.85:1 on white.
+  const enough = { color: [127.5, 127.5, 127.5, 1], layers: [WHITE] };
+  const tooLittle = { color: [153, 153, 153, 1], layers: [WHITE] };
+  assert.deepEqual(faintMarks([CLEAR, FAINT, enough, tooLittle]), [FAINT, tooLittle]);
+});
+
+test("a state is unseen when nothing marks it or its clearest mark is under 3:1", async () => {
+  const { unseen } = await import("./measure/marks.mjs");
+  const bare = { name: "bare", marks: [] };
+  const weak = { name: "weak", marks: [FAINT, FAINT] };
+  const good = { name: "good", marks: [FAINT, CLEAR] };
+  assert.deepEqual(unseen([bare, weak, good]), [bare, weak]);
+});
+
+test("marks and focus count in every theme, and states only in dark", async () => {
+  const { countRules } = await import("./measure/rules.mjs");
+  const lost = { name: "lost", marks: [] };
+  const marks = {
+    dark: { shapes: [FAINT, CLEAR], focus: [lost], states: [lost, lost] },
+    light: { shapes: [FAINT], focus: [lost, lost], states: [lost] },
+  };
+  const off = (color) => text(color, [WHITE], { disabled: true });
+  const texts = { dark: [off([200, 200, 200, 1]), off([0, 0, 0, 1]), text([200, 200, 200, 1], [WHITE])], light: [] };
+  const counts = countRules({ log: { targets: [], boxes: [], texts, marks } });
+  assert.deepEqual(counts["COL-02"], { log: { dark: 2, light: 3 } });
+  // One focus, two states and one disabled text.
+  assert.deepEqual(counts["COL-07"], { log: 4 });
+});
+
+async function scan(source, path = "src/components/a.tsx") {
+  const { scanCode } = await import("./measure/code.mjs");
+  const found = scanCode({ [path]: source });
+  return Object.fromEntries(Object.entries(found).map(([rule, hits]) => [rule, hits.map((hit) => hit.what)]));
+}
+
+test("colours written into the code count, while tokens and comments do not", async () => {
+  const found = await scan(`
+    // Was #fff, then rgb(0 0 0), then bg-black.
+    const shadow = "drop-shadow(0 0 1px rgb(0 0 0 / 0.5))";
+    const a = <p className="bg-card text-muted-foreground hover:bg-black/10 dark:text-red-500 border-(--color-border)" />;
+    const b = <p className={\`stroke-[#ccc] \${shadow} fill-white\`} />;
+  `);
+  assert.deepEqual(found["COD-01"], ["rgb(", "bg-black", "text-red-500", "#ccc", "fill-white"]);
+});
+
+test("colours are allowed where the theme cannot reach", async () => {
+  assert.deepEqual((await scan('const a = "#0a0a0a";', "src/app/icon.tsx"))["COD-01"], []);
+  const viewport = 'export const viewport = { themeColor: [{ color: "#f5f5f5" }], other: "#eeeeee" };';
+  assert.deepEqual((await scan(viewport, "src/app/layout.tsx"))["COD-01"], ["#eeeeee"]);
+});
+
+test("a fixed size counts unless a comment beside it gives the number", async () => {
+  const found = await scan(`
+    const a = "h-[68px] w-full data-[size=sm]:w-[24px] ml-[-0.3rem] max-h-[85dvh] w-[calc(100%-2rem)] ring-[3px]";
+    /** About 180px on a phone. */
+    const b = "h-[180px]";
+    // Tall enough for five rows.
+    const c = "h-[300px]";
+  `);
+  assert.deepEqual(found["COD-02"], ["h-[68px]", "w-[24px]", "ml-[-0.3rem]", "h-[300px]"]);
+});
+
+test("font sizes, corners and shadows count when written as arbitrary classes", async () => {
+  const found = await scan(`
+    const a = "text-[11px] text-sm md:text-[0.8rem] text-[color:red] rounded-xl rounded-(--cell-radius)";
+    const b = "rounded-[2px] data-[size=sm]:rounded-t-[min(var(--radius-md),10px)] shadow-[var(--shadow-card)] shadow-sm";
+    const c = "transition-[color,box-shadow]";
+  `);
+  assert.deepEqual(found["COD-03"], ["text-[11px]", "text-[0.8rem]"]);
+  assert.deepEqual(found["COD-06"], ["rounded-[2px]", "rounded-t-[min(var(--radius-md),10px)]", "shadow-[var(--shadow-card)]"]);
+});
+
+test("an inline style counts once when any of its values never changes", async () => {
+  const found = await scan(`
+    const a = <p style={{ width: RING_SIZE, height: RING_SIZE }} />;
+    const b = <p style={{ opacity: offset / 2, marginTop: 4 }} />;
+    const c = <p style={{ transform: \`translateX(\${offset}px)\`, background: item.color }} />;
+    const d = <p style={{ "--gap": 4 } as React.CSSProperties} />;
+    const e = <p style={{ lineHeight: \`\${LINE_PX}px\` }} />;
+  `);
+  assert.deepEqual(found["COD-09"], ["width, height", "marginTop", "lineHeight"]);
+});
+
+test("code is counted apart for the app and the registry components, zeros included", async () => {
+  const { countCode } = await import("./measure/code.mjs");
+  const counts = countCode({
+    "src/components/ui/button.tsx": 'const a = "text-[0.8rem]";',
+    "src/components/nav.tsx": 'const a = "text-[11px]"; const b = "text-[11px] bg-white";',
+  });
+  assert.deepEqual(counts["COD-03"], { app: 2, registry: 1 });
+  assert.deepEqual(counts["COD-01"], { app: 1, registry: 0 });
+  assert.deepEqual(counts["COD-09"], { app: 0, registry: 0 });
 });

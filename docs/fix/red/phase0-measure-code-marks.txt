@@ -1,0 +1,39 @@
+$ node --test scripts/fix/measure.test.mjs
+(2026-12-22, before scripts/fix/measure/code.mjs and marks.mjs existed; paths shortened, stack traces trimmed.
+After this run the empty marks in the older tests' sample pages were written out in full; no assertion changed.)
+
+✔ measuring refuses a hosted Supabase project, even with the production opt-in
+✔ the server clock freezes the current day but not token expiry times
+✔ the server clock refuses to start without a valid time
+✔ a target counts as too small when either side is under 44 px, except links inside text
+✔ counts hold every measured screen, zeros included
+✔ the 14 screens use the review's names
+✔ contrast blends see-through text and backgrounds before comparing them
+✔ text is too faint under 4.5:1, or under 3:1 when large, unless it is disabled
+✔ faint text is counted per theme, so one theme cannot hide another getting worse
+✔ every padding, margin or gap that is not a multiple of 4 px counts, except hairlines
+✔ a box counts once when any corner is off the radius scale, while pills and circles pass
+✔ a text counts when its size is off the type scale
+✔ a text is too small under 12 px, and running text on a reading page under 16 px
+✔ spacing, radius and type are counted per screen from the dark theme
+✖ a chart mark is too faint under 3:1
+  Error [ERR_MODULE_NOT_FOUND]: Cannot find module 'scripts/fix/measure/marks.mjs'
+✖ a state is unseen when nothing marks it or its clearest mark is under 3:1
+  Error [ERR_MODULE_NOT_FOUND]: Cannot find module 'scripts/fix/measure/marks.mjs'
+✖ marks and focus count in every theme, and states only in dark
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + undefined
+  - { log: { dark: 2, light: 3 } }
+✖ colours written into the code count, while tokens and comments do not
+  Error [ERR_MODULE_NOT_FOUND]: Cannot find module 'scripts/fix/measure/code.mjs'
+✖ colours are allowed where the theme cannot reach
+  Error [ERR_MODULE_NOT_FOUND]: Cannot find module 'scripts/fix/measure/code.mjs'
+✖ a fixed size counts unless a comment beside it gives the number
+  Error [ERR_MODULE_NOT_FOUND]: Cannot find module 'scripts/fix/measure/code.mjs'
+✖ font sizes, corners and shadows count when written as arbitrary classes
+  Error [ERR_MODULE_NOT_FOUND]: Cannot find module 'scripts/fix/measure/code.mjs'
+✖ an inline style counts once when any of its values never changes
+  Error [ERR_MODULE_NOT_FOUND]: Cannot find module 'scripts/fix/measure/code.mjs'
+✖ code is counted apart for the app and the registry components, zeros included
+  Error [ERR_MODULE_NOT_FOUND]: Cannot find module 'scripts/fix/measure/code.mjs'
+tests 23, pass 14, fail 9
