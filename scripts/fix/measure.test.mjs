@@ -72,6 +72,23 @@ test("the 14 screens use the review's names", async () => {
   assert.deepEqual(Object.keys(SCREENS).filter((name) => !known.has(name)), []);
 });
 
+test("every rule the review failed is counted, or listed as unmeasured with a reason, never both", async () => {
+  const { RULES } = await import("./measure/rules.mjs");
+  const { countCode } = await import("./measure/code.mjs");
+  const readJson = (path) => JSON.parse(readFileSync(new URL(path, import.meta.url), "utf8"));
+  const map = readJson("../../docs/fix/row-map.json");
+  const { unmeasured, limits } = readJson("./measure/unmeasured.json");
+  const failed = new Set(Object.keys(map.fail).map((key) => key.split(" ")[1]));
+  const counted = new Set([...Object.keys(RULES), ...Object.keys(countCode({}))]);
+  const listed = new Set(Object.keys(unmeasured));
+  assert.deepEqual([...failed.difference(counted.union(listed))], [], "neither counted nor listed");
+  assert.deepEqual([...listed.intersection(counted)], [], "both counted and listed");
+  assert.deepEqual([...listed.difference(failed)], [], "listed, but the review did not fail it");
+  assert.deepEqual(Object.keys(limits).filter((rule) => !counted.has(rule)), [], "a limit of a rule that is not counted");
+  const empty = Object.entries({ ...unmeasured, ...limits }).filter(([, reason]) => !/\S+ \S+/.test(reason));
+  assert.deepEqual(empty, [], "without a reason");
+});
+
 test("the 12 overlays use the review's names, and each opens on a measured screen", async () => {
   const { OVERLAYS } = await import("./measure/overlays.mjs");
   const { SCREENS } = await import("./measure/screens.mjs");
