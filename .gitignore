@@ -61,3 +61,10 @@ supabase/personal/
 /e2e/.auth/
 /test-results/
 /playwright-report/
+
+# UI fix runner: local state, and real-account output that must stay private.
+/docs/fix/private/
+/docs/fix/runner/log.txt
+/docs/fix/runner/STOP
+/docs/fix/runner/RUNNING
+/docs/fix/runner/approved.txt
