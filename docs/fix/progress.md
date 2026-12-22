@@ -16,7 +16,7 @@ Phase: 0 (safety net, no UI changes)
 - [x] Re-measure port: `npm run measure`
 - [ ] Existing suites green against local Supabase: 80 of 84 browser tests pass. The other 4 fail on real app faults and wait for question 5, so go on with the next item
 - [x] `docs/fix/baseline.json` and the first baseline report (`docs/fix/baseline-report.md`)
-- [ ] `.github/workflows/ci.yml`, green on the branch
+- [ ] `.github/workflows/ci.yml`, green on the branch: written in c77cfc0, its first result on GitHub not read yet
 - [ ] Gate 0: the two scratch commits rejected by guard.mjs, output saved, commits reverted
 
 ## Questions for Kristian
@@ -155,6 +155,14 @@ Phase: 0 (safety net, no UI changes)
   - The comparing code is in `scripts/fix/baseline.mjs`, and the guard uses the same function, so both read R2 alike.
   - Two measurements after the saved one gave the same counts. `npm test` 223 pass, type check and `check:ui` clean, lint 0 errors and the same 27 warnings, coverage and guard pass. No app code changed and the browser suite was not run.
 
+- CI workflow (2026-12-22): `.github/workflows/ci.yml` written (c77cfc0). It has not run on GitHub yet, because the runner pushes after this run.
+  - Jobs: `checks` (guard, coverage, lint, unit tests, `check:ui`, types), `test:e2e` and `measure` each with their own local stack, and `ci`, which passes only when all the others passed. `ci` is the name main should require. The production build is part of the two database jobs. No secrets are used.
+  - Logs on GitHub need a login, but annotations on a public repo should not. So in GitHub Actions the browser suite and `measure` also report their failures as annotations.
+  - Checked on this PC with `GITHUB_ACTIONS` set: the file parses as YAML; `measure` exited 1 with one annotation naming the count when one saved count was lowered by hand (put back afterwards), and no other count differed; the full browser suite passed 80 of 84, and the four failures of question 5 each gave an annotation.
+  - `npm ci` installs from the lock file on Windows. Not proven: Linux, and the step `npx next typegen`, which runs may not call here.
+  - The nightly run repeats the same jobs on the branch. It starts only once the file is on main. The plan's full matrix of widths, themes and 200% text is not there, because the Playwright projects for it do not exist yet; add them to the nightly run when they do.
+  - `npm test` 223 pass, type check and `check:ui` clean, lint 0 errors and the same 27 warnings, coverage and guard pass. No app code changed.
+
 ## Filling in the test column
 
 - A named test is the file, a space, and the name in double quotes: `e2e/ring.spec.ts "F-002 focus ring is 3:1"`. Write the name exactly as it is in the source, including any `${path}`. Separate several with `; ` and write a pipe as `\|`. Only files in `e2e/` and `src/` count, and the call must be plain `test(`.
@@ -175,15 +183,15 @@ Run `node scripts/fix/coverage.mjs`. Stage the files, then run `node scripts/fix
 
 ## Next
 
-Do "`.github/workflows/ci.yml`, green on the branch". After that come the two scratch commits for Gate 0.
+Read the first CI result and fix what is wrong with the workflow. After that come the two scratch commits for Gate 0; do those in the same run if CI needs no fix.
 
-1. Read plan sections 8 and 9. The workflow runs on pushes to `fix/ui-backlog` and on pull requests to main, on `ubuntu-latest`, with a job or check named `ci`, because that is the name main will require. It also needs the nightly run on the branch. A scheduled workflow only starts once its file is on main, so the nightly part cannot be proven before Kristian merges.
-2. Check out with `fetch-depth: 0` and make sure `origin/main` exists, or the guard stops. Use Node 24 or later. On a pull request, check out the branch's own commit, because GitHub's temporary merge commit is not on the branch.
-3. Jobs that do not depend on each other can run side by side. Without a database: guard, lint, `npm test`, `check:ui`, type check, coverage. With one, each on its own machine with its own local stack: `test:e2e`, and `measure`. The start commands are under "Using the local stack". The login is the local one that `with-local-db.mjs` creates, so no secret is needed.
-4. The email check in the guard is skipped in CI, because the address file is not committed. That is expected; the runner checks it on this PC before pushing.
-5. `measure` has only run on Windows. If fonts on Linux give other counts, do not raise the baseline. Compare the counts first, and record what differs; which computer decides may then be a question for Kristian.
-6. The browser job will be red until question 5 is answered: `/goals` and `/foods` in `a11y.spec.ts`. Do not hide that in the workflow. Everything else should be green.
-7. A run cannot see the CI result in the same run, because the runner pushes afterwards. The repo is public, so try reading the result from GitHub's public page in the next run. If the settings deny that, record it as blocked. A push that adds a workflow file can also be refused if the PC's GitHub login lacks the workflow permission; look in `docs/fix/runner/log.txt`.
+1. Check in `docs/fix/runner/log.txt` that the push worked. A push that adds a workflow file can be refused if the PC's GitHub login lacks the workflow permission; that would need Kristian.
+2. Read the result with WebFetch, no login needed. `git remote -v` gives OWNER/REPO. Start with `https://api.github.com/repos/OWNER/REPO/actions/runs?branch=fix/ui-backlog`, then `.../actions/runs/RUN_ID/jobs` for each job's steps, and `.../check-runs/JOB_ID/annotations` for the failures (a job's id is also its check run's id). If this is denied, or the run is still going after a few minutes, record that and do the scratch commits.
+3. Expected red: `test:e2e`, only for `/goals` and `/foods` in `a11y.spec.ts` (question 5), and therefore `ci`. Do not hide that in the workflow. `checks` and `measure` should be green.
+4. `measure` has only run on Windows. If fonts on Linux give other counts, do not raise the baseline. Record what differs from the annotation; which computer decides may then be a question for Kristian.
+5. `perf.spec.ts` and the frame-time tests in `rules.spec.ts` measure time, so a slower GitHub machine may fail them. Do not raise their limits (R1); record it as a question.
+6. The email check in the guard is skipped in CI, because the address file is not committed. That is expected; the runner checks it on this PC before pushing.
+7. For the scratch commits, see Gate 0 in plan section 6: one adds `.skip`, one raises a baseline number, guard.mjs must reject both, the output is saved, and `git revert --no-commit` plus a normal message takes each back. Finish both reverts in the same run, or the runner will not push. Check first that a reverted weakening no longer fails the guard (run log, "Guard script").
 8. If the browser suite runs on a day after 2026-12-22, note whether it still passes (see "Existing suites" in the run log). CI will always run on a later day. A full run takes about two and a half minutes. On this PC, run it alone: it shares one account and one build folder with the measurement, and some of its tests measure time.
 
 How the measuring script is built: `scripts/fix/measure.mjs` builds and starts the app, signs in and visits every screen and overlay in each theme, ten pages at a time. `collectResized` gets a page of its own, because it leaves the text at 200%. A collector in `scripts/fix/measure/` runs inside the page, takes the area to measure (the whole page or one overlay) and returns raw data. It can call only the helpers in `shown.mjs` (`isShown`, `within`) and `paint.mjs` (`rgba`, `behind`, `fillOf`, `ringsOf`) from outside, which are loaded into every page. `collectFocus` must stay last, because it moves the focus. `code.mjs` reads the source and needs no browser. `rules.mjs` holds one entry per rule that returns what breaks it, as a list or as one list per theme. Collect what does not depend on the theme only in dark, as the tap targets do. To add a rule, add its collector's result to what `measureScreen` returns and an entry to `RULES`. Name any other script that reaches the database `measure*.mjs`, or the guard will not check it for the production refusal.
@@ -204,9 +212,9 @@ Only `measure --save` writes `docs/fix/baseline.json`; never edit it by hand. Te
 ```
 Phase: 0 (GATE 0 not yet run)
 Rows: 0 fixed / 0 red / 189 open / 0 wontfix (of 189), grouping not approved yet
-This run: first baseline and its report; npm run measure now fails on a worse count
-Baseline: taken, 442 counts for 15 rules, 4102 places that break a rule (not comparable with 825)
-CI: no workflow yet
-Next: .github/workflows/ci.yml
+This run: CI workflow written (c77cfc0); failures in GitHub Actions are also reported as annotations
+Baseline: taken, 442 counts for 15 rules, 4102 places that break a rule (not comparable with 825); unchanged
+CI: not run yet, the first run starts when the runner pushes; test:e2e and ci are expected red (question 5)
+Next: read the first CI result, then the two scratch commits for Gate 0
 Blocked: "existing suites green" waits for Kristian's answer to question 5; the next items do not
 ```
