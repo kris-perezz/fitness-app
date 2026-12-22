@@ -3,7 +3,7 @@
 // It needs docs/strict-review/, which is never committed, so it runs on this PC only.
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 
-const COLUMNS = [
+export const COLUMNS = [
   "id", "title", "source", "rules", "sev", "screens", "phase",
   "test", "manual", "status", "approved", "before → after", "commits",
 ];
@@ -15,7 +15,7 @@ const SCREENS = [
   "deleterecipeconfirm", "goalshint", "thememenu", "whichday", "weighin", "exercisepicker",
 ];
 
-const cells = (line) => line.split(/(?<!\\)\|/).slice(1, -1).map((c) => c.trim());
+export const cells = (line) => line.split(/(?<!\\)\|/).slice(1, -1).map((c) => c.trim());
 const words = (text) => text.split(/\s+/).filter(Boolean);
 const sorted = (map) => Object.fromEntries([...map].sort(([a], [b]) => (a < b ? -1 : 1)));
 
