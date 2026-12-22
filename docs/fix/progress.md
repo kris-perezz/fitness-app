@@ -12,7 +12,7 @@ Phase: 0 (safety net, no UI changes)
 - [x] `scripts/fix/seed.mjs`: seeded test user and empty test user, with the R4 refusal
 - [x] `scripts/fix/guard.mjs` (R1, R2, R4, R5, R7, R8, R10 to R12), with a unit test
 - [x] `scripts/fix/backlog.mjs`: `docs/fix/backlog.md` and a draft `docs/fix/row-map.json`
-- [ ] `scripts/fix/coverage.mjs`: 825/825 FAIL rows mapped, GAP rows included
+- [x] `scripts/fix/coverage.mjs`: 825/825 FAIL rows mapped, GAP rows included
 - [ ] Re-measure port: `npm run measure`
 - [ ] Existing suites green against local Supabase
 - [ ] `docs/fix/baseline.json` and the first baseline report
@@ -65,9 +65,21 @@ Phase: 0 (safety net, no UI changes)
   - To regroup, edit `causes.mjs` and rerun. Status, approval and the other hand columns survive. The map says `"status": "draft"`; once Kristian approves, change it to `"frozen"` and the script refuses any other grouping.
   - `npm test` 175 pass, type check and `check:ui` clean, lint 0 errors and the same 27 warnings. No app code changed and the browser suite was not run.
 
+- Coverage (2026-12-22): `scripts/fix/coverage.mjs` checks C1 to C4 (577b562). Red proof in `docs/fix/red/phase0-coverage.txt` (9 of 10 failed at 5431846; the tenth only checks that a valid backlog has no problems).
+  - On the branch it reports 825/825 FAIL and 85/85 GAP rows mapped to 189 backlog rows, and the map has the same rows as the review's grade files. 187 open rows have no test yet, which is allowed until a row is worked on. Marking F-001 `red` without a test made it exit 1 and name the row; that edit was undone.
+  - It needs only committed files. Without the review folder it is written to say the comparison was skipped; that path has not been run, because the folder is present here.
+  - It also refuses a cause from `causes.mjs` or a bug B-01 to B-16 without a backlog row, a repeated id, an unknown status, a row with the wrong number of columns, and `wontfix` without Kristian's reason.
+  - Limits: it reads test files as text. A test inside a `/* */` comment or a skipped `describe` still counts as existing, and it does not run the test.
+  - `npm test` 185 pass, type check and `check:ui` clean, lint 0 errors and the same 27 warnings. No app code changed and the browser suite was not run.
+
+## Filling in the test column
+
+- A named test is the file, a space, and the name in double quotes: `e2e/ring.spec.ts "F-002 focus ring is 3:1"`. Write the name exactly as it is in the source, including any `${path}`. Separate several with `; ` and write a pipe as `\|`. Only files in `e2e/` and `src/` count, and the call must be plain `test(`.
+- A manual check is `manual: <reason>`, with the check step in the `manual` column.
+
 ## Before every commit
 
-Stage the files, then run `node scripts/fix/guard.mjs --message "<the message>"`. It checks the staged files and the message. Get a test's assertions right before committing it, since changing them later needs approval.
+Run `node scripts/fix/coverage.mjs`. Stage the files, then run `node scripts/fix/guard.mjs --message "<the message>"`. It checks the staged files and the message. Get a test's assertions right before committing it, since changing them later needs approval.
 
 ## Using the local stack
 
@@ -79,25 +91,29 @@ Stage the files, then run `node scripts/fix/guard.mjs --message "<the message>"`
 
 ## Next
 
-Write `scripts/fix/coverage.mjs`, test first (plan 4.2, C1 to C4). It runs in CI, so it may read only committed files: `docs/fix/row-map.json`, `docs/fix/backlog.md`, `e2e/` and `src/`.
+Start the re-measure port, `npm run measure` (plan 4.3, layer 3). It is too big for one run, so do it in the slices below, one per run, and tick the phase 0 item only when all are done.
 
-1. `row-map.json` holds `{ status, fail, gap }`. `fail` and `gap` map `"<screen> <rule>"` to one backlog id. Fail unless there are exactly 825 and 85 entries and every id is a row in the backlog. JSON.parse silently keeps the last copy of a repeated key, so check the counts.
-2. Every bug B-01 to B-16 has a row whose `source` is `bug B-NN`. Every id in the backlog is unique, and its status is one the plan lists.
-3. Tests (C2 and C3): the `test` column is empty for open rows, because each test is written when its row is worked on. Require it once the status is `red`, `fixed` or `verified`. The value is a spec file plus a test name, and both must exist; or `manual: <reason>` with the `manual` column filled in. Print how many open rows still have no test, so the gap stays visible.
-4. `wontfix` needs `approved` to start with `kristian:`.
-5. Print the offending keys and exit 1 on any breach. Expected output on the branch: 825/825 FAIL and 85/85 GAP mapped.
-6. When the review folder is present, also check the map against the real grade files with `parseGrades` from `backlog.mjs`. Print a line saying this was skipped when the folder is missing.
+What to know first:
+- The review's measuring scripts are `docs/strict-review/scripts/measure-*.mjs`. They get their browser and address from `docs/strict-review/runner/pw.mjs`, whose `BASE` is the production site with Kristian's login. Do not run them. Copy the in-page measuring functions into `scripts/fix/measure/`, which must work in CI without the review folder.
+- They write raw measurements, not counts. The verdicts are in `docs/strict-review/scripts/grades/<angle>.mjs`, partly written by hand (see `int.mjs`), so many rules have no script that decides PASS or FAIL. Those cannot be in the baseline as measured counts. List them in a committed file with a reason, so the gap is visible and the first baseline report can explain it.
+- The scripts name production's session id and depend on Kristian's data. Find the recipe, session and exercise from the seeded user instead, as `e2e/routes.spec.ts` does.
 
-For the re-measure port and the baseline, not the backlog: the seed ends on a fixed day, `SEED_TODAY` (2026-12-22), but the server works out today from its own clock (`src/lib/server-time.ts`). `page.clock` freezes only the browser, so on later days the seeded rows drift out of view. Before a baseline is taken, the test server's clock must be fixed to `SEED_TODAY` too, for example with a preload script that shifts `Date` in the server process. This is untested. Check that sign-in still works with it, because Supabase tokens carry real times.
+Slices:
+1. The clock, then the frame. The seed ends on a fixed day, `SEED_TODAY` (2026-12-22), but the server works out today from its own clock (`src/lib/server-time.ts`), and `page.clock` freezes only the browser. Try a preload script that shifts `Date` in the server process, and check that sign-in still works, because Supabase tokens carry real times. Then build the frame: call `assertLocalSupabase()` first (the guard requires it of scripts that reach a database), start the production build, sign in as the seeded user, visit the 14 screens, and write counts as `{ "<rule>": { "<screen>": n } }`. Use the screen names from `row-map.json`. Write to an ignored output file; only the baseline step writes `docs/fix/baseline.json`. Prove the frame with one rule, INT-01 (targets under 44 px), from `measure-targets-contrast.mjs`.
+2. Contrast in the three themes, from the same script (COL-01).
+3. Type, spacing, radius and shadow, from `measure-styles.mjs`, `measure-typ-shp.mjs` and `measure-lay-cht.mjs`. These cover most of the rules Gate A needs. The code rules (COD) come from `scan-code.mjs`, which needs no browser.
+4. The 12 overlays, 200% text and axe, then the list of rules that stay unmeasured.
+
+Test the pure counting functions with `node --test`, test first. `npm run measure` should run through `node scripts/fix/with-local-db.mjs measure` after a `seed`.
 
 ## Status
 
 ```
 Phase: 0 (GATE 0 not yet run)
 Rows: 0 fixed / 0 red / 189 open / 0 wontfix (of 189), grouping not approved yet
-This run: backlog.mjs done, 825 FAIL and 85 GAP rows mapped to 189 backlog rows
+This run: coverage.mjs done, 825/825 FAIL and 85/85 GAP rows covered
 Baseline: not taken yet
 CI: no workflow yet (it will need fetch-depth: 0 for the guard)
-Next: coverage.mjs
+Next: re-measure port, slice 1 (server clock, frame, INT-01)
 Blocked: none
 ```
