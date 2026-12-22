@@ -52,8 +52,8 @@ test("a target counts as too small when either side is under 44 px, except links
 test("counts hold every measured screen, zeros included", async () => {
   const { countRules } = await import("./measure/rules.mjs");
   const counts = countRules({
-    log: { targets: [{ w: 44, h: 44, inline: false }], texts: {} },
-    foods: { targets: [{ w: 340, h: 32, inline: false }], texts: {} },
+    log: { targets: [{ w: 44, h: 44, inline: false }], texts: { dark: [] }, boxes: [] },
+    foods: { targets: [{ w: 340, h: 32, inline: false }], texts: { dark: [] }, boxes: [] },
   });
   assert.deepEqual(counts["INT-01"], { log: 0, foods: 1 });
 });
@@ -92,6 +92,51 @@ test("text is too faint under 4.5:1, or under 3:1 when large, unless it is disab
 test("faint text is counted per theme, so one theme cannot hide another getting worse", async () => {
   const { countRules } = await import("./measure/rules.mjs");
   const faint = text([200, 200, 200, 1], [WHITE]);
-  const counts = countRules({ log: { targets: [], texts: { dark: [], light: [faint], strawberry: [faint, faint] } } });
+  const page = { targets: [], texts: { dark: [], light: [faint], strawberry: [faint, faint] }, boxes: [] };
+  const counts = countRules({ log: page });
   assert.deepEqual(counts["COL-01"], { log: { dark: 0, light: 1, strawberry: 2 } });
+});
+
+test("every padding, margin or gap that is not a multiple of 4 px counts, except hairlines", async () => {
+  const { offGrid } = await import("./measure/scale.mjs");
+  const box = (...spacing) => ({ el: "div", spacing, radii: [] });
+  assert.deepEqual(offGrid([box(4, 8, 20, 32), box(1, 2, -1), box(-8, 15.99)]), []);
+  const broken = offGrid([box(10, 10, 16), box(-6), box(3)]);
+  assert.deepEqual(broken.map((b) => b.px), [10, 10, -6, 3]);
+});
+
+test("a box counts once when any corner is off the radius scale, while pills and circles pass", async () => {
+  const { offRadius } = await import("./measure/scale.mjs");
+  const box = (...radii) => ({ el: "div", spacing: [], radii });
+  const fine = [box(), box("8px"), box("12px", "0px"), box("16px"), box("50%"), box("3.35544e+07px")];
+  const off = [box("14px"), box("16px", "11.2px"), box("36.4px"), box("8px 10px")];
+  assert.deepEqual(offRadius([...fine, ...off]), off);
+});
+
+test("a text counts when its size is off the type scale", async () => {
+  const { offType } = await import("./measure/scale.mjs");
+  const sized = (size) => ({ size });
+  const off = [11, 12.8, 15, 18, 36].map(sized);
+  assert.deepEqual(offType([...[12, 14, 16, 20, 24, 40].map(sized), ...off]), off);
+});
+
+test("a text is too small under 12 px, and running text on a reading page under 16 px", async () => {
+  const { tooTiny } = await import("./measure/scale.mjs");
+  const tiny = { size: 11, prose: false };
+  const caption = { size: 14, prose: true };
+  const texts = [tiny, caption, { size: 12, prose: false }, { size: 16, prose: true }];
+  assert.deepEqual(tooTiny(texts, "progress"), [tiny]);
+  assert.deepEqual(tooTiny(texts, "privacy"), [tiny, caption]);
+  assert.deepEqual(tooTiny(texts, "terms"), [tiny, caption]);
+});
+
+test("spacing, radius and type are counted per screen from the dark theme", async () => {
+  const { countRules } = await import("./measure/rules.mjs");
+  const dark = [text([0, 0, 0, 1], [WHITE], { size: 14, prose: true }), text([0, 0, 0, 1], [WHITE], { size: 11 })];
+  const page = { targets: [], texts: { dark }, boxes: [{ el: "div", spacing: [6, 6, 8], radii: ["14px"] }] };
+  const counts = countRules({ log: page, terms: page });
+  assert.deepEqual(counts["LAY-01"], { log: 2, terms: 2 });
+  assert.deepEqual(counts["SHP-01"], { log: 1, terms: 1 });
+  assert.deepEqual(counts["TYP-01"], { log: 1, terms: 1 });
+  assert.deepEqual(counts["TYP-02"], { log: 1, terms: 2 });
 });
