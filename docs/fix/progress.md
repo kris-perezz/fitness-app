@@ -10,7 +10,7 @@ Phase: 0 (safety net, no UI changes)
 - [x] Production refusal (R4) in `playwright.config.ts`, before any browser test runs
 - [x] Local Supabase: CLI as a dev dependency, all 42 migrations from empty, app signs in and loads all 14 routes, memory use recorded (plan 5.1)
 - [x] `scripts/fix/seed.mjs`: seeded test user and empty test user, with the R4 refusal
-- [ ] `scripts/fix/guard.mjs` (R1 to R12), with a unit test (R12 done)
+- [x] `scripts/fix/guard.mjs` (R1, R2, R4, R5, R7, R8, R10 to R12), with a unit test
 - [ ] `scripts/fix/backlog.mjs`: `docs/fix/backlog.md` and a draft `docs/fix/row-map.json`
 - [ ] `scripts/fix/coverage.mjs`: 825/825 FAIL rows mapped, GAP rows included
 - [ ] Re-measure port: `npm run measure`
@@ -22,6 +22,7 @@ Phase: 0 (safety net, no UI changes)
 ## Questions for Kristian
 
 1. (Not blocking) Production has 54 exercises that no migration creates, so a fresh database fails at 0016. The local copy gets them from `scripts/fix/db/local-migrations/`. Ids, muscles and aliases come from migrations 0013 and 0015, but display names, `muscle_group`, `equipment` and `load_is_per_side` are inferred from the ids. Do any differ from production in a way that matters?
+2. (Not blocking) The privacy and terms pages, already on main, publish the address listed in `docs/fix/private/account-email.txt` as the contact (review row CNT-10). Which address should replace it? The guard refuses only copies this branch adds, but both it and the push check in `loop.ps1` also stop on a commit that removes the address. Runs may not edit `loop.ps1`, so that row needs you.
 
 ## Run log
 
@@ -44,6 +45,17 @@ Phase: 0 (safety net, no UI changes)
 
 - Agent files (2026-12-22): R12 added to the plan at Kristian's request. `.claude/` is gitignored and lives on the PC only, and the branch history was rewritten once so no commit contains it. guard.mjs checks every commit and the staged files. Red proof in `docs/fix/red/phase0-guard-agent-files.txt` (2 of 2 failed at 60415a1).
 
+- Guard script (2026-12-22): `scripts/fix/guard.mjs` checks every commit since origin/main plus the staged files (fa1a8d9). Red proof in `docs/fix/red/phase0-guard.txt` (11 of 13 failed at 75af69d; the 2 that passed are the earlier R12 tests).
+  - It passes on the branch. A staged scratch edit that swapped an assertion for a switched-off test was refused with two R1 lines, then restored. A message of `wip` was refused too. The two scratch commits for Gate 0 are still to do.
+  - A weakening counts per commit, but only while it still stands in the final files, so a reverted one stops counting. Private paths, agent files, bad messages and unnamed fixes count forever, because commits cannot be rewritten here.
+  - Assertions are compared line by line: changing one counts as removing it, moving it within its file does not. Renaming a test file counts as deleting it. Both need a row Kristian approved.
+  - Not covered: raised timeouts or retries outside `e2e/thresholds.ts`. Critic rounds must look for those. The email search was run on the real address and found nothing new, but was not proven against a planted copy.
+  - `npm test` 167 pass, type check and `check:ui` clean, lint 0 errors and the same 27 warnings. No app code changed and the browser suite was not run.
+
+## Before every commit
+
+Stage the files, then run `node scripts/fix/guard.mjs --message "<the message>"`. It checks the staged files and the message. Get a test's assertions right before committing it, since changing them later needs approval.
+
 ## Using the local stack
 
 1. `node scripts/fix/sync-migrations.mjs` copies the migrations and the local extra one.
@@ -54,26 +66,25 @@ Phase: 0 (safety net, no UI changes)
 
 ## Next
 
-Extend `scripts/fix/guard.mjs` (R1 to R11; R12 is done), test first in `scripts/fix/guard.test.mjs`. Keep the R12 check:
+Write `scripts/fix/backlog.mjs`, test first. It builds `docs/fix/backlog.md` and a draft `docs/fix/row-map.json` (plan 4.1 and 4.2):
 
-1. Compare `origin/main...HEAD`, and walk the commits in `origin/main..HEAD` for the per-commit rules. Keep the rules as pure functions over diffs and messages, so the unit test needs no scratch repository. CI will need the full history (`fetch-depth: 0`).
-2. R1: fail on an added `.skip`, `.only`, `.fixme` or `test.fail`, a removed `expect(`, a deleted test file, or a changed constant in `e2e/thresholds.ts` (does not exist yet). R2: fail when a count in `docs/fix/baseline.json` rises or a key goes (does not exist yet). Both pass only when the commit names a backlog row whose `approved` column starts with `kristian:`. The guard's own test will contain these words as text, so it must not flag itself.
-3. R4: fail if the `assertLocalSupabase(` call is missing from `playwright.config.ts`, `scripts/fix/seed.mjs`, `scripts/fix/with-local-db.mjs` or any measure script, or if the seed's owner filter (`.eq(owner, id)`) is gone. Every measure script must make that call before anything else.
-4. R5: a `fix:` commit ends with a row id such as `[F-004]` and changes only the rows it names. R10: the message pattern from the plan. R7 and R8: no changes under `docs/strict-review/` (except `scripts/`) or `supabase/`.
-5. R11: no committed file under `.auth/` or matching `.env*`, and none containing the account email. The script reads the email from the untracked `docs/fix/private/account-email.txt` (one address per line) and must never print it. Where that file is missing, as in CI, it says the check was skipped.
-6. R3, R6 and R9 are checked elsewhere (critic rounds, the phase A lint, the runner settings). Say so in a comment.
-7. It must pass on the branch as it stands. Save the red proof to `docs/fix/red/phase0-guard.txt`.
+1. Input: `docs/strict-review/grades/*.md`, 18 files, each with one table `| screen | rule | verdict | measured value / evidence | screenshot |`. Verdicts include PASS, FAIL, N-A and GAP. Confirm it finds exactly 825 FAIL and 85 GAP rows before going on. Bug details are in `docs/strict-review/bugs.md`; causes and severities are in `summary.md` and `rulebook.md`.
+2. One backlog row per cause. An app-wide cause is one row, and grade rows marked `= bugs.md B-NN` fold into that bug. All 16 bugs get a row. GAP rows and the "What was not checked" list in `summary.md` become rows marked `gap`.
+3. Ids are `F-001`, `F-002` and so on. Columns follow plan 4.1 exactly; guard.mjs finds `approved` by its header and rows by an id in the first column. Leave `approved` empty: only Kristian fills it.
+4. Phases: LIC-06 is L; the token rules listed at Gate A are A; the bugs are B; offline, set-form validation, tap targets and desktop layout are C; the rest is D.
+5. `row-map.json` maps each grade row key (screen plus rule) to one id. It must work without the review files, which are missing in CI. Keep it and the titles free of evidence text, which quotes the account's real data (R11).
+6. Rerunning the script must not wipe `status`, `approved` or other columns edited by hand.
 
-For the re-measure port and the baseline, not the guard: the seed ends on a fixed day, `SEED_TODAY` (2026-12-22), but the server works out today from its own clock (`src/lib/server-time.ts`). `page.clock` freezes only the browser, so on later days the seeded rows drift out of view. Before a baseline is taken, the test server's clock must be fixed to `SEED_TODAY` too, for example with a preload script that shifts `Date` in the server process. This is untested. Check that sign-in still works with it, because Supabase tokens carry real times.
+For the re-measure port and the baseline, not the backlog: the seed ends on a fixed day, `SEED_TODAY` (2026-12-22), but the server works out today from its own clock (`src/lib/server-time.ts`). `page.clock` freezes only the browser, so on later days the seeded rows drift out of view. Before a baseline is taken, the test server's clock must be fixed to `SEED_TODAY` too, for example with a preload script that shifts `Date` in the server process. This is untested. Check that sign-in still works with it, because Supabase tokens carry real times.
 
 ## Status
 
 ```
 Phase: 0 (GATE 0 not yet run)
 Rows: backlog not built yet
-This run: seed script done, repeat seeds identical, 14 of 14 routes load on the seeded user
+This run: guard.mjs done, passes on the branch and refuses a staged weakened test
 Baseline: not taken yet
-CI: no workflow yet
-Next: guard.mjs
+CI: no workflow yet (it will need fetch-depth: 0 for the guard)
+Next: backlog.mjs
 Blocked: none
 ```
