@@ -14,7 +14,7 @@ Phase: 0 (safety net, no UI changes)
 - [x] `scripts/fix/backlog.mjs`: `docs/fix/backlog.md` and a draft `docs/fix/row-map.json`
 - [x] `scripts/fix/coverage.mjs`: 825/825 FAIL rows mapped, GAP rows included
 - [x] Re-measure port: `npm run measure`
-- [ ] Existing suites green against local Supabase
+- [ ] Existing suites green against local Supabase: 80 of 84 browser tests pass. The other 4 fail on real app faults and wait for question 5, so go on with the next item
 - [ ] `docs/fix/baseline.json` and the first baseline report
 - [ ] `.github/workflows/ci.yml`, green on the branch
 - [ ] Gate 0: the two scratch commits rejected by guard.mjs, output saved, commits reverted
@@ -29,6 +29,11 @@ Phase: 0 (safety net, no UI changes)
    - Large-text problems that are not one of the 16 bugs (F-074 to F-080) are in phase D, because the plan's phase C does not list them.
    - "Rule source links were not opened" has no row, because it is about the review and not the app.
 4. (Not blocking until phase D) Three rows may need more than a UI change: F-164 (double saves) may need a database change, F-153 (mixed capitals in names) may need a data fix, and F-169 needs you to choose a licence.
+5. (Needed at Gate 0) Four browser tests fail because the app has two real faults, each found at phone and desktop width. Phase 0 may not change the app, and the tests may not be weakened, so Gate 0 ("every suite runs green") cannot pass as written. How should it treat them?
+   - Profile (`/goals`): the rate slider has no name for screen readers. Backlog row F-129, now in phase D.
+   - Foods (`/foods`): the Open Food Facts badge is too faint in the light theme, 4.01 where 4.5 is needed. Backlog row F-004, in phase A.
+   - Suggestion: let Gate 0 pass with exactly these four listed as known failures, and move F-129 forward to phase A. The alternative is to fix both rows before Gate 0. Until they are fixed, a `ci` check that runs the whole browser suite is red, so do not make it required on main yet.
+6. (Not blocking) The first time the add-food sheet opens in a freshly started browser, one frame takes 68 to 110 ms on this PC; the test's limit is 50 ms. Later openings pass. No backlog row names this fault; F-176 only checks response times. Should it get its own row?
 
 ## Run log
 
@@ -134,6 +139,15 @@ Phase: 0 (safety net, no UI changes)
   - The reasons come from the rulebook and most of the review's grading scripts. The scripts for content, resilience, trust, code and licences were not read, so those reasons rest on the rulebook and the backlog titles.
   - `npm test` 219 pass, type check and `check:ui` clean, lint 0 errors and the same 27 warnings, coverage and guard pass. No app code or measuring code changed, so neither the measurement nor the browser suite was run.
 
+- Existing suites (2026-12-22): the full browser suite ran against the local stack for the first time. 77 of 84 passed at first, 80 of 84 now. No app code changed.
+  - Fixed, weigh-in spec: it types 150 lb, more than 10% below the seeded weights, so the app asked to confirm it. The seeded weights are now 16 lb lower and the goal weight is 150 (c212f41). Red proof in `docs/fix/red/phase0-seed-weight.txt` (2352d69). The seed fingerprint is now `d17134aa0c4aa255`. `npm run measure` gave the counts already recorded here for every rule.
+  - Fixed, add-sheet accessibility test on desktop: axe measured the sheet while it was still fading in, and failed 7 of 8 repeats. The test now waits 600 ms, as the other sheet tests do (24ef8be). No assertion changed, and it then passed 12 of 12 repeats, 6 per width.
+  - Still failing: `/goals` and `/foods` in `a11y.spec.ts`, at both widths. See question 5.
+  - Depends on test order: `P1-P3: opening the sheet on /log` in `rules.spec.ts` failed in the first full run and passes in the last one. Playwright starts a new browser after a failed test, and the first opening in a new browser is slow. Run on its own the test failed 16 of 16 times, with trace recording on or off. In the full suite an earlier test has already opened the sheet, so it passes. A failure in the add-sheet accessibility test right before it will therefore make it fail too. Do not add a warm-up to the test: that would hide the slow first opening (question 6).
+  - `perf.spec.ts` passes but guards little here: local pages answer in 10 to 50 ms, and the recorded times are 110 to 128 ms. The recorded times were not changed.
+  - The suite uses the real clock, and it has only run on the seed's own day (`SEED_TODAY`, 2026-12-22). Whether it passes on a later day is not known.
+  - `npm test` 220 pass, type check and `check:ui` clean, lint 0 errors and the same 27 warnings, coverage and guard pass.
+
 ## Filling in the test column
 
 - A named test is the file, a space, and the name in double quotes: `e2e/ring.spec.ts "F-002 focus ring is 3:1"`. Write the name exactly as it is in the source, including any `${path}`. Separate several with `; ` and write a pipe as `\|`. Only files in `e2e/` and `src/` count, and the call must be plain `test(`.
@@ -154,12 +168,12 @@ Run `node scripts/fix/coverage.mjs`. Stage the files, then run `node scripts/fix
 
 ## Next
 
-Do "Existing suites green against local Supabase". After that comes the baseline.
+Do "`docs/fix/baseline.json` and the first baseline report". After that comes the CI workflow.
 
-1. Start the local stack and seed it (see "Using the local stack"). Then run `node scripts/fix/with-local-db.mjs test:e2e`, both projects, and write down every test that fails and why. So far only `routes.spec.ts` has run against the local stack. The suite uses port 3100, the real clock and the seeded user. Seed again before each run, because the specs write data.
-2. Sort the failures. One that comes from the local stack or the seeded data (no recent food, another date, another count of rows) is fixed in the seed or in the way the suite is started. R1 forbids removing or changing an `expect(` line, skipping a test, or raising a timeout.
-3. Expect a conflict in `e2e/a11y.spec.ts`. It demands no axe violations on 7 pages and the add sheet, and the re-measure already counts some on several of them. Its axe tags are not the ones the measurement uses (`TAGS` in the spec), so check which pages really fail. Such a failure is a real app fault: phase 0 may not change the UI, and R1 forbids weakening the test. If it happens, name the backlog rows that will fix each one, and ask Kristian under "Questions" how Gate 0 ("every suite runs green") should treat them. Do not decide that alone. Then go on with the next item.
-4. `e2e/perf.spec.ts` compares with times in `e2e/perf-baseline.json`, which were not measured on this stack. It allows 80 ms or 30% more, whichever is larger. If the times are recorded again for the local stack, say so in this file, because it moves a limit.
+1. Start the local stack (see "Using the local stack") and run `node scripts/fix/with-local-db.mjs measure`. It seeds first and writes `scripts/fix/measure/out/counts.json`. Run it twice and check that the counts are the same.
+2. Add a command that writes those counts to `docs/fix/baseline.json`, and one that compares a new run with it and fails when a count is higher or a key is missing. Test the comparing first, in `scripts/fix/measure.test.mjs`. `guard.mjs` already compares the committed file with the older one (R2), so look there for the format it reads.
+3. Write the report as `docs/fix/baseline-report.md`: the counts next to the review's 825 failures, and why they differ. The run log explains the differences for each rule, and `scripts/fix/measure/unmeasured.json` lists the 125 rules that are not counted. Do not quote review text that shows the account's own data (R11).
+4. If the browser suite runs on a day after 2026-12-22, note whether it still passes (see "Existing suites" in the run log). The four `/goals` and `/foods` failures are expected until question 5 is answered. A full run takes about two and a half minutes. Run it alone: it shares one account and one build folder with the measurement, and some of its tests measure time.
 
 How the measuring script is built: `scripts/fix/measure.mjs` builds and starts the app, signs in and visits every screen and overlay in each theme, ten pages at a time. `collectResized` gets a page of its own, because it leaves the text at 200%. A collector in `scripts/fix/measure/` runs inside the page, takes the area to measure (the whole page or one overlay) and returns raw data. It can call only the helpers in `shown.mjs` (`isShown`, `within`) and `paint.mjs` (`rgba`, `behind`, `fillOf`, `ringsOf`) from outside, which are loaded into every page. `collectFocus` must stay last, because it moves the focus. `code.mjs` reads the source and needs no browser. `rules.mjs` holds one entry per rule that returns what breaks it, as a list or as one list per theme. Collect what does not depend on the theme only in dark, as the tap targets do. To add a rule, add its collector's result to what `measureScreen` returns and an entry to `RULES`. Name any other script that reaches the database `measure*.mjs`, or the guard will not check it for the production refusal.
 
@@ -179,9 +193,9 @@ Only the baseline step writes `docs/fix/baseline.json`. Test the pure counting f
 ```
 Phase: 0 (GATE 0 not yet run)
 Rows: 0 fixed / 0 red / 189 open / 0 wontfix (of 189), grouping not approved yet
-This run: re-measure port finished with slice 5c (15 rules counted, 125 listed with a reason)
+This run: full browser suite run locally, 77 → 80 of 84 pass; the other 4 are real app faults (F-004, F-129)
 Baseline: not taken yet
 CI: no workflow yet (it will need fetch-depth: 0 for the guard)
-Next: existing suites green against local Supabase, starting with a full browser run
-Blocked: none
+Next: docs/fix/baseline.json and the first baseline report
+Blocked: "existing suites green" waits for Kristian's answer to question 5; the next items do not
 ```
