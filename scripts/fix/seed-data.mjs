@@ -240,7 +240,8 @@ function buildWeighIns(user_id) {
   for (let ago = WEIGH_DAYS; ago >= 1; ago--) {
     if (ago % 5 === 0) continue;
     const log_date = day(ago);
-    const weight = 176 + ago * 0.09 + WOBBLE[ago % WOBBLE.length];
+    // Within 10% of the 150 lb e2e/weigh.spec.ts types, or the app asks to confirm it.
+    const weight = 160 + ago * 0.09 + WOBBLE[ago % WOBBLE.length];
     rows.push({
       user_id, log_date, weight_lb: Math.round(weight * 10) / 10,
       note: ago === 17 ? "Salty dinner the night before" : null, created_at: at(log_date, "14:00"),
@@ -254,7 +255,7 @@ export function buildSeed(userId, { foods, exercises }) {
   return {
     nutrition_settings: [
       {
-        user_id: userId, ...GOALS, goal_weight_lb: 165, goal_rate_pct: -0.5, display_weight_unit: "lb",
+        user_id: userId, ...GOALS, goal_weight_lb: 150, goal_rate_pct: -0.5, display_weight_unit: "lb",
         strict_mode: true, expenditure_enabled: true, onboarded: true, updated_at: at(day(30), "14:00"),
       },
     ],
