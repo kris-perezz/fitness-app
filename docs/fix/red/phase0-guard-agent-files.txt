@@ -1,0 +1,46 @@
+✖ anything in a .claude folder and any skill file is refused (0.7701ms)
+✖ ordinary files that only look similar are allowed (0.297ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 0
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 54.7109
+
+✖ failing tests:
+
+test at scripts\fix\guard.test.mjs:6:1
+✖ anything in a .claude folder and any skill file is refused (0.7701ms)
+  Error [ERR_MODULE_NOT_FOUND]: Cannot find module '.\scripts\fix\guard.mjs' imported from .\scripts\fix\guard.test.mjs
+      at finalizeResolution (node:internal/modules/esm/resolve:274:11)
+      at moduleResolve (node:internal/modules/esm/resolve:864:10)
+      at defaultResolve (node:internal/modules/esm/resolve:990:11)
+      at #cachedDefaultResolve (node:internal/modules/esm/loader:757:20)
+      at ModuleLoader.resolve (node:internal/modules/esm/loader:734:38)
+      at ModuleLoader.getModuleJobForImport (node:internal/modules/esm/loader:317:38)
+      at onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:685:36)
+      at TracingChannel.tracePromise (node:diagnostics_channel:350:14)
+      at ModuleLoader.import (node:internal/modules/esm/loader:684:21)
+      at defaultImportModuleDynamicallyForModule (node:internal/modules/esm/utils:229:31) {
+    code: 'ERR_MODULE_NOT_FOUND',
+    url: './scripts/fix/guard.mjs'
+  }
+
+test at scripts\fix\guard.test.mjs:18:1
+✖ ordinary files that only look similar are allowed (0.297ms)
+  Error [ERR_MODULE_NOT_FOUND]: Cannot find module '.\scripts\fix\guard.mjs' imported from .\scripts\fix\guard.test.mjs
+      at finalizeResolution (node:internal/modules/esm/resolve:274:11)
+      at moduleResolve (node:internal/modules/esm/resolve:864:10)
+      at defaultResolve (node:internal/modules/esm/resolve:990:11)
+      at #cachedDefaultResolve (node:internal/modules/esm/loader:757:20)
+      at ModuleLoader.resolve (node:internal/modules/esm/loader:734:38)
+      at ModuleLoader.getModuleJobForImport (node:internal/modules/esm/loader:317:38)
+      at onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:685:36)
+      at TracingChannel.tracePromise (node:diagnostics_channel:350:14)
+      at ModuleLoader.import (node:internal/modules/esm/loader:684:21)
+      at defaultImportModuleDynamicallyForModule (node:internal/modules/esm/utils:229:31) {
+    code: 'ERR_MODULE_NOT_FOUND',
+    url: './scripts/fix/guard.mjs'
+  }
