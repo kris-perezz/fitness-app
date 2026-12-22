@@ -1,11 +1,11 @@
 import { contrastOf } from "./contrast.mjs";
 
-/** Runs in the page with isShown and paint.mjs. Every colour a chart or ring is drawn in, once per drawing. */
-export function collectShapes() {
+/** Runs in the page with shown.mjs and paint.mjs. Every colour a chart or ring is drawn in, once per drawing. */
+export function collectShapes(area) {
   const shapes = [];
   // Grid, axis and cursor lines are scaffolding: the values can be read without them.
   const scaffolding = ".recharts-cartesian-grid,.recharts-cartesian-axis,.recharts-tooltip-cursor,defs,clipPath,mask,pattern,symbol";
-  for (const svg of document.querySelectorAll("svg:not(.lucide)")) {
+  for (const svg of within(area, "svg:not(.lucide)")) {
     if (!isShown(svg)) continue;
     const { layers } = behind(svg);
     const seen = new Set();
@@ -33,34 +33,42 @@ export function collectShapes() {
 }
 
 /** Runs in the page. What marks each calendar day or toggle that is today or selected. */
-export function collectStates() {
-  const current = "[data-today=true],[data-selected=true],[data-state=on],[data-state=checked]";
-  return [...document.querySelectorAll(current)].filter(isShown).map((el) => {
-    const marks = [el, ...el.querySelectorAll("*:not(svg,svg *)")].filter(isShown).flatMap((n) => {
-      const [r, g, b, a] = rgba(getComputedStyle(n).backgroundColor);
-      const { opacity } = behind(n);
-      const fill = { key: "fill", color: [r, g, b, a * opacity], layers: behind(n.parentElement).layers };
-      return a > 0 ? [fill, ...ringsOf(n)] : ringsOf(n);
+export function collectStates(area) {
+  const current = "[data-today=true],[data-selected=true],[data-state=on],[data-state=checked]:not([role^=menuitem] *)";
+  // A menu marks the chosen item with a check, drawn in the text colour.
+  const checks = (el) =>
+    [...el.querySelectorAll("[data-state=checked] svg")].filter(isShown).map((svg) => {
+      const [r, g, b, a] = rgba(getComputedStyle(svg).color);
+      const { layers, opacity } = behind(svg);
+      return { key: "check", color: [r, g, b, a * opacity], layers };
     });
+  return within(area, current).filter(isShown).map((el) => {
+    const parts = [el, ...el.querySelectorAll("*:not(svg,svg *)")].filter(isShown);
+    const marks = parts.flatMap((n) => [...fillOf(n), ...ringsOf(n)]);
+    if (el.matches("[role^=menuitem]")) marks.push(...checks(el));
     return { el: el.tagName.toLowerCase(), name: el.innerText.trim().slice(0, 40), marks };
   });
 }
 
 /** Runs in the page, after a key press so that the browser shows focus. What appears when each Tab stop takes focus. */
-export async function collectFocus() {
+export async function collectFocus(area) {
   const still = new CSSStyleSheet();
   still.replaceSync("*,*::before,*::after{transition:none!important}");
   document.adoptedStyleSheets.push(still);
-  // Some controls draw the ring on a box around them.
+  const isMenuItem = (el) => el.matches("[role^=menuitem]");
+  // Some controls draw the ring on a box around them, and a menu fills the item the arrow keys are on.
   const drawn = (el) => {
-    const rings = new Map();
+    const rings = new Map(isMenuItem(el) ? fillOf(el).map((fill) => [fill.key, fill]) : []);
     for (let n = el, depth = 0; n; n = n.parentElement, depth++) {
       for (const ring of ringsOf(n)) rings.set(`${depth} ${ring.key}`, ring);
     }
     return rings;
   };
-  const stops = [...document.querySelectorAll("a[href],button,input,select,textarea,summary,[tabindex]")].filter(
-    (el) => el.tabIndex >= 0 && !el.matches(":disabled,[type=hidden]") && isShown(el),
+  const stops = within(area, "a[href],button,input,select,textarea,summary,[tabindex]").filter(
+    (el) =>
+      (el.tabIndex >= 0 || isMenuItem(el)) &&
+      !el.matches(":disabled,[data-disabled],[type=hidden],[role=menu]") &&
+      isShown(el),
   );
   // A calendar day gets its ring from React, one step later.
   const settle = () => new Promise((resolve) => setTimeout(resolve));

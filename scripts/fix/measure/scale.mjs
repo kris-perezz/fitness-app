@@ -1,9 +1,9 @@
-/** Runs in the page, so it can use only isShown from outside. Every visible box with spacing or rounded corners. */
-export function collectBoxes() {
+/** Runs in the page with shown.mjs. Every visible box in the area with spacing or rounded corners. */
+export function collectBoxes(area) {
   const sides = ["top", "right", "bottom", "left"];
   const corners = ["TopLeft", "TopRight", "BottomRight", "BottomLeft"];
   const boxes = [];
-  for (const el of document.querySelectorAll("body, body *:not(script,style,noscript,template)")) {
+  for (const el of within(area, "body, body *:not(script,style,noscript,template)")) {
     if (el.parentElement?.closest("svg") || !isShown(el)) continue;
     const cs = getComputedStyle(el);
     const chosen = el.computedStyleMap();

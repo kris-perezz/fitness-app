@@ -1,5 +1,5 @@
-/** Runs in the page with isShown and paint.mjs. Every visible text, with the colours painted behind it. */
-export function collectTexts() {
+/** Runs in the page with shown.mjs and paint.mjs. Every visible text in the area, with the colours painted behind it. */
+export function collectTexts(area) {
   const describe = (el, words, cs) => {
     const { layers, opacity } = behind(el);
     const [r, g, b, a] = rgba(el instanceof SVGElement && cs.fill !== "none" ? cs.fill : cs.color);
@@ -14,7 +14,7 @@ export function collectTexts() {
     };
   };
   const texts = [];
-  for (const el of document.querySelectorAll("body *:not(script,style,noscript,template)")) {
+  for (const el of within(area, "body *:not(script,style,noscript,template)")) {
     const own = [...el.childNodes].filter((n) => n.nodeType === Node.TEXT_NODE).map((n) => n.textContent).join(" ");
     const hint = el.matches("input,textarea") && !el.value ? el.placeholder : "";
     if (!(own.trim() || hint) || !isShown(el)) continue;

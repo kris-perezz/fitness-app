@@ -27,6 +27,14 @@ export function behind(el) {
   return { layers, opacity };
 }
 
+/** The background of `el` itself as a mark, against what is behind it. Empty when it paints none. */
+export function fillOf(el) {
+  const css = getComputedStyle(el).backgroundColor;
+  const [r, g, b, a] = rgba(css);
+  if (!a) return [];
+  return [{ key: `fill ${css}`, color: [r, g, b, a * behind(el).opacity], layers: behind(el.parentElement).layers }];
+}
+
 /** The outline and hard-edged shadow rings drawn on `el`, each with what it is drawn against. */
 export function ringsOf(el) {
   const cs = getComputedStyle(el);

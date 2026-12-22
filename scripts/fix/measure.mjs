@@ -8,11 +8,12 @@ import { assertLocalSupabase } from "./local-only.mjs";
 import { countCode } from "./measure/code.mjs";
 import { collectTexts } from "./measure/contrast.mjs";
 import { collectFocus, collectShapes, collectStates } from "./measure/marks.mjs";
+import { OVERLAYS } from "./measure/overlays.mjs";
 import * as paint from "./measure/paint.mjs";
 import { countRules } from "./measure/rules.mjs";
 import { collectBoxes } from "./measure/scale.mjs";
 import { SCREENS } from "./measure/screens.mjs";
-import { isShown } from "./measure/shown.mjs";
+import * as shown from "./measure/shown.mjs";
 import { collectTargets } from "./measure/targets.mjs";
 import { SEED_TODAY } from "./seed-data.mjs";
 
@@ -116,7 +117,7 @@ async function phone(browser, storageState, theme) {
     viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true,
   });
   await context.addInitScript((name) => localStorage.setItem("theme", name), THEMES[theme]);
-  for (const helper of [isShown, ...Object.values(paint)]) {
+  for (const helper of [...Object.values(shown), ...Object.values(paint)]) {
     await context.addInitScript(`globalThis.${helper.name} = ${helper}`);
   }
   await context.clock.setFixedTime(now);
@@ -127,8 +128,26 @@ async function phone(browser, storageState, theme) {
   return context;
 }
 
-async function measureScreen(context, theme, name) {
-  const path = SCREENS[name];
+/** Presses what opens the overlay and returns the area that opened. */
+async function openOverlay(page, name) {
+  const { press, area } = OVERLAYS[name];
+  for (const target of press) await target(page).click();
+  const opened = area(page);
+  await opened.waitFor().catch(() => {
+    throw new Error(`${name}: it did not open`);
+  });
+  // A sheet starts its slide a moment after it appears, and on a busy computer a fade can start late too.
+  await page.waitForTimeout(600);
+  await page.evaluate(() => {
+    const moving = document.getAnimations().filter((a) => a.effect.getComputedTiming().endTime !== Infinity);
+    return Promise.allSettled(moving.map((a) => a.finished)).then(() => {});
+  });
+  return opened;
+}
+
+/** Measures a whole screen, or one overlay and nothing of the screen behind it. */
+async function measureView(context, theme, name) {
+  const path = SCREENS[OVERLAYS[name]?.on ?? name];
   const page = await context.newPage();
   const crashes = [];
   page.on("pageerror", (e) => crashes.push(e.message));
@@ -139,19 +158,24 @@ async function measureScreen(context, theme, name) {
   // The skeleton is a busy main; the page itself is not.
   await page.locator("main:not([aria-busy])").waitFor();
   if (await page.getByText("Couldn't load this page").isVisible()) throw new Error(`${name}: error screen`);
-  // Charts and rings animate in.
-  await page.waitForTimeout(1800);
+  // Charts and rings animate in. An overlay covers them and waits for itself.
+  if (!(name in OVERLAYS)) await page.waitForTimeout(1800);
   const themed = await page.evaluate((c) => document.documentElement.classList.contains(c), THEMES[theme]);
   if (!themed) throw new Error(`${name}: the ${theme} theme did not render`);
-  const texts = await page.evaluate(collectTexts);
+  const view = name in OVERLAYS ? await openOverlay(page, name) : page.locator("html");
+  // One handle for all, because an overlay's name can change while it is measured.
+  const area = await view.elementHandle();
+  const texts = await page.evaluate(collectTexts, area);
+  // An overlay that closed too early would count as a clean one.
+  if (!texts.length) throw new Error(`${name}: nothing to measure`);
   // Sizes, spacing and corners do not depend on the theme.
-  const targets = theme === "dark" ? await page.evaluate(collectTargets) : null;
-  const boxes = theme === "dark" ? await page.evaluate(collectBoxes) : null;
-  const shapes = await page.evaluate(collectShapes);
-  const states = await page.evaluate(collectStates);
+  const targets = theme === "dark" ? await page.evaluate(collectTargets, area) : null;
+  const boxes = theme === "dark" ? await page.evaluate(collectBoxes, area) : null;
+  const shapes = await page.evaluate(collectShapes, area);
+  const states = await page.evaluate(collectStates, area);
   // Last, because it moves the focus. The key press makes the browser show focus as it does for a keyboard.
   await page.keyboard.press("Tab");
-  const focus = await page.evaluate(collectFocus);
+  const focus = await page.evaluate(collectFocus, area);
   const missed = focus.filter((stop) => !stop.focused).map((stop) => `${stop.el} "${stop.name}"`);
   if (missed.length) throw new Error(`${name}: no focus on ${missed.join(", ")}`);
   if (crashes.length) throw new Error(`${name}: ${crashes.join("; ")}`);
@@ -168,16 +192,17 @@ try {
   // Listed up front, so the output keeps one order whichever page finishes first.
   const perTheme = () => Object.fromEntries(themes.map((theme) => [theme, null]));
   const empty = () => ({ targets: null, boxes: null, texts: perTheme(), marks: perTheme() });
-  const pages = Object.fromEntries(Object.keys(SCREENS).map((name) => [name, empty()]));
+  const views = [...Object.keys(SCREENS), ...Object.keys(OVERLAYS)];
+  const pages = Object.fromEntries(views.map((name) => [name, empty()]));
   const queue = [];
   for (const theme of themes) {
     const context = await phone(browser, login, theme);
-    for (const name of Object.keys(SCREENS)) queue.push([context, theme, name]);
+    for (const name of views) queue.push([context, theme, name]);
   }
   const worker = async () => {
     for (let next; (next = queue.shift()); ) {
       const [context, theme, name] = next;
-      const { texts, targets, boxes, marks } = await measureScreen(context, theme, name);
+      const { texts, targets, boxes, marks } = await measureView(context, theme, name);
       pages[name].texts[theme] = texts;
       pages[name].marks[theme] = marks;
       pages[name].targets ??= targets;

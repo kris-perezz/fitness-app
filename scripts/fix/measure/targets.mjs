@@ -1,11 +1,14 @@
-/** Runs in the page, so it can use only isShown from outside. Every visible control, with its size in CSS px. */
-export function collectTargets() {
-  const roles = ["button", "tab", "checkbox", "switch", "menuitem", "link", "option", "radio", "slider", "combobox"];
+/** Runs in the page with shown.mjs. Every visible control in the area, with its size in CSS px. */
+export function collectTargets(area) {
+  const roles = [
+    "button", "tab", "checkbox", "switch", "menuitem", "menuitemradio", "menuitemcheckbox", "link", "option", "radio",
+    "slider", "combobox",
+  ];
   const controls = [
     "a[href]", "button", "input:not([type=hidden])", "select", "textarea", "summary",
     ...roles.map((role) => `[role=${role}]`), "[tabindex]:not([tabindex='-1'])",
   ].join();
-  const found = [...document.querySelectorAll(controls)].filter(isShown);
+  const found = within(area, controls).filter(isShown);
   // A control inside another control is one target, not two.
   const outer = found.filter(
     (el) => !found.some((o) => o !== el && o.contains(el) && o.matches("a[href],button,label[for],[role=button]")),
