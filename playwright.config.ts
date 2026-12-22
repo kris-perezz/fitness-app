@@ -1,4 +1,8 @@
 import { defineConfig } from "@playwright/test";
+import { assertLocalSupabase } from "./scripts/fix/local-only.mjs";
+
+// Before the env file loads, so a file cannot quietly allow production.
+assertLocalSupabase();
 
 // TEST_EMAIL / TEST_PASSWORD for the dedicated test account.
 try {
