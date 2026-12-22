@@ -1,0 +1,16 @@
+$ node --test scripts/fix/coverage.test.mjs
+(2026-12-22, against a coverage.mjs whose coverageProblems always returns an empty list; stack traces trimmed)
+
+✔ a complete map and backlog have no problems
+✖ a review row missing from the map is refused
+✖ a review row mapped to a row the backlog lacks is refused by its key
+✖ a map that differs from the review is refused by its keys
+✖ a cause or a bug without a backlog row is refused
+✖ a repeated id, an unknown status and a broken row are refused
+✖ a row past open needs a test, but an open or refused one does not
+✖ a manual test needs a reason and a check step
+✖ a named test must exist in e2e or src and be switched on
+✖ wontfix needs Kristian's reason
+  each: AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal: actual []
+
+tests 10, pass 1, fail 9
