@@ -93,14 +93,16 @@ function Push-Branch {
     if ($remote -and ($remote -split '\s+')[0] -eq $head) { return $null }
     $touched = @(& git log --name-only --format= 'origin/main..HEAD')
     if ($LASTEXITCODE -ne 0) { return 'Push skipped: cannot list the changed files.' }
-    $private = $touched | Where-Object { $_ -match '(^|/)\.auth/|(^|/)\.env|^docs/strict-review/|^docs/fix/private/|^supabase/' }
+    $private = $touched | Where-Object { $_ -match '(^|/)\.claude/|(^|/)SKILL\.md$|(^|/)\.auth/|(^|/)\.env|^docs/strict-review/|^docs/fix/private/|^supabase/' }
     if ($private) { return "Push skipped, these files must not be pushed: $(($private | Select-Object -Unique) -join ', ')" }
     $emailFile = Join-Path $fix 'private\account-email.txt'
     if (-not (Test-Path $emailFile)) { return 'Push skipped: docs/fix/private/account-email.txt is missing.' }
-    $email = (Get-Content $emailFile -Raw).Trim()
-    if (-not $email) { return 'Push skipped: the account email file is empty.' }
-    $hits = @(& git log "-S$email" --format=%h 'origin/main..HEAD')
-    if ($LASTEXITCODE -ne 0 -or $hits) { return "Push skipped: the account email is in commits $($hits -join ', ')" }
+    $emails = @(Get-Content $emailFile | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+    if (-not $emails) { return 'Push skipped: the account email file is empty.' }
+    foreach ($email in $emails) {
+        $hits = @(& git log "-S$email" --format=%h 'origin/main..HEAD')
+        if ($LASTEXITCODE -ne 0 -or $hits) { return "Push skipped: the account email is in commits $($hits -join ', ')" }
+    }
     $guard = Join-Path $repo 'scripts\fix\guard.mjs'
     if (Test-Path $guard) {
         $out = (& node $guard 2>&1 | ForEach-Object { "$_" }) -join "`n"

@@ -68,6 +68,9 @@ supabase/personal/
 /scripts/fix/db/supabase/.branches/
 /scripts/fix/db/supabase/migrations/
 
+# Agent settings and skills stay on this machine.
+.claude/
+
 # UI fix runner: local state, and real-account output that must stay private.
 /docs/fix/private/
 /docs/fix/runner/log.txt
