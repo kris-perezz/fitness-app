@@ -112,6 +112,8 @@ function Push-Branch {
     return $null
 }
 
+if ($Once -and -not $Prompt) { 'blocked: -Once needs -Prompt'; exit 1 }
+
 if ($TestLimit) { "wait=$(Get-LimitWait $TestLimit)"; return }
 
 if ($SelfTest) {
