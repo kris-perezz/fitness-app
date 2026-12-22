@@ -23,6 +23,9 @@ jobs:
   checks:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    defaults:
+      run:
+        shell: node scripts/fix/ci-shell.mjs {0}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -60,6 +63,9 @@ jobs:
     name: ${{ matrix.script }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    defaults:
+      run:
+        shell: node scripts/fix/ci-shell.mjs {0}
     strategy:
       fail-fast: false
       matrix:
