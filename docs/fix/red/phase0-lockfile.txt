@@ -1,0 +1,15 @@
+$ node --test scripts/fix/lockfile.test.mjs
+✖ the lock file holds every package its entries need, on every system (3.7917ms)
+ℹ tests 1
+ℹ pass 0
+ℹ fail 1
+
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+
+  + [
+  +   'node_modules/@img/sharp-wasm32 needs @emnapi/runtime',
+  +   'node_modules/@napi-rs/wasm-runtime needs @emnapi/core',
+  +   'node_modules/@napi-rs/wasm-runtime needs @emnapi/runtime'
+  + ]
+  - []
