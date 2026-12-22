@@ -1,0 +1,18 @@
+$ node --test scripts/fix/measure.test.mjs
+(2026-12-22, before measure.mjs and scripts/fix/measure/ existed; paths shortened, stack traces trimmed)
+
+✖ measuring refuses a hosted Supabase project, even with the production opt-in
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /Refusing to run/. Input:
+    "Error: Cannot find module 'scripts/fix/measure.mjs'"
+✖ the server clock freezes the current day but not token expiry times
+  AssertionError [ERR_ASSERTION]: Error [ERR_MODULE_NOT_FOUND]: Cannot find module 'scripts/fix/measure/clock.mjs'
+✖ the server clock refuses to start without a valid time
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /FROZEN_NOW/. Input:
+    "Error [ERR_MODULE_NOT_FOUND]: Cannot find module 'scripts/fix/measure/clock.mjs'"
+✖ a target counts as too small when either side is under 44 px, except links inside text
+  Error [ERR_MODULE_NOT_FOUND]: Cannot find module 'scripts/fix/measure/targets.mjs'
+✖ counts hold every measured screen, zeros included
+  Error [ERR_MODULE_NOT_FOUND]: Cannot find module 'scripts/fix/measure/rules.mjs'
+✖ the 14 screens use the review's names
+  Error [ERR_MODULE_NOT_FOUND]: Cannot find module 'scripts/fix/measure/screens.mjs'
+tests 6, pass 0, fail 6
