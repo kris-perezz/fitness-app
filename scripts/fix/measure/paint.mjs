@@ -1,0 +1,49 @@
+// Loaded into every measured page, where the collectors call these by name. Each may use only the others.
+
+/** The theme uses oklch; a painted pixel gives the sRGB value on screen. */
+export function rgba(css) {
+  rgba.canvas ??= document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+  rgba.seen ??= new Map();
+  if (!rgba.seen.has(css)) {
+    rgba.canvas.clearRect(0, 0, 1, 1);
+    rgba.canvas.fillStyle = css;
+    rgba.canvas.fillRect(0, 0, 1, 1);
+    const [r, g, b, a] = rgba.canvas.getImageData(0, 0, 1, 1).data;
+    rgba.seen.set(css, [r, g, b, a / 255]);
+  }
+  return rgba.seen.get(css);
+}
+
+/** The backgrounds painted from `el` outwards, up to the first solid one, and how see-through `el` is. */
+export function behind(el) {
+  const layers = [];
+  let opacity = 1;
+  for (let n = el; n; n = n.parentElement) {
+    const cs = getComputedStyle(n);
+    opacity *= +cs.opacity;
+    const layer = rgba(cs.backgroundColor);
+    if (layer[3] > 0 && layers.at(-1)?.[3] !== 1) layers.push(layer);
+  }
+  return { layers, opacity };
+}
+
+/** The outline and hard-edged shadow rings drawn on `el`, each with what it is drawn against. */
+export function ringsOf(el) {
+  const cs = getComputedStyle(el);
+  const { opacity } = behind(el);
+  const rings = [];
+  const add = (key, css, inside) => {
+    const [r, g, b, a] = rgba(css);
+    const around = inside || !el.parentElement ? el : el.parentElement;
+    if (a > 0) rings.push({ key, color: [r, g, b, a * opacity], layers: behind(around).layers });
+  };
+  if (cs.outlineStyle !== "none" && parseFloat(cs.outlineWidth) > 0) {
+    add(`outline ${cs.outlineWidth} ${cs.outlineColor}`, cs.outlineColor, false);
+  }
+  for (const shadow of cs.boxShadow === "none" ? [] : cs.boxShadow.split(/,\s*(?![^(]*\))/)) {
+    const [x, y, blur, spread] = [...shadow.matchAll(/(-?[\d.]+)px/g)].map((m) => +m[1]);
+    if (x || y || blur || !(spread > 0)) continue;
+    add(shadow, shadow.replace(/\s*(-?[\d.]+px|inset)/g, "").trim(), shadow.includes("inset"));
+  }
+  return rings;
+}

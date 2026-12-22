@@ -1,14 +1,23 @@
-import { tooFaint } from "./contrast.mjs";
+import { contrastOf, tooFaint } from "./contrast.mjs";
+import { faintMarks, unseen } from "./marks.mjs";
 import { offGrid, offRadius, offType, tooTiny } from "./scale.mjs";
 import { tooSmall } from "./targets.mjs";
 
 const mapValues = (object, fn) =>
   Object.fromEntries(Object.entries(object).map(([key, value]) => [key, fn(value, key)]));
 
+const unseenDisabled = (texts) => texts.filter((t) => t.disabled && contrastOf(t) < 3);
+
 /** What breaks each rule on one measured page: a list, or one list per theme where the theme decides. */
 export const RULES = {
   "INT-01": (page) => tooSmall(page.targets),
   "COL-01": (page) => mapValues(page.texts, tooFaint),
+  "COL-02": (page) => mapValues(page.marks, ({ shapes, focus }) => [...faintMarks(shapes), ...unseen(focus)]),
+  "COL-07": ({ marks, texts }) => [
+    ...unseen(marks.dark.focus),
+    ...unseen(marks.dark.states),
+    ...unseenDisabled(texts.dark),
+  ],
   "LAY-01": (page) => offGrid(page.boxes),
   "SHP-01": (page) => offRadius(page.boxes),
   "TYP-01": (page) => offType(page.texts.dark),

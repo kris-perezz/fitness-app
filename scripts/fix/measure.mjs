@@ -5,7 +5,10 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { chromium } from "@playwright/test";
 import { assertLocalSupabase } from "./local-only.mjs";
+import { countCode } from "./measure/code.mjs";
 import { collectTexts } from "./measure/contrast.mjs";
+import { collectFocus, collectShapes, collectStates } from "./measure/marks.mjs";
+import * as paint from "./measure/paint.mjs";
 import { countRules } from "./measure/rules.mjs";
 import { collectBoxes } from "./measure/scale.mjs";
 import { SCREENS } from "./measure/screens.mjs";
@@ -32,18 +35,28 @@ if (!TEST_EMAIL || !TEST_PASSWORD) throw new Error("Run this through with-local-
 // Early afternoon in ZONE: lunch is logged and dinner is not, as the seed leaves today.
 const now = process.argv.find((a) => a.startsWith("--now="))?.slice(6) ?? `${SEED_TODAY}T20:00:00.000Z`;
 
+const listFiles = (...paths) =>
+  execFileSync("git", ["ls-files", "-co", "--exclude-standard", "-z", ...paths], { cwd: root, encoding: "utf8" })
+    .split("\0")
+    .filter((file) => file && existsSync(root + file));
+
+const readSources = () =>
+  Object.fromEntries(
+    listFiles("src")
+      .filter((file) => /\.tsx?$/.test(file))
+      .map((file) => [file, readFileSync(root + file, "utf8")]),
+  );
+
 /** Everything the build reads, including the Supabase address it writes into the browser code. */
 function sourceHash() {
   const configs = ["package-lock.json", "next.config.ts", "tsconfig.json", "postcss.config.mjs"];
-  const list = ["ls-files", "-co", "--exclude-standard", "-z", "src", "public", ...configs];
-  const files = execFileSync("git", list, { cwd: root, encoding: "utf8" }).split("\0").filter(Boolean);
   const hash = createHash("sha256");
   for (const name of Object.keys(process.env).filter((k) => k.startsWith("NEXT_PUBLIC_")).sort()) {
     hash.update(`${name}=${process.env[name]}\0`);
   }
-  for (const file of new Set(files)) {
+  for (const file of new Set(listFiles("src", "public", ...configs))) {
     hash.update(`${file}\0`);
-    if (existsSync(root + file)) hash.update(readFileSync(root + file));
+    hash.update(readFileSync(root + file));
   }
   return hash.digest("hex");
 }
@@ -103,7 +116,9 @@ async function phone(browser, storageState, theme) {
     viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true,
   });
   await context.addInitScript((name) => localStorage.setItem("theme", name), THEMES[theme]);
-  await context.addInitScript(`globalThis.isShown = ${isShown}`);
+  for (const helper of [isShown, ...Object.values(paint)]) {
+    await context.addInitScript(`globalThis.${helper.name} = ${helper}`);
+  }
   await context.clock.setFixedTime(now);
   // Read only: a write would change what the next screen shows.
   await context.route("**/*", (route) =>
@@ -132,9 +147,16 @@ async function measureScreen(context, theme, name) {
   // Sizes, spacing and corners do not depend on the theme.
   const targets = theme === "dark" ? await page.evaluate(collectTargets) : null;
   const boxes = theme === "dark" ? await page.evaluate(collectBoxes) : null;
+  const shapes = await page.evaluate(collectShapes);
+  const states = await page.evaluate(collectStates);
+  // Last, because it moves the focus. The key press makes the browser show focus as it does for a keyboard.
+  await page.keyboard.press("Tab");
+  const focus = await page.evaluate(collectFocus);
+  const missed = focus.filter((stop) => !stop.focused).map((stop) => `${stop.el} "${stop.name}"`);
+  if (missed.length) throw new Error(`${name}: no focus on ${missed.join(", ")}`);
   if (crashes.length) throw new Error(`${name}: ${crashes.join("; ")}`);
   await page.close();
-  return { texts, targets, boxes };
+  return { texts, targets, boxes, marks: { shapes, focus, states } };
 }
 
 const server = await startServer();
@@ -144,7 +166,8 @@ try {
   const login = await signIn(browser);
   const themes = Object.keys(THEMES);
   // Listed up front, so the output keeps one order whichever page finishes first.
-  const empty = () => ({ targets: null, boxes: null, texts: Object.fromEntries(themes.map((theme) => [theme, null])) });
+  const perTheme = () => Object.fromEntries(themes.map((theme) => [theme, null]));
+  const empty = () => ({ targets: null, boxes: null, texts: perTheme(), marks: perTheme() });
   const pages = Object.fromEntries(Object.keys(SCREENS).map((name) => [name, empty()]));
   const queue = [];
   for (const theme of themes) {
@@ -154,15 +177,16 @@ try {
   const worker = async () => {
     for (let next; (next = queue.shift()); ) {
       const [context, theme, name] = next;
-      const { texts, targets, boxes } = await measureScreen(context, theme, name);
+      const { texts, targets, boxes, marks } = await measureScreen(context, theme, name);
       pages[name].texts[theme] = texts;
+      pages[name].marks[theme] = marks;
       pages[name].targets ??= targets;
       pages[name].boxes ??= boxes;
     }
   };
   await Promise.all(Array.from({ length: TABS }, worker));
 
-  const counts = countRules(pages);
+  const counts = { ...countRules(pages), ...countCode(readSources()) };
   mkdirSync(OUT, { recursive: true });
   writeFileSync(new URL("counts.json", OUT), `${JSON.stringify(counts, null, 2)}\n`);
   writeFileSync(new URL("pages.json", OUT), `${JSON.stringify(pages, null, 2)}\n`);

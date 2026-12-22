@@ -1,27 +1,7 @@
-/** Runs in the page, so it can use only isShown from outside. Every visible text, with the colours painted behind it. */
+/** Runs in the page with isShown and paint.mjs. Every visible text, with the colours painted behind it. */
 export function collectTexts() {
-  const canvas = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
-  const seen = new Map();
-  // The theme uses oklch; a painted pixel gives the sRGB value on screen.
-  const rgba = (css) => {
-    if (!seen.has(css)) {
-      canvas.clearRect(0, 0, 1, 1);
-      canvas.fillStyle = css;
-      canvas.fillRect(0, 0, 1, 1);
-      const [r, g, b, a] = canvas.getImageData(0, 0, 1, 1).data;
-      seen.set(css, [r, g, b, a / 255]);
-    }
-    return seen.get(css);
-  };
   const describe = (el, words, cs) => {
-    const layers = [];
-    let opacity = 1;
-    for (let n = el; n; n = n.parentElement) {
-      const behind = getComputedStyle(n);
-      opacity *= +behind.opacity;
-      const layer = rgba(behind.backgroundColor);
-      if (layer[3] > 0 && layers.at(-1)?.[3] !== 1) layers.push(layer);
-    }
+    const { layers, opacity } = behind(el);
     const [r, g, b, a] = rgba(el instanceof SVGElement && cs.fill !== "none" ? cs.fill : cs.color);
     return {
       text: words.trim().replace(/\s+/g, " ").slice(0, 40),
