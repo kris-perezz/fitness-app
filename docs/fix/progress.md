@@ -16,8 +16,8 @@ Phase: 0 (safety net, no UI changes)
 - [x] Re-measure port: `npm run measure`
 - [ ] Existing suites green against local Supabase: 80 of 84 browser tests pass. The other 4 fail on real app faults and wait for question 5, so go on with the next item
 - [x] `docs/fix/baseline.json` and the first baseline report (`docs/fix/baseline-report.md`)
-- [ ] `.github/workflows/ci.yml`, green on the branch: written in c77cfc0, its first result on GitHub not read yet
-- [ ] Gate 0: the two scratch commits rejected by guard.mjs, output saved, commits reverted
+- [ ] `.github/workflows/ci.yml`, green on the branch: written in c77cfc0. The first run failed at `npm ci`; repaired in 351b92a, second result not read yet
+- [x] Gate 0: the two scratch commits rejected by guard.mjs, output saved (`docs/fix/red/gate0-guard.txt`), commits reverted
 
 ## Questions for Kristian
 
@@ -163,6 +163,14 @@ Phase: 0 (safety net, no UI changes)
   - The nightly run repeats the same jobs on the branch. It starts only once the file is on main. The plan's full matrix of widths, themes and 200% text is not there, because the Playwright projects for it do not exist yet; add them to the nightly run when they do.
   - `npm test` 223 pass, type check and `check:ui` clean, lint 0 errors and the same 27 warnings, coverage and guard pass. No app code changed.
 
+- Scratch commits for Gate 0 (2026-12-22): guard.mjs exited 1 on both, naming the switched-off test (a75f020) and the raised count (481fb3e). Output in `docs/fix/red/gate0-guard.txt`. They were undone in b9fc6c5 and 5d52353, after which no file differed from before and the guard passed.
+
+- First CI result (2026-12-22, run 51154112174 on 7c5ff3e): red, because `npm ci` failed within seconds in all three jobs. Guard, coverage and `check:ui` passed, since they need no packages. The browser suite and the measurement never started.
+  - Cause: npm on Windows had left `@emnapi/core` and `@emnapi/runtime` out of the lock file, although entries for other systems need them. `npm ci` accepts that on Windows. GitHub's own log could not be read, so this rests on the lock file, not on the error text.
+  - Repair: both are now named as dev dependencies, so npm records them everywhere (351b92a). They look unused; do not remove them. `scripts/fix/lockfile.test.mjs` fails if such a gap returns. Red proof in `docs/fix/red/phase0-lockfile.txt` (ef0e18b).
+  - Failed CI steps gave only "exit code 1" without a login. `scripts/fix/ci-shell.mjs` now runs each step of the `checks`, `test:e2e` and `measure` jobs, and reports the last 4000 characters of a failed one as an annotation (fb094c2). Tried here on a step that failed halfway: it stopped there, kept the exit code and printed the annotation. Not yet run on GitHub. Its unit test was written together with the script, so it has no red proof.
+  - `npm test` 224 pass, plus the 2 new reporting tests run on their own; the production build, type check and `check:ui` pass, lint 0 errors and the same 27 warnings, coverage and guard pass. No app code changed, and neither the browser suite nor the measurement was run.
+
 ## Filling in the test column
 
 - A named test is the file, a space, and the name in double quotes: `e2e/ring.spec.ts "F-002 focus ring is 3:1"`. Write the name exactly as it is in the source, including any `${path}`. Separate several with `; ` and write a pipe as `\|`. Only files in `e2e/` and `src/` count, and the call must be plain `test(`.
@@ -183,15 +191,15 @@ Run `node scripts/fix/coverage.mjs`. Stage the files, then run `node scripts/fix
 
 ## Next
 
-Read the first CI result and fix what is wrong with the workflow. After that come the two scratch commits for Gate 0; do those in the same run if CI needs no fix.
+Read the CI result for the newest pushed commit and fix what is wrong with the workflow. When only the four failures of question 5 are left, collect the Gate 0 evidence.
 
-1. Check in `docs/fix/runner/log.txt` that the push worked. A push that adds a workflow file can be refused if the PC's GitHub login lacks the workflow permission; that would need Kristian.
-2. Read the result with WebFetch, no login needed. `git remote -v` gives OWNER/REPO. Start with `https://api.github.com/repos/OWNER/REPO/actions/runs?branch=fix/ui-backlog`, then `.../actions/runs/RUN_ID/jobs` for each job's steps, and `.../check-runs/JOB_ID/annotations` for the failures (a job's id is also its check run's id). If this is denied, or the run is still going after a few minutes, record that and do the scratch commits.
+1. Check in `docs/fix/runner/log.txt` that the push worked. The first push of the workflow file did.
+2. Read the result with WebFetch, no login needed; this works. `git remote -v` gives OWNER/REPO. Start with `https://api.github.com/repos/OWNER/REPO/commits/HASH/check-runs`, which lists the jobs, then `.../actions/runs/RUN_ID/jobs` for each job's steps, and `.../check-runs/JOB_ID/annotations` for the failures (a job's id is also its check run's id). The next run starts seconds after the push, so CI will still be busy. WebFetch keeps an answer for 15 minutes: add something new to the address, such as `?per_page=51`, to ask again.
 3. Expected red: `test:e2e`, only for `/goals` and `/foods` in `a11y.spec.ts` (question 5), and therefore `ci`. Do not hide that in the workflow. `checks` and `measure` should be green.
 4. `measure` has only run on Windows. If fonts on Linux give other counts, do not raise the baseline. Record what differs from the annotation; which computer decides may then be a question for Kristian.
 5. `perf.spec.ts` and the frame-time tests in `rules.spec.ts` measure time, so a slower GitHub machine may fail them. Do not raise their limits (R1); record it as a question.
 6. The email check in the guard is skipped in CI, because the address file is not committed. That is expected; the runner checks it on this PC before pushing.
-7. For the scratch commits, see Gate 0 in plan section 6: one adds `.skip`, one raises a baseline number, guard.mjs must reject both, the output is saved, and `git revert --no-commit` plus a normal message takes each back. Finish both reverts in the same run, or the runner will not push. Check first that a reverted weakening no longer fails the guard (run log, "Guard script").
+7. Gate 0 then waits only for Kristian: questions 3 and 5, and the branch protection rule on main. The gate line must say openly that four browser tests fail and that question 5 asks how to treat them. Run all checks and the full browser suite once more first, and give their results as evidence.
 8. If the browser suite runs on a day after 2026-12-22, note whether it still passes (see "Existing suites" in the run log). CI will always run on a later day. A full run takes about two and a half minutes. On this PC, run it alone: it shares one account and one build folder with the measurement, and some of its tests measure time.
 
 How the measuring script is built: `scripts/fix/measure.mjs` builds and starts the app, signs in and visits every screen and overlay in each theme, ten pages at a time. `collectResized` gets a page of its own, because it leaves the text at 200%. A collector in `scripts/fix/measure/` runs inside the page, takes the area to measure (the whole page or one overlay) and returns raw data. It can call only the helpers in `shown.mjs` (`isShown`, `within`) and `paint.mjs` (`rgba`, `behind`, `fillOf`, `ringsOf`) from outside, which are loaded into every page. `collectFocus` must stay last, because it moves the focus. `code.mjs` reads the source and needs no browser. `rules.mjs` holds one entry per rule that returns what breaks it, as a list or as one list per theme. Collect what does not depend on the theme only in dark, as the tap targets do. To add a rule, add its collector's result to what `measureScreen` returns and an entry to `RULES`. Name any other script that reaches the database `measure*.mjs`, or the guard will not check it for the production refusal.
@@ -212,9 +220,9 @@ Only `measure --save` writes `docs/fix/baseline.json`; never edit it by hand. Te
 ```
 Phase: 0 (GATE 0 not yet run)
 Rows: 0 fixed / 0 red / 189 open / 0 wontfix (of 189), grouping not approved yet
-This run: CI workflow written (c77cfc0); failures in GitHub Actions are also reported as annotations
+This run: both Gate 0 scratch commits refused and undone; the lock file repaired for Linux (351b92a); failed CI steps report why (fb094c2)
 Baseline: taken, 442 counts for 15 rules, 4102 places that break a rule (not comparable with 825); unchanged
-CI: not run yet, the first run starts when the runner pushes; test:e2e and ci are expected red (question 5)
-Next: read the first CI result, then the two scratch commits for Gate 0
+CI: red on 7c5ff3e, npm ci failed; the repair is not proven on GitHub yet. test:e2e and ci stay red until question 5 is settled
+Next: read the CI result for the repair, then collect the Gate 0 evidence
 Blocked: "existing suites green" waits for Kristian's answer to question 5; the next items do not
 ```
