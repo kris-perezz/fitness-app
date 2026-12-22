@@ -41,7 +41,11 @@ test("the server clock refuses to start without a valid time", () => {
   assert.match(stderr, /FROZEN_NOW/);
 });
 
-const NO_MARKS = { dark: { shapes: [], focus: [], states: [] } };
+const NO_FLAWS = {
+  marks: { dark: { shapes: [], focus: [], states: [] } },
+  axe: { dark: [] },
+  resized: { before: [], after: [] },
+};
 
 test("a target counts as too small when either side is under 44 px, except links inside text", async () => {
   const { tooSmall } = await import("./measure/targets.mjs");
@@ -54,8 +58,8 @@ test("a target counts as too small when either side is under 44 px, except links
 test("counts hold every measured screen, zeros included", async () => {
   const { countRules } = await import("./measure/rules.mjs");
   const counts = countRules({
-    log: { targets: [{ w: 44, h: 44, inline: false }], texts: { dark: [] }, boxes: [], marks: NO_MARKS },
-    foods: { targets: [{ w: 340, h: 32, inline: false }], texts: { dark: [] }, boxes: [], marks: NO_MARKS },
+    log: { targets: [{ w: 44, h: 44, inline: false }], texts: { dark: [] }, boxes: [], ...NO_FLAWS },
+    foods: { targets: [{ w: 340, h: 32, inline: false }], texts: { dark: [] }, boxes: [], ...NO_FLAWS },
   });
   assert.deepEqual(counts["INT-01"], { log: 0, foods: 1 });
 });
@@ -115,7 +119,7 @@ test("text is too faint under 4.5:1, or under 3:1 when large, unless it is disab
 test("faint text is counted per theme, so one theme cannot hide another getting worse", async () => {
   const { countRules } = await import("./measure/rules.mjs");
   const faint = text([200, 200, 200, 1], [WHITE]);
-  const page = { targets: [], texts: { dark: [], light: [faint], strawberry: [faint, faint] }, boxes: [], marks: NO_MARKS };
+  const page = { targets: [], texts: { dark: [], light: [faint], strawberry: [faint, faint] }, boxes: [], ...NO_FLAWS };
   const counts = countRules({ log: page });
   assert.deepEqual(counts["COL-01"], { log: { dark: 0, light: 1, strawberry: 2 } });
 });
@@ -156,7 +160,7 @@ test("a text is too small under 12 px, and running text on a reading page under 
 test("spacing, radius and type are counted per screen from the dark theme", async () => {
   const { countRules } = await import("./measure/rules.mjs");
   const dark = [text([0, 0, 0, 1], [WHITE], { size: 14, prose: true }), text([0, 0, 0, 1], [WHITE], { size: 11 })];
-  const page = { targets: [], texts: { dark }, boxes: [{ el: "div", spacing: [6, 6, 8], radii: ["14px"] }], marks: NO_MARKS };
+  const page = { targets: [], texts: { dark }, boxes: [{ el: "div", spacing: [6, 6, 8], radii: ["14px"] }], ...NO_FLAWS };
   const counts = countRules({ log: page, terms: page });
   assert.deepEqual(counts["LAY-01"], { log: 2, terms: 2 });
   assert.deepEqual(counts["SHP-01"], { log: 1, terms: 1 });
@@ -192,10 +196,92 @@ test("marks and focus count in every theme, and states only in dark", async () =
   };
   const off = (color) => text(color, [WHITE], { disabled: true });
   const texts = { dark: [off([200, 200, 200, 1]), off([0, 0, 0, 1]), text([200, 200, 200, 1], [WHITE])], light: [] };
-  const counts = countRules({ log: { targets: [], boxes: [], texts, marks } });
+  const counts = countRules({ log: { ...NO_FLAWS, targets: [], boxes: [], texts, marks } });
   assert.deepEqual(counts["COL-02"], { log: { dark: 2, light: 3 } });
   // One focus, two states and one disabled text.
   assert.deepEqual(counts["COL-07"], { log: 4 });
+});
+
+// Boxes are [left, top, right, bottom]. The region is where the item can be seen or scrolled to.
+const item = (id, box, more = {}) => ({
+  id, el: "p", name: `item ${id}`, text: true, size: 14, large: 28,
+  lines: [box], region: [0, -1e6, 390, 1e6], rest: [0, 0], holder: null, inside: [], layer: 0, ...more,
+});
+
+/** What is wrong with the items at 200% when each was fine at 100%. */
+async function flawsOf(after, before = after.map(({ id }) => item(id, [0, id * 50, 100, id * 50 + 20]))) {
+  const { lostWhenLarge } = await import("./measure/resize.mjs");
+  return lostWhenLarge({ before, after }).map(({ id, why }) => `${id} ${why}`);
+}
+
+test("a text that does not grow with the text size counts", async () => {
+  const { lostWhenLarge } = await import("./measure/resize.mjs");
+  const at = (id, size, large, text = true) => item(id, [0, id * 50, 100, id * 50 + 20], { size, large, text });
+  const before = [at(1, 14, 28), at(2, 11, 11), at(3, 14, 20.9), at(4, 14, 21), at(5, 14, 14, false)];
+  assert.deepEqual(lostWhenLarge({ before, after: [] }).map(({ id, why }) => `${id} ${why}`), ["2 fixed", "3 fixed"]);
+});
+
+test("large text counts when it is cut by a card, by the screen or by its own box", async () => {
+  const fine = item(1, [16, 0, 391, 40]);
+  const pastScreen = item(2, [300, 100, 392, 140]);
+  const pastCard = item(3, [16, 200, 100, 240], { region: [20, -1e6, 370, 1e6] });
+  const shortened = item(4, [16, 300, 100, 340], { rest: [20, 0] });
+  const clamped = item(5, [16, 400, 100, 440], { rest: [0, 32] });
+  const tightLine = item(6, [16, 500, 100, 540], { rest: [0, 3] });
+  assert.deepEqual(await flawsOf([fine, pastScreen, pastCard, shortened, clamped, tightLine]), ["2 cut", "3 cut", "4 cut", "5 cut"]);
+});
+
+test("large text counts when it runs out of its button", async () => {
+  const button = item(1, [100, 0, 200, 60], { text: false });
+  const label = item(2, [90, 10, 210, 50], { inside: [1], holder: [100, 0, 200, 60] });
+  const snug = item(3, [100, 10, 200, 50], { inside: [1], holder: [100, 0, 200, 60] });
+  assert.deepEqual(await flawsOf([button, label]), ["2 spills"]);
+  assert.deepEqual(await flawsOf([button, snug]), []);
+});
+
+test("large text counts when it is drawn over other text or a field", async () => {
+  const name = item(1, [16, 0, 200, 40]);
+  const field = item(2, [150, 0, 300, 60], { text: false });
+  const touching = item(3, [16, 36, 140, 76]);
+  const inNav = item(4, [16, 0, 200, 40], { layer: 1 });
+  // The part a card hides cannot cover anything.
+  const hidden = item(5, [16, 100, 350, 140], { region: [0, -1e6, 300, 1e6] });
+  const beside = item(6, [310, 100, 380, 140]);
+  assert.deepEqual(await flawsOf([name, field, touching, inNav, hidden, beside]), ["2 covered", "5 cut"]);
+});
+
+test("a button and its label count once when both are cut", async () => {
+  const button = item(1, [350, 0, 551, 60], { text: false });
+  const label = item(2, [400, 10, 500, 50], { inside: [1], holder: [350, 0, 551, 60] });
+  assert.deepEqual(await flawsOf([button, label]), ["1 cut"]);
+});
+
+test("what is already lost at the normal size does not count, even when a chart draws it again", async () => {
+  const cut = item(1, [380, 0, 420, 20]);
+  assert.deepEqual(await flawsOf([item(1, [380, 0, 460, 40])], [cut]), []);
+  assert.deepEqual(await flawsOf([item(9, [380, 0, 460, 40], { name: cut.name })], [cut]), []);
+  assert.deepEqual(await flawsOf([item(9, [380, 0, 460, 40])], [cut]), ["9 cut"]);
+});
+
+test("accessibility violations behind an overlay do not count, except what the overlay hides", async () => {
+  const { violationsIn } = await import("./measure/axe.mjs");
+  const node = (rule, inside) => ({ rule, impact: "serious", target: "a", inside });
+  const own = node("aria-dialog-name", true);
+  const caused = node("aria-hidden-focus", false);
+  assert.deepEqual(violationsIn([own, node("color-contrast", false), caused]), [own, caused]);
+});
+
+test("violations are counted per theme, and losses at 200% once per screen", async () => {
+  const { countRules } = await import("./measure/rules.mjs");
+  const broken = { rule: "label", impact: "serious", target: "input", inside: true };
+  const fixed = item(1, [0, 0, 100, 20], { large: 14 });
+  const page = {
+    ...NO_FLAWS, targets: [], texts: { dark: [] }, boxes: [],
+    axe: { dark: [broken], light: [broken, broken] }, resized: { before: [fixed], after: [fixed] },
+  };
+  const counts = countRules({ log: page });
+  assert.deepEqual(counts["A11Y-01"], { log: { dark: 1, light: 2 } });
+  assert.deepEqual(counts["A11Y-06"], { log: 1 });
 });
 
 async function scan(source, path = "src/components/a.tsx") {

@@ -1,0 +1,45 @@
+$ node --test scripts/fix/measure.test.mjs
+(2026-12-22, before scripts/fix/measure/resize.mjs, scripts/fix/measure/axe.mjs and their two rules existed; paths shortened, stack traces trimmed.)
+
+✔ measuring refuses a hosted Supabase project, even with the production opt-in
+✔ the server clock freezes the current day but not token expiry times
+✔ the server clock refuses to start without a valid time
+✔ a target counts as too small when either side is under 44 px, except links inside text
+✔ counts hold every measured screen, zeros included
+✔ the 14 screens use the review's names
+✔ the 12 overlays use the review's names, and each opens on a measured screen
+✔ a measured area holds the area itself and what is inside it, and nothing else
+✔ contrast blends see-through text and backgrounds before comparing them
+✔ text is too faint under 4.5:1, or under 3:1 when large, unless it is disabled
+✔ faint text is counted per theme, so one theme cannot hide another getting worse
+✔ every padding, margin or gap that is not a multiple of 4 px counts, except hairlines
+✔ a box counts once when any corner is off the radius scale, while pills and circles pass
+✔ a text counts when its size is off the type scale
+✔ a text is too small under 12 px, and running text on a reading page under 16 px
+✔ spacing, radius and type are counted per screen from the dark theme
+✔ a chart mark is too faint under 3:1
+✔ a state is unseen when nothing marks it or its clearest mark is under 3:1
+✔ marks and focus count in every theme, and states only in dark
+✖ a text that does not grow with the text size counts
+  Error [ERR_MODULE_NOT_FOUND]: Cannot find module 'scripts/fix/measure/resize.mjs'
+✖ large text counts when it is cut by a card, by the screen or by its own box
+  Error [ERR_MODULE_NOT_FOUND]: Cannot find module 'scripts/fix/measure/resize.mjs'
+✖ large text counts when it runs out of its button
+  Error [ERR_MODULE_NOT_FOUND]: Cannot find module 'scripts/fix/measure/resize.mjs'
+✖ large text counts when it is drawn over other text or a field
+  Error [ERR_MODULE_NOT_FOUND]: Cannot find module 'scripts/fix/measure/resize.mjs'
+✖ a button and its label count once when both are cut
+  Error [ERR_MODULE_NOT_FOUND]: Cannot find module 'scripts/fix/measure/resize.mjs'
+✖ what is already lost at the normal size does not count, even when a chart draws it again
+  Error [ERR_MODULE_NOT_FOUND]: Cannot find module 'scripts/fix/measure/resize.mjs'
+✖ accessibility violations behind an overlay do not count, except what the overlay hides
+  Error [ERR_MODULE_NOT_FOUND]: Cannot find module 'scripts/fix/measure/axe.mjs'
+✖ violations are counted per theme, and losses at 200% once per screen
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal: undefined, { log: { dark: 1, light: 2 } }
+✔ colours written into the code count, while tokens and comments do not
+✔ colours are allowed where the theme cannot reach
+✔ a fixed size counts unless a comment beside it gives the number
+✔ font sizes, corners and shadows count when written as arbitrary classes
+✔ an inline style counts once when any of its values never changes
+✔ code is counted apart for the app and the registry components, zeros included
+tests 33, pass 25, fail 8
