@@ -68,6 +68,27 @@ test("the 14 screens use the review's names", async () => {
   assert.deepEqual(Object.keys(SCREENS).filter((name) => !known.has(name)), []);
 });
 
+test("the 12 overlays use the review's names, and each opens on a measured screen", async () => {
+  const { OVERLAYS } = await import("./measure/overlays.mjs");
+  const { SCREENS } = await import("./measure/screens.mjs");
+  const map = JSON.parse(readFileSync(new URL("../../docs/fix/row-map.json", import.meta.url), "utf8"));
+  const reviewed = new Set([...Object.keys(map.fail), ...Object.keys(map.gap)].map((key) => key.split(" ")[0]));
+  const missed = [...reviewed].filter((name) => /^[a-z]+$/.test(name) && !(name in SCREENS) && !(name in OVERLAYS));
+  assert.deepEqual(missed, []);
+  // The set form opens inside the workout screen, so the review has no name for it.
+  assert.deepEqual(Object.keys(OVERLAYS).filter((name) => !reviewed.has(name)), ["setform"]);
+  assert.equal(Object.keys(OVERLAYS).length, 13);
+  assert.deepEqual(Object.values(OVERLAYS).filter(({ on }) => !(on in SCREENS)), []);
+});
+
+test("a measured area holds the area itself and what is inside it, and nothing else", async () => {
+  const { within } = await import("./measure/shown.mjs");
+  const area = (own) => ({ matches: (s) => s === own, querySelectorAll: (s) => [`${s} inside`] });
+  const sheet = area("div");
+  assert.deepEqual(within(sheet, "div"), [sheet, "div inside"]);
+  assert.deepEqual(within(sheet, "button"), ["button inside"]);
+});
+
 const text = (color, layers, more = {}) => ({ color, layers, size: 14, weight: 400, disabled: false, ...more });
 const WHITE = [255, 255, 255, 1];
 
