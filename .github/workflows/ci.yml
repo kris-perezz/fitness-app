@@ -1,0 +1,109 @@
+name: CI
+
+on:
+  push:
+    branches: [fix/ui-backlog]
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: "0 9 * * *"
+
+permissions:
+  contents: read
+
+env:
+  # The zone the baseline was measured in.
+  TZ: America/Edmonton
+  NEXT_TELEMETRY_DISABLED: 1
+  # On a pull request, GitHub's own merge commit is not on the branch, so the guard would refuse it.
+  # A schedule only runs from main, but the nightly check is for the branch.
+  CHECKOUT_REF: ${{ github.event_name == 'schedule' && 'fix/ui-backlog' || github.event.pull_request.head.sha || github.sha }}
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.CHECKOUT_REF }}
+          # The guard reads every commit since origin/main.
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      # Each check runs even when an earlier one failed, so one run shows every problem.
+      - name: Guard
+        if: ${{ !cancelled() }}
+        run: node scripts/fix/guard.mjs
+      - name: Coverage
+        if: ${{ !cancelled() }}
+        run: node scripts/fix/coverage.mjs
+      - name: Lint
+        if: ${{ !cancelled() }}
+        run: npm run lint
+      - name: Unit tests
+        if: ${{ !cancelled() }}
+        run: npm test
+      - name: UI registry check
+        if: ${{ !cancelled() }}
+        run: npm run check:ui
+      - name: Types
+        if: ${{ !cancelled() }}
+        run: npx next typegen && npx tsc --noEmit
+
+  # Both scripts make the production build themselves.
+  browser:
+    name: ${{ matrix.script }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        script: ["test:e2e", "measure"]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.CHECKOUT_REF }}
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Start local Supabase
+        run: |
+          node scripts/fix/sync-migrations.mjs
+          npx supabase --workdir scripts/fix/db start -x realtime,storage-api,imgproxy,mailpit,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
+      - name: Seed
+        run: node scripts/fix/with-local-db.mjs seed
+      - name: Run ${{ matrix.script }}
+        run: node scripts/fix/with-local-db.mjs ${{ matrix.script }}
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: ${{ matrix.script == 'measure' && 'counts' || 'traces' }}
+          # Never pages.json: it holds the contact address from the legal pages.
+          path: |
+            test-results/
+            scripts/fix/measure/out/counts.json
+          if-no-files-found: ignore
+          retention-days: 7
+
+  # The one check that main requires. A skipped job would count as passed, so it always runs.
+  ci:
+    needs: [checks, browser]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Every job passed
+        env:
+          CHECKS: ${{ needs.checks.result }}
+          BROWSER: ${{ needs.browser.result }}
+        run: |
+          echo "checks: $CHECKS, browser: $BROWSER"
+          test "$CHECKS" = success && test "$BROWSER" = success

@@ -46,6 +46,13 @@ const now = otherMoment ?? `${SEED_TODAY}T20:00:00.000Z`;
 const save = process.argv.includes("--save");
 if (save && otherMoment) throw new Error("--save needs the seed's own moment, so leave out --now");
 
+/** GitHub shows logs only to signed-in people, but anyone can read annotations. */
+function annotate(title, lines) {
+  if (!process.env.GITHUB_ACTIONS || !lines.length) return;
+  const text = lines.join("\n").replaceAll("%", "%25").replaceAll("\r", "%0D").replaceAll("\n", "%0A");
+  console.log(`::error title=${title}::${text}`);
+}
+
 /** Fails the run when a count rose, vanished or is not in the baseline yet. Saving never accepts a rise. */
 function checkBaseline(counts) {
   const saved = existsSync(BASELINE) ? readFileSync(BASELINE, "utf8") : null;
@@ -58,6 +65,7 @@ function checkBaseline(counts) {
     return;
   }
   for (const key of unsaved) console.error(`baseline not saved yet: ${key}`);
+  annotate("Baseline", [...worse, ...unsaved.map((key) => `not saved yet: ${key}`)]);
   if (worse.length || unsaved.length) process.exitCode = 1;
   else console.log(`baseline: ok, ${lower.length} lower${lower.length ? ", keep them with --save" : ""}`);
 }
@@ -266,6 +274,9 @@ try {
   console.log(counts);
   // Another moment shows other data, so its counts say nothing about the baseline.
   if (!otherMoment) checkBaseline(counts);
+} catch (error) {
+  annotate("Measuring failed", [error.message]);
+  throw error;
 } finally {
   await browser?.close();
   server.kill();

@@ -14,7 +14,8 @@ export default defineConfig({
   // One shared account: parallel specs would see each other's data.
   workers: 1,
   fullyParallel: false,
-  reporter: "list",
+  // GitHub shows logs only to signed-in people, but anyone can read annotations.
+  reporter: process.env.GITHUB_ACTIONS ? [["list"], ["github"]] : "list",
   timeout: 60_000,
   expect: { timeout: 10_000 },
   // Production build: Next does not prefetch in dev, so tab speed is untestable there.
