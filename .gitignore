@@ -62,6 +62,12 @@ supabase/personal/
 /test-results/
 /playwright-report/
 
+# Local Supabase: CLI scratch files, and a copy of supabase/migrations.
+/supabase/.temp/
+/scripts/fix/db/supabase/.temp/
+/scripts/fix/db/supabase/.branches/
+/scripts/fix/db/supabase/migrations/
+
 # UI fix runner: local state, and real-account output that must stay private.
 /docs/fix/private/
 /docs/fix/runner/log.txt
