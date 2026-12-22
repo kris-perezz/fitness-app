@@ -118,6 +118,15 @@ Phase: 0 (safety net, no UI changes)
   - Limits: only the first view of each overlay is measured, not scan, label, amount or edit steps. The set form is the one for adding a set, not for editing. That the chosen theme is marked only by bolder text is not counted, as in the review.
   - Three runs in a row gave the same counts with the final waits, and the 14 screens did not change. A run with a reused build, seeding included, takes 39 seconds. `npm test` 210 pass, type check and `check:ui` clean, lint 0 errors and the same 27 warnings, coverage and guard pass. No app code changed and the browser suite was not run.
 
+- Re-measure slice 5b (2026-12-22): `npm run measure` also counts A11Y-01 (axe) and A11Y-06 (200% text), on the 14 screens and also on the 12 overlays and the set form, because the review graded those too (d79c61d). Red proof in `docs/fix/red/phase0-measure-large-text-axe.txt` (8 of 33 failed at b4d91b1).
+  - A11Y-01 is stored per theme and counts each place axe reports under its WCAG A and AA tags. One best-practice rule is added, a dialog without a name, because the review failed the info popover for it. On an overlay, only what is inside counts, plus links left focusable on a screen the overlay hides. Counts dark/light/strawberry: log 0/0/4, logmonth 44/44/44, foods 0/2/2, goals 1/1/3, progress 52/52/66, train 42/42/51, workout 0/0/1, notfound 0/0/1, deleterecipeconfirm 0/0/1, goalshint 1/1/1, thememenu 2/2/2, whichday 42/42/42, setform 0/0/1; 0 elsewhere.
+  - A11Y-06 is dark only. It enlarges a page of its own to 200% and counts each text that does not grow (`fixed`), and each text or control that is `cut`, `spills` out of its button or is `covered` at 200% but was fine at 100%. One item can count once per kind. A button and its label count once. Counts in the usual screen order: 19, 95, 4, 9, 14, 15, 56, 19, 69, 33, 18, 4, 4, 4. Overlays: addsheet 2, entrydrawer 8, goalshint 1, whichday 33, setform 8; 0 on the other eight.
+  - Compared with the review: in dark and light, axe fails the same screens and overlays for the same causes, with the same numbers except that Foods has 2 badges here, not 3. At 200%, the problems behind F-017, F-028, F-030, F-031 and F-074 to F-080 all show up, and the eight overlays the review passed count 0.
+  - New against the review at 200%: the "Edit set" buttons in the workout table lie past the screen edge, Recipes cuts the "ingredients · servings" line, the entry drawer's meal names run out of their buttons, and the set form cuts Add set and covers its own fields.
+  - Limits: only 390 px and the first view of each overlay. The review ran axe at 1440 px too. Overlap is judged between texts and controls, so a day ring over a number or an icon over a label is not counted. A cut field value counts although the caret can reach it, as in the review. Axe reports fewer faint strawberry texts than COL-01 on whichday, entrydrawer and weighin; why was not checked, so COL-01 is the count to trust for contrast.
+  - `axe-core` comes in through `@axe-core/playwright`. If that package goes, add it as its own dev dependency.
+  - Ten pages are now measured at once instead of seven, because most of the time is waiting. A run with a reused build, seeding included, takes 48 seconds. Two runs of the final code gave the same counts, and the 13 older rules did not change. `npm test` 218 pass, type check and `check:ui` clean, lint 0 errors and the same 27 warnings, coverage and guard pass. No app code changed and the browser suite was not run.
+
 ## Filling in the test column
 
 - A named test is the file, a space, and the name in double quotes: `e2e/ring.spec.ts "F-002 focus ring is 3:1"`. Write the name exactly as it is in the source, including any `${path}`. Separate several with `; ` and write a pipe as `\|`. Only files in `e2e/` and `src/` count, and the call must be plain `test(`.
@@ -138,9 +147,11 @@ Run `node scripts/fix/coverage.mjs`. Stage the files, then run `node scripts/fix
 
 ## Next
 
-Do slice 5b of the re-measure port, `npm run measure` (plan 4.3, layer 3), then 5c, one per run if needed. Tick the phase 0 item only when both are done.
+Do slice 5c, the last of the re-measure port (plan 4.3, layer 3), then tick the phase 0 item. After that comes "Existing suites green against local Supabase".
 
-How the script is built: `scripts/fix/measure.mjs` builds and starts the app, signs in and visits every screen and overlay in each theme, seven pages at a time. A collector in `scripts/fix/measure/` runs inside the page, takes the area to measure (the whole page or one overlay) and returns raw data. It can call only the helpers in `shown.mjs` (`isShown`, `within`) and `paint.mjs` (`rgba`, `behind`, `fillOf`, `ringsOf`) from outside, which are loaded into every page. `collectFocus` must stay last, because it moves the focus. `code.mjs` reads the source and needs no browser. `rules.mjs` holds one entry per rule that returns what breaks it, as a list or as one list per theme. Collect what does not depend on the theme only in dark, as the tap targets do. To add a rule, add its collector's result to what `measureScreen` returns and an entry to `RULES`. Name any other script that reaches the database `measure*.mjs`, or the guard will not check it for the production refusal.
+For 5c, take every rule that has a FAIL row in `docs/fix/row-map.json` (keys look like `log INT-01`) and is not in `RULES` (`rules.mjs`) or counted by `code.mjs`. Write each with a reason into a committed file such as `scripts/fix/measure/unmeasured.json`, and add a unit test that fails when a rule is in neither place or in both. Do not quote the account's data in the reasons. Slice 5b leaves two views short of the review: axe at 1440 px, and the later steps of overlays. Name those there too.
+
+How the script is built: `scripts/fix/measure.mjs` builds and starts the app, signs in and visits every screen and overlay in each theme, ten pages at a time. `collectResized` gets a page of its own, because it leaves the text at 200%. A collector in `scripts/fix/measure/` runs inside the page, takes the area to measure (the whole page or one overlay) and returns raw data. It can call only the helpers in `shown.mjs` (`isShown`, `within`) and `paint.mjs` (`rgba`, `behind`, `fillOf`, `ringsOf`) from outside, which are loaded into every page. `collectFocus` must stay last, because it moves the focus. `code.mjs` reads the source and needs no browser. `rules.mjs` holds one entry per rule that returns what breaks it, as a list or as one list per theme. Collect what does not depend on the theme only in dark, as the tap targets do. To add a rule, add its collector's result to what `measureScreen` returns and an entry to `RULES`. Name any other script that reaches the database `measure*.mjs`, or the guard will not check it for the production refusal.
 
 What to know first:
 - The review's measuring scripts are `docs/strict-review/scripts/measure-*.mjs`. They get their browser and address from `docs/strict-review/runner/pw.mjs`, whose `BASE` is the production site with Kristian's login. Do not run them. Copy the in-page measuring functions into `scripts/fix/measure/`, which must work in CI without the review folder.
@@ -155,7 +166,7 @@ Slices:
 4. Done: the code rules (COD-01, COD-02, COD-03, COD-06, COD-09) in `code.mjs`, and COL-02 and COL-07 in `marks.mjs`.
 5. What is left. Read each rule's fail test in `docs/strict-review/rulebook.md` and compare the result with `docs/strict-review/grades/`, as the earlier slices did.
    - 5a. Done: the 12 overlays and the workout set form, in `overlays.mjs`.
-   - 5b. 200% text and axe on the 14 screens. On a phone page that overflows, `innerWidth` grows with the content, so compare overflow with the 390 px that was asked for. The review set `html{font-size:200%}`. `out/overlays.mjs` (this PC only) lists what each overlay breaks and compares the screens with the counts kept by `out/overlays.mjs save`; `out/repeat.mjs` measures again and says if anything changed.
+   - 5b. Done: 200% text in `resize.mjs` and axe in `axe.mjs`. Helpers on this PC only: `out/large.mjs [view ...]` lists what breaks both rules, `out/inspect.mjs <view> <text>` shows the raw boxes at 200%, `out/overlays.mjs` compares with the counts kept by `out/overlays.mjs save`, and `out/repeat.mjs` measures again and says if anything changed.
    - 5c. A committed file that lists every rule in the review's failures that is not measured, each with a reason. SHP-04 (shadows) goes there unless it is measured.
 
 Only the baseline step writes `docs/fix/baseline.json`. Test the pure counting functions with `node --test`, test first, in `scripts/fix/measure.test.mjs`. Keep a run with a reused build under about a minute. Run the checks that do not depend on each other (`npm test`, type check, lint, `check:ui`, coverage) at the same time, but measure alone. Runs may not use `node -e`, shell redirects or `cp`; the edit tools and scripts under `scripts/fix/` work.
@@ -165,9 +176,9 @@ Only the baseline step writes `docs/fix/baseline.json`. Test the pure counting f
 ```
 Phase: 0 (GATE 0 not yet run)
 Rows: 0 fixed / 0 red / 189 open / 0 wontfix (of 189), grouping not approved yet
-This run: re-measure port slice 5a done (12 overlays and the workout set form, eight rules each)
+This run: re-measure port slice 5b done (200% text and axe, on the 14 screens, 12 overlays and set form)
 Baseline: not taken yet
 CI: no workflow yet (it will need fetch-depth: 0 for the guard)
-Next: re-measure port, slice 5b (200% text and axe on the 14 screens)
+Next: re-measure port, slice 5c (the committed list of rules that are not measured, with reasons)
 Blocked: none
 ```
