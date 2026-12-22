@@ -89,6 +89,34 @@ test("every rule the review failed is counted, or listed as unmeasured with a re
   assert.deepEqual(empty, [], "without a reason");
 });
 
+test("a new count passes the baseline only when nothing rose, vanished or was never saved", async () => {
+  const { compare } = await import("./baseline.mjs");
+  const saved = JSON.stringify({ "COL-01": { log: { dark: 2, light: 1 } }, "COD-03": { app: 5 } });
+  const same = compare(saved, saved);
+  assert.deepEqual({ ...same }, { worse: [], unsaved: [], lower: [] });
+  const changed = compare(saved, JSON.stringify({ "COL-01": { log: { dark: 3 } }, "COD-03": { app: 4, registry: 0 } }));
+  assert.deepEqual(changed.worse, ["raised: COL-01 log dark from 2 to 3", "removed: COL-01 log light"]);
+  assert.deepEqual(changed.unsaved, ["COD-03 registry"]);
+  assert.deepEqual(changed.lower, ["COD-03 app from 5 to 4"]);
+});
+
+test("without a baseline every count is unsaved", async () => {
+  const { compare } = await import("./baseline.mjs");
+  assert.deepEqual(compare(null, '{"INT-01":{"log":0}}'), { worse: [], unsaved: ["INT-01 log"], lower: [] });
+});
+
+test("the committed baseline holds every counted rule on every screen and overlay", async () => {
+  const { RULES } = await import("./measure/rules.mjs");
+  const { countCode } = await import("./measure/code.mjs");
+  const { OVERLAYS } = await import("./measure/overlays.mjs");
+  const { SCREENS } = await import("./measure/screens.mjs");
+  const baseline = JSON.parse(readFileSync(new URL("../../docs/fix/baseline.json", import.meta.url), "utf8"));
+  const views = [...Object.keys(SCREENS), ...Object.keys(OVERLAYS)];
+  const code = Object.entries(countCode({})).map(([rule, parts]) => [rule, Object.keys(parts)]);
+  const expected = Object.fromEntries([...Object.keys(RULES).map((rule) => [rule, views]), ...code]);
+  assert.deepEqual(Object.fromEntries(Object.entries(baseline).map(([rule, parts]) => [rule, Object.keys(parts)])), expected);
+});
+
 test("the 12 overlays use the review's names, and each opens on a measured screen", async () => {
   const { OVERLAYS } = await import("./measure/overlays.mjs");
   const { SCREENS } = await import("./measure/screens.mjs");

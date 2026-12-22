@@ -1,0 +1,13 @@
+$ node --test scripts/fix/measure.test.mjs
+(2026-12-22, before scripts/fix/baseline.mjs and docs/fix/baseline.json existed; passing tests, repeats and stack traces trimmed.)
+
+✖ a new count passes the baseline only when nothing rose, vanished or was never saved
+  Error [ERR_MODULE_NOT_FOUND]: Cannot find module 'scripts/fix/baseline.mjs' imported from scripts/fix/measure.test.mjs
+✖ without a baseline every count is unsaved
+  Error [ERR_MODULE_NOT_FOUND]: Cannot find module 'scripts/fix/baseline.mjs' imported from scripts/fix/measure.test.mjs
+✖ the committed baseline holds every counted rule on every screen and overlay
+  Error: ENOENT: no such file or directory, open 'docs/fix/baseline.json'
+
+ℹ tests 37
+ℹ pass 34
+ℹ fail 3
