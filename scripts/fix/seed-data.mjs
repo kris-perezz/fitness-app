@@ -13,6 +13,8 @@ const LONG_AGO = at(day(120), "12:00");
 /** Fixed ids keep detail-page URLs the same after every seed. */
 const uuid = (kind, n) => `${kind.toString(16).padStart(8, "0")}-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const KIND = { recipe: 1, ingredient: 2, entry: 3, workout: 4, slot: 5, set: 6 };
+/** The recipe with the longest ingredient list. */
+export const SEED_RECIPE_ID = uuid(KIND.recipe, 0);
 
 const CUSTOM_FOODS = [
   {
@@ -110,6 +112,8 @@ const SPLIT = [
 // Days ago: 18 recent sessions, a break of over five weeks, then 12 older ones.
 const RECENT = Array.from({ length: 18 }, (_, i) => 1 + Math.floor(i / 3) * 7 + (i % 3) * 2);
 const OLDER = Array.from({ length: 12 }, (_, i) => 80 + Math.floor(i / 3) * 7 + (i % 3) * 2);
+/** Yesterday's session; they are numbered oldest first. */
+export const SEED_WORKOUT_ID = uuid(KIND.workout, RECENT.length + OLDER.length - 1);
 
 const GOALS = { calorie_goal: 2200, protein_goal_g: 160, carb_goal_g: 230, fat_goal_g: 70 };
 const EARLIER_GOALS = { calorie_goal: 2400, protein_goal_g: 150, carb_goal_g: 270, fat_goal_g: 78 };

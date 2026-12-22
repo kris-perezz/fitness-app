@@ -13,7 +13,8 @@
     "eval:score": "node scripts/eval/score.mjs",
     "check:paint": "node scripts/check-paint-cost.mjs",
     "test:e2e": "playwright test",
-    "seed": "node scripts/fix/seed.mjs"
+    "seed": "node scripts/fix/seed.mjs",
+    "measure": "node scripts/fix/seed.mjs && node scripts/fix/measure.mjs"
   },
   "engines": {
     "node": ">=24"

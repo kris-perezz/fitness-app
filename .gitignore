@@ -68,6 +68,9 @@ supabase/personal/
 /scripts/fix/db/supabase/.branches/
 /scripts/fix/db/supabase/migrations/
 
+# npm run measure: raw results; docs/fix/baseline.json holds the committed counts.
+/scripts/fix/measure/out/
+
 # Agent settings and skills stay on this machine.
 .claude/
 
