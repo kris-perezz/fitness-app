@@ -1,0 +1,13 @@
+$ node --test scripts/fix/local-only.test.mjs
+(2026-12-22, before scripts/fix/local-only.mjs existed; stack traces trimmed)
+
+✖ browser tests refuse a hosted Supabase project
+  AssertionError [ERR_ASSERTION]: Expected "actual" to be strictly unequal to: 0
+✖ browser tests refuse when the URL is unset, since .env.local would supply it
+  AssertionError [ERR_ASSERTION]: Expected "actual" to be strictly unequal to: 0
+✔ browser tests load against local Supabase
+✖ only loopback hosts count as local
+  Error [ERR_MODULE_NOT_FOUND]: Cannot find module 'scripts/fix/local-only.mjs'
+✖ only the exact value 1 allows a hosted project
+  Error [ERR_MODULE_NOT_FOUND]: Cannot find module 'scripts/fix/local-only.mjs'
+tests 5, pass 1, fail 4
