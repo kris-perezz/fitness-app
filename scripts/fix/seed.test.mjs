@@ -79,6 +79,13 @@ test("training has 30 ended sessions, one a day, with exactly one long gap", asy
   assert.ok(days(seed.weigh_ins).at(-1) < today);
 });
 
+test("the latest weight is close enough to the 150 lb the weigh-in spec types to save without a warning", async () => {
+  const { isOutlier } = await import("../../src/lib/weight.ts");
+  const { seed } = await build();
+  const latest = seed.weigh_ins.toSorted((a, b) => a.log_date.localeCompare(b.log_date)).at(-1).weight_lb;
+  assert.equal(isOutlier(150, latest), false, `${latest} lb`);
+});
+
 test("both test users reach every npm script", () => {
   const source = readFileSync(new URL("./with-local-db.mjs", import.meta.url), "utf8");
   assert.match(source, /TEST_EMPTY_EMAIL/);

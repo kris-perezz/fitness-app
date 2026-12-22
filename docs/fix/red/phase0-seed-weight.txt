@@ -1,0 +1,14 @@
+$ node --test scripts/fix/seed.test.mjs
+(2026-12-22, before the seeded weights moved; stack trace trimmed)
+
+✖ the latest weight is close enough to the 150 lb the weigh-in spec types to save without a warning
+  AssertionError [ERR_ASSERTION]: 176.9 lb
+  true !== false
+tests 7, pass 6, fail 1
+
+$ node scripts/fix/with-local-db.mjs test:e2e
+  x [phone] e2e/weigh.spec.ts:3:5 a weigh-in saves, lists and deletes for good
+  Error: expect(locator).toBeHidden() failed
+  - dialog "Today":
+    - alert: Check this weight. Tap again to save.
+    - button "Save anyway"
