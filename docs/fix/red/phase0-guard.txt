@@ -1,0 +1,110 @@
+✔ anything in a .claude folder and any skill file is refused (2.5516ms)
+✔ ordinary files that only look similar are allowed (0.1979ms)
+✖ switching a test off is refused, in every spelling (0.3135ms)
+✖ removing, changing or commenting out an assertion is refused, moving it is not (0.2379ms)
+✖ deleting a test file is refused, and recreating it weaker does not hide that (0.2376ms)
+✖ changing a threshold is refused, adding one is not (0.2073ms)
+✖ a baseline count may fall but never rise or disappear (0.1982ms)
+✖ a weakening that a later commit undid no longer counts (0.2426ms)
+✖ only a row Kristian approved, named in that commit, excuses a weakening (0.301ms)
+✖ a fix commit names its rows and changes no others (0.401ms)
+✖ commit messages are one line with a known type (0.5276ms)
+✖ review records, the schema, logins, env files and private output are refused (0.7489ms)
+✖ every script that reaches a database must refuse production first (0.2286ms)
+ℹ tests 13
+ℹ suites 0
+ℹ pass 2
+ℹ fail 11
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 76.8274
+
+✖ failing tests:
+
+test at scripts\fix\guard.test.mjs:39:1
+✖ switching a test off is refused, in every spelling (0.3135ms)
+  TypeError: commitProblems is not a function
+      at check (./scripts/fix/guard.test.mjs:36:10)
+      at async TestContext.<anonymous> (./scripts/fix/guard.test.mjs:49:19)
+      at async Test.run (node:internal/test_runner/test:1113:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:788:7)
+
+test at scripts\fix\guard.test.mjs:56:1
+✖ removing, changing or commenting out an assertion is refused, moving it is not (0.2379ms)
+  TypeError: commitProblems is not a function
+      at check (./scripts/fix/guard.test.mjs:36:10)
+      at async TestContext.<anonymous> (./scripts/fix/guard.test.mjs:59:17)
+      at async Test.run (node:internal/test_runner/test:1113:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:788:7)
+
+test at scripts\fix\guard.test.mjs:67:1
+✖ deleting a test file is refused, and recreating it weaker does not hide that (0.2376ms)
+  TypeError: commitProblems is not a function
+      at check (./scripts/fix/guard.test.mjs:36:10)
+      at async TestContext.<anonymous> (./scripts/fix/guard.test.mjs:69:19)
+      at async Test.run (node:internal/test_runner/test:1113:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:788:7)
+
+test at scripts\fix\guard.test.mjs:76:1
+✖ changing a threshold is refused, adding one is not (0.2073ms)
+  TypeError: commitProblems is not a function
+      at check (./scripts/fix/guard.test.mjs:36:10)
+      at async TestContext.<anonymous> (./scripts/fix/guard.test.mjs:79:17)
+      at async Test.run (node:internal/test_runner/test:1113:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:788:7)
+
+test at scripts\fix\guard.test.mjs:83:1
+✖ a baseline count may fall but never rise or disappear (0.1982ms)
+  TypeError: commitProblems is not a function
+      at check (./scripts/fix/guard.test.mjs:36:10)
+      at async TestContext.<anonymous> (./scripts/fix/guard.test.mjs:87:18)
+      at async Test.run (node:internal/test_runner/test:1113:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:788:7)
+
+test at scripts\fix\guard.test.mjs:98:1
+✖ a weakening that a later commit undid no longer counts (0.2426ms)
+  TypeError: commitProblems is not a function
+      at check (./scripts/fix/guard.test.mjs:36:10)
+      at async TestContext.<anonymous> (./scripts/fix/guard.test.mjs:99:20)
+      at async Test.run (node:internal/test_runner/test:1113:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:788:7)
+
+test at scripts\fix\guard.test.mjs:104:1
+✖ only a row Kristian approved, named in that commit, excuses a weakening (0.301ms)
+  TypeError: commitProblems is not a function
+      at check (./scripts/fix/guard.test.mjs:36:10)
+      at async TestContext.<anonymous> (./scripts/fix/guard.test.mjs:107:20)
+      at async Test.run (node:internal/test_runner/test:1113:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:788:7)
+
+test at scripts\fix\guard.test.mjs:113:1
+✖ a fix commit names its rows and changes no others (0.401ms)
+  TypeError: commitProblems is not a function
+      at check (./scripts/fix/guard.test.mjs:36:10)
+      at async TestContext.<anonymous> (./scripts/fix/guard.test.mjs:117:20)
+      at async Test.run (node:internal/test_runner/test:1113:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:788:7)
+
+test at scripts\fix\guard.test.mjs:123:1
+✖ commit messages are one line with a known type (0.5276ms)
+  TypeError: commitProblems is not a function
+      at check (./scripts/fix/guard.test.mjs:36:10)
+      at async TestContext.<anonymous> (./scripts/fix/guard.test.mjs:127:48)
+      at async Test.run (node:internal/test_runner/test:1113:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:788:7)
+
+test at scripts\fix\guard.test.mjs:131:1
+✖ review records, the schema, logins, env files and private output are refused (0.7489ms)
+  TypeError: lockedFiles is not a function
+      at TestContext.<anonymous> (./scripts/fix/guard.test.mjs:142:20)
+      at async Test.run (node:internal/test_runner/test:1113:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:788:7)
+
+test at scripts\fix\guard.test.mjs:145:1
+✖ every script that reaches a database must refuse production first (0.2286ms)
+  TypeError: missingRefusals is not a function
+      at run (./scripts/fix/guard.test.mjs:156:12)
+      at TestContext.<anonymous> (./scripts/fix/guard.test.mjs:158:20)
+      at async Test.run (node:internal/test_runner/test:1113:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:788:7)
