@@ -4,12 +4,15 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { chromium } from "@playwright/test";
+import axe from "axe-core";
 import { assertLocalSupabase } from "./local-only.mjs";
+import { collectViolations } from "./measure/axe.mjs";
 import { countCode } from "./measure/code.mjs";
 import { collectTexts } from "./measure/contrast.mjs";
 import { collectFocus, collectShapes, collectStates } from "./measure/marks.mjs";
 import { OVERLAYS } from "./measure/overlays.mjs";
 import * as paint from "./measure/paint.mjs";
+import { collectResized } from "./measure/resize.mjs";
 import { countRules } from "./measure/rules.mjs";
 import { collectBoxes } from "./measure/scale.mjs";
 import { SCREENS } from "./measure/screens.mjs";
@@ -26,7 +29,8 @@ const NEXT = "node_modules/next/dist/bin/next";
 const PORT = "3101";
 const BASE = `http://localhost:${PORT}`;
 const ZONE = "America/Edmonton";
-const TABS = 7;
+const TABS = 10;
+const PHONE = { width: 390, height: 844 };
 // The stored name of each theme, which is also its class on <html>.
 const THEMES = { dark: "dark", light: "light", strawberry: "strawberry-matcha" };
 
@@ -114,7 +118,7 @@ async function signIn(browser) {
 async function phone(browser, storageState, theme) {
   const context = await browser.newContext({
     storageState, timezoneId: ZONE, colorScheme: theme === "dark" ? "dark" : "light",
-    viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true,
+    viewport: PHONE,deviceScaleFactor: 1, hasTouch: true, isMobile: true,
   });
   await context.addInitScript((name) => localStorage.setItem("theme", name), THEMES[theme]);
   for (const helper of [...Object.values(shown), ...Object.values(paint)]) {
@@ -145,8 +149,8 @@ async function openOverlay(page, name) {
   return opened;
 }
 
-/** Measures a whole screen, or one overlay and nothing of the screen behind it. */
-async function measureView(context, theme, name) {
+/** Opens a whole screen, or one overlay on its screen, and hands over the page and the area to measure. */
+async function onView(context, theme, name, measure) {
   const path = SCREENS[OVERLAYS[name]?.on ?? name];
   const page = await context.newPage();
   const crashes = [];
@@ -165,6 +169,13 @@ async function measureView(context, theme, name) {
   const view = name in OVERLAYS ? await openOverlay(page, name) : page.locator("html");
   // One handle for all, because an overlay's name can change while it is measured.
   const area = await view.elementHandle();
+  const measured = await measure(page, area);
+  if (crashes.length) throw new Error(`${name}: ${crashes.join("; ")}`);
+  await page.close();
+  return measured;
+}
+
+const measureLook = (context, theme, name) => onView(context, theme, name, async (page, area) => {
   const texts = await page.evaluate(collectTexts, area);
   // An overlay that closed too early would count as a clean one.
   if (!texts.length) throw new Error(`${name}: nothing to measure`);
@@ -173,15 +184,23 @@ async function measureView(context, theme, name) {
   const boxes = theme === "dark" ? await page.evaluate(collectBoxes, area) : null;
   const shapes = await page.evaluate(collectShapes, area);
   const states = await page.evaluate(collectStates, area);
+  // Sent as a script of the debugger's own, which the app's content policy does not block.
+  await page.evaluate(axe.source);
+  const violations = await page.evaluate(collectViolations, area);
   // Last, because it moves the focus. The key press makes the browser show focus as it does for a keyboard.
   await page.keyboard.press("Tab");
   const focus = await page.evaluate(collectFocus, area);
   const missed = focus.filter((stop) => !stop.focused).map((stop) => `${stop.el} "${stop.name}"`);
   if (missed.length) throw new Error(`${name}: no focus on ${missed.join(", ")}`);
-  if (crashes.length) throw new Error(`${name}: ${crashes.join("; ")}`);
-  await page.close();
-  return { texts, targets, boxes, marks: { shapes, focus, states } };
-}
+  return { texts, targets, boxes, violations, marks: { shapes, focus, states } };
+});
+
+/** On a page of its own, because it leaves the text at 200%. */
+const measureResized = (context, theme, name) => onView(context, theme, name, async (page, area) => {
+  const resized = await area.evaluate(collectResized, PHONE.width);
+  if (!resized.after.length) throw new Error(`${name}: nothing left at 200% text`);
+  return resized;
+});
 
 const server = await startServer();
 let browser;
@@ -191,23 +210,30 @@ try {
   const themes = Object.keys(THEMES);
   // Listed up front, so the output keeps one order whichever page finishes first.
   const perTheme = () => Object.fromEntries(themes.map((theme) => [theme, null]));
-  const empty = () => ({ targets: null, boxes: null, texts: perTheme(), marks: perTheme() });
+  const empty = () => ({ targets: null, boxes: null, resized: null, texts: perTheme(), marks: perTheme(), axe: perTheme() });
   const views = [...Object.keys(SCREENS), ...Object.keys(OVERLAYS)];
   const pages = Object.fromEntries(views.map((name) => [name, empty()]));
   const queue = [];
   for (const theme of themes) {
     const context = await phone(browser, login, theme);
-    for (const name of views) queue.push([context, theme, name]);
+    for (const name of views) {
+      queue.push(async () => {
+        const { texts, targets, boxes, violations, marks } = await measureLook(context, theme, name);
+        pages[name].texts[theme] = texts;
+        pages[name].marks[theme] = marks;
+        pages[name].axe[theme] = violations;
+        pages[name].targets ??= targets;
+        pages[name].boxes ??= boxes;
+      });
+      if (theme === "dark") {
+        queue.push(async () => {
+          pages[name].resized = await measureResized(context, theme, name);
+        });
+      }
+    }
   }
   const worker = async () => {
-    for (let next; (next = queue.shift()); ) {
-      const [context, theme, name] = next;
-      const { texts, targets, boxes, marks } = await measureView(context, theme, name);
-      pages[name].texts[theme] = texts;
-      pages[name].marks[theme] = marks;
-      pages[name].targets ??= targets;
-      pages[name].boxes ??= boxes;
-    }
+    for (let next; (next = queue.shift()); ) await next();
   };
   await Promise.all(Array.from({ length: TABS }, worker));
 

@@ -1,5 +1,7 @@
+import { violationsIn } from "./axe.mjs";
 import { contrastOf, tooFaint } from "./contrast.mjs";
 import { faintMarks, unseen } from "./marks.mjs";
+import { lostWhenLarge } from "./resize.mjs";
 import { offGrid, offRadius, offType, tooTiny } from "./scale.mjs";
 import { tooSmall } from "./targets.mjs";
 
@@ -22,6 +24,8 @@ export const RULES = {
   "SHP-01": (page) => offRadius(page.boxes),
   "TYP-01": (page) => offType(page.texts.dark),
   "TYP-02": (page, screen) => tooTiny(page.texts.dark, screen),
+  "A11Y-01": (page) => mapValues(page.axe, violationsIn),
+  "A11Y-06": (page) => lostWhenLarge(page.resized),
 };
 
 const tally = (broken) => (Array.isArray(broken) ? broken.length : mapValues(broken, tally));
