@@ -121,6 +121,17 @@ test("F-196 the edge of a field and a switch that is off stand out in every them
   assert.deepEqual(faintOf(pairs), []);
 });
 
+test("F-196 the edge of a field stands out from the strongest pink behind the strawberry page", () => {
+  const tokens = tokensOf(THEMES.strawberry);
+  // Moving and unevenly soft, so only full strength with all three overlapping is a safe bound.
+  const orbs = ["orb-c", "orb-b", "orb-a"];
+  for (const name of orbs) tokens[name] = tokensOf(`.${name}`).orb;
+  const layers = [...orbs, "background"].map((name) => paint(tokens, name));
+  assert.deepEqual(orbs.map((name, i) => [name, layers[i][3] > 0 && layers[i][3] < 1]), orbs.map((name) => [name, true]));
+  const ratio = contrastOf({ color: paint(tokens, "input"), layers });
+  assert.ok(ratio >= MARK, `input on the pink ${ratio.toFixed(2)}, needs ${MARK}`);
+});
+
 test("ordinary and muted text and the focus ring stand out in every theme", () => {
   const pairs: Pair[] = [
     ["foreground", ["background", "card", "popover", "muted", "accent"], TEXT],

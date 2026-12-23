@@ -1,0 +1,14 @@
+F-196: the new test on the theme file of 333ced1, before the edge was made darker (2026-12-23).
+The stack trace is left out.
+
+$ node --test src/lib/theme-contrast.test.mts
+Exit code 1
+✔ F-023 green text and text on a main button can be read in every theme
+✔ F-193 amber text can be read in every theme
+✔ F-194 red text can be read in every theme, on the page too
+✔ F-195 text on a secondary button can be read at rest and under a mouse
+✔ F-196 the edge of a field and a switch that is off stand out in every theme
+✖ F-196 the edge of a field stands out from the strongest pink behind the strawberry page
+  AssertionError [ERR_ASSERTION]: input on the pink 2.28, needs 3
+✔ ordinary and muted text and the focus ring stand out in every theme
+tests 7, pass 6, fail 1
