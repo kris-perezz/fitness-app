@@ -40,7 +40,11 @@ Phase: A (design tokens), started. Phases 0 and L are done.
    - **Answered by Kristian, 2026-12-22:** yes, the limit is 51 ms (row F-191, approved). Set that row to `fixed` once CI passes the test.
    - Suggestion: allow 1 ms for timing noise (limit 51), which still fails a four-frame gap of 66.7 ms. This needs your approval in a backlog row, because it changes the test.
    - The alternative is to leave the frame-time tests out of CI and run them only on this PC.
-8. (Needed in phase A, for F-190 only) Which colour should the Calories ring get instead of red? The choice is Kristian's. Until it is answered, skip F-190, work on the other rows and never pick a colour.
+8. (Needed in phase A, for F-190 only) Which colour should the Calories ring get instead of red? The choice is Kristian's.
+   - **Answered by Kristian, 2026-12-23:** try orange. This is a trial and may change at Gate A. F-190 is no longer blocked.
+   - Pick an orange that is redder than the warning and Fat ambers (hues 62 to 85) and still not the red of `--destructive`. Change only the Calories colour, in the theme file, in all three themes.
+   - In the strawberry theme Carbs is already orange (hue 58). Do not change Carbs. Record how far apart the two are, and save month-view pictures of all three themes in `docs/fix/shots/F-190/`.
+   - List the orange, and the strawberry pictures, as a decision for Kristian in the Gate A summary.
 9. (Not blocking the plan; needed before launch) The app keeps Open Food Facts foods in a catalogue all its users share. Does the licence's share-alike rule apply to that catalogue? The review left this open too, and F-001 does not settle it: it adds only the credit and the licence link. It is a legal question, not a UI fix.
 10. (Needed before `ci` becomes required on main) The frame-time test failed on GitHub again, on a52f2b8, and this time not by a hair: opening the sheet on `/log` and `/recipes` at desktop width took 66.7 and 66.8 ms for the longest frame, where the limit is 51. That is one whole extra frame, so your 1 ms allowance does not cover it. Both passed in the run before, and both pass on this PC. It failed again in the next run, on 775fcf8, at 83.4 and 66.7 ms, passed on 29085ce, failed on 6e7b38e at 66.7 and 66.6 ms, passed on 1c2b275, failed on 32af9ea on `/log` at 66.7 ms, failed on 0f27a24 on `/log` and `/recipes` at 83.4 and 66.7 ms, passed on 7cdcba8, failed on c9de29f on `/log` at 66.6 ms, failed on f68b492 on `/log` and `/recipes` at 66.7 ms, passed on 1c43c29, failed on eebcb6d on `/log` at 66.7 ms, failed on 18e4180 on `/log` at 66.7 ms, failed on 17ebae7 on `/log` and `/recipes` at 66.7 ms, passed on 500e811, and failed on 59f0bf7 on `/log` at 66.7 ms. How should F-191 be treated? It is `open` again. No run may change the limit.
    - Suggestion: run the frame-time tests only on this PC and leave them out of CI, because GitHub's shared machines have no graphics card and vary in speed. That switches a test off in CI, so it needs your approval in the row.
@@ -422,7 +426,7 @@ Gates 0 and L have passed. Phase A is under way (plan 4.4 and the phase A paragr
    - Replace a size with a step of the scale where one fits. Where the exact number is needed, say why in a comment on the line or right above it, with the same number in it; the rule accepts that. Do not write such a comment only to silence the count.
    - Four of the registry places are probably the rem margins in `input-group.tsx` (see "Re-measure slice 4" in the run log).
 3. A good order of work: run the new test and keep its output, make the fix, run the test again, and only then commit the test and the fix, one after the other. That way a wrong assertion is found before it is committed. Settle how the test is split up before that first run, because the old code cannot be brought back afterwards: `git stash` is denied, and so are `sed -i` and calling `eslint` directly (`npm run lint` works).
-4. F-190 waits for question 8, F-191 for question 10. After F-015 comes F-016 (only the skeleton heights in `page-skeleton.tsx:37` are left, and it needs its own test), then the lint below.
+4. F-190 is unblocked: try orange, as question 8 says. F-191 waits for question 10. After F-015 comes F-016 (only the skeleton heights in `page-skeleton.tsx:37` are left, and it needs its own test), then the lint below.
 5. The design-scale lint (R6) also belongs to phase A. It must catch 20 px and the other sizes that LAY-01 lets through (see F-007 in the run log).
 6. Run `git add`, the guard and `git commit` as separate plain commands. One line that joined them with a shell variable was denied, and so was one that piped a test run through `sed` and `tee`.
 7. To save time, run the checks that do not depend on each other at the same time (unit tests, types, lint, `check:ui`, coverage, reading CI). The browser suite and the measurement each still run alone, because they share a port, a build folder and an account. The suite is faster in two parts, one after the other: first `test:e2e --workers=3 account badge calendar colour focus goals licence shadow shape spacing type routes`, which only read, then `test:e2e a11y food perf rules sheets tabs train weigh`, which write or measure time and need the PC to themselves. Add each new spec to one of the two lists. For a row's pictures, add `-g F-NNN` to `shots.mjs` both times, so before and after hold the same set.
@@ -459,5 +463,5 @@ This run: F-014 fixed (COD-01 app 5 → 0, registry 8 → 0)
 Baseline: 2 counts lower, no count went up
 CI: on 59f0bf7 (before this fix) red only on the frame-time test of question 10
 Next: F-015 fixed pixel sizes
-Blocked: F-190 on question 8, F-191 on question 10
+Blocked: F-191 on question 10
 ```
