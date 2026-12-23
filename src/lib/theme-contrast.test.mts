@@ -41,15 +41,17 @@ function paint(tokens: Record<string, string>, name: string): number[] {
     if (alias) return parse(alias[1]);
     const hex = /^#([\da-f]{6})$/i.exec(value);
     if (hex) return [0, 2, 4].map((i) => parseInt(hex[1].slice(i, i + 2), 16)).concat(255);
-    const parts = /^oklch\(([\d.]+) ([\d.]+) ([\d.]+)\)$/.exec(value);
-    assert.ok(parts, `--${token} is a solid colour: ${value}`);
+    const parts = /^oklch\(([\d.]+) ([\d.]+) ([\d.]+)(?: \/ [\d.]+%)?\)$/.exec(value);
+    assert.ok(parts, `--${token} is a colour this test can read: ${value}`);
     return [+parts[1], +parts[2], +parts[3]];
   };
+  const strength = (token: string) => +(/ \/ ([\d.]+)%\)$/.exec(tokens[token])?.[1] ?? 100) / 100;
   const rgb = (color: Color | number[]) => (color.length === 4 ? color.slice(0, 3) : toRgb(color as Color));
 
   const [base, mixed] = name.split("+");
   const [token, percent] = (mixed ?? base).split("/");
-  if (!mixed) return [...rgb(parse(token)), percent ? +percent / 100 : 1];
+  if (!mixed) return [...rgb(parse(token)), strength(token) * (percent ? +percent / 100 : 1)];
+  assert.equal(strength(base) * strength(token), 1, `${name} mixes solid colours`);
   const share = +percent / 100;
   const [below, above] = [parse(base), parse(token)];
   return [...toRgb([0, 1, 2].map((i) => (i === 2 ? below[2] : below[i] * (1 - share) + above[i] * share)) as Color), 1];
@@ -102,6 +104,16 @@ test("F-194 red text can be read in every theme, on the page too", () => {
 
 test("F-195 text on a secondary button can be read at rest and under a mouse", () => {
   assert.deepEqual(faintOf([["secondary-foreground", ["secondary", "secondary+foreground/5"], TEXT]]), []);
+});
+
+test("F-196 the edge of a field and a switch that is off stand out in every theme", () => {
+  const pairs: Pair[] = [
+    ["input", ["background", "card", "popover"], MARK],
+    // The switch's thumb on its track.
+    ["background", ["input card"], MARK, ["light", "strawberry"]],
+    ["foreground", ["input card"], MARK, ["dark"]],
+  ];
+  assert.deepEqual(faintOf(pairs), []);
 });
 
 test("ordinary and muted text and the focus ring stand out in every theme", () => {

@@ -42,7 +42,7 @@ test("the server clock refuses to start without a valid time", () => {
 });
 
 const NO_FLAWS = {
-  marks: { dark: { shapes: [], focus: [], states: [] } },
+  marks: { dark: { shapes: [], focus: [], states: [], fields: [] } },
   axe: { dark: [] },
   resized: { before: [], after: [] },
 };
@@ -236,8 +236,8 @@ test("marks and focus count in every theme, and states only in dark", async () =
   const { countRules } = await import("./measure/rules.mjs");
   const lost = { name: "lost", marks: [] };
   const marks = {
-    dark: { shapes: [FAINT, CLEAR], focus: [lost], states: [lost, lost] },
-    light: { shapes: [FAINT], focus: [lost, lost], states: [lost] },
+    dark: { shapes: [FAINT, CLEAR], focus: [lost], states: [lost, lost], fields: [] },
+    light: { shapes: [FAINT], focus: [lost, lost], states: [lost], fields: [] },
   };
   const off = (color) => text(color, [WHITE], { disabled: true });
   const texts = { dark: [off([200, 200, 200, 1]), off([0, 0, 0, 1]), text([200, 200, 200, 1], [WHITE])], light: [] };
@@ -245,6 +245,17 @@ test("marks and focus count in every theme, and states only in dark", async () =
   assert.deepEqual(counts["COL-02"], { log: { dark: 2, light: 3 } });
   // One focus, two states and one disabled text.
   assert.deepEqual(counts["COL-07"], { log: 4 });
+});
+
+test("a field counts in every theme when neither its border nor its fill is seen", async () => {
+  const { countRules } = await import("./measure/rules.mjs");
+  const look = (...fields) => ({ shapes: [], focus: [], states: [], fields });
+  const faint = { name: "faint", marks: [FAINT, FAINT] };
+  const edged = { name: "edged", marks: [FAINT, CLEAR] };
+  const marks = { dark: look(faint, edged), light: look(faint, faint) };
+  const counts = countRules({ log: { ...NO_FLAWS, targets: [], boxes: [], texts: { dark: [] }, marks } });
+  assert.deepEqual(counts["COL-02"], { log: { dark: 1, light: 2 } });
+  assert.deepEqual(counts["COL-07"], { log: 0 });
 });
 
 // Boxes are [left, top, right, bottom]. The region is where the item can be seen or scrolled to.

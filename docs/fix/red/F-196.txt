@@ -1,0 +1,55 @@
+F-196: the new tests on the app code of 52660ff, before the fix (2026-12-23).
+The browser output is shortened to the faint fields of each test that the screen still showed; the diff frames are left out.
+The screen cut the lists of recipe, addsheet, entrydrawer, foodsave, newrecipe, addingredient, setform, newexercise and sign-in.
+The measurement at the end counts all of them except newexercise and sign-in, which it does not open.
+
+$ node --test src/lib/theme-contrast.test.mts
+✖ F-196 the edge of a field and a switch that is off stand out in every theme
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + [
+  +   'light: input on background 1.15, needs 3',
+  +   'light: input on card 1.26, needs 3',
+  +   'light: input on popover 1.26, needs 3',
+  +   'light: background on input card 1.15, needs 3',
+  +   'dark: input on background 1.47, needs 3',
+  +   'dark: input on card 1.57, needs 3',
+  +   'dark: input on popover 1.57, needs 3',
+  +   'strawberry: input on background 1.25, needs 3',
+  +   'strawberry: input on card 1.33, needs 3',
+  +   'strawberry: input on popover 1.33, needs 3',
+  +   'strawberry: background on input card 1.25, needs 3'
+  + ]
+  - []
+tests 6, pass 5, fail 1
+
+$ node scripts/fix/shots.mjs F-196 before field --reporter=line
+Exit code 1
+
+F-196 the edge of every field on foods is seen at 3:1
+  dark:       input "Search 7 saved" 1.47
+  light:      input "Search 7 saved" 1.16
+  strawberry: input "Search 7 saved" 1.25
+
+F-196 the edge of every field on goals is seen at 3:1
+  "Daily calories", "Protein (g)", "Carbs (g)", "Fat (g)" and "Goal weight (lb)", each:
+  dark 1.57, light 1.26, strawberry 1.33
+
+F-196 the edge of every field on weighin is seen at 3:1
+  input "Weight in pounds": dark 1.57, light 1.26, strawberry 1.33
+
+F-196 the edge of every field on exercisepicker is seen at 3:1
+  input "Search exercises": dark 1.57, light 1.26, strawberry 1.33
+
+$ node scripts/fix/with-local-db.mjs measure
+Exit code 1. The same three numbers for dark, light and strawberry:
+baseline raised: COL-02 foods from 0 to 1
+baseline raised: COL-02 recipe from 0 to 7
+baseline raised: COL-02 goals from 0 to 5
+baseline raised: COL-02 addsheet from 0 to 1
+baseline raised: COL-02 entrydrawer from 0 to 1
+baseline raised: COL-02 foodsave from 0 to 1
+baseline raised: COL-02 newrecipe from 0 to 1
+baseline raised: COL-02 addingredient from 0 to 1
+baseline raised: COL-02 weighin from 0 to 1
+baseline raised: COL-02 exercisepicker from 0 to 1
+baseline raised: COL-02 setform from 0 to 3

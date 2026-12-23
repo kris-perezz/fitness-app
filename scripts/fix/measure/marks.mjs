@@ -50,6 +50,30 @@ export function collectStates(area) {
   });
 }
 
+/** Runs in the page. What shows where each field that is not in use begins: its border and its fill, against what is around it. */
+export function collectFields(area) {
+  const still = new CSSStyleSheet();
+  still.replaceSync("*,*::before,*::after{transition:none!important}");
+  document.adoptedStyleSheets.push(still);
+  // A sheet may open with the cursor in a field, and the focus ring would then hide a faint edge.
+  document.activeElement?.blur();
+  const fields = within(area, "input,textarea,select,[role=combobox],[role=switch]").filter(
+    (el) => !el.matches(":disabled,[type=hidden],[aria-hidden=true]") && isShown(el),
+  );
+  return fields.map((field) => {
+    // Some fields share one border with an icon or a unit beside them.
+    const el = field.closest("[data-slot=input-group]") ?? field;
+    const cs = getComputedStyle(el);
+    const marks = fillOf(el);
+    if (cs.borderBottomStyle !== "none" && parseFloat(cs.borderBottomWidth) > 0) {
+      const [r, g, b, a] = rgba(cs.borderBottomColor);
+      marks.push({ key: "border", color: [r, g, b, a * behind(el).opacity], layers: behind(el.parentElement).layers });
+    }
+    const name = field.getAttribute("aria-label") || field.labels?.[0]?.textContent || field.placeholder || "";
+    return { el: field.tagName.toLowerCase(), name: name.trim().slice(0, 40), marks };
+  });
+}
+
 /** Runs in the page, after a key press so that the browser shows focus. What appears when each Tab stop takes focus. */
 export async function collectFocus(area) {
   const still = new CSSStyleSheet();

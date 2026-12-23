@@ -12,7 +12,7 @@ import { compare } from "./baseline.mjs";
 import { collectViolations } from "./measure/axe.mjs";
 import { countCode } from "./measure/code.mjs";
 import { collectTexts } from "./measure/contrast.mjs";
-import { collectFocus, collectShapes, collectStates } from "./measure/marks.mjs";
+import { collectFields, collectFocus, collectShapes, collectStates } from "./measure/marks.mjs";
 import { MESSAGES, OVERLAYS } from "./measure/overlays.mjs";
 import * as paint from "./measure/paint.mjs";
 import { collectResized } from "./measure/resize.mjs";
@@ -221,12 +221,13 @@ const measureLook = (context, theme, name) => onView(context, theme, name, async
   // Sent as a script of the debugger's own, which the app's content policy does not block.
   await page.evaluate(axe.source);
   const violations = await page.evaluate(collectViolations, area);
+  const fields = await page.evaluate(collectFields, area);
   // Last, because it moves the focus. The key press makes the browser show focus as it does for a keyboard.
   await page.keyboard.press("Tab");
   const focus = await page.evaluate(collectFocus, area);
   const missed = focus.filter((stop) => !stop.focused).map((stop) => `${stop.el} "${stop.name}"`);
   if (missed.length) throw new Error(`${name}: no focus on ${missed.join(", ")}`);
-  return { texts, targets, boxes, violations, marks: { shapes, focus, states } };
+  return { texts, targets, boxes, violations, marks: { shapes, focus, states, fields } };
 });
 
 /** On a page of its own, because it leaves the text at 200%. */

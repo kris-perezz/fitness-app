@@ -7,7 +7,7 @@
     "COD-02": "A size with a comment that gives its number passes, whether or not the reason is good.",
     "COD-09": "Misses fixed sizes that come from a list in the code, such as the skeleton heights.",
     "COL-01": "Colours are calculated from styles, so a background image behind a text is not seen. The value typed into a field is not read.",
-    "COL-02": "Leaves out field borders, the off state of switches, and icons. A goal line is compared with the card, not with the bars it crosses.",
+    "COL-02": "Leaves out icons and the edges of buttons and toggles. A field is measured at rest and on its lower border only. A goal line is compared with the card, not with the bars it crosses.",
     "COL-07": "Does not count that the chosen theme in its menu is marked only by bolder text.",
     "INT-01": "Counts everything under 44 px and does not separate the worse cases under 24 px.",
     "LAY-01": "Any multiple of 4 px passes, so 20 px does, although it is not on the locked scale.",

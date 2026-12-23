@@ -14,7 +14,8 @@ const unseenDisabled = (texts) => texts.filter((t) => t.disabled && contrastOf(t
 export const RULES = {
   "INT-01": (page) => tooSmall(page.targets),
   "COL-01": (page) => mapValues(page.texts, tooFaint),
-  "COL-02": (page) => mapValues(page.marks, ({ shapes, focus }) => [...faintMarks(shapes), ...unseen(focus)]),
+  "COL-02": (page) =>
+    mapValues(page.marks, ({ shapes, focus, fields }) => [...faintMarks(shapes), ...unseen(focus), ...unseen(fields)]),
   "COL-07": ({ marks, texts }) => [
     ...unseen(marks.dark.focus),
     ...unseen(marks.dark.states),
