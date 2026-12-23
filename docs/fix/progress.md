@@ -607,6 +607,17 @@ Protection of main (2026-12-22): Kristian confirmed that GitHub requires a pull 
   - Answer to a question left open under F-196: the 32 px high Muscle group and Equipment lists are named by F-024 (phase B).
 
 - CI on 7d4dcf4 (2026-12-23, run 51329278559, critic round 3): `checks` and `measure` green; `test:e2e` was still running when this run ended. It should be red on the ten tests of E1, because that commit came before the fix.
+  - Read again in the next run: `test:e2e` failed on 11 tests, the ten of E1 and the desktop frame-time test on `/log` (question 10).
+
+- CI on b00f7a3 (2026-12-23, run 51333115243, the first with F-197): fully green, 187 browser tests passed, the frame-time test included. So the frozen clock works on GitHub too. Question 10 still stands, because the frame-time test fails now and then.
+
+- E3 of critic round 3, the cut focus ring of Back (2026-12-23): fixed in all five places (test d46da6d, fix b59e2a8) [F-002].
+  - The five steps had the same button written out five times. It is one component now, `src/components/step-back.tsx`, and draws its ring inside. Use it for any new step in a sheet.
+  - `focus.spec.ts` has five new views: the amount, label and describe steps of the add sheet, the amount step of a recipe's ingredient, and the form for a new exercise. On the old code Back failed in all five, and nothing else in those steps did. Red proof in `docs/fix/red/F-002-back.txt`; the screen cut the start of that output, and the file says what was not seen.
+  - The pictures are `*step-*.png` in `docs/fix/shots/F-002/`. The amount step in light (before and after) and the new exercise in dark (after) were looked at. The layout did not move in the amount step.
+  - Not covered: the scan step, the label step once a label is read, the describe step after an estimate, and widths other than phone. The size of Back (75 × 28) did not change; that is E7, phase C.
+  - The new views are only in `focus.spec.ts`, not in `OVERLAYS`, so `measure` and the other specs still do not open these steps.
+  - Browser suite all green in its two parts (121 and 72, sign-in counted in both). `measure` gave "baseline: ok, 0 lower". `npm test` 244 pass, type check and `check:ui` clean, lint 0 errors and the same 27 warnings, coverage and guard pass.
 
 ## Gate lines
 
@@ -640,9 +651,9 @@ Gates 0 and L have passed. Phase A is under way (plan 4.4 and the phase A paragr
 
 1. First read the CI result of the newest pushed commit (steps below). The frame-time test of question 10 may be red.
 2. Then do the grader for critic round 3. Read `docs/fix/critic/A-3.md` in full; section E gives the order. One problem per run.
-   - Done: E1, as F-197. Check that CI passes the ten tests on the first push that has b706c6c.
-   - **Now: E3, the focus ring of Back that is cut off at the top** in the add sheet's steps (amount, label, describe), row F-002. First add those steps as views to `focus.spec.ts`; the check for a cut ring (`isCut`) is already in the measuring helper. Then give Back room above it, or draw its ring inside, in all five places: the three steps, `ingredient-sheet.tsx:194` and `exercise-picker.tsx:289` (line numbers from the critic, not checked again).
-   - After that: E2 (row F-196) and E4 (row F-005). Then add E5 to E8 to the backlog for phases C and D; they need no fix now.
+   - Done: E1, as F-197, and CI passes it. Done: E3, the cut focus ring of Back.
+   - **Now: E2, the edge of the My foods search field in strawberry**, row F-196. It has 2.64 to 2.95 where 3 is needed, because the drifting pink lies behind it; the sign-in fields drop to 2.85. Darken `--input` in the strawberry part of `src/app/globals.css` a little (it is `oklch(0.63 0.03 73.6)`). The test comes first and must include the pink at its strongest: `field.spec.ts` and `theme-contrast.test.mts` calculate with the plain page colour, so both pass today. The critic read the painted background from ten pictures over 23 seconds. Working the strongest pink out from the background's own colours in `globals.css` would be steadier than pictures of something that moves; that was not looked into. Check afterwards that switches and toggles, which share `--input`, still look right.
+   - After that: E4 (row F-005). Then add E5 to E8 to the backlog for phases C and D; they need no fix now.
    - The grader for round 2 is done: D1 to D3 and D5 to D7. D4 waits for question 11.
    - If the F-006 test in `e2e/account.spec.ts` fails again, read its entry in the run log first.
 3. A good order of work: run the new test and keep its output, make the fix, run the test again, and only then commit the test and the fix, one after the other. That way a wrong assertion is found before it is committed. Settle how the test is split up before that first run. To see old code again, commit first, then use `git restore --source=<hash> -- src` and undo it with `git restore -- src`. `git stash`, `sed -i` and calling `eslint` directly are denied (`npm run lint` works).
@@ -664,7 +675,7 @@ How to read a CI result:
 
 1. Check in `docs/fix/runner/log.txt` that the push worked.
 2. Read the result with WebFetch, no login needed; this works. `git remote -v` gives OWNER/REPO. Start with `https://api.github.com/repos/OWNER/REPO/commits/HASH/check-runs`, which lists the jobs, then `.../actions/runs/RUN_ID/jobs` for each job's steps, and `.../check-runs/JOB_ID/annotations` for the failures (a job's id is also its check run's id). The next run starts seconds after the push, so CI will still be busy. WebFetch keeps an answer for 15 minutes: add something new to the address, such as `?per_page=51`, to ask again.
-3. Expected red: now and then the desktop frame-time test (question 10), and on 7d4dcf4 the ten tests of E1. Both turn `test:e2e` and `ci` red. Do not hide that in the workflow.
+3. Expected red: now and then the desktop frame-time test (question 10), which turns `test:e2e` and `ci` red. Do not hide that in the workflow.
 4. `measure` gives no higher count on Linux than on Windows. If that changes, do not raise the baseline; record what differs from the annotation.
 5. The frame-time tests in `rules.spec.ts` sit right at their limit on GitHub (question 7). `perf.spec.ts` passed there. Do not raise any limit without approval (R1).
 6. The email check in the guard is skipped in CI, because the address file is not committed. That is expected; the runner checks it on this PC before pushing.
@@ -688,9 +699,9 @@ Only `measure --save` writes `docs/fix/baseline.json`; never edit it by hand. Te
 ```
 Phase: A (GATE A not yet run; gates 0 and L passed)
 Rows: 25 fixed / 0 red / 172 open / 0 wontfix (of 197), grouping approved and frozen
-This run: F-197 fixed (E1 of critic round 3: ten browser tests failed on any day after 2026-12-22, now 0)
+This run: E3 of critic round 3 fixed (focus ring of Back cut off in 5 sheet steps, now 0) [F-002]
 Baseline: measured, no count changed
-CI: on 7d4dcf4 checks and measure green, test:e2e still running; not yet run with F-197
-Next: E3 of critic round 3, the cut focus ring of Back in the add sheet's steps [F-002]
+CI: green on b00f7a3 (F-197); not yet run with E3
+Next: E2 of critic round 3, the edge of the My foods search field in strawberry [F-196]
 Blocked: F-191 on question 10; D4 of critic round 2 on question 11
 ```
