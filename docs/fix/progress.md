@@ -42,7 +42,7 @@ Phase: A (design tokens), started. Phases 0 and L are done.
    - The alternative is to leave the frame-time tests out of CI and run them only on this PC.
 8. (Needed in phase A, for F-190 only) Which colour should the Calories ring get instead of red? The choice is Kristian's. Until it is answered, skip F-190, work on the other rows and never pick a colour.
 9. (Not blocking the plan; needed before launch) The app keeps Open Food Facts foods in a catalogue all its users share. Does the licence's share-alike rule apply to that catalogue? The review left this open too, and F-001 does not settle it: it adds only the credit and the licence link. It is a legal question, not a UI fix.
-10. (Needed before `ci` becomes required on main) The frame-time test failed on GitHub again, on a52f2b8, and this time not by a hair: opening the sheet on `/log` and `/recipes` at desktop width took 66.7 and 66.8 ms for the longest frame, where the limit is 51. That is one whole extra frame, so your 1 ms allowance does not cover it. Both passed in the run before, and both pass on this PC. It failed again in the next run, on 775fcf8, at 83.4 and 66.7 ms, passed on 29085ce, failed on 6e7b38e at 66.7 and 66.6 ms, passed on 1c2b275, failed on 32af9ea on `/log` at 66.7 ms, failed on 0f27a24 on `/log` and `/recipes` at 83.4 and 66.7 ms, passed on 7cdcba8, failed on c9de29f on `/log` at 66.6 ms, failed on f68b492 on `/log` and `/recipes` at 66.7 ms, and passed on 1c43c29. How should F-191 be treated? It is `open` again. No run may change the limit.
+10. (Needed before `ci` becomes required on main) The frame-time test failed on GitHub again, on a52f2b8, and this time not by a hair: opening the sheet on `/log` and `/recipes` at desktop width took 66.7 and 66.8 ms for the longest frame, where the limit is 51. That is one whole extra frame, so your 1 ms allowance does not cover it. Both passed in the run before, and both pass on this PC. It failed again in the next run, on 775fcf8, at 83.4 and 66.7 ms, passed on 29085ce, failed on 6e7b38e at 66.7 and 66.6 ms, passed on 1c2b275, failed on 32af9ea on `/log` at 66.7 ms, failed on 0f27a24 on `/log` and `/recipes` at 83.4 and 66.7 ms, passed on 7cdcba8, failed on c9de29f on `/log` at 66.6 ms, failed on f68b492 on `/log` and `/recipes` at 66.7 ms, passed on 1c43c29, and failed on eebcb6d on `/log` at 66.7 ms. How should F-191 be treated? It is `open` again. No run may change the limit.
    - Suggestion: run the frame-time tests only on this PC and leave them out of CI, because GitHub's shared machines have no graphics card and vary in speed. That switches a test off in CI, so it needs your approval in the row.
    - The alternative is to keep them in CI and accept that `ci` is sometimes red without a change to the app.
 
@@ -326,6 +326,19 @@ Protection of main (2026-12-22): Kristian confirmed that GitHub requires a pull 
   - Not covered: widths from `lg` up, where the grid already had 24 px. No picture was taken there.
   - Browser suite 137 of 137. `npm test` 226 pass, type check and `check:ui` clean, lint 0 errors and the same 27 warnings, coverage and guard pass.
 
+- CI on eebcb6d (2026-12-22, run 51245493773, the first with F-008): `checks` and `measure` green, `test:e2e` 136 passed and 1 failed, only the desktop frame-time test on `/log` at 66.7 ms (question 10).
+
+- F-009, page margins (2026-12-22): all 14 screens now have 16 px at the sides on phones and 24 px from 768 px (2ee7757).
+  - Red proof in `docs/fix/red/F-009.txt`: both tests failed on the old code. They check the margin at 360, 390 and 768 px, that no title bar or search field is set further in than the cards, that nothing scrolls sideways, and that each calendar fits its card.
+  - `PAGE_MARGIN` in `src/lib/ui.ts` is the one place for the margin. The sign-in and new-password pages use it too, but no test or picture covers them. It is capped at 5% of the screen's width, so it stays 16 px down to 320 px wide but does not double at 200% text. A plain `px-4` raised A11Y-06 on nine views.
+  - The 4 px extra at the sides of the title bars, Profile's heading, the search field and the ring legend are gone.
+  - The month screen's ring calendar now has cells of 44 by 60 px (was 52 by 68) and rings of 40 px (was 48), because seven 52 px cells no longer fit. The rings are smaller; Kristian should look at `docs/fix/shots/F-009/` for `logmonth`.
+  - Made to wrap because the cards are 16 px narrower: the lift's name on a workout (it was cut with dots), the warm-up badge under its weight, the buttons under the set form, the chart's period buttons and the direction buttons on Profile. Chart labels under the axis sit 4 px lower. In the edit-set form at 360 px wide, Cancel and Save now stand on a second row.
+  - Counts: A11Y-06 fell on `workout` 29 to 27, `progress` 32 to 31 and `setform` 8 to 7, and COL-01 on `trends` in dark 15 to 14, because one chart label fewer is drawn. None up. `measure` does not count LAY-07 or VIS-04, so "16 → 0" rests on the test and the pictures.
+  - Something for later tests: in a normal test page the scrollbar takes 15 px, so a page "390 px wide" gives the app 375. `test.use({ isMobile: true, hasTouch: true })` gives it the full width, as on a phone.
+  - Browser suite 140 of 140. `npm test` 226 pass, type check and `check:ui` clean, lint 0 errors and the same 27 warnings, coverage and guard pass.
+  - `docs/fix/red/zz.tmp` is an empty leftover on this PC only. Runs cannot delete files, so that name is gitignored.
+
 ## Gate lines
 
 GATE 0: AWAITING KRISTIAN 2026-12-22 Not every suite is green: four browser tests fail on two real app faults (question 5), and on GitHub a fifth failed by 0.1 ms (question 7). Everything else passed: coverage 825/825 mapped; baseline committed and matched on this PC and on GitHub; both scratch commits refused and reverted (docs/fix/red/gate0-guard.txt); guard, unit tests, lint, types and check:ui green on this PC and in CI run 51154902763 on 393cf8d. Kristian must confirm: (1) the backlog grouping, question 3; (2) how the four known failures count, question 5; (3) how to treat the frame-time test, question 7; (4) in GitHub settings, that main requires a pull request and blocks force pushes and deletion, leaving `ci` not required until it is green.
@@ -357,14 +370,14 @@ Run `node scripts/fix/coverage.mjs`. Stage the files, then run `node scripts/fix
 Gates 0 and L have passed. Phase A is under way (plan 4.4 and the phase A paragraph in section 6). Work through its rows in the order of `backlog.md`, one per run.
 
 1. First read the CI result of the newest pushed commit (steps below). No failures are known any more, except that the frame-time test of question 10 may be red.
-2. Then F-009: page margins differ, 8 px on the app's pages and 24 px on privacy and terms (LAY-07 and VIS-04, all 14 screens). The locked scale says 16 px on phones and 24 from 768 px (plan 4.4).
-   - The app's margin is `px-2` in `PAGE` and `PAGE_SPLIT` in `src/lib/ui.ts`; `md:px-6` (24 px) is right already. Privacy and terms write their own `px-6` in `src/app/privacy/page.tsx` and `src/app/terms/page.tsx`. Those pages are narrower on wide screens, so compare the margin at phone width and the padding from 768 px. Not looked at: the sign-in and password pages, which are not among the 14 screens.
-   - The title bars, the search field on My foods and Profile's heading have a `px-1` of their own inside the margin, so they start 4 px further in than the cards. Look at whether that should stay.
-   - It takes 16 px from every card's width. By calculation the month screen's ring calendar will not fit: seven cells of 52 px are 364 px, and at 390 px wide a card with 4 px of padding leaves 348. Cells of 48 px fit there (336), but not at 360 px wide (318 left). The other calendars use 44 px cells (308) and do fit at both widths. The comment beside `--cell-size` in `month-log.tsx` explains the present size and will need the new sum. INT-01 needs cells of at least 44 px.
-   - F-010 (calendar card padding, to 16 px) comes right after and takes up to 24 px more: at 390 px wide 324 px are left, which is 46 px a cell, and at 360 px 294, which is 42. Think about both rows before choosing a cell size. Do not solve it by going under 44 px; if nothing fits, write it down as a question.
-   - Expect A11Y-06 (200% text) to rise first on narrow rows, as it did in F-007. `measure` does not count LAY-07 or VIS-04, so the test and the pictures are the proof. The test can compare the padding of `main` on all 14 screens with 16 px. Copy how `e2e/spacing.spec.ts` opens the screens.
+2. Then F-010: the calendar cards have only 4 px of padding at the sides and 8 px above and below, where the locked scale says 16 (VIS-04, on `logmonth`, `progress` and `train`).
+   - The padding is `px-1 py-2` in `month-log.tsx`, `progress-home.tsx` and `train-home.tsx`; `SURFACE_PAD` is the shared 16 px. All four calendars now have 44 px cells, so seven take 308 px, and INT-01 forbids going lower.
+   - The sum: the screen, less 32 px of page margin, 2 px of border, 32 px of padding and 308 px of calendar. So 16 px fits from 374 px wide. At 390 px, 324 px are left, which is enough. At 360 px only 9 px a side are free. A possible way out is 8 px at the sides below 374 px and 16 px from there; the space seen there is 9 px at best in any case. Say so in the run log if you do that.
+   - The calendar is centred, so on a 390 px screen it already sits 24 px from the card's edge, and mainly the top and bottom will look different. The test should read the card's padding, not the distance seen.
+   - The cards get 16 px taller, so the calendar heights in `src/app/log/month/loading.tsx`, `src/app/train/loading.tsx` and `src/app/progress/loading.tsx` must follow. The layout shift tests cover Train and Progress but not the month screen.
+   - Expect A11Y-06 to rise on `train` and `progress` first, because the padding doubles at 200% text and the calendars are already cut there. `PAGE_MARGIN` in `src/lib/ui.ts` shows a way to stop that. Use `isMobile` in the test (see F-009 in the run log).
 3. A good order of work: run the new test and keep its output, make the fix, run the test again, and only then commit the test and the fix, one after the other. That way a wrong assertion is found before it is committed. Settle how the test is split up before that first run, because the old code cannot be brought back afterwards: `git stash` is denied, and so are `sed -i` and calling `eslint` directly (`npm run lint` works).
-4. F-190 waits for question 8, F-191 for question 10. After F-009 comes the rest of phase A in backlog order.
+4. F-190 waits for question 8, F-191 for question 10. After F-010 comes the rest of phase A in backlog order.
 5. The design-scale lint (R6) also belongs to phase A. It must catch 20 px and the other sizes that LAY-01 lets through (see F-007 in the run log).
 6. Run `git add`, the guard and `git commit` as separate plain commands. One line that joined them with a shell variable was denied, and so was one that piped a test run through `sed` and `tee`.
 7. To save time, run the checks that do not depend on each other at the same time (unit tests, types, lint, `check:ui`, coverage, reading CI). The browser suite and the measurement each still run alone. For a row's pictures, add `-g F-NNN` to `shots.mjs` both times, so before and after hold the same set.
@@ -396,10 +409,10 @@ Only `measure --save` writes `docs/fix/baseline.json`; never edit it by hand. Te
 
 ```
 Phase: A (GATE A not yet run; gates 0 and L passed)
-Rows: 10 fixed / 0 red / 181 open / 0 wontfix (of 191), grouping approved and frozen
-This run: F-008 fixed (cards 24 px apart on all 8 screens; LAY-06 is not counted by measure)
-Baseline: unchanged, no count went up
-CI: green on 1c43c29, the last result read (before this fix)
-Next: F-009 page margins
+Rows: 11 fixed / 0 red / 180 open / 0 wontfix (of 191), grouping approved and frozen
+This run: F-009 fixed (page margins 16 px on phones, 24 px from 768 px; LAY-07 and VIS-04 are not counted by measure)
+Baseline: 4 counts lower, none went up
+CI: red on eebcb6d, the last result read (before this fix), only on the frame-time test of question 10
+Next: F-010 calendar card padding
 Blocked: F-190 on question 8, F-191 on question 10
 ```
