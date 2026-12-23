@@ -1,0 +1,40 @@
+$ node scripts/fix/shots.mjs F-005 before calendar
+(runs: test:e2e --project=phone calendar; 2026-12-22, with src/ unchanged; code frames and trace paths trimmed, and of each list of days only the first of each kind kept)
+
+  ok 1 [setup] e2e/auth.setup.ts:3:6 sign in and set targets
+  x  2 [phone] F-005 the digits of logmonth can be read outside the month and on disabled days
+  x  3 [phone] F-005 the digits of train can be read outside the month and on disabled days
+  x  4 [phone] F-005 the digits of progress can be read outside the month and on disabled days
+  x  5 [phone] F-005 the digits of whichday can be read outside the month and on disabled days
+
+Every message is expect(received).toEqual([]) and lists the day and its contrast.
+Disabled digits need 3, digits outside the month 4.5.
+
+  1) logmonth
+    Error: dark: disabled                       "2026-12-23 2.68", "2027-01-01 1.74"
+    Error: light: disabled                      "2026-12-23 2.07", "2027-01-01 1.51"
+    Error: strawberry-matcha: disabled          "2026-12-23 2.35", "2027-01-01 1.62"
+    Error: dark: outside the month              "2026-12-01 1.98", "2026-12-02 1.98"
+    Error: light: outside the month             "2026-12-01 1.66", "2026-12-02 1.66"
+    Error: strawberry-matcha: outside the month "2026-12-01 1.80", "2026-12-02 1.80"
+
+  2) train
+    Error: dark: disabled                       "2026-12-23 1.94", "2027-01-01 1.44"
+    Error: light: disabled                      "2026-12-23 1.63", "2027-01-01 1.33"
+    Error: strawberry-matcha: disabled          "2026-12-23 1.77", "2027-01-01 1.39"
+    Error: dark: outside the month              (days not kept)
+    Error: strawberry-matcha: outside the month "2026-12-01 4.35", "2026-12-02 4.35"
+
+  3) progress
+    Error: dark: disabled                       "2026-12-23 1.94", "2027-01-01 1.44"
+    Error: light: disabled                      "2026-12-23 1.63", "2027-01-01 1.33"
+    Error: strawberry-matcha: disabled          "2026-12-23 1.77", "2027-01-01 1.39"
+    Error: dark: outside the month              "2026-12-01 4.33"
+    Error: strawberry-matcha: outside the month "2026-12-01 2.19", "2026-12-02 4.35"
+
+  4) whichday
+    Error: dark: disabled                       "2026-12-23 1.94", "2027-01-01 1.94"
+    Error: light: disabled                      "2026-12-23 1.63", "2027-01-01 1.63"
+    Error: strawberry-matcha: disabled          "2026-12-23 1.77", "2027-01-01 1.77"
+
+  4 failed, 1 passed
