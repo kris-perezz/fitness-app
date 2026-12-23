@@ -42,3 +42,21 @@ export const OVERLAYS = {
   exercisepicker: { on: "workout", press: [button("Add exercise")], area: dialog("Add exercise") },
   setform: { on: "workout", press: [button("Add set")], area: (page) => page.locator("main form") },
 };
+
+/**
+ * Pop-up messages, which the review never opened. Whoever opens this one must press `undo` before the page closes:
+ * the delete is sent at that moment, too late for a blocked route to stop it.
+ */
+export const MESSAGES = {
+  toast: {
+    on: "progress",
+    press: [
+      button(/^Edit /),
+      (page) => OVERLAYS.weighin.area(page).getByRole("button", { name: "Delete", exact: true }),
+      // The pointer stays on the message, which stops it from closing after five seconds.
+      (page) => page.locator("[data-sonner-toast] [data-title]"),
+    ],
+    area: (page) => page.locator("[data-sonner-toast]"),
+    undo: (page) => page.locator("[data-sonner-toast]").getByRole("button", { name: "Undo" }),
+  },
+};

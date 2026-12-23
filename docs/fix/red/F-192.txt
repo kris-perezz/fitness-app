@@ -1,0 +1,36 @@
+The tests ran against src/ as of ddbfa31, on 2026-12-23. Shortened: code excerpts are left out.
+Afterwards the spec got a cleanup step that presses Undo after each test. The assertions did not change, but line numbers did.
+
+> node scripts/fix/shots.mjs F-192 before toast
+
+  ok 1 [setup] › e2e\auth.setup.ts:3:6 › sign in and set targets (1.6s)
+  x  2 [phone] › e2e\toast.spec.ts:35:5 › F-192 a pop-up message and its Undo button show their focus at 3:1 (6.0s)
+  x  3 [phone] › e2e\toast.spec.ts:57:5 › F-192 a pop-up message keeps to the type, spacing and corner scales and grows with the text (5.7s)
+  x  4 [phone] › e2e\toast.spec.ts:77:7 › F-192 Undo is at least 44 by 44 px, on screen, and brings the row back at 100% text (4.9s)
+  x  5 [phone] › e2e\toast.spec.ts:77:7 › F-192 Undo is at least 44 by 44 px, on screen, and brings the row back at 200% text (5.7s)
+
+  1) focus at 3:1, the same in dark, light and strawberry-matcha:
+    - Array []
+    + Array [
+    +   "li \"Deleted Mon, Dec 21Undo\"",
+    +   "button \"Undo\"",
+    + ]
+
+  2) scales and large text:
+    Error: off the type scale
+    +   "13px Deleted Mon, Dec 21",
+    Error: off the 4 px grid
+    +   "6px li",
+    Error: off the radius scale
+    +   "4px button",
+    Error: at 200% text
+    +   "fixed Deleted Mon, Dec 21",
+    +   "fixed Undo",
+
+  3) Undo at 100% text and 4) at 200% text:
+    Error: height
+    Expected: >= 44
+    Received:    24
+
+  4 failed
+  1 passed (40.0s)

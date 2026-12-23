@@ -13,6 +13,7 @@ export const CAUSES = [
   { id: "F-006", phase: "A", title: "Sign out is red, the colour kept for deleting and errors", fail: { "COL-04": "goals" } },
   { id: "F-190", phase: "A", title: "The month view's Calories ring is red, the colour kept for deleting and errors (Kristian must choose the new colour)", fail: { "COL-04": "logmonth" } },
   { id: "F-191", phase: "A", source: "gate 0", sev: "S4", title: "The frame-time test fails on 0.1 ms of timing noise", rules: "PRF-10", test: 'e2e/rules.spec.ts "P1-P3: opening the sheet on ${sheet.page} is smooth and fast"' },
+  { id: "F-192", phase: "A", source: "critic A-1", sev: "S2", title: "Pop-up messages keep their library's own look: faint focus, fixed text size, values off the scales and a small Undo button", rules: "A11Y-03 A11Y-06 COL-02 COL-07 INT-01 LAY-01 SHP-01 TYP-01", screens: "progress", test: 'e2e/toast.spec.ts "F-192 a pop-up message and its Undo button show their focus at 3:1"; e2e/toast.spec.ts "F-192 a pop-up message keeps to the type, spacing and corner scales and grows with the text"; e2e/toast.spec.ts "F-192 Undo is at least 44 by 44 px, on screen, and brings the row back at ${textSize} text"' },
   { id: "F-007", phase: "A", title: "Spacing uses 6, 10 and 14 px, off the scale", fail: { "LAY-01": "*" } },
   { id: "F-008", phase: "A", title: "Cards sit closer together than their own padding", fail: { "LAY-06": "*" } },
   { id: "F-009", phase: "A", title: "Page margins differ: 8 px on app pages, 24 px on legal pages", fail: { "LAY-07": "*", "VIS-04": "privacy terms" } },
