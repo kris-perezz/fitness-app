@@ -1,0 +1,58 @@
+node scripts/fix/shots.mjs F-014 before colour -g F-014
+Run on the code before the fix. Shortened: the first test repeats the same error for each of the three themes.
+
+Running 3 tests using 1 worker
+
+  ok 1 [setup] › e2e\auth.setup.ts:3:6 › sign in and set targets (1.3s)
+  x  2 [phone] › e2e\colour.spec.ts:70:5 › F-014 the backdrop, slider, camera, ring and chart colours come from the theme (6.9s)
+  x  3 [phone] › e2e\colour.spec.ts:101:5 › F-014 no component names a colour outside the theme (220ms)
+
+  1) F-014 the backdrop, slider, camera, ring and chart colours come from the theme
+
+    Error: logmonth dark: circle[style*=filter] follows --macro-edge
+    Expected: not "drop-shadow(rgba(0, 0, 0, 0.55) 0px 0px 1.5px)"
+
+    Error: goals dark: [data-slot=slider-thumb] follows --slider-thumb
+    Expected: not "rgb(255, 255, 255)"
+
+    Error: deleterecipeconfirm dark: [data-slot=alert-dialog-overlay] follows --backdrop
+    Expected: not "oklab(0 0 0 / 0.1)"
+
+    Error: logmonth light: circle[style*=filter] follows --macro-edge
+    Expected: not "drop-shadow(rgba(0, 0, 0, 0.55) 0px 0px 1.5px)"
+
+    Error: goals light: [data-slot=slider-thumb] follows --slider-thumb
+    Expected: not "rgb(255, 255, 255)"
+
+    Error: deleterecipeconfirm light: [data-slot=alert-dialog-overlay] follows --backdrop
+    Expected: not "oklab(0 0 0 / 0.1)"
+
+    [... the middle of the output was cut on screen ...]
+
+    Error: scan strawberry-matcha: video ~ div:has(svg) follows --camera
+    Expected: not "oklab(0 0 0 / 0.5)"
+
+    Error: scan strawberry-matcha: video ~ div svg follows --camera-foreground
+    Expected: not "rgb(255, 255, 255)"
+
+  2) F-014 no component names a colour outside the theme
+
+    - Array []
+    + Array [
+    +   "src/components/barcode-scanner.tsx:213 bg-black",
+    +   "src/components/barcode-scanner.tsx:224 border-white",
+    +   "src/components/barcode-scanner.tsx:226 bg-black",
+    +   "src/components/barcode-scanner.tsx:230 text-white",
+    +   "src/components/day-rings.tsx:87 rgb(",
+    +   "src/components/ui/alert-dialog.tsx:39 bg-black",
+    +   "src/components/ui/chart.tsx:68 #ccc",
+    +   "src/components/ui/chart.tsx:68 #fff",
+    +   "src/components/ui/chart.tsx:68 #ccc",
+    +   "src/components/ui/chart.tsx:68 #ccc",
+    +   "src/components/ui/chart.tsx:68 #fff",
+    +   "src/components/ui/drawer.tsx:71 bg-black",
+    +   "src/components/ui/slider.tsx:56 bg-white",
+    + ]
+
+  2 failed
+  1 passed (22.6s)
