@@ -26,7 +26,7 @@ export function PageSkeleton({
   return (
     <main className={split ? PAGE_SPLIT : PAGE} aria-busy="true">
       {back && (
-        <div className="mb-2 flex h-[52px] items-center gap-2 py-1 lg:col-span-2">
+        <div className="mb-2 flex h-13 items-center gap-2 py-1 lg:col-span-2">
           <Skeleton className="size-11 rounded-lg" />
           <Skeleton className="h-4 w-24" />
         </div>
