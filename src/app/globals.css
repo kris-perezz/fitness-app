@@ -155,7 +155,9 @@
   --success: oklch(0.52 0.14 150);
   --warning: oklch(0.54 0.12 75);
   --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
+  /* Far darker than --border, which only decorates: this edge is all that
+     shows where a field is. */
+  --input: oklch(0.63 0 0);
   --ring: var(--muted-foreground);
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
@@ -222,7 +224,7 @@
   --success: oklch(0.72 0.15 150);
   --warning: oklch(0.78 0.13 75);
   --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
+  --input: oklch(0.52 0 0);
   --ring: var(--muted-foreground);
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
@@ -306,7 +308,7 @@
   --success: var(--primary);
   --warning: oklch(0.54 0.115 62);
   --border: oklch(0.9 0.024 73.6);
-  --input: oklch(0.9 0.024 73.6);
+  --input: oklch(0.63 0.03 73.6);
   --ring: var(--muted-foreground);
   --chart-1: oklch(0.654 0.15 128.6);
   --chart-2: oklch(0.805 0.094 5.9);
