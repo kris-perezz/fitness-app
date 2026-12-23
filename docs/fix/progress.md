@@ -596,6 +596,18 @@ Protection of main (2026-12-22): Kristian confirmed that GitHub requires a pull 
   - In a scratch test, switch transitions off before changing the theme, or a colour is read half way through its fade.
   - No app code changed, so `measure` was not run. The first part of the suite had only the ten failures above, and the second part passed, 72 of 72. `npm test` 244 pass, `check:ui` clean, lint 0 errors and the same 27 warnings, coverage passes. The test users were seeded again at the end.
 
+- E1 of critic round 3, the browser suite's clock (2026-12-23): fixed as the new row F-197 (test 7cbbbfc, fix b706c6c). The browser suite now runs on the last day of the test data, 2026-12-22 at 13:00 in Edmonton, whatever the real date is.
+  - `playwright.config.ts` starts the app server with `scripts/fix/measure/clock.mjs`, as `measure` does. `e2e/test.ts` freezes the browser's clock in the same way, through the one function in `scripts/fix/measure/freeze.mjs`. The moment and the zone are `SEED_NOW` and `SEED_ZONE` in `seed-data.mjs`, and `measure` uses them too.
+  - **Every spec must import `test`, `expect` and the types from `./test`, not from `@playwright/test`.** A test in `clock.spec.ts` fails otherwise; it does not look at scratch specs (`zz-…`), so use `./test` there yourself.
+  - Only `new Date()` is frozen. `Date.now()`, timers and animation frames stay real, so sign-in and the frame-time tests are not affected. The database's own clock is real too, so rows a test writes have a `created_at` after the frozen day.
+  - `today.spec.ts` no longer picks a time zone from the real clock. No assertion, limit or timeout changed.
+  - To test the hours from 00:00 to 04:00 (F-027), set `timezoneId` to a zone where the frozen moment falls in them, such as `Asia/Dhaka` (02:00), and load the page twice, because the server learns the zone from a cookie. Not tried yet. The older note about picking a zone by the real time no longer applies.
+  - Red proof in `docs/fix/red/F-197.txt`. The screen cut that output, so it names seven of the ten older failures; critic round 3 lists all ten.
+  - Browser suite all green in its two parts (116 and 72, sign-in counted in both), run at about 06:30 on 2026-12-23, after the app's day had changed. After that only a parameter in `e2e/test.ts` was renamed for lint, and the clock and today specs passed again. `measure` gave "baseline: ok, 0 lower". `npm test` 244 pass, type check and `check:ui` clean, lint 0 errors and the same 27 warnings, coverage and guard pass. No app code changed.
+  - Answer to a question left open under F-196: the 32 px high Muscle group and Equipment lists are named by F-024 (phase B).
+
+- CI on 7d4dcf4 (2026-12-23, run 51329278559, critic round 3): `checks` and `measure` green; `test:e2e` was still running when this run ended. It should be red on the ten tests of E1, because that commit came before the fix.
+
 ## Gate lines
 
 GATE 0: AWAITING KRISTIAN 2026-12-22 Not every suite is green: four browser tests fail on two real app faults (question 5), and on GitHub a fifth failed by 0.1 ms (question 7). Everything else passed: coverage 825/825 mapped; baseline committed and matched on this PC and on GitHub; both scratch commits refused and reverted (docs/fix/red/gate0-guard.txt); guard, unit tests, lint, types and check:ui green on this PC and in CI run 51154902763 on 393cf8d. Kristian must confirm: (1) the backlog grouping, question 3; (2) how the four known failures count, question 5; (3) how to treat the frame-time test, question 7; (4) in GitHub settings, that main requires a pull request and blocks force pushes and deletion, leaving `ci` not required until it is green.
@@ -628,9 +640,9 @@ Gates 0 and L have passed. Phase A is under way (plan 4.4 and the phase A paragr
 
 1. First read the CI result of the newest pushed commit (steps below). The frame-time test of question 10 may be red.
 2. Then do the grader for critic round 3. Read `docs/fix/critic/A-3.md` in full; section E gives the order. One problem per run.
-   - **Now: E1, the ten browser tests that fail on any day after 2026-12-22.** It is the only task of its run. They wait for `main li button.text-left` on `/log`. The ten failures in CI are expected until then; anything else red there is not. No assertion may change. Add a row for it to `scripts/fix/causes.mjs` with `critic A-3` as the source, and rerun `backlog.mjs`. The red output to save is that of today's suite. Afterwards the whole suite must pass on this PC, in both parts.
-   - Suggestion for E1: preload `scripts/fix/measure/clock.mjs` into the app server in `playwright.config.ts`, the way `measure.mjs` does, and set the same time in the browser in one shared place. `today.spec.ts` picks its time zone from the real clock, so check that one closely.
-   - After that: E3, E2 and E4. Then add E5 to E8 to the backlog for phases C and D; they need no fix now.
+   - Done: E1, as F-197. Check that CI passes the ten tests on the first push that has b706c6c.
+   - **Now: E3, the focus ring of Back that is cut off at the top** in the add sheet's steps (amount, label, describe), row F-002. First add those steps as views to `focus.spec.ts`; the check for a cut ring (`isCut`) is already in the measuring helper. Then give Back room above it, or draw its ring inside, in all five places: the three steps, `ingredient-sheet.tsx:194` and `exercise-picker.tsx:289` (line numbers from the critic, not checked again).
+   - After that: E2 (row F-196) and E4 (row F-005). Then add E5 to E8 to the backlog for phases C and D; they need no fix now.
    - The grader for round 2 is done: D1 to D3 and D5 to D7. D4 waits for question 11.
    - If the F-006 test in `e2e/account.spec.ts` fails again, read its entry in the run log first.
 3. A good order of work: run the new test and keep its output, make the fix, run the test again, and only then commit the test and the fix, one after the other. That way a wrong assertion is found before it is committed. Settle how the test is split up before that first run. To see old code again, commit first, then use `git restore --source=<hash> -- src` and undo it with `git restore -- src`. `git stash`, `sed -i` and calling `eslint` directly are denied (`npm run lint` works).
@@ -646,17 +658,17 @@ Gates 0 and L have passed. Phase A is under way (plan 4.4 and the phase A paragr
    - Then critic round 4, the last one, written to `docs/fix/critic/A-4.md`, the only task of its run. The critic judges only from files, diffs, test output and pictures, and fixes nothing. It checks that red proofs are real, that no test was weakened, that pictures match the claims, and that each fix sits in the shared place. It must add at least 5 missed problems with proof, or say that none were found. Also look for raised timeouts or retries outside `e2e/thresholds.ts`, which the guard does not see. Its grader follows, then the gate line.
    - The Gate A line is AWAITING KRISTIAN, with the evidence of plan section 6. It must list these decisions for Kristian: the orange Calories ring (picture `docs/fix/shots/F-190/after/logmonth-strawberry-matcha.png`), 16 or 24 px at the sides of sheets, the square marks on calendar days (F-012), the smaller rings on the month screen (F-009), and questions 10 and 11. With the orange, say that against the empty part of the ring it has only 2.64 in light and 2.19 in strawberry. Also say that strawberry's green is now the locked `#4e6d1e`, and that amber text in light and strawberry is now brownish (F-193), and that text fields and toggles have a much clearer edge (F-196).
 6. Run `git add`, the guard and `git commit` as separate plain commands, and wait for the guard's answer before committing. One line that joined them with a shell variable was denied, and so was one that piped a test run through `sed` and `tee`.
-7. To save time, run the checks that do not depend on each other at the same time (unit tests, types, lint, `check:ui`, coverage, reading CI). The browser suite and the measurement each still run alone, because they share a port, a build folder and an account. The suite is faster in two parts, one after the other: first `test:e2e --workers=3 account badge calendar colour contrast field focus goals licence shadow shape size spacing toast type routes`, which leave the data as it is, then `test:e2e a11y food perf rules sheets tabs today train weigh`, which write or measure time and need the PC to themselves. Add each new spec to one of the two lists. For a row's pictures, add `-g F-NNN` to `shots.mjs` both times, so before and after hold the same set.
+7. To save time, run the checks that do not depend on each other at the same time (unit tests, types, lint, `check:ui`, coverage, reading CI). The browser suite and the measurement each still run alone, because they share a port, a build folder and an account. The suite is faster in two parts, one after the other: first `test:e2e --workers=3 account badge calendar clock colour contrast field focus goals licence shadow shape size spacing toast type routes`, which leave the data as it is, then `test:e2e a11y food perf rules sheets tabs today train weigh`, which write or measure time and need the PC to themselves. Add each new spec to one of the two lists. For a row's pictures, add `-g F-NNN` to `shots.mjs` both times, so before and after hold the same set.
 
 How to read a CI result:
 
 1. Check in `docs/fix/runner/log.txt` that the push worked.
 2. Read the result with WebFetch, no login needed; this works. `git remote -v` gives OWNER/REPO. Start with `https://api.github.com/repos/OWNER/REPO/commits/HASH/check-runs`, which lists the jobs, then `.../actions/runs/RUN_ID/jobs` for each job's steps, and `.../check-runs/JOB_ID/annotations` for the failures (a job's id is also its check run's id). The next run starts seconds after the push, so CI will still be busy. WebFetch keeps an answer for 15 minutes: add something new to the address, such as `?per_page=51`, to ask again.
-3. Expected red: the ten tests of E1 in `docs/fix/critic/A-3.md` until that is fixed, and now and then the desktop frame-time test (question 10). Both turn `test:e2e` and `ci` red. Do not hide that in the workflow.
+3. Expected red: now and then the desktop frame-time test (question 10), and on 7d4dcf4 the ten tests of E1. Both turn `test:e2e` and `ci` red. Do not hide that in the workflow.
 4. `measure` gives no higher count on Linux than on Windows. If that changes, do not raise the baseline; record what differs from the annotation.
 5. The frame-time tests in `rules.spec.ts` sit right at their limit on GitHub (question 7). `perf.spec.ts` passed there. Do not raise any limit without approval (R1).
 6. The email check in the guard is skipped in CI, because the address file is not committed. That is expected; the runner checks it on this PC before pushing.
-7. If the browser suite runs on a day after 2026-12-22, note whether it still passes (see "Existing suites" in the run log). CI will always run on a later day. A full run takes about four minutes. On this PC, run it alone: it shares one account and one build folder with the measurement, and some of its tests measure time.
+7. The browser suite passes on a day after 2026-12-22 since F-197, because its clock is frozen. A full run takes about four minutes. On this PC, run it alone: it shares one account and one build folder with the measurement, and some of its tests measure time.
 
 How the measuring script is built: `scripts/fix/measure.mjs` builds and starts the app, signs in and visits every screen and overlay in each theme, ten pages at a time. `collectResized` gets a page of its own, because it leaves the text at 200%. A collector in `scripts/fix/measure/` runs inside the page, takes the area to measure (the whole page or one overlay) and returns raw data. It can call only the helpers in `shown.mjs` (`isShown`, `within`) and `paint.mjs` (`rgba`, `behind`, `fillOf`, `isCut`, `ringsOf`) from outside, which are loaded into every page. `collectFocus` must stay last, because it moves the focus. `code.mjs` reads the source and needs no browser. `rules.mjs` holds one entry per rule that returns what breaks it, as a list or as one list per theme. Collect what does not depend on the theme only in dark, as the tap targets do. To add a rule, add its collector's result to what `measureScreen` returns and an entry to `RULES`. Name any other script that reaches the database `measure*.mjs`, or the guard will not check it for the production refusal.
 
@@ -675,10 +687,10 @@ Only `measure --save` writes `docs/fix/baseline.json`; never edit it by hand. Te
 
 ```
 Phase: A (GATE A not yet run; gates 0 and L passed)
-Rows: 24 fixed / 0 red / 172 open / 0 wontfix (of 196), grouping approved and frozen
-This run: critic round 3 for phase A, eight missed problems (docs/fix/critic/A-3.md)
-Baseline: unchanged, not measured again (no app code changed)
-CI: on da1d571 red only on the frame-time test; from the next push on also red on the ten tests of E1
-Next: the grader for round 3, starting with E1 (ten browser tests fail on any day after 2026-12-22)
+Rows: 25 fixed / 0 red / 172 open / 0 wontfix (of 197), grouping approved and frozen
+This run: F-197 fixed (E1 of critic round 3: ten browser tests failed on any day after 2026-12-22, now 0)
+Baseline: measured, no count changed
+CI: on 7d4dcf4 checks and measure green, test:e2e still running; not yet run with F-197
+Next: E3 of critic round 3, the cut focus ring of Back in the add sheet's steps [F-002]
 Blocked: F-191 on question 10; D4 of critic round 2 on question 11
 ```
