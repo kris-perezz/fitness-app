@@ -234,6 +234,15 @@ Protection of main (2026-12-22): Kristian confirmed that GitHub requires a pull 
 
 - CI on 775fcf8 (2026-12-22, run 51225358756): `checks` and `measure` green, `test:e2e` 109 passed and 6 failed. The 24 F-002 tests pass at both widths. The six are the four known failures and the desktop frame-time test on `/log` (83.4 ms) and `/recipes` (66.7 ms), see question 10.
 
+- F-004, food source badge (2026-12-22): every source badge now has the same neutral outline, in all three themes (2b74646). The label alone names the source.
+  - Red proof in `docs/fix/red/F-004.txt`: both tests in `e2e/badge.spec.ts` failed in all three themes. My foods showed three looks: amber for Open Food Facts, a filled grey for Recipe, and an outline for Label and Manual.
+  - The filled grey went too, because VIS-03 fails the list for three looks. The Health Canada badge had that fill as well and uses the same component now; no seeded food has that source, so it was not tested.
+  - An unconfirmed Open Food Facts food is no longer marked by colour, only by its label.
+  - COL-01 and A11Y-01 on `foods` went from 2 to 0 in light and strawberry. 4 counts went down, none up. The two rules `measure` does not count (COL-04, VIS-03) rest on the tests and the pictures in `docs/fix/shots/F-004/`.
+  - Browser suite 118 of 120: the two `/foods` tests in `a11y.spec.ts` pass unchanged, and only the two `/goals` failures (F-129) remain. `npm test` 226 pass, type check and `check:ui` clean, lint 0 errors and the same 27 warnings, coverage and guard pass.
+
+- CI on 29085ce (2026-12-22, run 51226623121, before F-004): `checks` and `measure` green, `test:e2e` 113 passed and 5 failed. Four are the known failures. The fifth is new: `F-003 the arrow keys show the current item of musclegroup at 3:1`, phone width only, in dark, for "Chest". It passed there at desktop width, and on this PC at both widths. The frame-time tests passed this time (question 10 still stands). The cause has not been looked for.
+
 ## Gate lines
 
 GATE 0: AWAITING KRISTIAN 2026-12-22 Not every suite is green: four browser tests fail on two real app faults (question 5), and on GitHub a fifth failed by 0.1 ms (question 7). Everything else passed: coverage 825/825 mapped; baseline committed and matched on this PC and on GitHub; both scratch commits refused and reverted (docs/fix/red/gate0-guard.txt); guard, unit tests, lint, types and check:ui green on this PC and in CI run 51154902763 on 393cf8d. Kristian must confirm: (1) the backlog grouping, question 3; (2) how the four known failures count, question 5; (3) how to treat the frame-time test, question 7; (4) in GitHub settings, that main requires a pull request and blocks force pushes and deletion, leaving `ci` not required until it is green.
@@ -264,18 +273,19 @@ Run `node scripts/fix/coverage.mjs`. Stage the files, then run `node scripts/fix
 
 Gates 0 and L have passed. Phase A is under way (plan 4.4 and the phase A paragraph in section 6). Work through its rows in the order of `backlog.md`, one per run.
 
-1. First read the CI result of the newest pushed commit (steps below). The three new F-003 tests should pass there at both widths. Besides the four known failures, only the frame-time test of question 10 may be red.
-2. Then F-004: the Open Food Facts badge is amber, too faint in light (4.01) and unlike the other source badges (rules A11Y-01, COL-01, COL-04, VIS-03; `foods` and `addsheet`). The cause is `TINT` in `src/components/food-source-badge.tsx`, which every badge goes through. The locked scale (plan 4.4) keeps amber for Fat, so the likely fix is to drop the tint and use the same quiet style as the other badges; the label still names the source. Update the component's comments, which explain the amber. Do not change `--warning`, because Fat, the rings and an alert on Progress use it.
-3. Test first, as in section 7 of the plan: `test: … [F-004]` with its output in `docs/fix/red/F-004.txt`, then the fix. The two `/foods` tests in `a11y.spec.ts` already fail on the contrast and must turn green unchanged. Add a test that the badge has the colours of another source's badge in all three themes. COL-01 and A11Y-01 on `foods` are 2 in light and strawberry. Check that both strawberry counts are this badge too, then write the lower counts with `measure --save`. After this, only the two `/goals` failures (F-129) remain known.
+1. First read the CI result of the newest pushed commit (steps below). The two `/foods` tests and the F-004 tests should be green there. Only the two `/goals` tests are known failures now; the frame-time test of question 10 may also be red.
+2. Then the F-003 test for `musclegroup` (`e2e/focus.spec.ts`), before any new row. It failed once on GitHub, at phone width, in dark, on the item "Chest"; see the CI entry for 29085ce in the run log. The plan does not allow a flaky test to be ignored or retried (section 8). Run it many times here (`test:e2e --project=phone focus --grep musclegroup --repeat-each=20`) and find the cause. Dark is the first theme tested, so timing right after the list opens is one thing to check, but that is a guess. Decide whether the app or the test is at fault. If it is the test, no assertion may be loosened (R1). If it cannot be reproduced, add it as a `flaky` row; F-191 in `scripts/fix/causes.mjs` shows how a row without a review rule is written.
+3. Then F-005, in a run of its own: calendar digits outside the month (COL-01, `logmonth`) and on days that cannot be picked (COL-07, `whichday`) are too faint. The review measured 1.98 dark, 1.66 light and 1.8 strawberry outside the month, and 1.94 for disabled days. COL-01 asks for 4.5 and COL-07 for 3. Places to start: `src/components/ui/calendar.tsx`, which has `text-muted-foreground/70` and `opacity-50`, and the month view in `src/components/day-rings.tsx`. Which class makes which digit faint has not been traced.
 4. A good order of work: run the new test and keep its output, make the fix, run the test again, and only then commit the test and the fix, one after the other. That way a wrong assertion is found before it is committed.
-5. Kristian wants F-004 and F-129 fixed in this phase, because they cause the four known failures. F-190 waits for question 8, F-191 for question 10.
+5. Kristian wants F-129 fixed in this phase, because it causes the two known failures. The slider is `src/components/ui/slider.tsx`, used in `src/components/goals-form.tsx`: a name given to `Slider` lands on its root, not on the thumb that has the slider role. The review says the two switches in the same form have no name either. F-190 waits for question 8, F-191 for question 10.
 6. The design-scale lint (R6) also belongs to phase A.
+7. Run `git add`, the guard and `git commit` as separate plain commands. One line that joined them with a shell variable was denied.
 
 How to read a CI result:
 
 1. Check in `docs/fix/runner/log.txt` that the push worked.
 2. Read the result with WebFetch, no login needed; this works. `git remote -v` gives OWNER/REPO. Start with `https://api.github.com/repos/OWNER/REPO/commits/HASH/check-runs`, which lists the jobs, then `.../actions/runs/RUN_ID/jobs` for each job's steps, and `.../check-runs/JOB_ID/annotations` for the failures (a job's id is also its check run's id). The next run starts seconds after the push, so CI will still be busy. WebFetch keeps an answer for 15 minutes: add something new to the address, such as `?per_page=51`, to ask again.
-3. Expected red: `test:e2e`, only for `/goals` and `/foods` in `a11y.spec.ts` (question 5), and therefore `ci`. Do not hide that in the workflow. `checks` and `measure` should be green.
+3. Expected red: `test:e2e`, only for `/goals` in `a11y.spec.ts` at both widths (question 5, F-129), and therefore `ci`. Do not hide that in the workflow. `checks` and `measure` should be green.
 4. `measure` gives no higher count on Linux than on Windows. If that changes, do not raise the baseline; record what differs from the annotation.
 5. The frame-time tests in `rules.spec.ts` sit right at their limit on GitHub (question 7). `perf.spec.ts` passed there. Do not raise any limit without approval (R1).
 6. The email check in the guard is skipped in CI, because the address file is not committed. That is expected; the runner checks it on this PC before pushing.
@@ -298,10 +308,10 @@ Only `measure --save` writes `docs/fix/baseline.json`; never edit it by hand. Te
 
 ```
 Phase: A (GATE A not yet run; gates 0 and L passed)
-Rows: 3 fixed / 0 red / 188 open / 0 wontfix (of 191), grouping approved and frozen
-This run: F-003 fixed (COL-02 and COL-07 on both menus 4 → 0; select lists fixed too)
-Baseline: 8 counts lower; no count went up
-CI: 775fcf8 is the last result read: checks and measure green, test:e2e and so ci red on the four known failures and two frame-time tests
-Next: F-004 Open Food Facts badge
+Rows: 4 fixed / 0 red / 187 open / 0 wontfix (of 191), grouping approved and frozen
+This run: F-004 fixed (COL-01 and A11Y-01 on foods 2 → 0 in light and strawberry)
+Baseline: 4 counts lower; no count went up
+CI: 29085ce is the last result read (before F-004): checks and measure green, test:e2e and so ci red on the four known failures and one F-003 test at phone width
+Next: find out why the F-003 musclegroup test failed on GitHub, then F-005 faint calendar digits
 Blocked: F-190 on question 8, F-191 on question 10
 ```
