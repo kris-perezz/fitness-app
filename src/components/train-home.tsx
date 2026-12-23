@@ -39,7 +39,7 @@ import {
 } from "@/components/ui/empty";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
-import { DAY_MARK, PAGE_SPLIT, SURFACE, SURFACE_PAD } from "@/lib/ui";
+import { CALENDAR_PAD, DAY_MARK, PAGE_SPLIT, SURFACE, SURFACE_PAD } from "@/lib/ui";
 import { useSwipe } from "@/lib/swipe";
 import { leaveSheet } from "@/lib/sheet-back";
 
@@ -274,7 +274,7 @@ export function TrainHome({
             beside it rather than under the chart, so both fit one screen's
             height without a scroll on most months. */}
         <div className="space-y-6">
-        <Card className={cn(SURFACE, "items-center px-1 py-2", "touch-pan-y")} {...monthSwipe}>
+        <Card className={cn(SURFACE, CALENDAR_PAD, "items-center touch-pan-y")} {...monthSwipe}>
           <Calendar
             month={toDate(`${month}-01`)}
             // Straight to state. There is nothing to fetch, so there is

@@ -59,7 +59,7 @@ import {
 import { InputGroup, InputGroupInput, InputGroupAddon, InputGroupText } from "@/components/ui/input-group";
 import { Item, ItemActions, ItemContent, ItemTitle } from "@/components/ui/item";
 import { cn } from "@/lib/utils";
-import { DAY_MARK, PAGE_SPLIT, SURFACE, SURFACE_PAD } from "@/lib/ui";
+import { CALENDAR_PAD, DAY_MARK, PAGE_SPLIT, SURFACE, SURFACE_PAD } from "@/lib/ui";
 
 /**
  * S54-S59. The weight log, which is the training log with one number instead of
@@ -334,7 +334,7 @@ export function ProgressHome({
             grid does not get more useful by getting wider, so the room a wide
             screen offers goes to the chart above and the list beside it. */}
         <div className="lg:order-6">
-        <Card className={cn(SURFACE, "items-center px-1 py-2", "touch-pan-y")} {...monthSwipe}>
+        <Card className={cn(SURFACE, CALENDAR_PAD, "items-center touch-pan-y")} {...monthSwipe}>
           <Calendar
             month={toDate(`${month}-01`)}
             onMonthChange={(next) => setMonth(monthKey(next))}

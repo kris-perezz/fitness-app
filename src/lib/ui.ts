@@ -63,3 +63,9 @@ export const DAY_MARK =
 
 /** Padding inside a surface that holds a block of content rather than a list. */
 export const SURFACE_PAD = "p-4";
+
+/**
+ * `SURFACE_PAD` for a month grid: seven full touch targets and the card's border come first,
+ * and the sides share what a narrow phone has left.
+ */
+export const CALENDAR_PAD = "px-[min(--spacing(4),(100%_-_--spacing(77.5))/2)] py-4";

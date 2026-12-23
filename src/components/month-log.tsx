@@ -13,7 +13,7 @@ import { Card } from "@/components/ui/card";
 import { Calendar } from "@/components/ui/calendar";
 import { DayRingsButton, RING_LEGEND, type DayRingInfo } from "@/components/day-rings";
 import { cn } from "@/lib/utils";
-import { DAY_MARK, PAGE, SURFACE } from "@/lib/ui";
+import { CALENDAR_PAD, DAY_MARK, PAGE, SURFACE } from "@/lib/ui";
 import { useSwipe } from "@/lib/swipe";
 import { useBack } from "@/lib/back";
 
@@ -158,7 +158,7 @@ export function MonthLog({
         </div>
       )}
 
-      <Card className={cn(SURFACE, "items-center py-2", "px-1", "touch-pan-y")} {...swipe}>
+      <Card className={cn(SURFACE, CALENDAR_PAD, "items-center touch-pan-y")} {...swipe}>
         <Calendar
           month={toDate(`${month}-01`)}
           onMonthChange={(next) => setMonth(monthKey(next))}
@@ -215,7 +215,7 @@ export function MonthLog({
           onSelect={(day) => day && router.push(`/log?date=${dateKey(day)}`)}
           mode="single"
           // The smallest full touch target: seven take 308px, and a 360px phone
-          // has 318px left inside the page margins and this card.
+          // has 326px inside the page margins and this card's border.
           className="bg-transparent p-0 [--cell-size:--spacing(11)]"
         />
       </Card>
