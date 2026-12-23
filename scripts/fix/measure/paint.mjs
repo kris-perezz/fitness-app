@@ -40,9 +40,23 @@ export function ringsOf(el) {
   const cs = getComputedStyle(el);
   const { opacity } = behind(el);
   const rings = [];
+  // A fill that ends where `el` ends lies under `el` only, so a ring around `el` is drawn on what is further out.
+  const covers = (n) => {
+    const ns = getComputedStyle(n);
+    const [outer, own] = [n.getBoundingClientRect(), el.getBoundingClientRect()];
+    // Half a pixel more, because layout rounds.
+    const slack = (side) => 0.5 + (ns.backgroundClip === "padding-box" ? parseFloat(ns[`border${side}Width`]) : 0);
+    return (
+      own.left <= outer.left + slack("Left") &&
+      own.top <= outer.top + slack("Top") &&
+      own.right >= outer.right - slack("Right") &&
+      own.bottom >= outer.bottom - slack("Bottom")
+    );
+  };
   const add = (key, css, inside) => {
     const [r, g, b, a] = rgba(css);
-    const around = inside || !el.parentElement ? el : el.parentElement;
+    let around = inside || !el.parentElement ? el : el.parentElement;
+    while (!inside && around.parentElement && covers(around)) around = around.parentElement;
     if (a > 0) rings.push({ key, color: [r, g, b, a * opacity], layers: behind(around).layers });
   };
   if (cs.outlineStyle !== "none" && parseFloat(cs.outlineWidth) > 0) {
