@@ -644,6 +644,16 @@ Protection of main (2026-12-22): Kristian confirmed that GitHub requires a pull 
   - 17 files changed: all 14 in strawberry, My foods in dark and light, and Progress in dark. Why those last three differ was not looked into; no change since the last set was aimed at them.
   - Five were looked at: privacy and terms in strawberry (the contact address is painted over in both), My foods in dark and strawberry, and Progress in dark. They look right. The legal pages in dark and light are identical to the earlier files, which were checked before.
 
+- CI on fc9430f (2026-12-23, run 51340630476, the first with E4): `checks` and `measure` green; `test:e2e` was still running when this run ended, so the result has to be read again.
+
+- Critic round 4 for phase A, the last one (2026-12-23): written to `docs/fix/critic/A-4.md`. Nothing was fixed.
+  - The red proofs for round 3 are real: with the old code from da1d571, the five Back tests, two of the three hover tests and the unit test for the pink failed. "Which day?" passed, as expected. No test was weakened.
+  - Five missed problems, G1 to G5: red delete buttons lose their red under a mouse (G1), a disabled main button in strawberry has 2.71 where 3 is needed (G2), the sign-in error on the drifting pink drops to 4.27 where 4.5 is needed (G3), the empty part of the rate slider can hardly be seen (G4), and chart bars have corners of 3 and 6 px (G5).
+  - The open points of round 3 are settled: other text, icons, fields and focus rings on the pink pass, and so does a logged today under a mouse. The dots of single weigh-ins belong to F-105; in strawberry they have 1.60.
+  - Two ways of measuring worth keeping. To tell the page from a sheet of the same colour, give `<html>` a colour of its own for a moment and look for it in `layers`. To see the whole drift of the pink quickly, pause its animations and set `currentTime`, instead of waiting.
+  - A scratch test sent into the page as a function must call `globalThis["collectTexts"]`, because an imported name is renamed when the test is compiled.
+  - No app code changed, so the normal browser suite and `measure` were not run. `npm test` 245 pass, type check and `check:ui` clean, lint 0 errors and the same 27 warnings, coverage passes. The test users were seeded again at the end.
+
 ## Gate lines
 
 GATE 0: AWAITING KRISTIAN 2026-12-22 Not every suite is green: four browser tests fail on two real app faults (question 5), and on GitHub a fifth failed by 0.1 ms (question 7). Everything else passed: coverage 825/825 mapped; baseline committed and matched on this PC and on GitHub; both scratch commits refused and reverted (docs/fix/red/gate0-guard.txt); guard, unit tests, lint, types and check:ui green on this PC and in CI run 51154902763 on 393cf8d. Kristian must confirm: (1) the backlog grouping, question 3; (2) how the four known failures count, question 5; (3) how to treat the frame-time test, question 7; (4) in GitHub settings, that main requires a pull request and blocks force pushes and deletion, leaving `ci` not required until it is green.
@@ -675,9 +685,13 @@ Run `node scripts/fix/coverage.mjs`. Stage the files, then run `node scripts/fix
 Gates 0 and L have passed. Phase A is under way (plan 4.4 and the phase A paragraph in section 6). Work through its rows in the order of `backlog.md`, one per run.
 
 1. First read the CI result of the newest pushed commit (steps below). The frame-time test of question 10 may be red.
-2. **Now: critic round 4 for phase A**, the last round, as described in step 5. It is the only task of its run. The grader for round 3 is done, and the "after" pictures are up to date.
-   - Judge the repairs made since da1d571: F-197, E3 (Back), E2 (strawberry's field edge) and E4 (days under a mouse). To check their red proofs, put back `src` from da1d571 as step 3 explains; F-197 is in the tests and the Playwright settings, not in `src`.
-   - Left open by earlier runs for this round: text, icons and focus rings that sit straight on strawberry's drifting pink, such as page titles (E2 in the run log); the pink dots of single weigh-ins on Progress in strawberry, which F-105 may cover; a logged today under a mouse.
+2. **Now: the grader for critic round 4**, one problem per run, test first. The proof and a suggested repair for each are in `docs/fix/critic/A-4.md`, sections C and E. In this order:
+   - **G1, next:** a red delete button turns black or white under a mouse. Repair it once in `src/components/ui/button.tsx`, where the ghost button has `hover:text-foreground`. Make a new row in `scripts/fix/causes.mjs` with `critic A-4` as its source and rerun `backlog.mjs`. Test the food detail, the food's own sheet, Profile and the workout in all three themes.
+   - **G2:** the disabled main button in strawberry (new row). Let `measure` count COL-07 in every theme.
+   - **G3:** the error on the sign-in and new-password pages (F-194).
+   - **G4:** the track of the rate slider (new row).
+   - **G5:** the corners of the chart bars (F-012).
+   - Then take the "after" pictures again and write the Gate A line, both as step 5 describes. There is no fifth critic round.
    - D4 of round 2 waits for question 11.
    - If the F-006 test in `e2e/account.spec.ts` fails again, read its entry in the run log first.
 3. A good order of work: run the new test and keep its output, make the fix, run the test again, and only then commit the test and the fix, one after the other. That way a wrong assertion is found before it is committed. Settle how the test is split up before that first run. To see old code again, commit first, then use `git restore --source=<hash> -- src` and undo it with `git restore -- src`. `git stash`, `sed -i` and calling `eslint` directly are denied (`npm run lint` works).
@@ -690,7 +704,8 @@ Gates 0 and L have passed. Phase A is under way (plan 4.4 and the phase A paragr
    - Done: the grader for round 2, and the "after" pictures again.
    - Done: critic round 3, in `docs/fix/critic/A-3.md`.
    - Done: the grader for round 3, and the "after" pictures again.
-   - Now (step 2): critic round 4, the last one, written to `docs/fix/critic/A-4.md`, the only task of its run. The critic judges only from files, diffs, test output and pictures, and fixes nothing. It checks that red proofs are real, that no test was weakened, that pictures match the claims, and that each fix sits in the shared place. It must add at least 5 missed problems with proof, or say that none were found. Also look for raised timeouts or retries outside `e2e/thresholds.ts`, which the guard does not see. Its grader follows, then the gate line.
+   - Done: critic round 4, the last one, in `docs/fix/critic/A-4.md`.
+   - Now (step 2): the grader for round 4, G1 to G5. Then the "after" pictures again, then the gate line.
    - The Gate A line is AWAITING KRISTIAN, with the evidence of plan section 6. It must list these decisions for Kristian: the orange Calories ring (picture `docs/fix/shots/F-190/after/logmonth-strawberry-matcha.png`), 16 or 24 px at the sides of sheets, the square marks on calendar days (F-012), the smaller rings on the month screen (F-009), and questions 10 and 11. With the orange, say that against the empty part of the ring it has only 2.64 in light and 2.19 in strawberry. Also say that strawberry's green is now the locked `#4e6d1e`, and that amber text in light and strawberry is now brownish (F-193), and that text fields and toggles have a much clearer edge (F-196).
 6. Run `git add`, the guard and `git commit` as separate plain commands, and wait for the guard's answer before committing. One line that joined them with a shell variable was denied, and so was one that piped a test run through `sed` and `tee`.
 7. To save time, run the checks that do not depend on each other at the same time (unit tests, types, lint, `check:ui`, coverage, reading CI). The browser suite and the measurement each still run alone, because they share a port, a build folder and an account. The suite is faster in two parts, one after the other: first `test:e2e --workers=3 account badge calendar clock colour contrast field focus goals licence shadow shape size spacing toast type routes`, which leave the data as it is, then `test:e2e a11y food perf rules sheets tabs today train weigh`, which write or measure time and need the PC to themselves. Add each new spec to one of the two lists. For a row's pictures, add `-g F-NNN` to `shots.mjs` both times, so before and after hold the same set.
@@ -723,9 +738,9 @@ Only `measure --save` writes `docs/fix/baseline.json`; never edit it by hand. Te
 ```
 Phase: A (GATE A not yet run; gates 0 and L passed)
 Rows: 25 fixed / 0 red / 173 open / 0 wontfix (of 198), grouping approved and frozen
-This run: E4 of critic round 3 fixed (number of a filled calendar day under a mouse 3.53, now at least 4.5) [F-005]; E5 to E8 added to the backlog; Gate A pictures taken again
-Baseline: measured, no count changed
-CI: on 698484b (E2) red only on the frame-time test; not yet run with E4
-Next: critic round 4 for phase A, the last round
+This run: critic round 4 for phase A, the last one: red proofs real, no test weakened, 5 missed problems (G1 to G5); nothing fixed
+Baseline: not measured, no app code changed
+CI: on fc9430f (E4) checks and measure green, test:e2e still running
+Next: grader for critic round 4, starting with G1 (red delete buttons lose their red under a mouse)
 Blocked: F-191 on question 10; D4 of critic round 2 on question 11
 ```
