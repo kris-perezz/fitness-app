@@ -1,0 +1,70 @@
+node scripts/fix/with-local-db.mjs test:e2e --project=phone shadow
+(run on the code before the fix; code excerpts and stack lines are left out)
+
+  x  2 [phone] › e2e\shadow.spec.ts:89:5 › F-013 cards have the smallest shadow, menus a medium one, sheets and dialogs the strongest (14.8s)
+  x  3 [phone] › e2e\shadow.spec.ts:125:5 › F-013 no component sets a shadow outside the three steps (25ms)
+
+    Error: dark: one shadow for every menu, got dropdown-menu-content 6px at 0.10; popover-content 6px at 0.10; select-content 6px at 0.10; chart tooltip 25px at 0.10
+    Expected: 1
+    Received: 2
+    Error: dark: one shadow for every sheet, got drawer-content 0px at 0.00; alert-dialog-content 0px at 0.00; drawer-content 15px at 0.10
+    Expected: 1
+    Received: 2
+    Error: dark: menus above cards in blur
+    Expected: > 24
+    Received:   6
+    Error: dark: sheets above menus in blur
+    Expected: > 25
+    Received:   0
+    Error: dark: menus above cards in strength
+    Expected: > 0.45098039215686275
+    Received:   0.10196078431372549
+    Error: dark: sheets above menus in strength
+    Expected: > 0.10196078431372549
+    Received:   0
+    Error: dark: the shadow of a sheet shows above its top edge
+    +   "0px above",
+    +   "2px above",
+    Error: light: one shadow for every menu, got dropdown-menu-content 6px at 0.10; popover-content 6px at 0.10; select-content 6px at 0.10; chart tooltip 25px at 0.10
+    Expected: 1
+    Received: 2
+    Error: light: one shadow for every sheet, got drawer-content 0px at 0.00; alert-dialog-content 0px at 0.00; drawer-content 15px at 0.10
+    Expected: 1
+    Received: 2
+    Error: light: menus above cards in blur
+    Expected: > 24
+    Received:   6
+    Error: light: sheets above menus in blur
+    Expected: > 25
+    Received:   0
+    Error: light: sheets above menus in strength
+    Expected: > 0.10196078431372549
+    Received:   0
+    Error: light: the shadow of a sheet shows above its top edge
+    +   "0px above",
+    +   "2px above",
+    Error: strawberry-matcha: one shadow for every menu, got dropdown-menu-content 6px at 0.10; popover-content 6px at 0.10; select-content 6px at 0.10; chart tooltip 25px at 0.10
+    Expected: 1
+    Received: 2
+    Error: strawberry-matcha: one shadow for every sheet, got drawer-content 0px at 0.00; alert-dialog-content 0px at 0.00; drawer-content 15px at 0.10
+    Expected: 1
+    Received: 2
+    Error: strawberry-matcha: menus above cards in blur
+    Expected: > 24
+    Received:   6
+    Error: strawberry-matcha: sheets above menus in blur
+    Expected: > 25
+    Received:   0
+    Error: strawberry-matcha: sheets above menus in strength
+    Expected: > 0.10196078431372549
+    Received:   0
+    Error: strawberry-matcha: the shadow of a sheet shows above its top edge
+    +   "0px above",
+    +   "2px above",
+
+    Error: expect(received).toEqual(expected) // deep equality
+    +   "lib/ui.ts shadow-[var(--shadow-card)]",
+    +   "components/ui/chart.tsx shadow-xl",
+
+  2 failed
+  1 passed (27.1s)
