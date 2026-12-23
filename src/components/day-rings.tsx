@@ -84,7 +84,7 @@ function shades(color: string) {
  * cleanly enough at the tail but not under the leading cap, where they are the
  * same colour on both sides of the join.
  */
-const OVER_SHADOW = "drop-shadow(0 0 1.5px rgb(0 0 0 / 0.55))";
+const OVER_SHADOW = "drop-shadow(0 0 1.5px var(--macro-edge))";
 
 /** The legend above the grid: same order, same tokens, as a row of dots. */
 export const RING_LEGEND = RING_ORDER;

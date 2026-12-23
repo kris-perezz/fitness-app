@@ -37,6 +37,10 @@
   --color-lift-3: var(--lift-3);
   --color-lift-4: var(--lift-4);
   --color-calorie-track: var(--calorie-track);
+  --color-backdrop: var(--backdrop);
+  --color-slider-thumb: var(--slider-thumb);
+  --color-camera: var(--camera);
+  --color-camera-foreground: var(--camera-foreground);
   --color-ring: var(--ring);
   --color-input: var(--input);
   --color-border: var(--border);
@@ -105,6 +109,13 @@
      instead and the ring reads as fading rather than as coiling. Small on
      purpose: the shadow under the coiled lap does the rest of the work. */
   --macro-under: oklch(0.2 0 0);
+  /* The shadow the coiled lap casts on the one below it. */
+  --macro-edge: oklch(0 0 0 / 55%);
+
+  /* The camera's picture and what is drawn on it. No theme restates these: they
+     are read against the picture, which is the same in every theme. */
+  --camera: oklch(0 0 0);
+  --camera-foreground: oklch(1 0 0);
 
   /* The pinned lifts, which share one chart and have to be told apart on it:
      hues a quadrant apart, for the same colour-blind reason as the rings. */
@@ -123,6 +134,9 @@
   --shadow-card: 0 1px 3px oklch(0 0 0 / 6%);
   --shadow-menu: 0 4px 16px oklch(0 0 0 / 14%);
   --shadow-sheet: 0 0 48px oklch(0 0 0 / 24%);
+  /* Light on purpose: the blur over the page does most of the separating. */
+  --backdrop: oklch(0 0 0 / 10%);
+  --slider-thumb: oklch(1 0 0);
   --background: oklch(0.97 0 0);
   --foreground: oklch(0.145 0 0);
   --card: oklch(1 0 0);
@@ -177,6 +191,7 @@
      the one over it, never against the page, so it moves the same way in
      both modes. */
   --macro-under: oklch(0.2 0 0);
+  --macro-edge: oklch(0 0 0 / 55%);
 
   --lift-1: oklch(0.72 0.17 255);
   --lift-2: oklch(0.78 0.16 50);
@@ -187,6 +202,8 @@
   --shadow-card: 0 1px 3px oklch(0 0 0 / 30%);
   --shadow-menu: 0 4px 16px oklch(0 0 0 / 50%);
   --shadow-sheet: 0 0 48px oklch(0 0 0 / 70%);
+  --backdrop: oklch(0 0 0 / 10%);
+  --slider-thumb: oklch(1 0 0);
   --background: oklch(0.145 0 0);
   --foreground: oklch(0.985 0 0);
   --card: oklch(0.205 0 0);
@@ -252,6 +269,7 @@
      track the one grey object on a page that has no other. */
   --calorie-track: var(--secondary);
   --macro-under: oklch(0.239 0 90);
+  --macro-edge: oklch(0 0 0 / 55%);
   --lift-1: oklch(0.56 0.17 131);
   --lift-2: oklch(0.62 0.19 12);
   --lift-3: oklch(0.64 0.14 58);
@@ -266,6 +284,8 @@
   --shadow-card: 0 1px 3px oklch(0.3 0.03 60 / 6%);
   --shadow-menu: 0 4px 16px oklch(0.3 0.03 60 / 14%);
   --shadow-sheet: 0 0 48px oklch(0.3 0.03 60 / 24%);
+  --backdrop: oklch(0 0 0 / 10%);
+  --slider-thumb: oklch(1 0 0);
 
   --background: oklch(0.973 0.01 67.7);
   --page: oklch(0.973 0.01 67.7);

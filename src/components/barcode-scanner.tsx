@@ -210,7 +210,7 @@ export function BarcodeScanner({
           </div>
         ) : (
           <>
-            <div className="relative overflow-hidden rounded-lg bg-black">
+            <div className="relative overflow-hidden rounded-lg bg-camera">
               <video
                 ref={videoRef}
                 muted
@@ -221,13 +221,13 @@ export function BarcodeScanner({
                 aria-hidden
                 className="aspect-[4/3] w-full object-cover"
               />
-              <div className="pointer-events-none absolute inset-x-8 inset-y-1/3 rounded-md border-2 border-white/70" />
+              <div className="pointer-events-none absolute inset-x-8 inset-y-1/3 rounded-md border-2 border-camera-foreground/70" />
               {status.kind !== "scanning" && (
-                <div className="absolute inset-0 flex items-center justify-center bg-black/50">
+                <div className="absolute inset-0 flex items-center justify-center bg-camera/50">
                   {/* Hidden from assistive tech: Spinner carries role="status",
                       and the aria-live line below already announces the same
                       state in words. */}
-                  <Spinner aria-hidden className="size-6 text-white" />
+                  <Spinner aria-hidden className="size-6 text-camera-foreground" />
                 </div>
               )}
             </div>
