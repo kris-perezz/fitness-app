@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -156,8 +157,6 @@ export default function LoginPage() {
               : "Open the link in that email to continue."}
           </p>
 
-          {error && <p className="text-sm text-destructive">{error}</p>}
-
           <Button
             type="button"
             variant="ghost"
@@ -219,7 +218,7 @@ export default function LoginPage() {
             </Field>
           )}
 
-          {error && <p className="text-sm text-destructive">{error}</p>}
+          {error && <Alert variant="destructive">{error}</Alert>}
 
           <Button type="submit" className="h-12 w-full text-base" disabled={busy}>
             {busy

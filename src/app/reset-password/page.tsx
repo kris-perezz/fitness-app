@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -48,7 +49,7 @@ export default function ResetPasswordPage() {
             className="h-12 text-base"
           />
         </Field>
-        {error && <p className="text-sm text-destructive">{error}</p>}
+        {error && <Alert variant="destructive">{error}</Alert>}
         <Button type="submit" className="h-12 w-full text-base" disabled={working}>
           {working ? "Saving" : "Save password"}
         </Button>
