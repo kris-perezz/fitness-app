@@ -1,0 +1,33 @@
+$ node scripts/fix/shots.mjs F-007 before spacing
+(runs: test:e2e --project=phone spacing; 2026-12-22, with src/ unchanged; code frames and trace paths trimmed)
+
+  ok 1 [setup] sign in and set targets
+  x  2 [phone] F-007 every padding, margin and gap is on the 4 px grid: log, logmonth, foods, recipes, recipe, goals, progress
+  x  3 [phone] F-007 ...: trends, train, workout, exercise, privacy, terms, notfound
+  x  4 [phone] F-007 ...: addsheet, addsheetmenu, entrydrawer, foodsave, newrecipe, addingredient, deleterecipeconfirm
+  x  5 [phone] F-007 ...: goalshint, thememenu, whichday, weighin, exercisepicker, setform
+  x  6 [phone] F-007 no class sets a spacing of 6, 10 or 14 px
+
+Every message is expect(received).toEqual([]). Some of them:
+
+    Error: logmonth: off the 4 px grid
+      "6px button group/button inline-flex shrink-0 items-center justify-cente"
+      "6px a relative flex min-h-11 flex-col items-center justify-center "
+
+    Error: recipes: off the 4 px grid
+      "10px button group/button inline-flex shrink-0 items-center justify-cente"
+      "14px a group/item flex w-full flex-wrap items-center border text-sm"
+      "10px a group/item flex w-full flex-wrap items-center border text-sm"
+      "6px a relative flex min-h-11 flex-col items-center justify-center "
+
+    Error: addsheetmenu: off the 4 px grid
+      "6px div relative flex cursor-default items-center gap-1.5 rounded-md"
+
+    Error: goalshint: off the 4 px grid
+      "10px div z-50 flex origin-(--radix-popover-content-transform-origin) "
+
+    Error: setform: off the 4 px grid
+      "10px input w-full min-w-0 rounded-lg border border-input bg-transparent"
+      "6px button group/toggle inline-flex items-center justify-center rounded"
+      "10px button group/button inline-flex shrink-0 items-center justify-cente"
+      "6px button group/button inline-flex shrink-0 items-center justify-cente"
