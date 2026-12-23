@@ -42,7 +42,7 @@ Phase: A (design tokens), started. Phases 0 and L are done.
    - The alternative is to leave the frame-time tests out of CI and run them only on this PC.
 8. (Needed in phase A, for F-190 only) Which colour should the Calories ring get instead of red? The choice is Kristian's. Until it is answered, skip F-190, work on the other rows and never pick a colour.
 9. (Not blocking the plan; needed before launch) The app keeps Open Food Facts foods in a catalogue all its users share. Does the licence's share-alike rule apply to that catalogue? The review left this open too, and F-001 does not settle it: it adds only the credit and the licence link. It is a legal question, not a UI fix.
-10. (Needed before `ci` becomes required on main) The frame-time test failed on GitHub again, on a52f2b8, and this time not by a hair: opening the sheet on `/log` and `/recipes` at desktop width took 66.7 and 66.8 ms for the longest frame, where the limit is 51. That is one whole extra frame, so your 1 ms allowance does not cover it. Both passed in the run before, and both pass on this PC. It failed again in the next run, on 775fcf8, at 83.4 and 66.7 ms, passed on 29085ce, failed on 6e7b38e at 66.7 and 66.6 ms, passed on 1c2b275, failed on 32af9ea on `/log` at 66.7 ms, and failed on 0f27a24 on `/log` and `/recipes` at 83.4 and 66.7 ms. How should F-191 be treated? It is `open` again. No run may change the limit.
+10. (Needed before `ci` becomes required on main) The frame-time test failed on GitHub again, on a52f2b8, and this time not by a hair: opening the sheet on `/log` and `/recipes` at desktop width took 66.7 and 66.8 ms for the longest frame, where the limit is 51. That is one whole extra frame, so your 1 ms allowance does not cover it. Both passed in the run before, and both pass on this PC. It failed again in the next run, on 775fcf8, at 83.4 and 66.7 ms, passed on 29085ce, failed on 6e7b38e at 66.7 and 66.6 ms, passed on 1c2b275, failed on 32af9ea on `/log` at 66.7 ms, failed on 0f27a24 on `/log` and `/recipes` at 83.4 and 66.7 ms, passed on 7cdcba8, and failed on c9de29f on `/log` at 66.6 ms. How should F-191 be treated? It is `open` again. No run may change the limit.
    - Suggestion: run the frame-time tests only on this PC and leave them out of CI, because GitHub's shared machines have no graphics card and vary in speed. That switches a test off in CI, so it needs your approval in the row.
    - The alternative is to keep them in CI and accept that `ci` is sometimes red without a change to the app.
 
@@ -290,6 +290,20 @@ Protection of main (2026-12-22): Kristian confirmed that GitHub requires a pull 
   - Browser suite 126 of 126, the first full pass, so there are no known failures left on this PC. `npm test` 226 pass, type check and `check:ui` clean, lint 0 errors and the same 27 warnings, coverage and guard pass.
   - Not tested with a real screen reader; that is on the manual list (plan section 10).
 
+- CI on c9de29f (2026-12-22, run 51239329660, the first with F-129): `checks` and `measure` green, `test:e2e` 125 passed and 1 failed, only the desktop frame-time test on `/log` at 66.6 ms (question 10). The `/goals` tests pass there.
+
+- F-011, font sizes (2026-12-22): every measured text is now 12, 14, 16, 20, 24 or 40 px and grows with the reader's text size (5e7a8b3).
+  - How the old sizes were mapped: 10, 11 and 12.8 px to 12; 15 px to 16 in the rows on Profile and to 14 for a meal's calories; 17 px to 16; 18 px to 20 for figures and to 16 for the food's name in the two food sheets; 36 px to 40. Privacy and terms went from 14 to 16 px, with headings of 20 and a title of 24.
+  - `text-4xl` is 40 px in this app, set in `globals.css`, because Tailwind's own is 36.
+  - The calorie ring is 164 px wide instead of 150, because four digits do not fit in the old one at 40 px. A longer figure steps down to 24 px (`ringFigureClass` in `src/lib/ring.ts`). No screen with five digits was looked at, and that function has no test of its own; the unit tests cover the fit it is based on. The ring now grows with the text. The log's loading screen has 14 px more for it.
+  - Chart axes find their own width now, and axis labels may reach past the drawing, so none are cut at 200% text. Chart heights and the month's ring cells are in rem.
+  - Counts: TYP-01, TYP-02 and COD-03 are 0 everywhere. A11Y-06 fell on 14 screens and is 0 on `foods`, `trends`, `privacy`, `terms` and `notfound`. No text stays fixed; what is left is text that is cut, spills or is covered, which belongs to F-017, F-028, F-030, F-031 and F-074 to F-080. 48 counts went down, none up.
+  - Side effects: COD-02 for the app fell from 4 to 1 (F-015) and COD-09 from 2 to 0 (F-016). Of F-016 only the skeleton heights in `page-skeleton.tsx:37` are left, which `measure` cannot see.
+  - Red proof in `docs/fix/red/F-011.txt`. Read its limit: the full failing run used a first version of the test, one screen per test, which would have added over two minutes to the suite. The committed version has the same checks for seven screens at a time and takes about 25 seconds. It was seen failing with three of the old sizes put back, not on the whole old code, because `git stash` is denied. A critic round can check out ba95b05 to see that.
+  - `e2e/type.spec.ts` runs at phone width, in the system's theme only; sizes do not depend on the theme. It does not cover the scan, label and amount steps of the add sheet, or the sign-in page.
+  - Not covered: weights and letter spacing. The capitals still use three letter spacings (F-086, phase D).
+  - Browser suite 131 of 131. `npm test` 226 pass, type check and `check:ui` clean, lint 0 errors and the same 27 warnings, coverage and guard pass.
+
 ## Gate lines
 
 GATE 0: AWAITING KRISTIAN 2026-12-22 Not every suite is green: four browser tests fail on two real app faults (question 5), and on GitHub a fifth failed by 0.1 ms (question 7). Everything else passed: coverage 825/825 mapped; baseline committed and matched on this PC and on GitHub; both scratch commits refused and reverted (docs/fix/red/gate0-guard.txt); guard, unit tests, lint, types and check:ui green on this PC and in CI run 51154902763 on 393cf8d. Kristian must confirm: (1) the backlog grouping, question 3; (2) how the four known failures count, question 5; (3) how to treat the frame-time test, question 7; (4) in GitHub settings, that main requires a pull request and blocks force pushes and deletion, leaving `ci` not required until it is green.
@@ -321,14 +335,13 @@ Run `node scripts/fix/coverage.mjs`. Stage the files, then run `node scripts/fix
 Gates 0 and L have passed. Phase A is under way (plan 4.4 and the phase A paragraph in section 6). Work through its rows in the order of `backlog.md`, one per run.
 
 1. First read the CI result of the newest pushed commit (steps below). No failures are known any more, except that the frame-time test of question 10 may be red.
-2. Then F-011: too many font sizes, some under 12 px, many fixed in px (A11Y-06, COD-03, TYP-01, TYP-02). The scale is 12, 14, 16, 20, 24 and 40 px, all in rem, with weights 400, 500 and 600 and 0.08em letter spacing for capitals (plan 4.4).
-   - Fixed sizes in classes, found by searching `src/` for `text-[`: 11 px in `bottom-nav.tsx` and `day-rings.tsx`; 15 px in `goals-form.tsx`, `log-screen.tsx` and `theme-toggle.tsx`; 17 px (screen titles) in `goals-form.tsx`, `log-screen.tsx` and `progress-home.tsx`; 40 px in `progress-home.tsx`; 0.8rem in `ui/button.tsx`, `ui/calendar.tsx` and `ui/toggle.tsx`.
-   - `text-lg` is 18 px and off the scale too. It is used in the add, edit, ingredient, log, exercise, progress and recipe components. The calorie ring, both chart components and `src/lib/chart.ts` set `fontSize` themselves.
-   - It is large. If it does not fit in one run, split it into pieces that each leave the suite green (for example, screen titles, then the bottom bar and the calendars, then the charts and rings), record them here, and keep the row `red` until the last one. The test must be committed once, complete, so it stays red until then; say so here if CI is red because of it.
-   - Privacy and terms also need running text of 16 px (TYP-02). `node scripts/fix/measure/out/summary.mjs` lists the wrong values per screen from the last measurement. `A11Y-06` must not rise: larger text may cut or cover something at 200%.
-   - F-017, F-028, F-030, F-031 and F-074 to F-080 are the other large-text rows and stay in their own phases.
-3. A good order of work: run the new test and keep its output, make the fix, run the test again, and only then commit the test and the fix, one after the other. That way a wrong assertion is found before it is committed.
-4. F-190 waits for question 8, F-191 for question 10. After F-011 come F-007 and the rest of phase A in backlog order.
+2. Then F-007: spacing uses 6, 10 and 14 px, off the scale (LAY-01, all screens and overlays). The locked scale is 4, 8, 12, 16, 24 and 32: rows in a group 8, card padding 16, between cards 24 (plan 4.4).
+   - Search `src/` for spacing classes ending in `-1.5`, `-2.5` or `-3.5` (6, 10 and 14 px); there are about 80. Many are in the shared `ui/button.tsx`, `ui/toggle.tsx`, `ui/input-group.tsx` and `ui/item.tsx`, so start there. Card padding is `SURFACE_PAD` in `src/lib/ui.ts`.
+   - `offGrid` in `scripts/fix/measure/scale.mjs` finds the wrong values in a page, as `offType` does in `e2e/type.spec.ts`. Copy how that spec opens seven screens at a time. LAY-01 lets 20 px pass although it is off the locked scale, and up to 2 px counts as a hairline.
+   - F-008 (gap between cards), F-009 (page margins) and F-010 (calendar card padding) are the next rows and touch the same lines. Leave their values to them.
+   - Watch the widths: 14 to 16 px of card padding takes 4 px from every card, and the month's ring cells fill the card already. `A11Y-06` and `INT-01` must not rise. Loading heights in the `loading.tsx` files may need a small change.
+3. A good order of work: run the new test and keep its output, make the fix, run the test again, and only then commit the test and the fix, one after the other. That way a wrong assertion is found before it is committed. Settle how the test is split up before that first run, because the old code cannot be brought back afterwards: `git stash` is denied, and so are `sed -i` and calling `eslint` directly (`npm run lint` works).
+4. F-190 waits for question 8, F-191 for question 10. After F-007 comes the rest of phase A in backlog order.
 5. The design-scale lint (R6) also belongs to phase A.
 6. Run `git add`, the guard and `git commit` as separate plain commands. One line that joined them with a shell variable was denied.
 
@@ -340,7 +353,7 @@ How to read a CI result:
 4. `measure` gives no higher count on Linux than on Windows. If that changes, do not raise the baseline; record what differs from the annotation.
 5. The frame-time tests in `rules.spec.ts` sit right at their limit on GitHub (question 7). `perf.spec.ts` passed there. Do not raise any limit without approval (R1).
 6. The email check in the guard is skipped in CI, because the address file is not committed. That is expected; the runner checks it on this PC before pushing.
-7. If the browser suite runs on a day after 2026-12-22, note whether it still passes (see "Existing suites" in the run log). CI will always run on a later day. A full run takes about two and a half minutes. On this PC, run it alone: it shares one account and one build folder with the measurement, and some of its tests measure time.
+7. If the browser suite runs on a day after 2026-12-22, note whether it still passes (see "Existing suites" in the run log). CI will always run on a later day. A full run takes about four minutes. On this PC, run it alone: it shares one account and one build folder with the measurement, and some of its tests measure time.
 
 How the measuring script is built: `scripts/fix/measure.mjs` builds and starts the app, signs in and visits every screen and overlay in each theme, ten pages at a time. `collectResized` gets a page of its own, because it leaves the text at 200%. A collector in `scripts/fix/measure/` runs inside the page, takes the area to measure (the whole page or one overlay) and returns raw data. It can call only the helpers in `shown.mjs` (`isShown`, `within`) and `paint.mjs` (`rgba`, `behind`, `fillOf`, `ringsOf`) from outside, which are loaded into every page. `collectFocus` must stay last, because it moves the focus. `code.mjs` reads the source and needs no browser. `rules.mjs` holds one entry per rule that returns what breaks it, as a list or as one list per theme. Collect what does not depend on the theme only in dark, as the tap targets do. To add a rule, add its collector's result to what `measureScreen` returns and an entry to `RULES`. Name any other script that reaches the database `measure*.mjs`, or the guard will not check it for the production refusal.
 
@@ -359,10 +372,10 @@ Only `measure --save` writes `docs/fix/baseline.json`; never edit it by hand. Te
 
 ```
 Phase: A (GATE A not yet run; gates 0 and L passed)
-Rows: 7 fixed / 0 red / 184 open / 0 wontfix (of 191), grouping approved and frozen
-This run: F-129 fixed (A11Y-01 on goals 1/1/3 → 0/0/2, dark/light/strawberry)
-Baseline: 3 counts lower, none higher
-CI: 7cdcba8 is the last result read (before this fix): checks and measure green, test:e2e and so ci red on the two /goals failures that this fix clears on this PC
-Next: F-011 font sizes
+Rows: 8 fixed / 0 red / 183 open / 0 wontfix (of 191), grouping approved and frozen
+This run: F-011 fixed (TYP-01, TYP-02 and COD-03 → 0 everywhere, A11Y-06 lower on 14 screens)
+Baseline: 48 counts lower, none higher
+CI: c9de29f is the last result read (before this fix): checks and measure green, test:e2e and so ci red only on the frame-time test (question 10)
+Next: F-007 spacing
 Blocked: F-190 on question 8, F-191 on question 10
 ```
