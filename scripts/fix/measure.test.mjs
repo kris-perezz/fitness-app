@@ -108,10 +108,10 @@ test("without a baseline every count is unsaved", async () => {
 test("the committed baseline holds every counted rule on every screen and overlay", async () => {
   const { RULES } = await import("./measure/rules.mjs");
   const { countCode } = await import("./measure/code.mjs");
-  const { OVERLAYS } = await import("./measure/overlays.mjs");
+  const { MESSAGES, OVERLAYS } = await import("./measure/overlays.mjs");
   const { SCREENS } = await import("./measure/screens.mjs");
   const baseline = JSON.parse(readFileSync(new URL("../../docs/fix/baseline.json", import.meta.url), "utf8"));
-  const views = [...Object.keys(SCREENS), ...Object.keys(OVERLAYS)];
+  const views = [...Object.keys(SCREENS), ...Object.keys(OVERLAYS), ...Object.keys(MESSAGES)];
   const code = Object.entries(countCode({})).map(([rule, parts]) => [rule, Object.keys(parts)]);
   const expected = Object.fromEntries([...Object.keys(RULES).map((rule) => [rule, views]), ...code]);
   assert.deepEqual(Object.fromEntries(Object.entries(baseline).map(([rule, parts]) => [rule, Object.keys(parts)])), expected);

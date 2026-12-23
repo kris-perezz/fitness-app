@@ -1,21 +1,17 @@
 "use client"
 
-import { useTheme } from "next-themes"
 import { Toaster as Sonner, type ToasterProps } from "sonner"
 import { CircleCheckIcon, InfoIcon, TriangleAlertIcon, OctagonXIcon, Loader2Icon } from "lucide-react"
 
+import { buttonVariants } from "@/components/ui/button"
+import { cn } from "@/lib/utils"
+
 const Toaster = ({ ...props }: ToasterProps) => {
-  const { theme = "system" } = useTheme()
-
-  // Sonner knows three values. A named palette is not one of them, and it reads
-  // its surface off the app's own variables anyway, so anything else is light.
-  const surface: ToasterProps["theme"] =
-    theme === "dark" || theme === "system" ? theme : "light"
-
   return (
     <Sonner
-      theme={surface}
-      className="toaster group"
+      // Sonner's stylesheet is in no layer, so it wins over any class without the "!".
+      className="toaster group font-sans!"
+      gap={8}
       icons={{
         success: (
           <CircleCheckIcon className="size-4" />
@@ -33,17 +29,19 @@ const Toaster = ({ ...props }: ToasterProps) => {
           <Loader2Icon className="size-4 animate-spin" />
         ),
       }}
-      style={
-        {
-          "--normal-bg": "var(--popover)",
-          "--normal-text": "var(--popover-foreground)",
-          "--normal-border": "var(--border)",
-          "--border-radius": "var(--radius)",
-        } as React.CSSProperties
-      }
       toastOptions={{
+        // Its own look has fixed px sizes and ignores the theme, so only its layout and motion stay.
+        unstyled: true,
         classNames: {
-          toast: "cn-toast",
+          toast:
+            "flex w-(--width) items-center gap-2 rounded-lg border border-border bg-popover p-4 text-sm text-popover-foreground shadow-md focus-visible:ring-3! focus-visible:ring-ring has-data-button:py-2 has-data-button:pr-2 data-[expanded=false]:data-[front=false]:*:opacity-0",
+          icon: "shrink-0",
+          content: "min-w-0 flex-1",
+          title: "font-medium",
+          actionButton: cn(
+            buttonVariants(),
+            "h-11 min-w-11 bg-popover-foreground text-popover hover:bg-popover-foreground/80"
+          ),
         },
       }}
       {...props}

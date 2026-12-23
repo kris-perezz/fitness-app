@@ -13,7 +13,7 @@ import { collectViolations } from "./measure/axe.mjs";
 import { countCode } from "./measure/code.mjs";
 import { collectTexts } from "./measure/contrast.mjs";
 import { collectFocus, collectShapes, collectStates } from "./measure/marks.mjs";
-import { OVERLAYS } from "./measure/overlays.mjs";
+import { MESSAGES, OVERLAYS } from "./measure/overlays.mjs";
 import * as paint from "./measure/paint.mjs";
 import { collectResized } from "./measure/resize.mjs";
 import { countRules } from "./measure/rules.mjs";
@@ -37,6 +37,7 @@ const TABS = 10;
 const PHONE = { width: 390, height: 844 };
 // The stored name of each theme, which is also its class on <html>.
 const THEMES = { dark: "dark", light: "light", strawberry: "strawberry-matcha" };
+const OPENED = { ...OVERLAYS, ...MESSAGES };
 
 const { TEST_EMAIL, TEST_PASSWORD } = process.env;
 if (!TEST_EMAIL || !TEST_PASSWORD) throw new Error("Run this through with-local-db.mjs");
@@ -166,7 +167,7 @@ async function phone(browser, storageState, theme) {
 
 /** Presses what opens the overlay and returns the area that opened. */
 async function openOverlay(page, name) {
-  const { press, area } = OVERLAYS[name];
+  const { press, area } = OPENED[name];
   for (const target of press) await target(page).click();
   const opened = area(page);
   await opened.waitFor().catch(() => {
@@ -183,7 +184,7 @@ async function openOverlay(page, name) {
 
 /** Opens a whole screen, or one overlay on its screen, and hands over the page and the area to measure. */
 async function onView(context, theme, name, measure) {
-  const path = SCREENS[OVERLAYS[name]?.on ?? name];
+  const path = SCREENS[OPENED[name]?.on ?? name];
   const page = await context.newPage();
   const crashes = [];
   page.on("pageerror", (e) => crashes.push(e.message));
@@ -195,13 +196,14 @@ async function onView(context, theme, name, measure) {
   await page.locator("main:not([aria-busy])").waitFor();
   if (await page.getByText("Couldn't load this page").isVisible()) throw new Error(`${name}: error screen`);
   // Charts and rings animate in. An overlay covers them and waits for itself.
-  if (!(name in OVERLAYS)) await page.waitForTimeout(1800);
+  if (!(name in OPENED)) await page.waitForTimeout(1800);
   const themed = await page.evaluate((c) => document.documentElement.classList.contains(c), THEMES[theme]);
   if (!themed) throw new Error(`${name}: the ${theme} theme did not render`);
-  const view = name in OVERLAYS ? await openOverlay(page, name) : page.locator("html");
+  const view = name in OPENED ? await openOverlay(page, name) : page.locator("html");
   // One handle for all, because an overlay's name can change while it is measured.
   const area = await view.elementHandle();
   const measured = await measure(page, area);
+  await OPENED[name]?.undo?.(page).click();
   if (crashes.length) throw new Error(`${name}: ${crashes.join("; ")}`);
   await page.close();
   return measured;
@@ -263,7 +265,7 @@ try {
   // Listed up front, so the output keeps one order whichever page finishes first.
   const perTheme = () => Object.fromEntries(themes.map((theme) => [theme, null]));
   const empty = () => ({ targets: null, boxes: null, resized: null, texts: perTheme(), marks: perTheme(), axe: perTheme() });
-  const views = [...Object.keys(SCREENS), ...Object.keys(OVERLAYS)];
+  const views = [...Object.keys(SCREENS), ...Object.keys(OPENED)];
   const pages = Object.fromEntries(views.map((name) => [name, empty()]));
   const queue = [];
   for (const theme of themes) {
