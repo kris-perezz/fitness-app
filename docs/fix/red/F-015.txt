@@ -1,0 +1,47 @@
+> playwright test --project=phone size
+(old code, 2026-12-23; stack paths and trace hints left out)
+
+  ok 1 [setup] › e2e\auth.setup.ts:3:6 › sign in and set targets (1.3s)
+  x  2 [phone] › e2e\size.spec.ts:16:5 › F-015 a switch grows with the text and keeps its thumb inside (2.7s)
+  x  3 [phone] › e2e\size.spec.ts:41:5 › F-015 the grab handle of a sheet grows with the text (2.0s)
+  x  4 [phone] › e2e\size.spec.ts:53:5 › F-015 no class sets a fixed size without a reason (213ms)
+
+  1) F-015 a switch grows with the text and keeps its thumb inside
+
+    Error: track width at 200% text
+    expect(received).toBeCloseTo(expected, precision)
+    Expected: 64
+    Received: 32
+
+    Error: as saved: room around the thumb
+    expect(received).toBeGreaterThanOrEqual(expected)
+    Expected: >= 0
+    Received:    -27
+
+    Error: switched: room around the thumb
+    expect(received).toBeGreaterThanOrEqual(expected)
+    Expected: >= 0
+    Received:    -6.8125
+
+  2) F-015 the grab handle of a sheet grows with the text
+
+    Error: expect(received).toBeCloseTo(expected, precision)
+    Expected: 64
+    Received: 32
+
+  3) F-015 no class sets a fixed size without a reason
+
+    Error: expect(received).toEqual(expected) // deep equality
+    - Array []
+    + Array [
+    +   "src/components/page-skeleton.tsx:29 h-[52px]",
+    +   "src/components/ui/drawer.tsx:143 w-[100px]",
+    +   "src/components/ui/dropdown-menu.tsx:247 min-w-[96px]",
+    +   "src/components/ui/switch.tsx:20 h-[18.4px]",
+    +   "src/components/ui/switch.tsx:20 w-[32px]",
+    +   "src/components/ui/switch.tsx:20 h-[14px]",
+    +   "src/components/ui/switch.tsx:20 w-[24px]",
+    + ]
+
+  3 failed
+  1 passed (21.6s)
