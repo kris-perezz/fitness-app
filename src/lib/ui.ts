@@ -61,9 +61,12 @@ export const PAGE_SPLIT =
  *
  * Today's ring is grey, which is lost on a fill, so on a marked day it takes the digit's colour and
  * sits a step inside the edge.
+ *
+ * Under a mouse the day's button would lay grey over the fill and recolour the digit, so the fill
+ * answers instead and the button stays clear.
  */
 export const DAY_MARK =
-  "border-2 border-transparent bg-primary! bg-clip-padding font-medium text-primary-foreground! inset-ring-primary data-[outside=true]:inset-ring data-[outside=true]:bg-primary/40! data-[outside=true]:text-foreground! data-[today=true]:inset-ring-2 data-[today=true]:ring-4 data-[today=true]:ring-primary-foreground data-[outside=true]:data-[today=true]:ring-foreground";
+  "hover:bg-primary/90! data-[outside=true]:hover:bg-primary/30! [&_button]:bg-transparent! [&_button]:text-inherit! border-2 border-transparent bg-primary! bg-clip-padding font-medium text-primary-foreground! inset-ring-primary data-[outside=true]:inset-ring data-[outside=true]:bg-primary/40! data-[outside=true]:text-foreground! data-[today=true]:inset-ring-2 data-[today=true]:ring-4 data-[today=true]:ring-primary-foreground data-[outside=true]:data-[today=true]:ring-foreground";
 
 /** Padding inside a surface that holds a block of content rather than a list. */
 export const SURFACE_PAD = "p-4";
