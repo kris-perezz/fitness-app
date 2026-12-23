@@ -13,7 +13,7 @@ import { Card } from "@/components/ui/card";
 import { Calendar } from "@/components/ui/calendar";
 import { DayRingsButton, RING_LEGEND, type DayRingInfo } from "@/components/day-rings";
 import { cn } from "@/lib/utils";
-import { PAGE, SURFACE } from "@/lib/ui";
+import { DAY_MARK, PAGE, SURFACE } from "@/lib/ui";
 import { useSwipe } from "@/lib/swipe";
 import { useBack } from "@/lib/back";
 
@@ -179,13 +179,8 @@ export function MonthLog({
                   // Same solid-fill treatment `trained`/`weighed` already use
                   // on the other two tab calendars, so one visual language
                   // means "day with something on it" everywhere in the app.
-                  logged:
-                    "bg-primary! text-primary-foreground! rounded-full border-2 border-transparent bg-clip-padding font-medium",
+                  logged: DAY_MARK,
                 }),
-            // A fill or a mark from the month either side is a real day, so it
-            // is drawn -- at less weight, so the month on screen still reads
-            // as the subject.
-            outside: "opacity-60",
             // A circle on a square cell, the cell's own radius on the taller
             // ring cell: a ring drawn round a 48x64 box is an oval, which
             // reads as a shape rather than as a mark on today.

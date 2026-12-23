@@ -47,5 +47,12 @@ export const PAGE =
 export const PAGE_SPLIT =
   "mx-auto w-full max-w-md flex-1 space-y-2 px-2 pb-[calc(6rem+env(safe-area-inset-bottom))] pt-1 md:max-w-3xl md:px-6 md:pb-10 md:pt-8 lg:grid lg:max-w-6xl lg:grid-cols-[minmax(0,1fr)_22rem] lg:content-start lg:items-start lg:gap-6 lg:space-y-0";
 
+/**
+ * The clipped border keeps marked days in a row from fusing into what reads as a selected range.
+ * Outside the month only the fill is lighter: a digit has to stay readable.
+ */
+export const DAY_MARK =
+  "rounded-full border-2 border-transparent bg-primary! bg-clip-padding font-medium text-primary-foreground! data-[outside=true]:bg-primary/40! data-[outside=true]:text-foreground!";
+
 /** Padding inside a surface that holds a block of content rather than a list. */
 export const SURFACE_PAD = "px-3.5 py-3";

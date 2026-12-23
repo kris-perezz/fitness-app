@@ -217,16 +217,12 @@ export function DayRingsButton({
       // always lost that fight. A column has room for both because this
       // page's day cell is no longer square (see month-log.tsx).
       className={cn(
-        "flex size-full flex-col items-center justify-center gap-0.5 border-0 font-normal group-data-[focused=true]/day:relative group-data-[focused=true]/day:z-10 group-data-[focused=true]/day:border-ring group-data-[focused=true]/day:ring-[3px] group-data-[focused=true]/day:ring-ring",
-        // A day spilling in from the month either side keeps its rings -- it
-        // has food on it and hiding that would misreport the day -- but sits
-        // back, so the month on screen is still the thing being read.
-        modifiers.outside && "opacity-60",
+        "flex size-full flex-col items-center justify-center gap-0.5 border-0 font-normal group-data-[focused=true]/day:relative group-data-[focused=true]/day:z-10 group-data-[focused=true]/day:border-ring group-data-[focused=true]/day:ring-[3px] group-data-[focused=true]/day:ring-ring disabled:opacity-100",
         className,
       )}
       {...props}
     >
-      <span aria-hidden className="text-[11px] leading-none tabular-nums text-muted-foreground">
+      <span aria-hidden className="text-[11px] leading-none tabular-nums">
         {day.date.getDate()}
       </span>
       {ratios && (
@@ -239,7 +235,9 @@ export function DayRingsButton({
           // `[&_svg:not([class*='size-'])]:size-4` rule, which would otherwise
           // shrink the whole mark to 16px whatever the width attribute says.
           // Start every ring at 12 o'clock, matching the calorie ring.
-          className="size-12 shrink-0 -rotate-90"
+          // A neighbouring month's day has food on it, so its rings are drawn,
+          // but behind the month being read.
+          className={cn("size-12 shrink-0 -rotate-90", modifiers.outside && "opacity-40")}
         >
           {RING_ORDER.map(({ key, color }, i) => {
             const { radius, circumference } = ringGeometry(

@@ -59,7 +59,7 @@ import {
 import { InputGroup, InputGroupInput, InputGroupAddon, InputGroupText } from "@/components/ui/input-group";
 import { Item, ItemActions, ItemContent, ItemTitle } from "@/components/ui/item";
 import { cn } from "@/lib/utils";
-import { PAGE_SPLIT, SURFACE, SURFACE_PAD } from "@/lib/ui";
+import { DAY_MARK, PAGE_SPLIT, SURFACE, SURFACE_PAD } from "@/lib/ui";
 
 /**
  * S54-S59. The weight log, which is the training log with one number instead of
@@ -342,16 +342,7 @@ export function ProgressHome({
             disabled={{ after: toDate(today) }}
             modifiers={{ weighed: weighedDays }}
             modifiersClassNames={{
-              // The transparent border plus bg-clip-padding is what keeps two
-              // consecutive days from touching. Square fills sat edge to edge and
-              // six sessions in a row fused into one bar that read as a selected
-              // RANGE rather than as six separate days.
-              weighed:
-                "bg-primary! text-primary-foreground! rounded-full border-2 border-transparent bg-clip-padding font-medium",
-              // A fill from the month either side is real food or a real
-              // session, so it is drawn -- at less weight, so the month on
-              // screen still reads as the subject.
-              outside: "opacity-60",
+              weighed: DAY_MARK,
               today: "rounded-full ring-2 ring-ring ring-inset",
             }}
             onSelect={(day) => day && openWeighIn(dateKey(day))}

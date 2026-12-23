@@ -39,7 +39,7 @@ import {
 } from "@/components/ui/empty";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
-import { PAGE_SPLIT, SURFACE, SURFACE_PAD } from "@/lib/ui";
+import { DAY_MARK, PAGE_SPLIT, SURFACE, SURFACE_PAD } from "@/lib/ui";
 import { useSwipe } from "@/lib/swipe";
 import { leaveSheet } from "@/lib/sheet-back";
 
@@ -305,19 +305,10 @@ export function TrainHome({
               // Marked important because the calendar paints `today` with
               // bg-muted on this same element, and a trained today must read as
               // trained. Class order alone would not settle that reliably.
-              // The transparent border plus bg-clip-padding is what keeps two
-              // consecutive days from touching. Square fills sat edge to edge and
-              // six sessions in a row fused into one bar that read as a selected
-              // RANGE rather than as six separate days.
-              trained:
-                "bg-primary! text-primary-foreground! rounded-full border-2 border-transparent bg-clip-padding font-medium",
+              trained: DAY_MARK,
               // Today keeps a ring rather than a background, so it stays
               // identifiable whether or not it is also filled -- the two facts
               // are independent and must not compete for one channel.
-              // A fill from the month either side is real food or a real
-              // session, so it is drawn -- at less weight, so the month on
-              // screen still reads as the subject.
-              outside: "opacity-60",
               today: "rounded-full ring-2 ring-ring ring-inset",
             }}
             onSelect={(day) => day && open(dateKey(day))}
