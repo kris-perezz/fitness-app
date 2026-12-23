@@ -1,0 +1,73 @@
+Command: node scripts/fix/with-local-db.mjs test:e2e --project=phone --workers=3 focus toast
+State: the stricter ring check (isCut in scripts/fix/measure/paint.mjs) on the app before the fix, 2026-12-23.
+Shortened: the screen cut the middle of the output, so the lists for goals and addsheet are missing.
+The lists shown were read in dark; for foods, recipes and exercisepicker light and strawberry gave the same.
+
+  x  F-002 every Tab stop on log shows its focus at 3:1
+  x  F-002 every Tab stop on foods shows its focus at 3:1
+  x  F-002 every Tab stop on recipes shows its focus at 3:1
+  x  F-002 every Tab stop on goals shows its focus at 3:1
+  x  F-002 every Tab stop on addsheet shows its focus at 3:1
+  x  F-002 every Tab stop on exercisepicker shows its focus at 3:1
+
+  1) F-002 every Tab stop on log shows its focus at 3:1
+    Error: dark
+    expect(received).toEqual(expected) // deep equality
+    - Expected  -  1
+    + Received  + 12
+    - Array []
+    + Array [
+    +   "button \"Whole egg (large)2 eggs140\"",
+    +   "button \"Silver Hills The Big 162 slices190\"",
+    +   "button \"Butter0.5 tbsp50\"",
+    +   "button \"Add food to Breakfast\"",
+    +   "button \"Fresh chicken breast (cooked)180 g297\"",
+    +   "button \"Jasmine rice (cooked)220 g286\"",
+    +   "button \"Kirkland Stir Fry Blend (frozen veg)150 \"",
+    +   "button \"Add food to Lunch\"",
+    +   "button \"Add food to Dinner\"",
+    +   "button \"Add food to Snacks\"",
+    + ]
+
+  2) F-002 every Tab stop on foods shows its focus at 3:1
+    Error: dark
+    - Expected  - 1
+    + Received  + 9
+    + Array [
+    +   "button \"Northfield Crunchy Oat & Honey Granola B\"",
+    +   "button \"Harbour Lane Sparkling Lemon Drink18 cal\"",
+    +   "button \"Plain Greek yogurt 2%130 cal per serving\"",
+    +   "button \"Corner cafe grilled vegetable and hallou\"",
+    +   "button \"Turkey and rice skillet449 cal per servi\"",
+    +   "button \"Overnight oats style yogurt bowl with ba\"",
+    +   "button \"Miso chicken472 cal per servingRecipe\"",
+    + ]
+
+  3) F-002 every Tab stop on recipes shows its focus at 3:1
+    Error: dark
+    - Expected  - 1
+    + Received  + 6
+    + Array [
+    +   "a \"Soup ideaNo ingredients yet\"",
+    +   "a \"Miso chicken2 ingredients · 3 servings47\"",
+    +   "a \"Overnight oats style yogurt bowl with ba\"",
+    +   "a \"Turkey and rice skillet4 ingredients · 4\"",
+    + ]
+
+  6) F-002 every Tab stop on exercisepicker shows its focus at 3:1
+    Error: dark
+    - Expected  -  1
+    + Received  + 10
+    + Array [
+    +   "button \"Dumbbell curlBiceps · Dumbbell\"",
+    +   "button \"Lateral raiseSide delts · Dumbbell\"",
+    +   "button \"Pull-upLats · Bodyweight\"",
+    +   "button \"Barbell overhead pressFront delts · Barb\"",
+    +   "button \"Standing calf raiseCalves · Machine\"",
+    +   "button \"Leg extensionQuads · Machine\"",
+    +   "button \"Romanian deadliftHamstrings · Barbell\"",
+    +   "button \"Barbell back squatQuads · Barbell\"",
+    + ]
+
+  6 failed
+  28 passed (1.3m)

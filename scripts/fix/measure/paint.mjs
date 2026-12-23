@@ -35,7 +35,33 @@ export function fillOf(el) {
   return [{ key: `fill ${css}`, color: [r, g, b, a * behind(el).opacity], layers: behind(el.parentElement).layers }];
 }
 
-/** The outline and hard-edged shadow rings drawn on `el`, each with what it is drawn against. */
+/** Whether a parent that clips cuts into what `el` draws up to `reach` px outside its box. */
+export function isCut(el, reach) {
+  const own = el.getBoundingClientRect();
+  let { position } = getComputedStyle(el);
+  for (let n = el.parentElement; n && n !== document.body; n = n.parentElement) {
+    if (position === "fixed") return false;
+    const cs = getComputedStyle(n);
+    // An absolute box is clipped only from its containing block outwards.
+    if (position === "absolute" && cs.position === "static") continue;
+    position = cs.position;
+    const box = n.getBoundingClientRect();
+    // What lies further down a scrolling box can be scrolled to, so its whole content counts.
+    const sides = (overflow, start, border, size, scrolled, content) => {
+      if (overflow === "visible") return null;
+      const from = start + border - (overflow === "hidden" || overflow === "clip" ? 0 : scrolled);
+      return [from, from + (overflow === "hidden" || overflow === "clip" ? size : content)];
+    };
+    const x = sides(cs.overflowX, box.left, n.clientLeft, n.clientWidth, n.scrollLeft, n.scrollWidth);
+    const y = sides(cs.overflowY, box.top, n.clientTop, n.clientHeight, n.scrollTop, n.scrollHeight);
+    // Half a pixel more, because layout rounds.
+    if (x && (own.left - reach < x[0] - 0.5 || own.right + reach > x[1] + 0.5)) return true;
+    if (y && (own.top - reach < y[0] - 0.5 || own.bottom + reach > y[1] + 0.5)) return true;
+  }
+  return false;
+}
+
+/** The outline and hard-edged shadow rings drawn whole on `el`, each with what it is drawn against. */
 export function ringsOf(el) {
   const cs = getComputedStyle(el);
   const { opacity } = behind(el);
@@ -53,19 +79,22 @@ export function ringsOf(el) {
       own.bottom >= outer.bottom - slack("Bottom")
     );
   };
-  const add = (key, css, inside) => {
+  const add = (key, css, inside, reach) => {
+    if (isCut(el, reach)) return;
     const [r, g, b, a] = rgba(css);
     let around = inside || !el.parentElement ? el : el.parentElement;
     while (!inside && around.parentElement && covers(around)) around = around.parentElement;
     if (a > 0) rings.push({ key, color: [r, g, b, a * opacity], layers: behind(around).layers });
   };
   if (cs.outlineStyle !== "none" && parseFloat(cs.outlineWidth) > 0) {
-    add(`outline ${cs.outlineWidth} ${cs.outlineColor}`, cs.outlineColor, false);
+    const reach = Math.max(0, parseFloat(cs.outlineOffset) + parseFloat(cs.outlineWidth));
+    add(`outline ${cs.outlineWidth} ${cs.outlineColor}`, cs.outlineColor, false, reach);
   }
   for (const shadow of cs.boxShadow === "none" ? [] : cs.boxShadow.split(/,\s*(?![^(]*\))/)) {
     const [x, y, blur, spread] = [...shadow.matchAll(/(-?[\d.]+)px/g)].map((m) => +m[1]);
     if (x || y || blur || !(spread > 0)) continue;
-    add(shadow, shadow.replace(/\s*(-?[\d.]+px|inset)/g, "").trim(), shadow.includes("inset"));
+    const inside = shadow.includes("inset");
+    add(shadow, shadow.replace(/\s*(-?[\d.]+px|inset)/g, "").trim(), inside, inside ? 0 : spread);
   }
   return rings;
 }

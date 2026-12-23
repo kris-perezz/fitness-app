@@ -28,6 +28,8 @@ const VIEWS = [...Object.keys(SCREENS), ...Object.keys(OVERLAYS)].filter(
 );
 const PICTURED: Record<string, (page: Page) => ReturnType<Page["getByRole"]>> = {
   log: (page) => page.getByRole("button", { name: "Add food to Breakfast" }),
+  foods: (page) => page.locator("li button").first(),
+  recipes: (page) => page.locator("li a").first(),
   goals: (page) => page.getByLabel("Daily calories"),
   trends: (page) => page.locator("svg.recharts-surface").first(),
   deleterecipeconfirm: (page) => page.getByRole("alertdialog").getByRole("button", { name: "Delete" }),
@@ -92,6 +94,33 @@ test("F-002 a ring is measured against the colour it is drawn on", async ({ page
   expect(await drawnOn("padding:8px")).toEqual([[0, 0, 0, 1]]);
   expect(await drawnOn("padding-top:8px")).toEqual([[0, 0, 0, 1]]);
   expect(await drawnOn("border:4px solid transparent")).toEqual([[0, 0, 0, 1]]);
+});
+
+test("F-002 a ring that a parent cuts off does not count as seen", async ({ page }) => {
+  await page.goto("about:blank");
+  const ringsIn = (box: string, button = "box-shadow:rgb(90,90,90) 0 0 0 3px") =>
+    page.evaluate(
+      ([outer, own]) => {
+        document.body.innerHTML = `<div style="width:100px;height:60px;${outer}">
+          <button style="display:block;width:100%;height:40px;border:0;margin:0;${own}"></button></div>`;
+        const { ringsOf } = globalThis as unknown as typeof paint;
+        return ringsOf(document.querySelector("button")!).length;
+      },
+      [box, button],
+    );
+
+  expect(await ringsIn("")).toBe(1);
+  expect(await ringsIn("overflow:hidden")).toBe(0);
+  expect(await ringsIn("overflow:hidden;padding:4px")).toBe(1);
+  // One side is enough to break the ring.
+  expect(await ringsIn("overflow:hidden;padding:4px 4px 4px 0")).toBe(0);
+  expect(await ringsIn("overflow:hidden", "box-shadow:rgb(90,90,90) 0 0 0 3px inset")).toBe(1);
+  expect(await ringsIn("overflow:hidden", "outline:2px solid rgb(90,90,90)")).toBe(0);
+  expect(await ringsIn("overflow:hidden", "outline:2px solid rgb(90,90,90);outline-offset:-2px")).toBe(1);
+  // Further down a scrolling box is out of sight only until it is scrolled to.
+  const below = "box-shadow:rgb(90,90,90) 0 0 0 3px;margin-top:200px";
+  expect(await ringsIn("overflow:auto;padding:4px", below)).toBe(1);
+  expect(await ringsIn("overflow:hidden;padding:4px", below)).toBe(0);
 });
 
 for (const [view, list] of Object.entries(LISTS)) {
