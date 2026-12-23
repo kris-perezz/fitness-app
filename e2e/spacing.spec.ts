@@ -72,6 +72,61 @@ test("F-008 cards sit at least 24 px apart, further than their own padding", asy
   await Promise.all(CARD_SCREENS.map((view) => checkCardGaps(context, view)));
 });
 
+async function checkMargins(context: BrowserContext, view: string) {
+  const page = await context.newPage();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(SCREENS[view as keyof typeof SCREENS], { waitUntil: "networkidle" });
+  const main = page.locator("main:not([aria-busy])");
+  await main.waitFor();
+  await page.waitForTimeout(600);
+  await shot(page, view);
+
+  for (const [width, margin] of [[390, 16], [360, 16], [768, 24]]) {
+    await page.setViewportSize({ width, height: 844 });
+    const seen = await main.evaluate((el) => {
+      const sides = (node: Element) => {
+        const { paddingLeft, paddingRight } = getComputedStyle(node);
+        return [parseFloat(paddingLeft), parseFloat(paddingRight)];
+      };
+      const area = (card: Element) => {
+        const box = card.getBoundingClientRect();
+        const [left, right] = sides(card);
+        return { left: box.left + left, right: box.right - right };
+      };
+      return {
+        margins: sides(el),
+        // A block with sides of its own starts further in than the cards.
+        inset: [...el.querySelectorAll(":scope > header, :scope > div:not([data-slot])")].flatMap(sides),
+        sideways: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        cutCalendars: [...el.querySelectorAll("[data-slot=calendar]")].filter((calendar) => {
+          const room = area(calendar.closest("[data-slot=card]")!);
+          const box = calendar.getBoundingClientRect();
+          return box.left < room.left - 0.5 || box.right > room.right + 0.5;
+        }).length,
+      };
+    });
+    const at = `${view} at ${width} px`;
+    expect.soft(seen.margins, `${at}: page margins`).toEqual([margin, margin]);
+    expect.soft(seen.inset.filter((px) => px !== 0), `${at}: blocks set further in`).toEqual([]);
+    expect.soft(seen.sideways, `${at}: scrolls sideways`).toBeLessThanOrEqual(0);
+    expect.soft(seen.cutCalendars, `${at}: calendars wider than their card`).toBe(0);
+  }
+  await page.close();
+}
+
+test.describe(() => {
+  // A desktop scrollbar would take 15 px that a phone gives to the page.
+  test.use({ isMobile: true, hasTouch: true });
+
+  for (let from = 0; from < Object.keys(SCREENS).length; from += 7) {
+    const views = Object.keys(SCREENS).slice(from, from + 7);
+    const names = views.join(", ");
+    test(`F-009 page margins are 16 px on phones and 24 px from 768 px: ${names}`, async ({ context }) => {
+      await Promise.all(views.map((view) => checkMargins(context, view)));
+    });
+  }
+});
+
 test("F-007 no class sets a spacing of 6, 10 or 14 px", () => {
   const files = readdirSync("src", { recursive: true, encoding: "utf8" }).filter((file) => /\.tsx?$/.test(file));
   const found = files.flatMap((file) =>

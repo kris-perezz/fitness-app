@@ -1,0 +1,21 @@
+node scripts/fix/shots.mjs F-009 before spacing -g F-009
+(run on the code before the fix; the repeated source excerpts are left out and each pair of values is on one line)
+
+  ok 1 [setup] › e2e\auth.setup.ts:3:6 › sign in and set targets (1.3s)
+  x  2 [phone] › e2e\spacing.spec.ts:124:9 › F-009 page margins are 16 px on phones and 24 px from 768 px: log, logmonth, foods, recipes, recipe, goals, progress (3.3s)
+  x  3 [phone] › e2e\spacing.spec.ts:124:9 › F-009 page margins are 16 px on phones and 24 px from 768 px: trends, train, workout, exercise, privacy, terms, notfound (3.3s)
+
+Page margins, at 390 px and again at 360 px, where [16, 16] is expected:
+    Error: log, logmonth, foods, recipes, recipe, goals, progress, trends, train, workout, exercise, notfound: page margins    received [8, 8]
+    Error: privacy, terms: page margins                                                                                      received [24, 24]
+At 768 px no page margin was wrong.
+
+Blocks set further in, at 390, 360 and 768 px, where [] is expected:
+    Error: log, recipes, recipe, goals, trends, workout, exercise: blocks set further in    received [4, 4]
+    Error: logmonth, foods: blocks set further in                                           received [4, 4, 4, 4]
+
+Calendars wider than their card, where 0 is expected:
+    Error: logmonth at 360 px    received 1
+
+  2 failed
+  1 passed (18.4s)
