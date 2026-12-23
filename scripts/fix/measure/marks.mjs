@@ -55,7 +55,7 @@ export async function collectFocus(area) {
   const still = new CSSStyleSheet();
   still.replaceSync("*,*::before,*::after{transition:none!important}");
   document.adoptedStyleSheets.push(still);
-  const isMenuItem = (el) => el.matches("[role^=menuitem]");
+  const isMenuItem = (el) => el.matches("[role^=menuitem],[role=option]");
   // Some controls draw the ring on a box around them, and a menu fills the item the arrow keys are on.
   const drawn = (el) => {
     const rings = new Map(isMenuItem(el) ? fillOf(el).map((fill) => [fill.key, fill]) : []);

@@ -1,0 +1,25 @@
+$ node scripts/fix/shots.mjs F-003 before focus --grep F-003
+(runs: test:e2e --project=phone focus --grep F-003; 2026-12-22, with src/ unchanged; repeated code frames and trace paths trimmed)
+
+  ok 1 [setup] e2e/auth.setup.ts:3:6 sign in and set targets
+  x  2 [phone] F-003 the arrow keys show the current item of addsheetmenu at 3:1
+  x  3 [phone] F-003 the arrow keys show the current item of thememenu at 3:1
+  x  4 [phone] F-003 the arrow keys show the current item of musclegroup at 3:1
+
+Each fails in all three themes, and names every item of its menu. The first failure:
+
+    Error: dark
+    expect(received).toEqual(expected) // deep equality
+    - Expected  - 1
+    + Received  + 6
+    - Array []
+    + Array [
+    +   "Breakfast",
+    +   "Lunch",
+    +   "Dinner",
+    +   "Snacks",
+    + ]
+        at e2e/focus.spec.ts:101:59
+
+  3 failed
+  1 passed (27.2s)

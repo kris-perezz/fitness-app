@@ -7,8 +7,21 @@ import * as shown from "../scripts/fix/measure/shown.mjs";
 import { shot } from "./shots";
 
 const THEMES = ["dark", "light", "strawberry-matcha"];
-// The arrow keys move through a menu, and it marks the item with a fill instead of a ring.
+// Not Tab stops: the arrow keys move through a menu.
 const MENUS = ["addsheetmenu", "thememenu"];
+const LISTS = {
+  addsheetmenu: OVERLAYS.addsheetmenu,
+  thememenu: OVERLAYS.thememenu,
+  musclegroup: {
+    on: "workout",
+    press: [
+      ...OVERLAYS.exercisepicker.press,
+      (page: Page) => page.getByRole("button", { name: "Create an exercise" }),
+      (page: Page) => page.getByRole("combobox").first(),
+    ],
+    area: (page: Page) => page.getByRole("listbox"),
+  },
+};
 const TEXT_ONLY = ["goalshint"];
 const VIEWS = [...Object.keys(SCREENS), ...Object.keys(OVERLAYS)].filter(
   (view) => ![...MENUS, ...TEXT_ONLY].includes(view),
@@ -56,6 +69,38 @@ for (const view of VIEWS) {
       expect.soft(stops.length, `${theme}: Tab stops`).toBeGreaterThan(0);
       const hidden: { el: string; name: string }[] = unseen(stops);
       expect.soft(hidden.map((stop) => `${stop.el} "${stop.name}"`), theme).toEqual([]);
+    }
+  });
+}
+
+for (const [view, list] of Object.entries(LISTS)) {
+  test(`F-003 the arrow keys show the current item of ${view} at 3:1`, async ({ page }) => {
+    await page.goto(SCREENS[list.on as keyof typeof SCREENS], { waitUntil: "networkidle" });
+    await page.locator("main:not([aria-busy])").waitFor();
+    for (const target of list.press) await target(page).click();
+    const opened = list.area(page);
+    await opened.waitFor();
+    // Menus fade in.
+    await page.waitForTimeout(600);
+    const area = await opened.elementHandle();
+
+    for (const theme of THEMES) {
+      await page.evaluate(
+        ([all, name]) => {
+          document.documentElement.classList.remove(...all);
+          document.documentElement.classList.add(name as string);
+        },
+        [THEMES, theme] as const,
+      );
+      // The browser shows focus only after a key press.
+      await page.keyboard.press("ArrowDown");
+      await shot(page, `${view}-${theme}`);
+      const items = await page.evaluate(collectFocus, area);
+      expect.soft(items.length, `${theme}: items`).toBeGreaterThan(1);
+      const hidden: { el: string; name: string }[] = unseen(items);
+      expect.soft(hidden.map((item) => item.name), theme).toEqual([]);
+      // Measuring takes the focus away, and the next arrow key needs it back.
+      await opened.focus();
     }
   });
 }
