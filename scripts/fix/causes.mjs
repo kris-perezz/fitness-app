@@ -59,6 +59,7 @@ export const CAUSES = [
 
   // Phase C: tap targets
   { id: "F-038", phase: "C", title: "Search fields and the add sheet's Close button are 32 px tall", fail: { "INT-01": "foods addsheet foodsave addingredient exercisepicker", "GYM-03": "exercisepicker" } },
+  { id: "F-198", phase: "C", source: "critic A-3", sev: "S2", title: "In the steps of the add sheet, Back and Vitamins and minerals are 28 px tall and the grams field 32", rules: "INT-01", screens: "addsheet" },
   { id: "F-039", phase: "C", title: "Calendar days are 40 px and closer than 8 px", fail: { "INT-01": "train", "INT-02": "progress train", "GYM-03": "train" } },
   { id: "F-040", phase: "C", title: "Weigh-in rows look tappable but only the small number responds; pinned lift links are 20 px tall", fail: { "INT-01": "progress", "INT-03": "progress", "VIS-03": "progress" } },
   { id: "F-041", phase: "C", title: "Profile's slider handle, switches, unit buttons and footer links are too small to tap", fail: { "INT-01": "goals" } },
@@ -102,10 +103,10 @@ export const CAUSES = [
   { id: "F-073", phase: "D", title: "Recipe amount fields start at different positions", fail: { "VIS-08": "recipe" } },
 
   // Phase D: large text
-  { id: "F-074", phase: "D", title: "The Food page's three tool buttons overflow at 200% text", fail: { "A11Y-06": "log", "CNT-08": "log" } },
-  { id: "F-075", phase: "D", title: "Profile's switches and unit buttons are cut off at 200% text", fail: { "A11Y-06": "goals" } },
+  { id: "F-074", phase: "D", title: "The Food page's three tool buttons overflow at 200% text, and on a past day Today and Next day lie off screen", fail: { "A11Y-06": "log", "CNT-08": "log" } },
+  { id: "F-075", phase: "D", title: "Profile's switches, unit buttons and Delete my account are cut off at 200% text", fail: { "A11Y-06": "goals" } },
   { id: "F-076", phase: "D", title: "Progress hides calendar columns and the last range button at 200% text", fail: { "A11Y-06": "progress" } },
-  { id: "F-077", phase: "D", title: "The add sheet's buttons run off screen at 200% text", fail: { "A11Y-06": "addsheet" } },
+  { id: "F-077", phase: "D", title: "The add sheet's buttons run off screen at 200% text, Upload in the label and describe steps included", fail: { "A11Y-06": "addsheet" } },
   { id: "F-078", phase: "D", title: "The entry drawer's Delete runs off screen at 200% text", fail: { "A11Y-06": "entrydrawer" } },
   { id: "F-079", phase: "D", title: "Info popovers are wider than the phone at 200% text", fail: { "A11Y-06": "goalshint" } },
   { id: "F-080", phase: "D", title: "Workout and lift titles are cut off at 200% text with no way to read them", fail: { "A11Y-06": "exercise", "TYP-10": "*" } },
@@ -238,7 +239,7 @@ export const CAUSES = [
   { id: "F-181", phase: "D", source: "gap", title: "Check that an open session shows progress through its exercises", gap: { "USA-14": "*" } },
   { id: "F-182", phase: "D", source: "gap", title: "Check the empty day on the log", gap: { "VIS-09": "*" } },
   { id: "F-183", phase: "D", source: "gap", sev: "S2", title: "Check sign-in, password reset and creating an account" },
-  { id: "F-184", phase: "D", source: "gap", sev: "S2", title: "Check every page with an empty account" },
+  { id: "F-184", phase: "D", source: "gap", sev: "S2", title: "Check every page with an empty account (known: Set targets on an empty Food page is cut off at 200% text)" },
   { id: "F-185", phase: "D", source: "gap", sev: "S2", title: "Check saving, failed saves, undo and deleting" },
   { id: "F-186", phase: "D", source: "gap", sev: "S2", title: "Check the scan, label photo and AI estimate steps", test: "manual: needs a camera and a paid request", manual: "On a real phone, scan a barcode, photograph a label and describe a meal. Each step shows progress, can be cancelled, and fills in values that can be edited." },
   { id: "F-187", phase: "D", source: "gap", sev: "S2", title: "Check the app on a real phone", test: "manual: a simulated phone has no on-screen keyboard", manual: "Run the real phone, screen reader, gym use, 200% text and offline checks in section 10 of the plan." },
