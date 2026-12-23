@@ -1,0 +1,22 @@
+node scripts/fix/shots.mjs F-008 before spacing -g F-008
+(run on the code before the fix; the repeated source excerpt under each error is left out)
+
+Running 2 tests using 1 worker
+
+  ok 1 [setup] › e2e\auth.setup.ts:3:6 › sign in and set targets (1.3s)
+  x  2 [phone] › e2e\spacing.spec.ts:71:5 › F-008 cards sit at least 24 px apart, further than their own padding (3.5s)
+
+    Error: exercise: gaps under 24 px    received [8]
+    Error: trends: gaps under 24 px      received [8, 8, 8]
+    Error: recipe: gaps under 24 px      received [8, 8]
+    Error: goals: gaps under 24 px       received [8, 8, 8]
+    Error: log: gaps under 24 px         received [8, 8, 8, 8]
+    Error: workout: gaps under 24 px     received [8, 8, 8]
+    Error: train: gaps under 24 px       received [8]
+    Error: progress: gaps under 24 px    received [8, 8, 8]
+
+        at checkCardGaps (e2e\spacing.spec.ts:67:76)
+
+  1 failed
+    [phone] › e2e\spacing.spec.ts:71:5 › F-008 cards sit at least 24 px apart, further than their own padding
+  1 passed (14.4s)

@@ -45,6 +45,33 @@ for (let from = 0; from < VIEWS.length; from += 7) {
   });
 }
 
+const CARD_SCREENS = ["log", "recipe", "goals", "progress", "trends", "train", "workout", "exercise"] as const;
+
+async function checkCardGaps(context: BrowserContext, view: (typeof CARD_SCREENS)[number]) {
+  const page = await context.newPage();
+  await page.goto(SCREENS[view], { waitUntil: "networkidle" });
+  const main = page.locator("main:not([aria-busy])");
+  await main.waitFor();
+  await page.waitForTimeout(600);
+  await shot(page, view);
+
+  const gaps = await main.locator("[data-slot=card]").evaluateAll((cards) => {
+    const boxes = cards
+      .filter((card) => !card.parentElement?.closest("[data-slot=card]"))
+      .map((card) => card.getBoundingClientRect())
+      .filter((box) => box.height > 0)
+      .sort((a, b) => a.top - b.top);
+    return boxes.slice(1).map((box, i) => Math.round(box.top - boxes[i].bottom));
+  });
+  expect.soft(gaps.length, `${view}: gaps between cards`).toBeGreaterThan(0);
+  expect.soft(gaps.filter((gap) => gap < 24), `${view}: gaps under 24 px`).toEqual([]);
+  await page.close();
+}
+
+test("F-008 cards sit at least 24 px apart, further than their own padding", async ({ context }) => {
+  await Promise.all(CARD_SCREENS.map((view) => checkCardGaps(context, view)));
+});
+
 test("F-007 no class sets a spacing of 6, 10 or 14 px", () => {
   const files = readdirSync("src", { recursive: true, encoding: "utf8" }).filter((file) => /\.tsx?$/.test(file));
   const found = files.flatMap((file) =>
