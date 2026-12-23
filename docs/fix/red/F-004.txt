@@ -1,0 +1,31 @@
+$ node scripts/fix/shots.mjs F-004 before badge
+(runs: test:e2e --project=phone badge; 2026-12-22, with src/ unchanged; code frames, trace paths and the light and strawberry copies of each message trimmed)
+
+  ok 1 [setup] e2e/auth.setup.ts:3:6 sign in and set targets
+  x  2 [phone] F-004 every food source badge on My foods looks the same
+  x  3 [phone] F-004 the Open Food Facts badge in the add sheet looks like the others
+
+Both fail in all three themes. The dark failures:
+
+  1) F-004 every food source badge on My foods looks the same
+
+    Error: dark: {
+      "text lab(74.4048 16.5655 55.5067), border oklab(0.780003 0.0336376 0.12558 / 0.6), fill rgba(0, 0, 0, 0)": ["Open Food Facts"],
+      "text lab(98.26 0 0), border lab(100 0 0 / 0.1), fill rgba(0, 0, 0, 0)": ["Label","Manual"],
+      "text lab(98.26 0 0), border rgba(0, 0, 0, 0), fill lab(15.204 0 0)": ["Recipe"]}
+    expect(received).toHaveLength(expected)
+    Expected length: 1
+    Received length: 3
+        at e2e/badge.spec.ts:47:75
+
+  2) F-004 the Open Food Facts badge in the add sheet looks like the others
+
+    Error: dark
+    expect(received).toEqual(expected) // deep equality
+    -   "text lab(98.26 0 0), border lab(100 0 0 / 0.1), fill rgba(0, 0, 0, 0)",
+    +   "text lab(74.4048 16.5655 55.5067), border oklab(0.780003 0.0336376 0.12558 / 0.6), fill rgba(0, 0, 0, 0)",
+        at e2e/badge.spec.ts:71:44
+
+  2 failed, 1 passed (21.0s)
+
+The two "/foods has no accessibility violations" tests in e2e/a11y.spec.ts already failed on this badge's contrast in light (4.01).
