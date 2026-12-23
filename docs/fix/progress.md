@@ -619,6 +619,16 @@ Protection of main (2026-12-22): Kristian confirmed that GitHub requires a pull 
   - The new views are only in `focus.spec.ts`, not in `OVERLAYS`, so `measure` and the other specs still do not open these steps.
   - Browser suite all green in its two parts (121 and 72, sign-in counted in both). `measure` gave "baseline: ok, 0 lower". `npm test` 244 pass, type check and `check:ui` clean, lint 0 errors and the same 27 warnings, coverage and guard pass.
 
+- CI on 333ced1 (2026-12-23, run 51335649012, the first with E3): fully green, the frame-time test included. Question 10 still stands, because that test fails now and then.
+
+- E2 of critic round 3, the edge of fields in strawberry (2026-12-23): fixed in `src/app/globals.css` only (test c5ef160, fix de610d6) [F-196]. Strawberry's `--input` went from `oklch(0.63 0.03 73.6)` to `oklch(0.55 0.03 73.6)`. Light and dark did not change.
+  - The new test in `theme-contrast.test.mts` works out the strongest pink from the three `--orb` colours in `globals.css`, laid over each other at full strength. The old edge had 2.28 there. Red proof in `docs/fix/red/F-196-pink.txt`.
+  - The test leaves out the fine grain that lies over the pink. A throwaway browser test measured painted pixels instead. On My foods, six pictures over about 20 seconds gave 3.38 to 3.76 in the darkest spot. With the three shapes laid on top of each other by hand it was 3.18, and 3.05 against the single darkest pixel. So the limit holds with the grain, but only just: anyone who makes the pink stronger must darken `--input` too.
+  - Toggles and switches share the colour. In the pictures of My foods, Profile and the set form in strawberry they look right, only a little darker. No picture shows a switch that is off.
+  - The two pictures `weighin-dark.png` and `weighin-light.png` in `docs/fix/shots/F-196/after/` changed as well. The likely reason is the frozen clock, because the older ones were taken before F-197.
+  - Not measured: text, icons and focus rings that sit straight on the pink, such as page titles. For critic round 4 to judge.
+  - Browser suite all green in its two parts (121 and 72, sign-in counted in both). `measure` gave "baseline: ok, 0 lower". `npm test` 245 pass, type check and `check:ui` clean, lint 0 errors and the same 27 warnings, coverage and guard pass.
+
 ## Gate lines
 
 GATE 0: AWAITING KRISTIAN 2026-12-22 Not every suite is green: four browser tests fail on two real app faults (question 5), and on GitHub a fifth failed by 0.1 ms (question 7). Everything else passed: coverage 825/825 mapped; baseline committed and matched on this PC and on GitHub; both scratch commits refused and reverted (docs/fix/red/gate0-guard.txt); guard, unit tests, lint, types and check:ui green on this PC and in CI run 51154902763 on 393cf8d. Kristian must confirm: (1) the backlog grouping, question 3; (2) how the four known failures count, question 5; (3) how to treat the frame-time test, question 7; (4) in GitHub settings, that main requires a pull request and blocks force pushes and deletion, leaving `ci` not required until it is green.
@@ -652,14 +662,15 @@ Gates 0 and L have passed. Phase A is under way (plan 4.4 and the phase A paragr
 1. First read the CI result of the newest pushed commit (steps below). The frame-time test of question 10 may be red.
 2. Then do the grader for critic round 3. Read `docs/fix/critic/A-3.md` in full; section E gives the order. One problem per run.
    - Done: E1, as F-197, and CI passes it. Done: E3, the cut focus ring of Back.
-   - **Now: E2, the edge of the My foods search field in strawberry**, row F-196. It has 2.64 to 2.95 where 3 is needed, because the drifting pink lies behind it; the sign-in fields drop to 2.85. Darken `--input` in the strawberry part of `src/app/globals.css` a little (it is `oklch(0.63 0.03 73.6)`). The test comes first and must include the pink at its strongest: `field.spec.ts` and `theme-contrast.test.mts` calculate with the plain page colour, so both pass today. The critic read the painted background from ten pictures over 23 seconds. Working the strongest pink out from the background's own colours in `globals.css` would be steadier than pictures of something that moves; that was not looked into. Check afterwards that switches and toggles, which share `--input`, still look right.
-   - After that: E4 (row F-005). Then add E5 to E8 to the backlog for phases C and D; they need no fix now.
+   - Done: E2, the edge of fields in strawberry.
+   - **Now: E4, the number of a filled calendar day under a mouse in dark**, row F-005. It has 3.53 where 4.5 is needed, on Progress and Train. The likely cause is `dark:hover:text-foreground` in the long class list of the day button in `src/components/ui/calendar.tsx` (line 230): it gives the digit a light colour on the light fill. Drop or limit that class, so a filled day keeps its digit's colour. The mark itself is `DAY_MARK` in `src/lib/ui.ts`. The test comes first, in `e2e/calendar.spec.ts`: hover a filled day on Progress and Train in all three themes, with transitions switched off, and ask for 4.5. Include a picked day in "Which day?" and a day without a mark, so the repair does not break those (the critic measured 15.88 for the picked day).
+   - After that: add E5 to E8 to the backlog for phases C and D; they need no fix now. This is small enough to do in the same run as E4, in the `docs:` commit.
    - The grader for round 2 is done: D1 to D3 and D5 to D7. D4 waits for question 11.
    - If the F-006 test in `e2e/account.spec.ts` fails again, read its entry in the run log first.
 3. A good order of work: run the new test and keep its output, make the fix, run the test again, and only then commit the test and the fix, one after the other. That way a wrong assertion is found before it is committed. Settle how the test is split up before that first run. To see old code again, commit first, then use `git restore --source=<hash> -- src` and undo it with `git restore -- src`. `git stash`, `sed -i` and calling `eslint` directly are denied (`npm run lint` works).
 4. F-191 waits for question 10.
 5. What is left of phase A, in this order:
-   - Done: the "after" pictures, as of f63089e. The command to take them again: `node scripts/fix/with-local-db.mjs measure --shots=docs/fix/shots/A/after`, with the local stack running and the PC to itself. It makes the same 42 pictures as `before/` and measures nothing. Look at some of them, and check that the contact address on privacy and terms is painted over before committing (R11). Take them again if a later critic round changes how the app looks.
+   - The "after" pictures are as of f63089e, so strawberry's fields still have the older edge there. Take them again once E4 is done. The command to take them again: `node scripts/fix/with-local-db.mjs measure --shots=docs/fix/shots/A/after`, with the local stack running and the PC to itself. It makes the same 42 pictures as `before/` and measures nothing. Look at some of them, and check that the contact address on privacy and terms is painted over before committing (R11). Take them again if a later critic round changes how the app looks.
    - Done: critic round 1, in `docs/fix/critic/A-1.md`.
    - Done: the grader for round 1, C1 to C8.
    - Done: critic round 2, in `docs/fix/critic/A-2.md`.
@@ -699,9 +710,9 @@ Only `measure --save` writes `docs/fix/baseline.json`; never edit it by hand. Te
 ```
 Phase: A (GATE A not yet run; gates 0 and L passed)
 Rows: 25 fixed / 0 red / 172 open / 0 wontfix (of 197), grouping approved and frozen
-This run: E3 of critic round 3 fixed (focus ring of Back cut off in 5 sheet steps, now 0) [F-002]
+This run: E2 of critic round 3 fixed (edge of fields on strawberry's strongest pink 2.28, now at least 3) [F-196]
 Baseline: measured, no count changed
-CI: green on b00f7a3 (F-197); not yet run with E3
-Next: E2 of critic round 3, the edge of the My foods search field in strawberry [F-196]
+CI: green on 333ced1 (E3); not yet run with E2
+Next: E4 of critic round 3, the number of a filled calendar day under a mouse in dark [F-005]
 Blocked: F-191 on question 10; D4 of critic round 2 on question 11
 ```
