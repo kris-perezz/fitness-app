@@ -1,0 +1,40 @@
+node scripts/fix/shots.mjs F-012 before shape -g F-012
+(run on the code before the fix; shortened: the terminal showed only part of the output, so a few views stand for all)
+
+Running 6 tests using 1 worker
+
+  ok 1 [setup] › e2e\auth.setup.ts:3:6 › sign in and set targets
+  x  2 [phone] › e2e\shape.spec.ts:111:7 › F-012 every corner is 8, 12, 16 or a pill, by kind of component: log, logmonth, foods, recipes, recipe, goals, progress
+  x  3 [phone] › e2e\shape.spec.ts:111:7 › F-012 every corner is 8, 12, 16 or a pill, by kind of component: trends, train, workout, exercise, privacy, terms, notfound
+  x  4 [phone] › e2e\shape.spec.ts:111:7 › F-012 every corner is 8, 12, 16 or a pill, by kind of component: addsheet, addsheetmenu, entrydrawer, foodsave, newrecipe, addingredient, deleterecipeconfirm
+  x  5 [phone] › e2e\shape.spec.ts:111:7 › F-012 every corner is 8, 12, 16 or a pill, by kind of component: goalshint, thememenu, whichday, weighin, exercisepicker, setform, musclegroup
+  x  6 [phone] › e2e\shape.spec.ts:116:5 › F-012 no class sets a corner radius of its own
+
+    Error: recipes dark: off the radius scale            expected []    received
+      14px button group/button inline-flex shrink-0 items-center justify-cente
+      11.2px button group/button inline-flex shrink-0 items-center justify-cente
+      19.6px div group/card flex flex-col overflow-hidden rounded-xl bg-card
+      14px a relative flex min-h-11 flex-col items-center justify-center
+
+    Error: recipes dark: wrong step for its kind         expected []    received
+      button "" 14,14,14,14 not 12
+      button "New" 11.2,11.2,11.2,11.2 not 12
+      card "Soup ideaNo ingredie" 19.6,19.6,19.6,19.6 not 16
+
+    Error: goals light: off the radius scale             expected []    received
+      19.6px div group/card flex flex-col overflow-hidden rounded-xl bg-card
+      14px button group/button inline-flex shrink-0 items-center justify-cente
+      36.4px span group/badge inline-flex h-5 w-fit shrink-0 items-center just
+      14px div group/toggle-group flex flex-row items-center gap-[--spacing
+      14px button group-data-[spacing=0]/toggle-group:rounded-none group-data-
+      14px input w-full min-w-0 rounded-lg border border-input bg-transparent
+      10px div group/toggle-group flex w-fit flex-row items-center data-[si
+      14px a relative flex min-h-11 flex-col items-center justify-center
+
+    Error: logmonth light: off the radius scale          expected []    received
+      14px button group/button inline-flex shrink-0 items-center justify-cente
+      19.6px div group/card flex flex-col overflow-hidden rounded-xl bg-card
+      11.2px th w-(--cell-size) rounded-(--cell-radius) text-xs font-normal
+      11.2px td group/day relative w-(--cell-size) h-15 shrink-0 rounded-(--
+      14px button group/button shrink-0 rounded-lg border-transparent bg-clip-
+      14px a relative flex min-h-11 flex-col items-center justify-center
