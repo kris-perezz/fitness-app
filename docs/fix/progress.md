@@ -252,6 +252,15 @@ Protection of main (2026-12-22): Kristian confirmed that GitHub requires a pull 
 
 - CI on 6e7b38e (2026-12-22, run 51227866625, the first with F-004): `checks` and `measure` green, `test:e2e` 114 passed and 6 failed. The `/foods` and F-004 tests pass. The six: the two known `/goals` failures; the F-003 test repaired above; the desktop frame-time test on `/log` (66.7 ms) and `/recipes` (66.6 ms), see question 10; and a new one, `L1: opening the sheet on /log does not move the page` on desktop. That one stopped at line 91 of `e2e/rules.spec.ts` with a TypeError, because the measured box of `main` was null. It passed on this PC. The cause has not been looked for.
 
+- L1 sheet test, chance failure (2026-12-22): the test was at fault, not the app. It is repaired (77e391e).
+  - Cause: the loading screen has a `main` of its own. On a slow machine the test found that one, and it was replaced by the real page before its box was read, so the box was null.
+  - Proof: 80 of 80 passes on this PC at normal speed. With Chrome's processor slowed 6 and 8 times, reading the box right after `goto` gave null in 15 of 19 tries on `/log`; waiting for the real page first gave null in 0 of 19.
+  - The test now waits for `main:not([aria-busy])`, as the other specs do. No assertion, limit or timeout changed. No other spec reads the box of `main`. It needed no `flaky` row, because it was repaired in the run that looked into it.
+  - To imitate GitHub's slow machines in a scratch spec: `page.context().newCDPSession(page)`, then `send("Emulation.setCPUThrottlingRate", { rate: 6 })`.
+  - Browser suite 118 of 120, failing only on the two `/goals` tests (F-129). `npm test` 226 pass, type check and `check:ui` clean, lint 0 errors and the same 27 warnings, coverage and guard pass. No app code changed, so `measure` was not run.
+
+- CI on 1c2b275 (2026-12-22, run 51233738827, before the L1 repair): `checks` and `measure` green, `test:e2e` 118 passed and 2 failed, only the known `/goals` failures. The repaired F-003 test passes there, and so did the frame-time tests this time (question 10 still stands).
+
 ## Gate lines
 
 GATE 0: AWAITING KRISTIAN 2026-12-22 Not every suite is green: four browser tests fail on two real app faults (question 5), and on GitHub a fifth failed by 0.1 ms (question 7). Everything else passed: coverage 825/825 mapped; baseline committed and matched on this PC and on GitHub; both scratch commits refused and reverted (docs/fix/red/gate0-guard.txt); guard, unit tests, lint, types and check:ui green on this PC and in CI run 51154902763 on 393cf8d. Kristian must confirm: (1) the backlog grouping, question 3; (2) how the four known failures count, question 5; (3) how to treat the frame-time test, question 7; (4) in GitHub settings, that main requires a pull request and blocks force pushes and deletion, leaving `ci` not required until it is green.
@@ -282,13 +291,17 @@ Run `node scripts/fix/coverage.mjs`. Stage the files, then run `node scripts/fix
 
 Gates 0 and L have passed. Phase A is under way (plan 4.4 and the phase A paragraph in section 6). Work through its rows in the order of `backlog.md`, one per run.
 
-1. First read the CI result of the newest pushed commit (steps below). The F-003 `musclegroup` test should be green there now. Only the two `/goals` tests are known failures; the frame-time test of question 10 may also be red.
-2. Then `L1: opening the sheet on /log does not move the page` (`e2e/rules.spec.ts`, line 84), before any new row. It failed once on GitHub, at desktop width, on 6e7b38e. The plan does not allow a flaky test to be ignored or retried (section 8). `boundingBox()` gives null when the element is not visible, and line 91 is where the first of the two boxes that is null would show. The test takes `main` right after `goto`, without waiting for the page to finish loading, so the loading version of `main` may be the one measured; that is a guess. Run it many times here (`test:e2e --project=desktop rules --grep "L1: opening" --repeat-each=30`) and find the cause. Decide whether the app or the test is at fault. If it is the test, no assertion may be loosened or changed (R1). If it cannot be reproduced, add it as a `flaky` row; F-191 in `scripts/fix/causes.mjs` shows how a row without a review rule is written.
-3. Then F-005, in a run of its own: calendar digits outside the month (COL-01, `logmonth`) and on days that cannot be picked (COL-07, `whichday`) are too faint. The review measured 1.98 dark, 1.66 light and 1.8 strawberry outside the month, and 1.94 for disabled days. COL-01 asks for 4.5 and COL-07 for 3. Places to start: `src/components/ui/calendar.tsx`, which has `text-muted-foreground/70` and `opacity-50`, and the month view in `src/components/day-rings.tsx`. Which class makes which digit faint has not been traced.
-4. A good order of work: run the new test and keep its output, make the fix, run the test again, and only then commit the test and the fix, one after the other. That way a wrong assertion is found before it is committed.
-5. Kristian wants F-129 fixed in this phase, because it causes the two known failures. The slider is `src/components/ui/slider.tsx`, used in `src/components/goals-form.tsx`: a name given to `Slider` lands on its root, not on the thumb that has the slider role. The review says the two switches in the same form have no name either. F-190 waits for question 8, F-191 for question 10.
-6. The design-scale lint (R6) also belongs to phase A.
-7. Run `git add`, the guard and `git commit` as separate plain commands. One line that joined them with a shell variable was denied.
+1. First read the CI result of the newest pushed commit (steps below). Only the two `/goals` tests are known failures; the frame-time test of question 10 may also be red.
+2. Then F-005: calendar digits outside the month (COL-01, `logmonth`) and on days that cannot be picked (COL-07, `whichday`) are too faint. The review measured 1.98 dark, 1.66 light and 1.8 strawberry outside the month, and 1.94 for disabled days. COL-01 asks for 4.5 and COL-07 for 3.
+   - From reading the code, not measured: three things fade a digit, and they multiply. Outside the month, `outside: "opacity-60"` on the cell in `month-log.tsx`, `train-home.tsx` and `progress-home.tsx`; in the ring view `day-rings.tsx` fades the button by the same 60% again, so 36% is left. Disabled days have `text-muted-foreground/70` in `ui/calendar.tsx`, and probably the shared button's own disabled fade on top.
+   - A place to start: stop fading digits and fade only the rings (the `svg` in `day-rings.tsx`). Trained, weighed and logged days outside the month also have a filled circle under the digit, so check the digit against that fill.
+   - The digit must still look different from a day of the month and from a day that can be picked. Look at the pictures in all three themes.
+   - `baseline.json` counts 18 for COL-07 on each of `logmonth`, `progress`, `train` and `whichday`, and 2 per theme for COL-01 on `logmonth`. Ring marks under 3:1 are F-105, not this row, but no count may rise.
+   - For the test, `collectTexts` and `contrastOf` in `scripts/fix/measure/contrast.mjs` give each digit's contrast and whether it is disabled; `e2e/focus.spec.ts` shows how a spec loads such a collector and switches themes.
+3. A good order of work: run the new test and keep its output, make the fix, run the test again, and only then commit the test and the fix, one after the other. That way a wrong assertion is found before it is committed.
+4. Kristian wants F-129 fixed in this phase, because it causes the two known failures. The slider is `src/components/ui/slider.tsx`, used in `src/components/goals-form.tsx`: a name given to `Slider` lands on its root, not on the thumb that has the slider role. The review says the two switches in the same form have no name either. F-190 waits for question 8, F-191 for question 10.
+5. The design-scale lint (R6) also belongs to phase A.
+6. Run `git add`, the guard and `git commit` as separate plain commands. One line that joined them with a shell variable was denied.
 
 How to read a CI result:
 
@@ -318,9 +331,9 @@ Only `measure --save` writes `docs/fix/baseline.json`; never edit it by hand. Te
 ```
 Phase: A (GATE A not yet run; gates 0 and L passed)
 Rows: 4 fixed / 0 red / 187 open / 0 wontfix (of 191), grouping approved and frozen
-This run: no new row; the F-003 test that failed by chance on GitHub is repaired (90 of 90 passes here)
+This run: no new row; the L1 sheet test that failed by chance on GitHub is repaired
 Baseline: unchanged, no app code changed
-CI: 6e7b38e is the last result read (before this repair): checks and measure green, test:e2e and so ci red on the two known failures, that F-003 test, the frame-time test (question 10) and one new L1 test at desktop width
-Next: find out why the L1 test for /log failed on GitHub, then F-005 faint calendar digits
+CI: 1c2b275 is the last result read (before this repair): checks and measure green, test:e2e and so ci red on the two known /goals failures only
+Next: F-005 faint calendar digits
 Blocked: F-190 on question 8, F-191 on question 10
 ```
