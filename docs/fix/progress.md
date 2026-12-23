@@ -42,7 +42,7 @@ Phase: A (design tokens), started. Phases 0 and L are done.
    - The alternative is to leave the frame-time tests out of CI and run them only on this PC.
 8. (Needed in phase A, for F-190 only) Which colour should the Calories ring get instead of red? The choice is Kristian's. Until it is answered, skip F-190, work on the other rows and never pick a colour.
 9. (Not blocking the plan; needed before launch) The app keeps Open Food Facts foods in a catalogue all its users share. Does the licence's share-alike rule apply to that catalogue? The review left this open too, and F-001 does not settle it: it adds only the credit and the licence link. It is a legal question, not a UI fix.
-10. (Needed before `ci` becomes required on main) The frame-time test failed on GitHub again, on a52f2b8, and this time not by a hair: opening the sheet on `/log` and `/recipes` at desktop width took 66.7 and 66.8 ms for the longest frame, where the limit is 51. That is one whole extra frame, so your 1 ms allowance does not cover it. Both passed in the run before, and both pass on this PC. It failed again in the next run, on 775fcf8, at 83.4 and 66.7 ms, passed on 29085ce, failed on 6e7b38e at 66.7 and 66.6 ms, passed on 1c2b275, and failed on 32af9ea on `/log` at 66.7 ms. How should F-191 be treated? It is `open` again. No run may change the limit.
+10. (Needed before `ci` becomes required on main) The frame-time test failed on GitHub again, on a52f2b8, and this time not by a hair: opening the sheet on `/log` and `/recipes` at desktop width took 66.7 and 66.8 ms for the longest frame, where the limit is 51. That is one whole extra frame, so your 1 ms allowance does not cover it. Both passed in the run before, and both pass on this PC. It failed again in the next run, on 775fcf8, at 83.4 and 66.7 ms, passed on 29085ce, failed on 6e7b38e at 66.7 and 66.6 ms, passed on 1c2b275, failed on 32af9ea on `/log` at 66.7 ms, and failed on 0f27a24 on `/log` and `/recipes` at 83.4 and 66.7 ms. How should F-191 be treated? It is `open` again. No run may change the limit.
    - Suggestion: run the frame-time tests only on this PC and leave them out of CI, because GitHub's shared machines have no graphics card and vary in speed. That switches a test off in CI, so it needs your approval in the row.
    - The alternative is to keep them in CI and accept that `ci` is sometimes red without a change to the app.
 
@@ -273,6 +273,13 @@ Protection of main (2026-12-22): Kristian confirmed that GitHub requires a pull 
   - `calendar.spec.ts`, `focus.spec.ts` and `badge.spec.ts` run at phone width only: the desktop project in `playwright.config.ts` takes only `rules` and `a11y`. The note above that the F-002 tests pass at both widths is wrong.
   - Browser suite 122 of 124, failing only on the two `/goals` tests (F-129). `npm test` 226 pass, type check and `check:ui` clean, lint 0 errors and the same 27 warnings, coverage and guard pass.
 
+- CI on 0f27a24 (2026-12-22, run 51236950618, the first with F-005): `checks` and `measure` green, `test:e2e` 120 passed and 4 failed: the two known `/goals` failures and the desktop frame-time test on `/log` (83.4 ms) and `/recipes` (66.7 ms), see question 10. The F-005 tests pass there.
+
+- F-006, Sign out (2026-12-22): Sign out on Profile now has the same text and icon colour as "Export my data" in all three themes (5e4b806). "Delete my account" stays red.
+  - Red proof in `docs/fix/red/F-006.txt`: the test in `e2e/account.spec.ts` failed for Sign out in all three themes. It compares colours at rest only, not on hover, and never presses Sign out. It runs at phone width only.
+  - `measure` does not count COL-04, so "1 → 0" rests on the test and the pictures in `docs/fix/shots/F-006/`. It gave "baseline: ok, 0 lower", so the baseline did not change.
+  - Browser suite 123 of 125, failing only on the two `/goals` tests (F-129). `npm test` 226 pass, type check and `check:ui` clean, lint 0 errors and the same 27 warnings, coverage and guard pass.
+
 ## Gate lines
 
 GATE 0: AWAITING KRISTIAN 2026-12-22 Not every suite is green: four browser tests fail on two real app faults (question 5), and on GitHub a fifth failed by 0.1 ms (question 7). Everything else passed: coverage 825/825 mapped; baseline committed and matched on this PC and on GitHub; both scratch commits refused and reverted (docs/fix/red/gate0-guard.txt); guard, unit tests, lint, types and check:ui green on this PC and in CI run 51154902763 on 393cf8d. Kristian must confirm: (1) the backlog grouping, question 3; (2) how the four known failures count, question 5; (3) how to treat the frame-time test, question 7; (4) in GitHub settings, that main requires a pull request and blocks force pushes and deletion, leaving `ci` not required until it is green.
@@ -301,16 +308,16 @@ Run `node scripts/fix/coverage.mjs`. Stage the files, then run `node scripts/fix
 
 ## Next
 
-Gates 0 and L have passed. Phase A is under way (plan 4.4 and the phase A paragraph in section 6). Work through its rows in the order of `backlog.md`, one per run.
+Gates 0 and L have passed. Phase A is under way (plan 4.4 and the phase A paragraph in section 6). Work through its rows in the order of `backlog.md`, one per run, except that F-129 comes before F-011: it is small and clears the two known failures.
 
 1. First read the CI result of the newest pushed commit (steps below). Only the two `/goals` tests are known failures; the frame-time test of question 10 may also be red.
-2. Then F-006: Sign out on Profile (`/goals`) is red, and the locked scale keeps red for deleting and errors (COL-04).
-   - It is the `text-destructive` class on the Sign out button near the end of `src/components/goals-form.tsx`. Its neighbour "Export my data" is the look to match: the same row without that class. The comment above the Sign out card explains the red, so it has to change too.
-   - "Delete my account" in the next card deletes something and stays red. The red Calories ring is F-190, not this row.
-   - For the test: in all three themes, Sign out has the same text and icon colour as "Export my data", and "Delete my account" has a different one. `e2e/badge.spec.ts` shows how to switch themes and save pictures. Never press Sign out in a test: it could end the session the other specs share.
-   - `measure` does not count COL-04, so the test and the pictures are the proof. No count may rise.
+2. Then F-129: the rate slider and the switches on Profile (`/goals`) have no accessible name (A11Y-01, A11Y-04, FRM-02).
+   - Slider: `goals-form.tsx` already passes `aria-label` to `Slider`, but `src/components/ui/slider.tsx` spreads it on the root, while the thumb has the slider role. Fix it in `slider.tsx`: take `aria-label` (and `aria-labelledby`) out of the props and give them to each `SliderPrimitive.Thumb`. Its visible label points at `goal_rate_pct`, which is the root's id, so check whether that label still does anything.
+   - Switches: `strict_mode` and `expenditure_enabled` each have a `FieldLabel` whose `htmlFor` names the switch, so in theory they have a name, and axe reports only the slider. The review says they have none. Check in the browser first: read `docs/strict-review/grades/` for what it measured, and record it if the switches turn out to be named already.
+   - For the test: `getByRole("slider", { name: ... })` and `getByRole("switch", { name: ... })` each find one control. A name containing the visible word "Rate" also suits voice control. The slider shows only when strict mode, adaptive expenditure and a lose or gain direction are on, as they are for the seeded user. Do not save the form in the test.
+   - A11Y-01 on `goals` should drop by 1 in every theme (now 1/1/3), and both `/goals` tests in `a11y.spec.ts` should pass, so `test:e2e` would have no known failures left except question 10. Update the "Expected red" note below, then.
 3. A good order of work: run the new test and keep its output, make the fix, run the test again, and only then commit the test and the fix, one after the other. That way a wrong assertion is found before it is committed.
-4. Kristian wants F-129 fixed in this phase, because it causes the two known failures. The slider is `src/components/ui/slider.tsx`, used in `src/components/goals-form.tsx`: a name given to `Slider` lands on its root, not on the thumb that has the slider role. The review says the two switches in the same form have no name either. F-190 waits for question 8, F-191 for question 10.
+4. After F-129 comes F-011 (font sizes), which is large and touches most screens. F-190 waits for question 8, F-191 for question 10.
 5. The design-scale lint (R6) also belongs to phase A.
 6. Run `git add`, the guard and `git commit` as separate plain commands. One line that joined them with a shell variable was denied.
 
@@ -341,10 +348,10 @@ Only `measure --save` writes `docs/fix/baseline.json`; never edit it by hand. Te
 
 ```
 Phase: A (GATE A not yet run; gates 0 and L passed)
-Rows: 5 fixed / 0 red / 186 open / 0 wontfix (of 191), grouping approved and frozen
-This run: F-005 fixed (COL-07 18 → 0 on logmonth, progress, train and whichday; COL-01 2 → 0 on logmonth)
-Baseline: 16 counts lower, none higher
-CI: 32af9ea is the last result read (before this fix): checks and measure green, test:e2e and so ci red on the two known /goals failures and the frame-time test of question 10
-Next: F-006 red Sign out
+Rows: 6 fixed / 0 red / 185 open / 0 wontfix (of 191), grouping approved and frozen
+This run: F-006 fixed (Sign out is no longer red; COL-04 is not counted by measure)
+Baseline: unchanged, no count higher
+CI: 0f27a24 is the last result read (before this fix): checks and measure green, test:e2e and so ci red on the two known /goals failures and the frame-time test of question 10
+Next: F-129 names for the rate slider and the switches
 Blocked: F-190 on question 8, F-191 on question 10
 ```
