@@ -140,8 +140,8 @@ function DrawerContent({
         )}
         {...props}
       >
-        {/* vaul's own stylesheet outranks plain utilities, so the width has to be important. */}
-        <DrawerPrimitive.Handle className="mx-auto mt-4 mb-2 hidden h-1 w-8! shrink-0 cursor-grab rounded-full bg-muted group-data-[vaul-drawer-direction=bottom]/drawer-content:block" />
+        {/* vaul's own stylesheet outranks plain utilities, so size, colour and opacity have to be important. */}
+        <DrawerPrimitive.Handle className="mx-auto mt-4 mb-2 hidden h-1! w-8! shrink-0 cursor-grab rounded-full bg-muted-foreground! opacity-100! group-data-[vaul-drawer-direction=bottom]/drawer-content:block" />
         {children}
       </DrawerPrimitive.Content>
     </DrawerPortal>
