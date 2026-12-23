@@ -66,6 +66,65 @@ test("F-194 Delete in the food detail can be read in every theme", async ({ page
   await expectReadable(page, "entrydrawer", OVERLAYS.entrydrawer.area(page), /^Delete$/);
 });
 
+/** Paints the page in its three drifting pinks at full strength, all overlapping: the worst a text on it can meet. */
+const strongestPink = (page: Page) =>
+  page.evaluate(() => {
+    const context = document.createElement("canvas").getContext("2d", { willReadFrequently: true })!;
+    const root = document.documentElement;
+    const orbs = [".orb-a", ".orb-b", ".orb-c"].map((orb) =>
+      getComputedStyle(document.querySelector(orb)!).getPropertyValue("--orb"),
+    );
+    const paints = [getComputedStyle(root).backgroundColor, ...orbs].map((color) => {
+      context.fillStyle = color;
+      context.fillRect(0, 0, 1, 1);
+      return [...context.getImageData(0, 0, 1, 1).data].slice(0, 3);
+    });
+    root.style.backgroundColor = `rgb(${paints.at(-1)!.join(" ")})`;
+    return new Set(paints.map(String)).size;
+  });
+
+async function expectErrorReadable(page: Page, view: string, error: Locator) {
+  await expect(error).toBeVisible();
+  for (const theme of THEMES) {
+    await wear(page, theme);
+    await shot(page, `${view}-error-${theme}`);
+    if (theme === "strawberry-matcha") expect(await strongestPink(page), "each pink deepens the page").toBe(4);
+    const [text] = await page.evaluate(collectTexts, await error.locator("xpath=..").elementHandle()).then(
+      (texts: { text: string; color: number[]; layers: number[][] }[]) =>
+        texts.filter(({ text }) => /expired|different/.test(text)),
+    );
+    const [red, green, blue] = text.color;
+    expect.soft(red - Math.max(green, blue), `${theme}: red`).toBeGreaterThan(80);
+    expect.soft(contrastOf(text), `${theme}: contrast`).toBeGreaterThanOrEqual(4.5);
+  }
+}
+
+test("F-194 the error on the new-password page can be read on the strongest pink", async ({ page }) => {
+  // Faked, so the test user keeps its password.
+  await page.route("**/auth/v1/user", (route) =>
+    route.request().method() === "PUT"
+      ? route.fulfill({
+          status: 422,
+          headers: { "access-control-allow-origin": "*" },
+          json: { code: "same_password", message: "New password should be different from the old password." },
+        })
+      : route.fallback(),
+  );
+  await open(page, "/reset-password");
+  await page.getByLabel("New password").fill("not-saved");
+  await page.getByRole("button", { name: "Save password" }).click();
+  await expectErrorReadable(page, "newpassword", page.getByText(/different from the old/));
+});
+
+test.describe("signed out", () => {
+  test.use({ storageState: { cookies: [], origins: [] } });
+
+  test("F-194 the error on the sign-in page can be read on the strongest pink", async ({ page }) => {
+    await open(page, "/login?error=expired");
+    await expectErrorReadable(page, "login", page.getByText(/link has expired/));
+  });
+});
+
 const button = (name: string | RegExp) => (page: Page) => page.getByRole("button", { name }).first();
 const DELETES = {
   entrydrawer: { ...OVERLAYS.entrydrawer, remove: button("Delete") },

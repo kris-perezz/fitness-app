@@ -1,0 +1,27 @@
+npx playwright test --project=phone contrast -g "F-194 the error"
+Run against the app code of ce675e0, 2026-12-23. Code excerpts and trace paths are left out.
+
+  ok 1 [setup] › e2e\auth.setup.ts:3:6 › sign in and set targets (1.4s)
+  x  2 [phone] › e2e\contrast.spec.ts:102:5 › F-194 the error on the new-password page can be read on the strongest pink (3.3s)
+  x  3 [phone] › e2e\contrast.spec.ts:122:7 › signed out › F-194 the error on the sign-in page can be read on the strongest pink (3.1s)
+
+  1) [phone] › e2e\contrast.spec.ts:102:5 › F-194 the error on the new-password page can be read on the strongest pink
+
+    Error: strawberry-matcha: contrast
+
+    expect(received).toBeGreaterThanOrEqual(expected)
+
+    Expected: >= 4.5
+    Received:    3.509634521669905
+
+  2) [phone] › e2e\contrast.spec.ts:122:7 › signed out › F-194 the error on the sign-in page can be read on the strongest pink
+
+    Error: strawberry-matcha: contrast
+
+    expect(received).toBeGreaterThanOrEqual(expected)
+
+    Expected: >= 4.5
+    Received:    3.509634521669905
+
+  2 failed
+  1 passed (37.8s)
