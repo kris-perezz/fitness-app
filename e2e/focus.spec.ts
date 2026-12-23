@@ -73,6 +73,27 @@ for (const view of VIEWS) {
   });
 }
 
+test("F-002 a ring is measured against the colour it is drawn on", async ({ page }) => {
+  await page.goto("about:blank");
+  const drawnOn = (box: string) =>
+    page.evaluate((style) => {
+      document.body.innerHTML = `<div style="background:rgb(255,255,255);padding:20px">
+        <div style="background:rgb(0,0,0);width:40px;${style}">
+          <button style="display:block;width:100%;height:40px;border:0;margin:0;box-shadow:rgb(90,90,90) 0 0 0 3px"></button>
+        </div></div>`;
+      const { ringsOf } = globalThis as unknown as typeof paint;
+      return ringsOf(document.querySelector("button")!).map((ring) => ring.layers[0]);
+    }, box);
+
+  // A filled calendar day: the fill stops where the button does.
+  expect(await drawnOn("border:2px solid transparent;background-clip:padding-box")).toEqual([[255, 255, 255, 1]]);
+  expect(await drawnOn("")).toEqual([[255, 255, 255, 1]]);
+  // Here the fill reaches further than the button, on all sides or only on one.
+  expect(await drawnOn("padding:8px")).toEqual([[0, 0, 0, 1]]);
+  expect(await drawnOn("padding-top:8px")).toEqual([[0, 0, 0, 1]]);
+  expect(await drawnOn("border:4px solid transparent")).toEqual([[0, 0, 0, 1]]);
+});
+
 for (const [view, list] of Object.entries(LISTS)) {
   test(`F-003 the arrow keys show the current item of ${view} at 3:1`, async ({ page }) => {
     await page.goto(SCREENS[list.on as keyof typeof SCREENS], { waitUntil: "networkidle" });

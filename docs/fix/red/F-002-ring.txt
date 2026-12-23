@@ -1,0 +1,23 @@
+$ node scripts/fix/with-local-db.mjs test:e2e --project=phone focus -g "F-002 a ring"
+(2026-12-23, with scripts/fix/measure/paint.mjs unchanged; trimmed)
+
+  ok 1 [setup] e2e/auth.setup.ts:3:6 sign in and set targets
+  x  2 [phone] e2e/focus.spec.ts:76:5 F-002 a ring is measured against the colour it is drawn on
+
+    Error: expect(received).toEqual(expected) // deep equality
+
+    - Expected  [[255, 255, 255, 1]]
+    + Received  [[0, 0, 0, 1]]
+
+      88 |   // A filled calendar day: the fill stops where the button does.
+    > 89 |   expect(await drawnOn("border:2px solid transparent;background-clip:padding-box")).toEqual([[255, 255, 255, 1]]);
+
+  1 failed
+  1 passed
+
+The fault as it showed on GitHub, repeated here by giving the browser a zone where it was about 02:00
+(America/Bogota, normal speed, same result in 3 of 3 runs):
+
+dark:              hidden ["Tuesday, December 1st, 2026"]
+light:             hidden []
+strawberry-matcha: hidden ["Tuesday, December 1st, 2026"]
