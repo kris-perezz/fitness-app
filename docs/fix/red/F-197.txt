@@ -1,0 +1,44 @@
+F-197: the browser suite on 2026-12-23 at about 06:20 (Atlantic time), a day after the last day of the test data, before the fix.
+Shortened by hand: passing tests, stack frames and trace paths are left out. The screen cut the middle of the first run's output.
+
+$ node scripts/fix/with-local-db.mjs test:e2e --project=phone clock
+
+  x  2 [phone] › e2e\clock.spec.ts › F-197 the server and the browser are on the last day of the test data (11.5s)
+  x  3 [phone] › e2e\clock.spec.ts › F-197 every browser spec uses the shared clock (11ms)
+
+  1) F-197 the server and the browser are on the last day of the test data
+    Error: the server's day has food
+    expect(locator).toBeVisible() failed
+    Locator: locator('main li button.text-left').first()
+    Expected: visible
+    Timeout: 10000ms
+    Error: element(s) not found
+
+    Error: the browser's day
+    expect(received).toBe(expected) // Object.is equality
+    Expected: "2026-12-22"
+    Received: "2026-12-23"
+
+  2) F-197 every browser spec uses the shared clock
+    Error: specs that import the test function past e2e/test.ts
+    - Expected  -  1
+    + Received  + 29
+    (all 26 specs and auth.setup.ts)
+
+  2 failed
+
+$ node scripts/fix/with-local-db.mjs test:e2e --project=phone --workers=3 clock colour contrast field focus shadow shape size spacing type
+
+The older tests that the screen showed failing, each on the same line:
+
+    Test timeout of 60000ms exceeded.
+    Error: locator.click: Test timeout of 60000ms exceeded.
+      - waiting for locator('main li button.text-left').first()
+
+  x  contrast.spec.ts › F-194 Delete in the food detail can be read in every theme (1.0m)
+  x  colour.spec.ts › F-014 the grab handle of a sheet follows the theme and shows at 3:1 (1.0m)
+  x  field.spec.ts › F-196 the edge of every field on entrydrawer is seen at 3:1 (1.0m)
+     shadow.spec.ts › F-013 cards have the smallest shadow, menus a medium one, sheets and dialogs the strongest
+     shape.spec.ts › F-012 every corner is 8, 12, 16 or a pill, by kind of component: addsheet, addsheetmenu, entrydrawer, …
+     size.spec.ts › F-015 the grab handle of a sheet grows with the text
+     size.spec.ts › F-015 the grab handle is 4 px high, grows with the text and keeps its touch area
