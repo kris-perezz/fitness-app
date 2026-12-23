@@ -127,6 +127,41 @@ test.describe(() => {
   }
 });
 
+const CALENDAR_SCREENS = ["logmonth", "progress", "train"] as const;
+
+async function checkCalendarCard(context: BrowserContext, view: (typeof CALENDAR_SCREENS)[number]) {
+  const page = await context.newPage();
+  await page.goto(SCREENS[view], { waitUntil: "networkidle" });
+  const card = page.locator("main:not([aria-busy]) [data-slot=card]", { has: page.locator("[data-slot=calendar]") });
+  await card.waitFor();
+  await shot(page, view, card);
+
+  // Seven full touch targets leave a 360 px phone 9 px a side.
+  for (const [width, side] of [[390, 16], [360, 9]]) {
+    await page.setViewportSize({ width, height: 844 });
+    const seen = await card.evaluate((el) => {
+      const { paddingTop, paddingRight, paddingBottom, paddingLeft } = getComputedStyle(el);
+      const box = el.getBoundingClientRect();
+      const calendar = el.querySelector("[data-slot=calendar]")!.getBoundingClientRect();
+      return {
+        padding: [paddingTop, paddingRight, paddingBottom, paddingLeft].map(parseFloat),
+        room: Math.min(calendar.left - box.left, box.right - calendar.right),
+      };
+    });
+    expect.soft(seen.padding, `${view} at ${width} px: card padding`).toEqual([16, side, 16, side]);
+    expect.soft(seen.room, `${view} at ${width} px: room beside the calendar`).toBeGreaterThanOrEqual(side);
+  }
+  await page.close();
+}
+
+test.describe(() => {
+  test.use({ isMobile: true, hasTouch: true });
+
+  test("F-010 calendar cards have the same 16 px padding as other cards", async ({ context }) => {
+    await Promise.all(CALENDAR_SCREENS.map((view) => checkCalendarCard(context, view)));
+  });
+});
+
 test("F-007 no class sets a spacing of 6, 10 or 14 px", () => {
   const files = readdirSync("src", { recursive: true, encoding: "utf8" }).filter((file) => /\.tsx?$/.test(file));
   const found = files.flatMap((file) =>

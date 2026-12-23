@@ -1,0 +1,16 @@
+node scripts/fix/shots.mjs F-010 before spacing zz-diag -g F-010
+(run on the code before the fix; the repeated source excerpts are left out and each pair of values is on one line)
+
+  x  [phone] › e2e\spacing.spec.ts:160:7 › F-010 calendar cards have the same 16 px padding as other cards
+
+Order: top, right, bottom, left
+    Error: logmonth at 390 px: card padding    expected [16, 16, 16, 16]    received [8, 4, 8, 4]
+    Error: progress at 390 px: card padding    expected [16, 16, 16, 16]    received [8, 4, 8, 4]
+    Error: train at 390 px: card padding       expected [16, 16, 16, 16]    received [8, 4, 8, 4]
+    Error: logmonth at 360 px: card padding    expected [16, 9, 16, 9]      received [8, 4, 8, 4]
+    Error: progress at 360 px: card padding    expected [16, 9, 16, 9]      received [8, 4, 8, 4]
+    Error: train at 360 px: card padding       expected [16, 9, 16, 9]      received [8, 4, 8, 4]
+
+  1 failed
+    [phone] › e2e\spacing.spec.ts:160:7 › F-010 calendar cards have the same 16 px padding as other cards
+  2 passed (22.1s)    (the sign-in step and an uncommitted scratch spec that only prints heights)
