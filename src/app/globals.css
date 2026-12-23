@@ -83,16 +83,16 @@
   /* S104's four macro rings. Not the chart series: those are greyscale in
      light and dark by design, and matcha's are pastels tuned to sit behind
      type -- neither can carry four marks that have to be told apart at 48px.
-     Hues sit a quadrant apart -- red, amber, teal, indigo -- rather than
-     bunched in the warm half, and no pair straddles the red/green axis a
-     deuteranope loses: at a 3px stroke two neighbouring hues are one smudge.
+     Orange, amber, teal and indigo: calories stops short of red, which is kept
+     for deleting and errors, and the ring order keeps it away from the amber
+     of fat, because at a 3px stroke two neighbouring hues are one smudge.
      Chroma is set past the sRGB edge on purpose. A phone with a P3 screen
      paints these as written, which is the whole of what makes an arc this
      thin read as neon rather than merely coloured; anything narrower gets
      mapped back into its own gamut by the browser, which is the sRGB value
      that used to be hardcoded here. The track is neutral, so an empty groove
      reads as absence rather than as a fifth value. */
-  --macro-calories: oklch(0.62 0.29 25);
+  --macro-calories: oklch(0.67 0.21 45);
   --macro-protein: oklch(0.7 0.21 172);
   --macro-carbs: oklch(0.56 0.3 275);
   --macro-fat: oklch(0.78 0.21 85);
@@ -182,7 +182,7 @@
      to leave to be seen, and a light-mode value carried over here reads as a
      hole in the ring. This is where the saturation reads as neon rather than
      merely bright, so the track goes nearly neutral and stays low. */
-  --macro-calories: oklch(0.7 0.28 25);
+  --macro-calories: oklch(0.74 0.2 48);
   --macro-protein: oklch(0.84 0.21 172);
   --macro-carbs: oklch(0.66 0.3 275);
   --macro-fat: oklch(0.87 0.21 85);
@@ -255,10 +255,10 @@
  */
 .strawberry-matcha {
   /* S104's four macro rings, in this theme's own family rather than the
-     generic four: strawberry, matcha, caramel and a deep berry, each taken
+     generic four: orange, matcha, caramel and a deep berry, each taken
      to chart saturation. The palette's own values are tuned to sit behind
      type, which is too pale for an arc to separate from its track. */
-  --macro-calories: oklch(0.62 0.19 12);
+  --macro-calories: oklch(0.67 0.21 42);
   --macro-protein: oklch(0.56 0.17 131);
   --macro-carbs: oklch(0.64 0.14 58);
   --macro-fat: oklch(0.5 0.14 335);
