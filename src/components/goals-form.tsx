@@ -306,14 +306,14 @@ export function GoalsForm({
       <ToggleGroup
         type="single"
         variant="outline"
-        className="w-full"
+        className="w-full flex-wrap"
         value={direction}
         onValueChange={(next) => setDirection(next as typeof direction)}
         aria-label="Weight goal direction"
       >
-        <ToggleGroupItem value="lose" className="h-11 flex-1 px-2">Lose</ToggleGroupItem>
-        <ToggleGroupItem value="maintain" className="h-11 flex-1 px-2">Maintain</ToggleGroupItem>
-        <ToggleGroupItem value="gain" className="h-11 flex-1 px-2">Gain</ToggleGroupItem>
+        <ToggleGroupItem value="lose" className="h-11 min-w-fit flex-1 px-1">Lose</ToggleGroupItem>
+        <ToggleGroupItem value="maintain" className="h-11 min-w-fit flex-1 px-1">Maintain</ToggleGroupItem>
+        <ToggleGroupItem value="gain" className="h-11 min-w-fit flex-1 px-1">Gain</ToggleGroupItem>
       </ToggleGroup>
       {(direction === "lose" || direction === "gain") && (
         <Field>
@@ -391,7 +391,7 @@ export function GoalsForm({
 
   return (
     <main className={PAGE}>
-      <header className="px-1 pt-1">
+      <header className="pt-1">
         <h1 className="text-base font-semibold tracking-[-0.01em]">Profile</h1>
         {email && <p className="text-xs text-muted-foreground">{email}</p>}
       </header>

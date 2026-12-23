@@ -5,6 +5,8 @@ import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { PAGE_MARGIN } from "@/lib/ui";
+import { cn } from "@/lib/utils";
 
 /** Reached from the reset email, already signed in by /auth/confirm. */
 export default function ResetPasswordPage() {
@@ -28,7 +30,7 @@ export default function ResetPasswordPage() {
   }
 
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-sm flex-col justify-center px-6">
+    <main className={cn(PAGE_MARGIN, "mx-auto flex min-h-dvh w-full max-w-sm flex-col justify-center")}>
       <h1 className="text-xl font-semibold tracking-tight">Choose a new password</h1>
       <form onSubmit={save} className="mt-4 space-y-5">
         <Field>

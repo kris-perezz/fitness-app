@@ -134,7 +134,7 @@ export function MonthLog({
 
   return (
     <main className={cn(PAGE, "touch-pan-y")} {...back}>
-      <header className="flex items-center gap-1 px-1 py-1">
+      <header className="flex items-center gap-1 py-1">
         <Button size="icon-xl" variant="ghost" aria-label="Back to the log" onClick={goBack}>
             <ChevronLeft className="size-5" />
           </Button>
@@ -148,7 +148,7 @@ export function MonthLog({
           verdict: the same token appears here whether the month ran over or
           under, exactly as it does on every one of the month's days. */}
       {strictMode && (
-        <div className="mb-2 flex items-center justify-center gap-3 px-1 text-xs text-muted-foreground">
+        <div className="mb-2 flex items-center justify-center gap-3 text-xs text-muted-foreground">
           {RING_LEGEND.map(({ key, label, dot }) => (
             <span key={key} className="flex items-center gap-1">
               <span aria-hidden className={cn("size-1.5 rounded-full", dot)} />
@@ -182,7 +182,7 @@ export function MonthLog({
                   logged: DAY_MARK,
                 }),
             // A circle on a square cell, the cell's own radius on the taller
-            // ring cell: a ring drawn round a 48x64 box is an oval, which
+            // ring cell: a ring drawn round a 44x60 box is an oval, which
             // reads as a shape rather than as a mark on today.
             today: strictMode
               ? "rounded-(--cell-radius) ring-2 ring-ring ring-inset"
@@ -196,7 +196,7 @@ export function MonthLog({
           classNames={
             strictMode
               ? {
-                  day: "group/day relative w-(--cell-size) h-17 shrink-0 rounded-(--cell-radius) p-0 text-center select-none",
+                  day: "group/day relative w-(--cell-size) h-15 shrink-0 rounded-(--cell-radius) p-0 text-center select-none",
                 }
               : undefined
           }
@@ -214,14 +214,9 @@ export function MonthLog({
           // not, so tapping is a plain navigation rather than an action.
           onSelect={(day) => day && router.push(`/log?date=${dateKey(day)}`)}
           mode="single"
-          className={cn(
-            "bg-transparent p-0",
-            // 44px square in calm, a full touch target, matching train-home.tsx and
-            // progress-home.tsx exactly. 52px in strict mode, which is the
-            // widest a column can be here: the page gutter and this card's
-            // padding take 24px of a 393px phone, and 369 / 7 is 52.7.
-            strictMode ? "[--cell-size:--spacing(13)]" : "[--cell-size:--spacing(11)]",
-          )}
+          // The smallest full touch target: seven take 308px, and a 360px phone
+          // has 318px left inside the page margins and this card.
+          className="bg-transparent p-0 [--cell-size:--spacing(11)]"
         />
       </Card>
     </main>

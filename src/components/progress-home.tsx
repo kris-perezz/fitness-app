@@ -821,7 +821,7 @@ function WeightChart({
         <ToggleGroup
           type="single"
           size="sm"
-          className="gap-0 rounded-full bg-muted/60 p-0.5"
+          className="flex-wrap gap-0 rounded-full bg-muted/60 p-0.5"
           value={windowKey}
           // A single ToggleGroup deselects when its active item is pressed
           // again, which would leave the chart with no window at all; ignore

@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { PAGE_MARGIN } from "@/lib/ui";
+import { cn } from "@/lib/utils";
 
 export const metadata = { title: "Terms of Use" };
 
@@ -6,7 +8,7 @@ const H = "mt-6 text-xl font-semibold";
 
 export default function TermsPage() {
   return (
-    <main className="mx-auto w-full max-w-md space-y-3 px-6 py-10 text-base leading-relaxed wrap-anywhere md:max-w-2xl">
+    <main className={cn(PAGE_MARGIN, "mx-auto w-full max-w-md space-y-3 py-10 text-base leading-relaxed wrap-anywhere md:max-w-2xl")}>
       <h1 className="text-2xl font-semibold tracking-tight">Terms of Use</h1>
       <p className="text-muted-foreground">Last updated 2026-10-22</p>
 

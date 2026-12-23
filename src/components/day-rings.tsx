@@ -66,7 +66,7 @@ const TRACK = "var(--macro-track)";
  * one without cutting every arc into a few dozen segments.
  *
  * It is off because there is not enough arc here for depth to read as depth.
- * At 48px across, four rings deep, a 3px stroke, the shading landed as noise:
+ * At 40px across, four rings deep, a 2.5px stroke, the shading landed as noise:
  * a hard seam at twelve o'clock where the sweep wrapped, and a cap that had to
  * be drawn as a separate dot because a mask has no `strokeLinecap`. Apple's
  * grid rings are about twice this across and there are three of them.
@@ -90,17 +90,15 @@ const OVER_SHADOW = "drop-shadow(0 0 1.5px rgb(0 0 0 / 0.55))";
 export const RING_LEGEND = RING_ORDER;
 
 /**
- * A 48px mark in a 52px-wide, 68px-tall cell -- see month-log.tsx for the
+ * A 40px mark in a 44px-wide, 60px-tall cell -- see month-log.tsx for the
  * layout arithmetic that size comes from.
  *
- * The stroke is what four rings have to be paid for out of 24px of radius,
- * and the innermost ring is what a thick one costs: at 4px and a 1.5px gap it
- * had a 7px hole, which is not a ring but a dot with a dimple. 3px and a 1px
- * gap opens that to 18px and still leaves the outer ring landing exactly on
- * the mark's edge -- 22.5 + 1.5 = 24.
+ * The stroke is what four rings have to be paid for out of 20px of radius,
+ * and the innermost ring is what a thick one costs: too small a hole is not a
+ * ring but a dot with a dimple. 2.5px and a 1px gap leave a 14px hole.
  */
-const MARK_SIZE = 48;
-const MARK_STROKE = 3;
+const MARK_SIZE = 40;
+const MARK_STROKE = 2.5;
 const MARK_GAP = 1;
 
 /**
@@ -237,7 +235,7 @@ export function DayRingsButton({
           // Start every ring at 12 o'clock, matching the calorie ring.
           // A neighbouring month's day has food on it, so its rings are drawn,
           // but behind the month being read.
-          className={cn("size-12 shrink-0 -rotate-90", modifiers.outside && "opacity-40")}
+          className={cn("size-10 shrink-0 -rotate-90", modifiers.outside && "opacity-40")}
         >
           {RING_ORDER.map(({ key, color }, i) => {
             const { radius, circumference } = ringGeometry(

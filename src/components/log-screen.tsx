@@ -229,7 +229,7 @@ export function LogScreen({
   return (
     <>
       <main className={cn(PAGE, "touch-pan-y")} {...swipe}>
-        <header className="flex items-center gap-1 px-1 py-1">
+        <header className="flex items-center gap-1 py-1">
           <Button
             size="icon-xl"
             variant="ghost"

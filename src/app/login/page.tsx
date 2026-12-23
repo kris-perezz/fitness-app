@@ -8,6 +8,8 @@ import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import type { EmailOtpType } from "@supabase/supabase-js";
 import { safeNext } from "@/lib/next-path";
+import { PAGE_MARGIN } from "@/lib/ui";
+import { cn } from "@/lib/utils";
 
 type Mode = "password" | "email" | "signup" | "reset";
 
@@ -136,7 +138,7 @@ export default function LoginPage() {
   const busy = status === "working";
 
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-sm flex-col justify-center px-6">
+    <main className={cn(PAGE_MARGIN, "mx-auto flex min-h-dvh w-full max-w-sm flex-col justify-center")}>
       <h1 className="text-xl font-semibold tracking-tight">
         {mode === "signup" ? "Create an account" : mode === "reset" ? "Reset password" : "Sign in"}
       </h1>

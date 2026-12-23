@@ -99,7 +99,7 @@ export function ExerciseScreen({
 
   return (
     <main className={cn(PAGE, "touch-pan-y")} {...back}>
-      <header className="flex items-center gap-1 px-1 py-1">
+      <header className="flex items-center gap-1 py-1">
         <Button size="icon-xl" variant="ghost" aria-label="Back to training" onClick={goBack}>
             <ChevronLeft className="size-5" />
           </Button>

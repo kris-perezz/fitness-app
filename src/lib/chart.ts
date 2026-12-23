@@ -58,7 +58,7 @@ export const AXIS_TICK = { fontSize: "0.75rem" } as const;
 export const X_AXIS = {
   tickLine: false,
   axisLine: false,
-  tickMargin: 8,
+  tickMargin: 12,
   minTickGap: 48,
   tick: AXIS_TICK,
 } as const;

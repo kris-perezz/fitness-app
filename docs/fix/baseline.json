@@ -65,7 +65,7 @@
       "strawberry": 19
     },
     "trends": {
-      "dark": 15,
+      "dark": 14,
       "light": 0,
       "strawberry": 0
     },
@@ -591,10 +591,10 @@
     "recipes": 0,
     "recipe": 5,
     "goals": 6,
-    "progress": 32,
+    "progress": 31,
     "trends": 0,
     "train": 34,
-    "workout": 29,
+    "workout": 27,
     "exercise": 6,
     "privacy": 0,
     "terms": 0,
@@ -611,7 +611,7 @@
     "whichday": 33,
     "weighin": 0,
     "exercisepicker": 0,
-    "setform": 8
+    "setform": 7
   },
   "COD-01": {
     "app": 5,

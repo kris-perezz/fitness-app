@@ -12,6 +12,9 @@
 export const SURFACE =
   "gap-0 border border-border/60 py-0 shadow-[var(--shadow-card)] ring-0";
 
+/** Capped by the screen's width, so larger text does not also lose room to wider margins. */
+export const PAGE_MARGIN = "px-[min(--spacing(4),5vw)] md:px-6";
+
 /**
  * The gutter, the rhythm between surfaces and the room the nav bar needs.
  *
@@ -26,7 +29,7 @@ export const SURFACE =
  * one. The title bar is the exception: it belongs to what follows it.
  */
 export const PAGE =
-  "mx-auto w-full max-w-md flex-1 space-y-6 px-2 pb-[calc(6rem+env(safe-area-inset-bottom))] pt-1 [&>header]:mb-2 md:max-w-3xl md:px-6 md:pb-10 md:pt-8";
+  `${PAGE_MARGIN} mx-auto w-full max-w-md flex-1 space-y-6 pb-[calc(6rem+env(safe-area-inset-bottom))] pt-1 [&>header]:mb-2 md:max-w-3xl md:pb-10 md:pt-8`;
 
 /**
  * `PAGE`, but as a two-column grid from `lg` up: a wide chart or calendar on
@@ -49,7 +52,7 @@ export const PAGE =
  * row; `content-start` is what stops the rows being handed the slack.
  */
 export const PAGE_SPLIT =
-  "mx-auto w-full max-w-md flex-1 space-y-6 px-2 pb-[calc(6rem+env(safe-area-inset-bottom))] pt-1 md:max-w-3xl md:px-6 md:pb-10 md:pt-8 lg:grid lg:max-w-6xl lg:grid-cols-[minmax(0,1fr)_22rem] lg:content-start lg:items-start lg:gap-6 lg:space-y-0";
+  `${PAGE_MARGIN} mx-auto w-full max-w-md flex-1 space-y-6 pb-[calc(6rem+env(safe-area-inset-bottom))] pt-1 md:max-w-3xl md:pb-10 md:pt-8 lg:grid lg:max-w-6xl lg:grid-cols-[minmax(0,1fr)_22rem] lg:content-start lg:items-start lg:gap-6 lg:space-y-0`;
 
 /**
  * The clipped border keeps marked days in a row from fusing into what reads as a selected range.

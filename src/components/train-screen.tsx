@@ -176,7 +176,7 @@ export function TrainScreen({
   return (
     <>
       <main className={cn(PAGE, "touch-pan-y")} {...back}>
-        <header className="flex items-center gap-1 px-1 py-1">
+        <header className="flex items-center gap-1 py-1">
           {/* ?browse=1, because /train sends you back into an open session on
               sight (S26). A replace, so the phone's back button does not walk
               between the two in a loop. */}
@@ -465,7 +465,7 @@ function SlotSection({
                 moving" is asked while looking at bench, and the answer should not
                 be on another tab. A link rather than a button because it is
                 navigation, and it survives a long-press to open in a new tab. */}
-            <h2 className="truncate text-sm font-semibold">
+            <h2 className="wrap-break-word text-sm font-semibold">
               <Link
                 href={`/exercise/${slot.exercise_id}`}
                 className="underline-offset-4 hover:underline"
@@ -526,7 +526,7 @@ function SlotSection({
                   {set.set_index + 1}
                 </TableCell>
                 <TableCell>
-                  <span className="flex items-center gap-1">
+                  <span className="flex flex-wrap items-center gap-1">
                     <span className="tabular-nums">
                       {set.load_lb === 0 ? "BW" : loadText(set.load_lb, unit)}
                     </span>
@@ -871,7 +871,7 @@ function SetForm({
         </Field>
       </CardContent>
 
-      <CardFooter className="gap-2">
+      <CardFooter className="flex-wrap gap-2">
         {/* Warm-ups stay in history but out of volume (S32 / decision 5).
             The registry Toggle's own on-state is `bg-muted` -- the same colour
             as its hover -- which at arm's length on a phone is indistinguishable
