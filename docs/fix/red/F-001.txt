@@ -1,0 +1,24 @@
+$ node scripts/fix/with-local-db.mjs test:e2e --project=phone licence
+(2026-12-22, before the notice existed; call logs and trace paths trimmed)
+
+  ok 1 [setup] e2e/auth.setup.ts:3:6 sign in and set targets
+  x  2 [phone] e2e/licence.spec.ts:34:5 F-001 My foods carries the Open Food Facts licence notice
+  x  3 [phone] e2e/licence.spec.ts:42:5 F-001 the add sheet carries the notice with an Open Food Facts result
+  x  4 [phone] e2e/licence.spec.ts:48:5 F-001 the amount step carries the notice for an Open Food Facts food
+  x  5 [phone] e2e/licence.spec.ts:56:5 F-001 the food detail carries the notice for an Open Food Facts food
+  x  6 [phone] e2e/licence.spec.ts:65:5 F-001 a logged Open Food Facts food carries the notice in its detail
+  x  7 [phone] e2e/licence.spec.ts:74:5 F-001 a recipe ingredient from Open Food Facts carries the notice
+  ok 8 [phone] e2e/licence.spec.ts:86:5 F-001 a food from another source does not credit Open Food Facts
+
+All six failed at the same assertion, e2e/licence.spec.ts:12, each in its own screen or sheet:
+
+    Error: expect(locator).toHaveCount(expected) failed
+    Locator:  locator('main:not([aria-busy])').getByText('Contains information from Open Food Facts, which is made available here under the Open Database License (ODbL).')
+    Expected: 1
+    Received: 0
+    Timeout:  10000ms
+
+  6 failed
+  2 passed (1.4m)
+
+Test 8 guards against crediting the wrong source, so it passes before the fix as well.
