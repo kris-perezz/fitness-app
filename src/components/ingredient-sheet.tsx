@@ -1,13 +1,13 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition } from "react";
-import { ChevronLeft } from "lucide-react";
 import { amountLabel, scale, show, qtyLabel, basisLabel, type Food } from "@/lib/food";
 import { addRecipeIngredient, saveScannedFood } from "@/app/actions";
 import { reach } from "@/lib/reach";
 import { FoodPicker, type PickerStep } from "@/components/food-picker";
 import { FoodSourceBadge } from "@/components/food-source-badge";
 import { OffNotice } from "@/components/off-notice";
+import { StepBack } from "@/components/step-back";
 import {
   Drawer,
   DrawerContent,
@@ -191,14 +191,7 @@ function IngredientQtyStep({
   return (
     <div className="flex min-h-0 flex-1 flex-col touch-pan-y" {...back}>
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-4">
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={onBack}
-          className="-ml-2 mb-4 text-muted-foreground"
-        >
-          <ChevronLeft className="size-4" /> Back
-        </Button>
+        <StepBack onClick={onBack} />
 
         <div className="flex items-center gap-2">
           <h3 className="text-base font-semibold leading-tight">{food.name}</h3>

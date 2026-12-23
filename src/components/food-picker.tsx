@@ -4,7 +4,6 @@ import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import {
   Camera,
   ChevronDown,
-  ChevronLeft,
   ImageUp,
   Leaf,
   Sparkles,
@@ -29,6 +28,7 @@ import type { LabelDraft, LabelResult, PrintedServing } from "@/lib/label";
 import { BarcodeScanner } from "@/components/barcode-scanner";
 import { FoodSourceBadge } from "@/components/food-source-badge";
 import { OffNotice } from "@/components/off-notice";
+import { StepBack } from "@/components/step-back";
 import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
 import { Input } from "@/components/ui/input";
@@ -724,14 +724,7 @@ function LabelStep({
   return (
     <div className="flex min-h-0 flex-1 flex-col touch-pan-y" {...back}>
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-4">
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={onBack}
-          className="-ml-2 mb-4 text-muted-foreground"
-        >
-          <ChevronLeft className="size-4" /> Back
-        </Button>
+        <StepBack onClick={onBack} />
 
         {/* Cleared on change so picking the same file again fires it again. */}
         <input

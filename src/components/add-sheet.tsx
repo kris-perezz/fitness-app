@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition } from "react";
-import { Camera, ChevronDown, ChevronLeft, ImageUp, Sparkles, X } from "lucide-react";
+import { Camera, ChevronDown, ImageUp, Sparkles, X } from "lucide-react";
 import {
   MEALS,
   amountLabel,
@@ -28,6 +28,7 @@ import { post, reach } from "@/lib/reach";
 import { FoodPicker, type PickerStep } from "@/components/food-picker";
 import { FoodSourceBadge } from "@/components/food-source-badge";
 import { OffNotice } from "@/components/off-notice";
+import { StepBack } from "@/components/step-back";
 import {
   Drawer,
   DrawerContent,
@@ -406,14 +407,7 @@ function QtyStep({
   return (
     <div className="flex min-h-0 flex-1 flex-col touch-pan-y" {...back}>
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-4">
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={onBack}
-          className="-ml-2 mb-4 text-muted-foreground"
-        >
-          <ChevronLeft className="size-4" /> Back
-        </Button>
+        <StepBack onClick={onBack} />
 
         <div className="flex items-center gap-2">
           <h3 className="text-base font-semibold leading-tight">{food.name}</h3>
@@ -766,14 +760,7 @@ function CustomStep({
       }}
     >
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-4">
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={onBack}
-          className="-ml-2 mb-4 text-muted-foreground"
-        >
-          <ChevronLeft className="size-4" /> Back
-        </Button>
+        <StepBack onClick={onBack} />
 
         <h3 className="text-base font-semibold leading-tight">Describe a food</h3>
         <p className="mt-1 mb-4 text-xs text-muted-foreground">

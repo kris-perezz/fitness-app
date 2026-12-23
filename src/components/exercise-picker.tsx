@@ -1,11 +1,12 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
-import { ChevronLeft, Plus, Search } from "lucide-react";
+import { Plus, Search } from "lucide-react";
 import { searchExercises, EQUIPMENT, MUSCLE_GROUPS, type Exercise } from "@/lib/training";
 import { matchedAlias } from "@/lib/search";
 import { createExercise } from "@/app/training-actions";
 import { reach } from "@/lib/reach";
+import { StepBack } from "@/components/step-back";
 import {
   Drawer,
   DrawerContent,
@@ -286,14 +287,7 @@ function CreateStep({
   return (
     <div className="flex min-h-0 flex-1 flex-col touch-pan-y" {...back}>
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-4">
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={onBack}
-          className="-ml-2 mb-4 text-muted-foreground"
-        >
-          <ChevronLeft className="size-4" /> Back
-        </Button>
+        <StepBack onClick={onBack} />
 
         <Field>
           <FieldLabel htmlFor="exercise_name" className="text-xs font-normal text-muted-foreground">
