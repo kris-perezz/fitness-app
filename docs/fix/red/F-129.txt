@@ -1,0 +1,14 @@
+$ node scripts/fix/shots.mjs F-129 before goals.spec
+(runs: test:e2e --project=phone goals.spec; 2026-12-22, with src/ unchanged; code frames, call log and trace paths trimmed)
+
+  ok 1 [setup] e2e/auth.setup.ts:3:6 sign in and set targets
+  x  2 [phone] e2e/goals.spec.ts:4:5 F-129 the rate slider and the switches on Profile have a name
+
+    Error: expect(locator).toHaveAccessibleName(expected) failed
+    Locator: locator('main:not([aria-busy])').getByRole('slider')
+    Expected pattern: /^Rate\b/
+    Received string:  ""
+
+  1 failed, 1 passed
+
+The two switch checks did not fail: both switches already get their names from their labels.
