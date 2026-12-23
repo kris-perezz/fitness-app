@@ -572,6 +572,19 @@ Protection of main (2026-12-22): Kristian confirmed that GitHub requires a pull 
   - A slip: 75d27d9 was committed although the guard had refused it, because the guard and the commit were started together. It had reworded one assertion's message, and the new version accepted see-through colours. 81b1430 brings back the refusal of a see-through background, which is where it matters, and the guard passes. Always wait for the guard's answer before starting `git commit`.
   - Browser suite all green in its two parts (114 and 71, sign-in counted in both). `measure`: no count changed. `npm test` 244 pass, type check and `check:ui` clean, lint 0 errors and the same 27 warnings, coverage and guard pass.
 
+- CI on f33f014 (2026-12-23, run 51298404566, the first with F-196): fully green, the frame-time test included. Question 10 still stands, because that test fails now and then.
+
+- D6 of critic round 2, today in "Which day?" (2026-12-23): fixed in `src/components/ui/calendar.tsx`, so it holds for every calendar where one day can be picked (test ef39617, fix f63089e) [F-002]. That was the last one for the grader; D4 waits for question 11.
+  - A picked today now has a ring in the colour of its digit, 2 px inside the edge, as `DAY_MARK` draws it. When it is not picked it keeps its grey ring.
+  - Red proof in `docs/fix/red/F-002-picker.txt`: on the old code the picked today had no ring of its own in any theme (0 where 3 is asked); the state that is not picked passed. The new test is in `e2e/today.spec.ts`, at phone width.
+  - The pictures are `whichday-today-*.png` in `docs/fix/shots/F-002/`. The picked ones in dark and strawberry were looked at after the fix.
+  - Not covered: picking a range of days, which no screen does, and a picked today under a mouse. For critic round 3, read from the code and not checked: in dark, `dark:hover:text-foreground` may give the digit of a picked day a light colour on a light fill while the mouse is on it.
+  - Browser suite all green in its two parts (114 and 72, sign-in counted in both). `measure` gave "baseline: ok, 0 lower". `npm test` 244 pass, type check and `check:ui` clean, lint 0 errors and the same 27 warnings, coverage and guard pass.
+
+- "After" pictures for Gate A, taken again (2026-12-23): all 42 in `docs/fix/shots/A/after/` now show the app as of f63089e, with the new text colours, strawberry's locked green and the clearer field edges.
+  - 24 files changed: all 14 in strawberry, and ten in dark or light. Five were looked at: privacy and terms in strawberry (the contact address is painted over in both), Profile in light, a workout in dark, Progress in strawberry. The legal pages in dark and light are identical to the earlier files, which were checked before.
+  - Seen by eye, not measured, for critic round 3 to judge: on Progress in strawberry the pink dots of the single weigh-ins are faint next to the trend line. F-105 is about chart marks and may cover them.
+
 ## Gate lines
 
 GATE 0: AWAITING KRISTIAN 2026-12-22 Not every suite is green: four browser tests fail on two real app faults (question 5), and on GitHub a fifth failed by 0.1 ms (question 7). Everything else passed: coverage 825/825 mapped; baseline committed and matched on this PC and on GitHub; both scratch commits refused and reverted (docs/fix/red/gate0-guard.txt); guard, unit tests, lint, types and check:ui green on this PC and in CI run 51154902763 on 393cf8d. Kristian must confirm: (1) the backlog grouping, question 3; (2) how the four known failures count, question 5; (3) how to treat the frame-time test, question 7; (4) in GitHub settings, that main requires a pull request and blocks force pushes and deletion, leaving `ci` not required until it is green.
@@ -603,21 +616,20 @@ Run `node scripts/fix/coverage.mjs`. Stage the files, then run `node scripts/fix
 Gates 0 and L have passed. Phase A is under way (plan 4.4 and the phase A paragraph in section 6). Work through its rows in the order of `backlog.md`, one per run.
 
 1. First read the CI result of the newest pushed commit (steps below). The frame-time test of question 10 may be red.
-2. If anything else is red there, look at that first. Otherwise do the grader for critic round 2, one chunk per run, test first. Read `docs/fix/critic/A-2.md`, sections C and E, before starting.
-   - Done: D5, D1, D2 and D7 (F-193, F-194, F-195, F-023), and D3 (F-196).
-   - Now: D6, today's mark in "Which day?" once today is the picked day (F-002, F-005). That is the last one for the grader. In `src/components/ui/calendar.tsx`, `today` styles the table cell, and the picked day's button covers the cell exactly, so its solid fill hides the ring. Find where "Which day?" adds the ring, and draw today's mark on top of the button when it is picked: a ring in the colour of the digit, 2 px inside the edge, as `DAY_MARK` in `src/lib/ui.ts` does. Test first: press today in a time zone where it is about noon, as `e2e/today.spec.ts` does, and ask for 3:1 against the fill in all three themes. Today when it is not picked must keep its ring. D4 waits for question 11.
-   - Add new rows for what has none to `scripts/fix/causes.mjs`, with `critic A-2` as the source, and rerun `backlog.mjs`.
-   - Then take the "after" pictures again, because the colours change, and do critic round 3.
+2. If anything else is red there, look at that first. Otherwise do critic round 3 for phase A, as set out in step 5. It is the only task of its run. Read `docs/fix/critic/A-1.md` and `A-2.md` first, for the form and for what was already looked at.
+   - The grader for round 2 is done: D1 to D3 and D5 to D7. D4 waits for question 11.
+   - What the grader changed since round 2 (1f98396), to be judged: the text colours (F-193 to F-195, F-023), the field edges (F-196) and today in the day picker (F-002).
+   - If round 3 finds problems, its grader comes next. Add new rows for what has none to `scripts/fix/causes.mjs`, with `critic A-3` as the source, and rerun `backlog.mjs`.
    - If the F-006 test in `e2e/account.spec.ts` fails again, read its entry in the run log first.
 3. A good order of work: run the new test and keep its output, make the fix, run the test again, and only then commit the test and the fix, one after the other. That way a wrong assertion is found before it is committed. Settle how the test is split up before that first run. To see old code again, commit first, then use `git restore --source=<hash> -- src` and undo it with `git restore -- src`. `git stash`, `sed -i` and calling `eslint` directly are denied (`npm run lint` works).
 4. F-191 waits for question 10.
 5. What is left of phase A, in this order:
-   - Done: the "after" pictures, as of 80734fe. The command to take them again: `node scripts/fix/with-local-db.mjs measure --shots=docs/fix/shots/A/after`, with the local stack running and the PC to itself. It makes the same 42 pictures as `before/` and measures nothing. Look at some of them, and check that the contact address on privacy and terms is painted over before committing (R11). Take them again if a later critic round changes how the app looks.
+   - Done: the "after" pictures, as of f63089e. The command to take them again: `node scripts/fix/with-local-db.mjs measure --shots=docs/fix/shots/A/after`, with the local stack running and the PC to itself. It makes the same 42 pictures as `before/` and measures nothing. Look at some of them, and check that the contact address on privacy and terms is painted over before committing (R11). Take them again if a later critic round changes how the app looks.
    - Done: critic round 1, in `docs/fix/critic/A-1.md`.
    - Done: the grader for round 1, C1 to C8.
    - Done: critic round 2, in `docs/fix/critic/A-2.md`.
-   - Now (step 2): the grader for round 2, only D6 left, and then the "after" pictures.
-   - After that: critic round 3, written to `docs/fix/critic/A-3.md`, the only task of its run. The critic judges only from files, diffs, test output and pictures, and fixes nothing. It checks that red proofs are real, that no test was weakened, that pictures match the claims, and that each fix sits in the shared place. It must add at least 5 missed problems with proof, or say that none were found, which ends the rounds. Look first at what rounds 1 and 2 did not: Train and the calm month view with today logged, long messages at 200% text, states that need typing or a failed request, and what the grader changed. Also look for raised timeouts or retries outside `e2e/thresholds.ts`, which the guard does not see. At most 4 rounds, then the gate line.
+   - Done: the grader for round 2, and the "after" pictures again.
+   - Now (step 2): critic round 3, written to `docs/fix/critic/A-3.md`, the only task of its run. The critic judges only from files, diffs, test output and pictures, and fixes nothing. It checks that red proofs are real, that no test was weakened, that pictures match the claims, and that each fix sits in the shared place. It must add at least 5 missed problems with proof, or say that none were found, which ends the rounds. Look first at what rounds 1 and 2 did not: Train and the calm month view with today logged, long messages at 200% text, states that need typing or a failed request, and what the grader changed. Also look for raised timeouts or retries outside `e2e/thresholds.ts`, which the guard does not see. At most 4 rounds, then the gate line.
    - The Gate A line is AWAITING KRISTIAN, with the evidence of plan section 6. It must list these decisions for Kristian: the orange Calories ring (picture `docs/fix/shots/F-190/after/logmonth-strawberry-matcha.png`), 16 or 24 px at the sides of sheets, the square marks on calendar days (F-012), the smaller rings on the month screen (F-009), and questions 10 and 11. With the orange, say that against the empty part of the ring it has only 2.64 in light and 2.19 in strawberry. Also say that strawberry's green is now the locked `#4e6d1e`, and that amber text in light and strawberry is now brownish (F-193), and that text fields and toggles have a much clearer edge (F-196).
 6. Run `git add`, the guard and `git commit` as separate plain commands, and wait for the guard's answer before committing. One line that joined them with a shell variable was denied, and so was one that piped a test run through `sed` and `tee`.
 7. To save time, run the checks that do not depend on each other at the same time (unit tests, types, lint, `check:ui`, coverage, reading CI). The browser suite and the measurement each still run alone, because they share a port, a build folder and an account. The suite is faster in two parts, one after the other: first `test:e2e --workers=3 account badge calendar colour contrast field focus goals licence shadow shape size spacing toast type routes`, which leave the data as it is, then `test:e2e a11y food perf rules sheets tabs today train weigh`, which write or measure time and need the PC to themselves. Add each new spec to one of the two lists. For a row's pictures, add `-g F-NNN` to `shots.mjs` both times, so before and after hold the same set.
@@ -650,9 +662,9 @@ Only `measure --save` writes `docs/fix/baseline.json`; never edit it by hand. Te
 ```
 Phase: A (GATE A not yet run; gates 0 and L passed)
 Rows: 24 fixed / 0 red / 172 open / 0 wontfix (of 196), grouping approved and frozen
-This run: F-196 fixed (faint edges of fields and switches, 69 → 0)
-Baseline: unchanged, no count higher; COL-02 now counts field edges too
-CI: on 52660ff only the frame-time test of question 10 is red; 47bfff7 has not run yet
-Next: D6 of critic round 2, today's mark in "Which day?", then new "after" pictures and critic round 3
+This run: D6 of critic round 2 fixed under F-002 (today in "Which day?" keeps a ring once picked), and new "after" pictures
+Baseline: unchanged, no count higher
+CI: fully green on f33f014; f63089e has not run yet
+Next: critic round 3 for phase A, written to docs/fix/critic/A-3.md
 Blocked: F-191 on question 10; D4 of critic round 2 on question 11
 ```
