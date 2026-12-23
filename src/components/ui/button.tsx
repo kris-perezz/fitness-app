@@ -20,6 +20,12 @@ const buttonVariants = cva(
           "bg-destructive/10 text-destructive hover:bg-destructive/20 dark:bg-destructive/20 dark:hover:bg-destructive/30",
         link: "text-primary underline-offset-4 hover:underline",
       },
+      // Laid over a quiet variant whose hover colour would replace the red. The red deepens
+      // instead, because the plain one is too faint on the hover fill.
+      tone: {
+        destructive:
+          "text-destructive hover:text-[color-mix(in_oklab,var(--destructive),var(--foreground)_15%)] aria-expanded:text-[color-mix(in_oklab,var(--destructive),var(--foreground)_15%)]",
+      },
       size: {
         default:
           "h-8 gap-2 px-3 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2",
@@ -46,6 +52,7 @@ const buttonVariants = cva(
 function Button({
   className,
   variant = "default",
+  tone,
   size = "default",
   asChild = false,
   ...props
@@ -60,7 +67,7 @@ function Button({
       data-slot="button"
       data-variant={variant}
       data-size={size}
-      className={cn(buttonVariants({ variant, size, className }))}
+      className={cn(buttonVariants({ variant, tone, size, className }))}
       {...props}
     />
   )

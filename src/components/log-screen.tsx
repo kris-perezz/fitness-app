@@ -738,7 +738,8 @@ function EntryDetail({
                 )}
                 <Button
                   variant="outline"
-                  className="h-11 flex-1 text-destructive"
+                  tone="destructive"
+                  className="h-11 flex-1"
                   disabled={pending}
                   onClick={() => {
                     onDelete(entry);

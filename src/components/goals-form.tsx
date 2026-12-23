@@ -619,8 +619,9 @@ export function GoalsForm({
             <Button
               type="button"
               variant="ghost"
+              tone="destructive"
               size="row"
-              className="text-base font-normal text-destructive"
+              className="text-base font-normal"
               disabled={accountPending}
             >
               <Trash2 className="size-4" /> Delete my account

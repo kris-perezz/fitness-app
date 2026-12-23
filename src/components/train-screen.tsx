@@ -289,7 +289,7 @@ export function TrainScreen({
               <Button
                 size="icon-xl"
                 variant="outline"
-                className="text-destructive"
+                tone="destructive"
                 aria-label={allSets === 0 ? "Discard session" : "Delete session"}
                 disabled={pending}
               >
@@ -895,7 +895,8 @@ function SetForm({
             type="button"
             size="icon-xl"
             variant="ghost"
-            className="ml-auto text-destructive"
+            tone="destructive"
+            className="ml-auto"
             aria-label="Delete this set"
             onClick={onDelete}
           >
