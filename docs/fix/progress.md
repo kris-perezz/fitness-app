@@ -1,6 +1,6 @@
 # Fix progress
 
-Phase: L (licence notice). Phase 0 is done.
+Phase: A (design tokens) is next. Phases 0 and L are done.
 
 ## Phase 0 list, in order
 
@@ -41,6 +41,7 @@ Phase: L (licence notice). Phase 0 is done.
    - Suggestion: allow 1 ms for timing noise (limit 51), which still fails a four-frame gap of 66.7 ms. This needs your approval in a backlog row, because it changes the test.
    - The alternative is to leave the frame-time tests out of CI and run them only on this PC.
 8. (Needed in phase A, for F-190 only) Which colour should the Calories ring get instead of red? The choice is Kristian's. Until it is answered, skip F-190, work on the other rows and never pick a colour.
+9. (Not blocking the plan; needed before launch) The app keeps Open Food Facts foods in a catalogue all its users share. Does the licence's share-alike rule apply to that catalogue? The review left this open too, and F-001 does not settle it: it adds only the credit and the licence link. It is a legal question, not a UI fix.
 
 Protection of main (2026-12-22): Kristian confirmed that GitHub requires a pull request and blocks force pushes and deletion. `ci` stays not required until it is green.
 
@@ -194,11 +195,25 @@ Protection of main (2026-12-22): Kristian confirmed that GitHub requires a pull 
   - `measure` "baseline: ok, 0 lower". `npm test` 226 pass, type check and `check:ui` clean, lint 0 errors and the same 27 warnings, coverage 825/825 and 85/85 on 191 rows with the map frozen, guard ok on 64 commits.
   - 52df7ba was not on GitHub during this run, so CI has not run with the new limit. No app code changed.
 
+- F-001, licence notice (2026-12-22): Open Food Facts foods now carry the credit, with links to the database and to the Open Database License (b7b6253). The wording is the example in section 4.3 of the licence.
+  - Red proof in `docs/fix/red/F-001.txt`: 6 of 7 tests failed at 575bc94; the seventh checks that another source is not credited, so it passes before and after. 398d1c3 makes the test count only notices on screen, because the search step stays mounted, hidden, behind the amount step. No assertion changed. After the fix all 7 pass.
+  - The notice is one component, `src/components/off-notice.tsx`. It shows on My foods, the add sheet's lists and online results, the amount steps of the add sheet and the recipe sheet, the food detail and the detail of a logged food. A food the user corrected keeps it through `derived_from`.
+  - Not tested: the online search results, because tests may not call the outside service, and a corrected food. In the online results the notice can appear a second time when the local list above also has such a food.
+  - Not covered: food names in the day's list and in a recipe's ingredient list have no source badge and no notice of their own; the detail one tap away has it for the day's list only.
+  - The first version raised `A11Y-06 foods` from 4 to 5, because the licence link wrapped at 200% text. The links no longer wrap, and `measure` then gave "baseline: ok, 0 lower". Neither rule of F-001 is counted by `measure`, so "4 → 0" rests on the tests and the screenshots in `docs/fix/shots/F-001/`.
+  - The links have their own focus outline at full strength, so they did not raise COL-02. F-002 may make that unnecessary.
+  - Searching the shadcn registry is not allowed for runs, so the choice of a plain paragraph rests on the components already here.
+  - New helper: `node scripts/fix/shots.mjs F-NNN before|after <spec>` runs a spec against the local stack and saves the pictures it takes with `shot()` from `e2e/shots.ts`.
+  - Browser suite 87 of 91, failing only on the four known failures. `npm test` 226 pass, type check and `check:ui` clean, lint 0 errors and the same 27 warnings, coverage and guard pass.
+- F-191 (2026-12-22): CI run 51221280379 on 8eb9870 passed the frame-time tests at both widths with the 51 ms limit, so the row is `fixed`. In that run `checks` and `measure` are green, and `test:e2e` has 80 passed and only the four known failures.
+
 ## Gate lines
 
 GATE 0: AWAITING KRISTIAN 2026-12-22 Not every suite is green: four browser tests fail on two real app faults (question 5), and on GitHub a fifth failed by 0.1 ms (question 7). Everything else passed: coverage 825/825 mapped; baseline committed and matched on this PC and on GitHub; both scratch commits refused and reverted (docs/fix/red/gate0-guard.txt); guard, unit tests, lint, types and check:ui green on this PC and in CI run 51154902763 on 393cf8d. Kristian must confirm: (1) the backlog grouping, question 3; (2) how the four known failures count, question 5; (3) how to treat the frame-time test, question 7; (4) in GitHub settings, that main requires a pull request and blocks force pushes and deletion, leaving `ci` not required until it is green.
 
 GATE 0: PASS 2026-12-22 Approved by Kristian (questions 3, 5 and 7, and the protection of main). Rechecked on 52df7ba on this PC: browser suite 80 of 84, failing only on the four known failures Kristian accepted until phase A (F-004, F-129); coverage 825/825 mapped to 191 rows, grouping frozen; baseline committed and matched, 0 counts higher; both scratch commits refused and reverted (docs/fix/red/gate0-guard.txt); guard, 226 unit tests, lint, types and check:ui pass. Last CI result is run 51154902763 on 393cf8d: checks and measure green, test:e2e red on those four and the frame-time test since changed in F-191; CI has not run on 52df7ba yet.
+
+GATE L: PASS 2026-12-22 F-001 is fixed. Red proof docs/fix/red/F-001.txt (6 of 7 tests failed at 575bc94); green at b7b6253, all 7 pass in the full browser suite on this PC, which failed only on the four known failures (F-004, F-129). Screenshots in docs/fix/shots/F-001/after: Foods (foods.png), the add sheet (addsheet.png, food-amount.png) and the food detail (food-detail.png). Measure: no count above the baseline. CI has not run on b7b6253 yet.
 
 ## Filling in the test column
 
@@ -220,14 +235,14 @@ Run `node scripts/fix/coverage.mjs`. Stage the files, then run `node scripts/fix
 
 ## Next
 
-Gate 0 has passed. Phase L has one row, F-001: Open Food Facts foods are shown without the licence notice or link (rules LIC-06 and TRU-06, screens foods and addsheet).
+Gates 0 and L have passed. Phase A is next (plan 4.4 and the phase A paragraph in section 6). Work through its rows in the order of `backlog.md`, one per run.
 
-1. First read the CI result of the newest pushed commit (steps below). If `P1-P3: opening the sheet on ${sheet.page}` passes there at both widths, set F-191 to `fixed` in `backlog.md`. If it still fails, record the time it took and leave the row open; do not raise the limit.
-2. Read AGENTS.md, then the review's LIC-06 and TRU-06 rows in `docs/strict-review/grades/` and their rules, to learn what the notice must say.
-3. Follow section 7 of the plan: a browser test first (`test: … [F-001]`, output in `docs/fix/red/F-001.txt`), then the fix in the shared place. Attribution and a licence link must appear wherever Open Food Facts foods appear: Foods, the add sheet and the food detail. Gate L needs screenshots of all three.
-4. The seeded user has two Open Food Facts foods, but none in the add sheet's Recent list, so the test has to search for one there. Changing the seed would change the baseline counts.
-5. Neither rule of F-001 is counted by `measure`, so its test and screenshots are the proof. New text and links must not raise any other count (R2).
-6. In the full browser suite only the four known failures may be red.
+1. First read the CI result of the newest pushed commit (steps below). The 7 new F-001 tests should pass there, and only the four known failures may be red.
+2. Before the first token changes, take the "before" pictures Gate A needs: the 14 routes in 3 themes, into `docs/fix/shots/A/before/`. No script does this yet; the routes are in `scripts/fix/measure/screens.mjs`. Use the seeded user only. Afterwards the old look can only be seen by going back to an old commit.
+3. Then F-002: the focus ring is drawn at half strength and stays under 3:1 (rules A11Y-03, COL-02, COL-07). The locked scale says the ring uses `--muted-foreground`. `src/app/globals.css` sets `--ring` in each of the three themes and `outline-ring/50` in its base layer; look for other half-strength uses, such as `ring-ring/50`, in `src/components/ui/`.
+4. Test first, as in section 7 of the plan: `test: … [F-002]` with its output in `docs/fix/red/F-002.txt`, then the fix. COL-02 and COL-07 are counted, so both must drop; write the lower counts with `measure --save`.
+5. Kristian wants F-004 and F-129 fixed in this phase, because they cause the four known failures. F-190 waits for question 8.
+6. The design-scale lint (R6) also belongs to phase A.
 
 How to read a CI result:
 
@@ -255,11 +270,11 @@ Only `measure --save` writes `docs/fix/baseline.json`; never edit it by hand. Te
 ## Status
 
 ```
-Phase: L (gate 0 passed, gate L not yet run)
-Rows: 0 fixed / 0 red / 191 open / 0 wontfix (of 191), grouping approved and frozen
-This run: all checks run again after Kristian's answers; gate 0 passed
+Phase: L is done (gates 0 and L passed); phase A is next
+Rows: 2 fixed / 0 red / 189 open / 0 wontfix (of 191), grouping approved and frozen
+This run: F-001 fixed (4 → 0 review rows), F-191 fixed (CI passed it)
 Baseline: 442 counts for 15 rules, 4102 places that break a rule (not comparable with 825); unchanged
-CI: 393cf8d is the last result read: checks and measure green, test:e2e and so ci red (four known failures, one since addressed by F-191)
-Next: read CI for F-191, then F-001 licence notice
+CI: 8eb9870 is the last result read: checks and measure green, test:e2e and so ci red on the four known failures only
+Next: "before" pictures for Gate A, then F-002 focus ring
 Blocked: F-190 only, on question 8
 ```
