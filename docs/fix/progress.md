@@ -447,6 +447,14 @@ Protection of main (2026-12-22): Kristian confirmed that GitHub requires a pull 
   - For Gate A, a decision for Kristian: 50 of the 92 are `px-5` (20 px), mostly at the sides of sheets. Should sheets get 16 px like cards, or 24? They stay in the list until then.
   - No app code changed. The four browser specs that read the source with `scanCode` (colour, shape, size, type) pass, 19 of 19 with sign-in; the other browser specs were not run. `measure` gave "baseline: ok, 0 lower". `npm test` 236 pass, type check and `check:ui` clean, lint 0 errors and the same 27 warnings, coverage and guard pass.
 
+- "After" pictures for Gate A (2026-12-23): 42 pictures, the same 14 screens and 3 themes as `before/`, in `docs/fix/shots/A/after/`. They show the app as of 3bb9a6a.
+  - The contact address is painted over in all six privacy and terms pictures; each was looked at. Seven other "after" pictures were opened too. The rest were not.
+  - Strawberry's green is still the old one (`oklch(0.62 0.145 130)`), not the locked `#4e6d1e`. That is F-023, a phase B row, so it is expected here. Tell Kristian at Gate A, because plan 4.4 lists that colour.
+  - Seen by eye, not measured, for critic round 1 to judge: on Profile the title block sits right above the first card, much closer than the 24 px between cards; on a workout "Add set" is set further in than the lift's name; "Show 7 more" on Progress has square corners where other buttons have 12 px (it did before too).
+  - No app code changed, so the browser suite and the measurement were not run. `npm test` 236 pass, `check:ui` clean, lint 0 errors and the same 27 warnings, coverage passes.
+
+- CI on 3bb9a6a (2026-12-23, run 51276799492, the first with the design-scale lint): `checks` green; `measure` and `test:e2e` were still running when this run ended. On 0bcc162 `test:e2e` was still running too, so its result is not known.
+
 ## Gate lines
 
 GATE 0: AWAITING KRISTIAN 2026-12-22 Not every suite is green: four browser tests fail on two real app faults (question 5), and on GitHub a fifth failed by 0.1 ms (question 7). Everything else passed: coverage 825/825 mapped; baseline committed and matched on this PC and on GitHub; both scratch commits refused and reverted (docs/fix/red/gate0-guard.txt); guard, unit tests, lint, types and check:ui green on this PC and in CI run 51154902763 on 393cf8d. Kristian must confirm: (1) the backlog grouping, question 3; (2) how the four known failures count, question 5; (3) how to treat the frame-time test, question 7; (4) in GitHub settings, that main requires a pull request and blocks force pushes and deletion, leaving `ci` not required until it is green.
@@ -478,15 +486,15 @@ Run `node scripts/fix/coverage.mjs`. Stage the files, then run `node scripts/fix
 Gates 0 and L have passed. Phase A is under way (plan 4.4 and the phase A paragraph in section 6). Work through its rows in the order of `backlog.md`, one per run.
 
 1. First read the CI result of the newest pushed commit (steps below). The frame-time test of question 10 may be red.
-2. If anything else is red there, look at that first. Otherwise take the "after" pictures and start the critic rounds (step 5). The design-scale lint is on, and every row of phase A except the blocked F-191 is fixed.
+2. If anything else is red there, look at that first. Otherwise do critic round 1 (step 5), the only task of that run. The design-scale lint is on, and every row of phase A except the blocked F-191 is fixed.
 3. A good order of work: run the new test and keep its output, make the fix, run the test again, and only then commit the test and the fix, one after the other. That way a wrong assertion is found before it is committed. Settle how the test is split up before that first run, because the old code cannot be brought back afterwards: `git stash` is denied, and so are `sed -i` and calling `eslint` directly (`npm run lint` works).
 4. F-191 waits for question 10.
 5. What is left of phase A, in this order:
-   - Take the "after" pictures: `node scripts/fix/with-local-db.mjs measure --shots=docs/fix/shots/A/after`. It makes the same 42 pictures as `before/` and measures nothing. Look at some of them, and check that the contact address on privacy and terms is painted over before committing (R11). Take them again if a later critic round changes how the app looks.
+   - Done: the "after" pictures. To take them again: `node scripts/fix/with-local-db.mjs measure --shots=docs/fix/shots/A/after`. It makes the same 42 pictures as `before/` and measures nothing. Look at some of them, and check that the contact address on privacy and terms is painted over before committing (R11). Take them again if a later critic round changes how the app looks.
    - Critic round 1 (plan section 6, "Critic rounds"). The critic judges only from files, diffs, test output and pictures, and fixes nothing. It checks that red proofs are real, re-running five of them where the rules allow (R3; `git checkout` of an old commit may be denied, so say so if it is), that no test was weakened, that pictures match the claims, and that each fix sits in the shared place. It must add at least 5 missed problems with proof, or say that none were found, which ends the rounds. Write the result to `docs/fix/critic/A-1.md`.
-   - Start the critic with the points this run log leaves to it: search it for "critic round". Also look for raised timeouts or retries outside `e2e/thresholds.ts`, which the guard does not see.
+   - Start the critic with the points this run log leaves to it: search it for "critic round" (the entry on the "after" pictures has three more). Also look for raised timeouts or retries outside `e2e/thresholds.ts`, which the guard does not see.
    - The run after a critic is the grader, which fixes what was raised, test first. At most 4 rounds, then the gate line.
-   - The Gate A line is AWAITING KRISTIAN, with the evidence of plan section 6. It must list these decisions for Kristian: the orange Calories ring (picture `docs/fix/shots/F-190/after/logmonth-strawberry-matcha.png`), 16 or 24 px at the sides of sheets, the square marks on calendar days (F-012), the smaller rings on the month screen (F-009), and question 10.
+   - The Gate A line is AWAITING KRISTIAN, with the evidence of plan section 6. It must list these decisions for Kristian: the orange Calories ring (picture `docs/fix/shots/F-190/after/logmonth-strawberry-matcha.png`), 16 or 24 px at the sides of sheets, the square marks on calendar days (F-012), the smaller rings on the month screen (F-009), and question 10. It must also say that strawberry's new green comes in phase B (F-023).
 6. Run `git add`, the guard and `git commit` as separate plain commands. One line that joined them with a shell variable was denied, and so was one that piped a test run through `sed` and `tee`.
 7. To save time, run the checks that do not depend on each other at the same time (unit tests, types, lint, `check:ui`, coverage, reading CI). The browser suite and the measurement each still run alone, because they share a port, a build folder and an account. The suite is faster in two parts, one after the other: first `test:e2e --workers=3 account badge calendar colour focus goals licence shadow shape size spacing type routes`, which only read, then `test:e2e a11y food perf rules sheets tabs train weigh`, which write or measure time and need the PC to themselves. Add each new spec to one of the two lists. For a row's pictures, add `-g F-NNN` to `shots.mjs` both times, so before and after hold the same set.
 
@@ -518,9 +526,9 @@ Only `measure --save` writes `docs/fix/baseline.json`; never edit it by hand. Te
 ```
 Phase: A (GATE A not yet run; gates 0 and L passed)
 Rows: 18 fixed / 0 red / 173 open / 0 wontfix (of 191), grouping approved and frozen
-This run: design-scale lint added to check:ui; 92 older spacing uses on a list that may only shrink
-Baseline: unchanged, no count went up
-CI: on 0bcc162 checks and measure green, test:e2e not finished; last fully green on 96b8076
-Next: the "after" pictures for Gate A, then critic round 1
+This run: the 42 "after" pictures for Gate A
+Baseline: unchanged; not measured, because no app code changed
+CI: on 3bb9a6a checks green, measure and test:e2e not finished; last fully green on 96b8076
+Next: critic round 1 for phase A, written to docs/fix/critic/A-1.md
 Blocked: F-191 on question 10
 ```
