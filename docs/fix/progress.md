@@ -280,6 +280,16 @@ Protection of main (2026-12-22): Kristian confirmed that GitHub requires a pull 
   - `measure` does not count COL-04, so "1 → 0" rests on the test and the pictures in `docs/fix/shots/F-006/`. It gave "baseline: ok, 0 lower", so the baseline did not change.
   - Browser suite 123 of 125, failing only on the two `/goals` tests (F-129). `npm test` 226 pass, type check and `check:ui` clean, lint 0 errors and the same 27 warnings, coverage and guard pass.
 
+- CI on 7cdcba8 (2026-12-22, run 51238082062, the first with F-006): `checks` and `measure` green, `test:e2e` 123 passed and 2 failed, only the known `/goals` failures. The frame-time tests passed this time (question 10 still stands).
+
+- F-129, names on Profile (2026-12-22): screen readers now hear "Rate, percent of body weight a week" on the rate slider (4f50055).
+  - Cause: `src/components/ui/slider.tsx` put the name on the slider's outer box, while the thumb is the part with the slider role. The thumb now gets it. The visible word "Rate" was a label pointing at that outer box, which a label cannot name, so it is plain text now (`FieldTitle`).
+  - The switches had names already, from their labels. The review's script only looked for `aria-label` and text inside the switch, so that part of the row was a false alarm. The test covers both switches, and those two checks passed before the fix too.
+  - Red proof in `docs/fix/red/F-129.txt`: the slider's name was empty. The test runs at phone width only; axe checks `/goals` at both widths.
+  - A11Y-01 on `goals` fell by 1 in each theme, to 0/0/2. The 2 left in strawberry were there before and are not about names. A11Y-04 and FRM-02 are not counted by `measure`; the test is their proof. The before and after pictures in `docs/fix/shots/F-129/` look the same, as expected.
+  - Browser suite 126 of 126, the first full pass, so there are no known failures left on this PC. `npm test` 226 pass, type check and `check:ui` clean, lint 0 errors and the same 27 warnings, coverage and guard pass.
+  - Not tested with a real screen reader; that is on the manual list (plan section 10).
+
 ## Gate lines
 
 GATE 0: AWAITING KRISTIAN 2026-12-22 Not every suite is green: four browser tests fail on two real app faults (question 5), and on GitHub a fifth failed by 0.1 ms (question 7). Everything else passed: coverage 825/825 mapped; baseline committed and matched on this PC and on GitHub; both scratch commits refused and reverted (docs/fix/red/gate0-guard.txt); guard, unit tests, lint, types and check:ui green on this PC and in CI run 51154902763 on 393cf8d. Kristian must confirm: (1) the backlog grouping, question 3; (2) how the four known failures count, question 5; (3) how to treat the frame-time test, question 7; (4) in GitHub settings, that main requires a pull request and blocks force pushes and deletion, leaving `ci` not required until it is green.
@@ -308,16 +318,17 @@ Run `node scripts/fix/coverage.mjs`. Stage the files, then run `node scripts/fix
 
 ## Next
 
-Gates 0 and L have passed. Phase A is under way (plan 4.4 and the phase A paragraph in section 6). Work through its rows in the order of `backlog.md`, one per run, except that F-129 comes before F-011: it is small and clears the two known failures.
+Gates 0 and L have passed. Phase A is under way (plan 4.4 and the phase A paragraph in section 6). Work through its rows in the order of `backlog.md`, one per run.
 
-1. First read the CI result of the newest pushed commit (steps below). Only the two `/goals` tests are known failures; the frame-time test of question 10 may also be red.
-2. Then F-129: the rate slider and the switches on Profile (`/goals`) have no accessible name (A11Y-01, A11Y-04, FRM-02).
-   - Slider: `goals-form.tsx` already passes `aria-label` to `Slider`, but `src/components/ui/slider.tsx` spreads it on the root, while the thumb has the slider role. Fix it in `slider.tsx`: take `aria-label` (and `aria-labelledby`) out of the props and give them to each `SliderPrimitive.Thumb`. Its visible label points at `goal_rate_pct`, which is the root's id, so check whether that label still does anything.
-   - Switches: `strict_mode` and `expenditure_enabled` each have a `FieldLabel` whose `htmlFor` names the switch, so in theory they have a name, and axe reports only the slider. The review says they have none. Check in the browser first: read `docs/strict-review/grades/` for what it measured, and record it if the switches turn out to be named already.
-   - For the test: `getByRole("slider", { name: ... })` and `getByRole("switch", { name: ... })` each find one control. A name containing the visible word "Rate" also suits voice control. The slider shows only when strict mode, adaptive expenditure and a lose or gain direction are on, as they are for the seeded user. Do not save the form in the test.
-   - A11Y-01 on `goals` should drop by 1 in every theme (now 1/1/3), and both `/goals` tests in `a11y.spec.ts` should pass, so `test:e2e` would have no known failures left except question 10. Update the "Expected red" note below, then.
+1. First read the CI result of the newest pushed commit (steps below). No failures are known any more, except that the frame-time test of question 10 may be red.
+2. Then F-011: too many font sizes, some under 12 px, many fixed in px (A11Y-06, COD-03, TYP-01, TYP-02). The scale is 12, 14, 16, 20, 24 and 40 px, all in rem, with weights 400, 500 and 600 and 0.08em letter spacing for capitals (plan 4.4).
+   - Fixed sizes in classes, found by searching `src/` for `text-[`: 11 px in `bottom-nav.tsx` and `day-rings.tsx`; 15 px in `goals-form.tsx`, `log-screen.tsx` and `theme-toggle.tsx`; 17 px (screen titles) in `goals-form.tsx`, `log-screen.tsx` and `progress-home.tsx`; 40 px in `progress-home.tsx`; 0.8rem in `ui/button.tsx`, `ui/calendar.tsx` and `ui/toggle.tsx`.
+   - `text-lg` is 18 px and off the scale too. It is used in the add, edit, ingredient, log, exercise, progress and recipe components. The calorie ring, both chart components and `src/lib/chart.ts` set `fontSize` themselves.
+   - It is large. If it does not fit in one run, split it into pieces that each leave the suite green (for example, screen titles, then the bottom bar and the calendars, then the charts and rings), record them here, and keep the row `red` until the last one. The test must be committed once, complete, so it stays red until then; say so here if CI is red because of it.
+   - Privacy and terms also need running text of 16 px (TYP-02). `node scripts/fix/measure/out/summary.mjs` lists the wrong values per screen from the last measurement. `A11Y-06` must not rise: larger text may cut or cover something at 200%.
+   - F-017, F-028, F-030, F-031 and F-074 to F-080 are the other large-text rows and stay in their own phases.
 3. A good order of work: run the new test and keep its output, make the fix, run the test again, and only then commit the test and the fix, one after the other. That way a wrong assertion is found before it is committed.
-4. After F-129 comes F-011 (font sizes), which is large and touches most screens. F-190 waits for question 8, F-191 for question 10.
+4. F-190 waits for question 8, F-191 for question 10. After F-011 come F-007 and the rest of phase A in backlog order.
 5. The design-scale lint (R6) also belongs to phase A.
 6. Run `git add`, the guard and `git commit` as separate plain commands. One line that joined them with a shell variable was denied.
 
@@ -325,7 +336,7 @@ How to read a CI result:
 
 1. Check in `docs/fix/runner/log.txt` that the push worked.
 2. Read the result with WebFetch, no login needed; this works. `git remote -v` gives OWNER/REPO. Start with `https://api.github.com/repos/OWNER/REPO/commits/HASH/check-runs`, which lists the jobs, then `.../actions/runs/RUN_ID/jobs` for each job's steps, and `.../check-runs/JOB_ID/annotations` for the failures (a job's id is also its check run's id). The next run starts seconds after the push, so CI will still be busy. WebFetch keeps an answer for 15 minutes: add something new to the address, such as `?per_page=51`, to ask again.
-3. Expected red: `test:e2e`, only for `/goals` in `a11y.spec.ts` at both widths (question 5, F-129), and therefore `ci`. Do not hide that in the workflow. `checks` and `measure` should be green.
+3. Expected red: nothing, except now and then the desktop frame-time test (question 10), and with it `test:e2e` and `ci`. Do not hide that in the workflow.
 4. `measure` gives no higher count on Linux than on Windows. If that changes, do not raise the baseline; record what differs from the annotation.
 5. The frame-time tests in `rules.spec.ts` sit right at their limit on GitHub (question 7). `perf.spec.ts` passed there. Do not raise any limit without approval (R1).
 6. The email check in the guard is skipped in CI, because the address file is not committed. That is expected; the runner checks it on this PC before pushing.
@@ -348,10 +359,10 @@ Only `measure --save` writes `docs/fix/baseline.json`; never edit it by hand. Te
 
 ```
 Phase: A (GATE A not yet run; gates 0 and L passed)
-Rows: 6 fixed / 0 red / 185 open / 0 wontfix (of 191), grouping approved and frozen
-This run: F-006 fixed (Sign out is no longer red; COL-04 is not counted by measure)
-Baseline: unchanged, no count higher
-CI: 0f27a24 is the last result read (before this fix): checks and measure green, test:e2e and so ci red on the two known /goals failures and the frame-time test of question 10
-Next: F-129 names for the rate slider and the switches
+Rows: 7 fixed / 0 red / 184 open / 0 wontfix (of 191), grouping approved and frozen
+This run: F-129 fixed (A11Y-01 on goals 1/1/3 → 0/0/2, dark/light/strawberry)
+Baseline: 3 counts lower, none higher
+CI: 7cdcba8 is the last result read (before this fix): checks and measure green, test:e2e and so ci red on the two /goals failures that this fix clears on this PC
+Next: F-011 font sizes
 Blocked: F-190 on question 8, F-191 on question 10
 ```
