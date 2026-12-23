@@ -65,6 +65,14 @@
   --radius-2xl: 1rem;
   --radius-3xl: 1rem;
   --radius-4xl: 1rem;
+  /* Three steps here too: cards; menus and tooltips; sheets and dialogs. */
+  --shadow-2xs: var(--shadow-card);
+  --shadow-xs: var(--shadow-card);
+  --shadow-sm: var(--shadow-card);
+  --shadow-md: var(--shadow-menu);
+  --shadow-lg: var(--shadow-sheet);
+  --shadow-xl: var(--shadow-sheet);
+  --shadow-2xl: var(--shadow-sheet);
 }
 
 :root {
@@ -110,7 +118,11 @@
      value are both dropped, and dropped means white. components/theme-color.tsx
      copies whichever of these the active theme holds. */
   --theme-color: #f5f5f5;
-  --shadow-card: 0 1px 2px oklch(0 0 0 / 4%), 0 8px 24px -8px oklch(0 0 0 / 8%);
+  /* The sheet's has no offset: it has to show above a sheet that stands on the
+     bottom edge as well as around a dialog. */
+  --shadow-card: 0 1px 3px oklch(0 0 0 / 6%);
+  --shadow-menu: 0 4px 16px oklch(0 0 0 / 14%);
+  --shadow-sheet: 0 0 48px oklch(0 0 0 / 24%);
   --background: oklch(0.97 0 0);
   --foreground: oklch(0.145 0 0);
   --card: oklch(1 0 0);
@@ -172,7 +184,9 @@
   --lift-4: oklch(0.74 0.2 320);
 
   --theme-color: #0a0a0a;
-  --shadow-card: 0 1px 2px oklch(0 0 0 / 30%), 0 8px 24px -8px oklch(0 0 0 / 45%);
+  --shadow-card: 0 1px 3px oklch(0 0 0 / 30%);
+  --shadow-menu: 0 4px 16px oklch(0 0 0 / 50%);
+  --shadow-sheet: 0 0 48px oklch(0 0 0 / 70%);
   --background: oklch(0.145 0 0);
   --foreground: oklch(0.985 0 0);
   --card: oklch(0.205 0 0);
@@ -249,7 +263,9 @@
 
   --theme-color: #fbf5ef;
 
-  --shadow-card: 0 1px 2px oklch(0.3 0.03 60 / 4%), 0 8px 24px -8px oklch(0.3 0.03 60 / 7%);
+  --shadow-card: 0 1px 3px oklch(0.3 0.03 60 / 6%);
+  --shadow-menu: 0 4px 16px oklch(0.3 0.03 60 / 14%);
+  --shadow-sheet: 0 0 48px oklch(0.3 0.03 60 / 24%);
 
   --background: oklch(0.973 0.01 67.7);
   --page: oklch(0.973 0.01 67.7);

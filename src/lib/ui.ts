@@ -10,7 +10,7 @@
  * the border, and every caller sets its own padding.
  */
 export const SURFACE =
-  "gap-0 border border-border/60 py-0 shadow-[var(--shadow-card)] ring-0";
+  "gap-0 border border-border/60 py-0 shadow-sm ring-0";
 
 /** Capped by the screen's width, so larger text does not also lose room to wider margins. */
 export const PAGE_MARGIN = "px-[min(--spacing(4),5vw)] md:px-6";
