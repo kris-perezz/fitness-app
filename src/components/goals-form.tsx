@@ -8,7 +8,7 @@ import { reach } from "@/lib/reach";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { Field, FieldDescription, FieldGroup, FieldLabel, FieldTitle } from "@/components/ui/field";
 import {
   Popover,
   PopoverContent,
@@ -318,9 +318,8 @@ export function GoalsForm({
       {(direction === "lose" || direction === "gain") && (
         <Field>
           <div className="flex items-baseline justify-between">
-            <FieldLabel htmlFor="goal_rate_pct" className="text-xs font-normal text-muted-foreground">
-              Rate
-            </FieldLabel>
+            {/* A slider is not a form element, so a label's `for` cannot reach it. */}
+            <FieldTitle className="text-xs font-normal text-muted-foreground">Rate</FieldTitle>
             <span className="text-sm tabular-nums">
               {pct.toFixed(2)}% a week
               {weightLb !== null && (
@@ -332,7 +331,6 @@ export function GoalsForm({
             </span>
           </div>
           <Slider
-            id="goal_rate_pct"
             min={0.25}
             max={1}
             step={0.05}
