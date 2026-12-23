@@ -33,7 +33,7 @@
     "log": {
       "dark": 0,
       "light": 0,
-      "strawberry": 4
+      "strawberry": 0
     },
     "logmonth": {
       "dark": 0,
@@ -58,12 +58,12 @@
     "goals": {
       "dark": 0,
       "light": 0,
-      "strawberry": 2
+      "strawberry": 0
     },
     "progress": {
       "dark": 17,
       "light": 0,
-      "strawberry": 19
+      "strawberry": 0
     },
     "trends": {
       "dark": 14,
@@ -73,12 +73,12 @@
     "train": {
       "dark": 17,
       "light": 0,
-      "strawberry": 10
+      "strawberry": 0
     },
     "workout": {
       "dark": 0,
       "light": 0,
-      "strawberry": 1
+      "strawberry": 0
     },
     "exercise": {
       "dark": 8,
@@ -98,7 +98,7 @@
     "notfound": {
       "dark": 0,
       "light": 0,
-      "strawberry": 1
+      "strawberry": 0
     },
     "addsheet": {
       "dark": 0,
@@ -112,8 +112,8 @@
     },
     "entrydrawer": {
       "dark": 0,
-      "light": 1,
-      "strawberry": 2
+      "light": 0,
+      "strawberry": 0
     },
     "foodsave": {
       "dark": 0,
@@ -133,7 +133,7 @@
     "deleterecipeconfirm": {
       "dark": 0,
       "light": 0,
-      "strawberry": 1
+      "strawberry": 0
     },
     "goalshint": {
       "dark": 0,
@@ -148,12 +148,12 @@
     "whichday": {
       "dark": 0,
       "light": 0,
-      "strawberry": 2
+      "strawberry": 0
     },
     "weighin": {
       "dark": 0,
       "light": 0,
-      "strawberry": 1
+      "strawberry": 0
     },
     "exercisepicker": {
       "dark": 0,
@@ -163,7 +163,7 @@
     "setform": {
       "dark": 0,
       "light": 0,
-      "strawberry": 1
+      "strawberry": 0
     },
     "toast": {
       "dark": 0,
@@ -467,7 +467,7 @@
     "log": {
       "dark": 0,
       "light": 0,
-      "strawberry": 4
+      "strawberry": 0
     },
     "logmonth": {
       "dark": 42,
@@ -492,12 +492,12 @@
     "goals": {
       "dark": 0,
       "light": 0,
-      "strawberry": 2
+      "strawberry": 0
     },
     "progress": {
       "dark": 52,
       "light": 52,
-      "strawberry": 64
+      "strawberry": 52
     },
     "trends": {
       "dark": 0,
@@ -507,12 +507,12 @@
     "train": {
       "dark": 42,
       "light": 42,
-      "strawberry": 49
+      "strawberry": 42
     },
     "workout": {
       "dark": 0,
       "light": 0,
-      "strawberry": 1
+      "strawberry": 0
     },
     "exercise": {
       "dark": 0,
@@ -532,7 +532,7 @@
     "notfound": {
       "dark": 0,
       "light": 0,
-      "strawberry": 1
+      "strawberry": 0
     },
     "addsheet": {
       "dark": 0,
@@ -567,7 +567,7 @@
     "deleterecipeconfirm": {
       "dark": 0,
       "light": 0,
-      "strawberry": 1
+      "strawberry": 0
     },
     "goalshint": {
       "dark": 1,
@@ -597,7 +597,7 @@
     "setform": {
       "dark": 0,
       "light": 0,
-      "strawberry": 1
+      "strawberry": 0
     },
     "toast": {
       "dark": 0,
