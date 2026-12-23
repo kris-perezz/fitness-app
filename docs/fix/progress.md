@@ -544,6 +544,20 @@ Protection of main (2026-12-22): Kristian confirmed that GitHub requires a pull 
 
 - CI (2026-12-23): on 80734fe (run 51289922577, the first with C8) and on f8cd4dd (run 51290384895) `checks` and `measure` are green, and `test:e2e` failed only on the desktop frame-time test: `/log` at 66.6 ms, then `/log` and `/recipes` at 66.8 and 66.7 ms (question 10).
 
+- CI on 1f98396 (2026-12-23, run 51292716014, critic round 2): fully green, the frame-time test included. Question 10 still stands, because that test fails now and then.
+
+- D5, D1, D2 and D7 of critic round 2, text colours (2026-12-23): fixed as F-193 (amber), F-194 (red), F-195 (secondary button under a mouse) and F-023 (strawberry's green) (test 5d4b8bf, fix 791b36c).
+  - The token contrast test of Gate A now exists: `src/lib/theme-contrast.test.mts`, part of `npm test`. It reads `globals.css` and checks the pairs of text and background colours the app uses, and the focus ring, in all three themes. The pairs are listed by hand, so a component that uses a new pair must be added there. Chart and macro ring colours and field edges are not in it; field edges (D3) come next.
+  - `e2e/contrast.spec.ts` opens the states no view shows: a finished day that fell short, the weigh-in warning, Delete in the food detail and a hovered secondary button. Red proof for all four rows in `docs/fix/red/F-193.txt`.
+  - The values: amber `oklch(0.54 0.12 75)` in light and `oklch(0.54 0.115 62)` in strawberry; red `oklch(0.55 0.225 27.325)` in both; strawberry's secondary button text `oklch(0.485 0.084 65.2)`. Dark did not change. Amber now looks brown, because no light amber can be read as text on white.
+  - Strawberry's `--primary` is now the locked `#4e6d1e`, and `--success` follows it. A main button under a mouse is now at 90% strength in every theme instead of 80%, because at 80% the text on the new green had only 3.76.
+  - F-023 is a phase B row, but plan 4.4 locks the colour for phase A and the token test needs it. It is `fixed`; Gate B must still run its repro (B-07) on the Vercel preview. The row has no picture folder of its own: see the strawberry pictures of F-193 and F-194.
+  - Not tested: the error text on the sign-in page, which uses the same red on the same page colour.
+  - After the unit test's red output was saved, and before it was committed, its table was split into separate `test(…)` calls, because coverage reads only those. The checks are the same.
+  - COL-01 is 0 on every view in light and strawberry; what is left is chart labels in dark (F-022). 20 counts went down, none up.
+  - Browser suite all green in its two parts (101 and 71, sign-in counted in both). `npm test` 242 pass, type check and `check:ui` clean, lint 0 errors and the same 27 warnings, coverage and guard pass.
+  - The pictures in `docs/fix/shots/A/after/` still show the old colours.
+
 ## Gate lines
 
 GATE 0: AWAITING KRISTIAN 2026-12-22 Not every suite is green: four browser tests fail on two real app faults (question 5), and on GitHub a fifth failed by 0.1 ms (question 7). Everything else passed: coverage 825/825 mapped; baseline committed and matched on this PC and on GitHub; both scratch commits refused and reverted (docs/fix/red/gate0-guard.txt); guard, unit tests, lint, types and check:ui green on this PC and in CI run 51154902763 on 393cf8d. Kristian must confirm: (1) the backlog grouping, question 3; (2) how the four known failures count, question 5; (3) how to treat the frame-time test, question 7; (4) in GitHub settings, that main requires a pull request and blocks force pushes and deletion, leaving `ci` not required until it is green.
@@ -576,8 +590,9 @@ Gates 0 and L have passed. Phase A is under way (plan 4.4 and the phase A paragr
 
 1. First read the CI result of the newest pushed commit (steps below). The frame-time test of question 10 may be red.
 2. If anything else is red there, look at that first. Otherwise do the grader for critic round 2, one chunk per run, test first. Read `docs/fix/critic/A-2.md`, sections C and E, before starting.
-   - First chunk: D5, D1 and D2 together. Write a unit test in `src/` that reads `src/app/globals.css` and checks the contrast of the colour pairs the app uses, in all three themes. See it fail, save the output, then change the tokens. Strawberry's green fails there too; section E says how to treat it (F-023).
-   - Second chunk: D3, the edge of text fields (`--input`). Third chunk: D6 and D7. D4 waits for question 11.
+   - Done: D5, D1, D2 and D7 (F-193, F-194, F-195, F-023).
+   - Now: D3, the edge of text fields (`--input`), as the new row F-196. It needs 3:1 in all three themes. Teach `measure` about field edges first (COL-02 in `scripts/fix/measure/marks.mjs`), and save the new counts only after the fix, when they are low. `--input` also colours the switch's track and, in dark, the outlined buttons and their fill (`dark:bg-input/30`), and in dark it is see-through (`oklch(1 0 0 / 15%)`), so look at those pictures. The unit test in `src/lib/theme-contrast.test.mts` reads solid colours only; teach it the `/ 15%` form if you add `--input` there.
+   - Then: D6, today's mark in "Which day?" (F-002, F-005). D4 waits for question 11.
    - Add new rows for what has none to `scripts/fix/causes.mjs`, with `critic A-2` as the source, and rerun `backlog.mjs`.
    - Then take the "after" pictures again, because the colours change, and do critic round 3.
    - If the F-006 test in `e2e/account.spec.ts` fails again, read its entry in the run log first.
@@ -588,11 +603,11 @@ Gates 0 and L have passed. Phase A is under way (plan 4.4 and the phase A paragr
    - Done: critic round 1, in `docs/fix/critic/A-1.md`.
    - Done: the grader for round 1, C1 to C8.
    - Done: critic round 2, in `docs/fix/critic/A-2.md`.
-   - Now (step 2): the grader for round 2, D1 to D7, and then the "after" pictures.
+   - Now (step 2): the grader for round 2, D3 and D6 left, and then the "after" pictures.
    - After that: critic round 3, written to `docs/fix/critic/A-3.md`, the only task of its run. The critic judges only from files, diffs, test output and pictures, and fixes nothing. It checks that red proofs are real, that no test was weakened, that pictures match the claims, and that each fix sits in the shared place. It must add at least 5 missed problems with proof, or say that none were found, which ends the rounds. Look first at what rounds 1 and 2 did not: Train and the calm month view with today logged, long messages at 200% text, states that need typing or a failed request, and what the grader changed. Also look for raised timeouts or retries outside `e2e/thresholds.ts`, which the guard does not see. At most 4 rounds, then the gate line.
-   - The Gate A line is AWAITING KRISTIAN, with the evidence of plan section 6. It must list these decisions for Kristian: the orange Calories ring (picture `docs/fix/shots/F-190/after/logmonth-strawberry-matcha.png`), 16 or 24 px at the sides of sheets, the square marks on calendar days (F-012), the smaller rings on the month screen (F-009), and questions 10 and 11. With the orange, say that against the empty part of the ring it has only 2.64 in light and 2.19 in strawberry. Unless the grader for round 2 has already changed strawberry's green, it must also say that the new green comes in phase B (F-023).
+   - The Gate A line is AWAITING KRISTIAN, with the evidence of plan section 6. It must list these decisions for Kristian: the orange Calories ring (picture `docs/fix/shots/F-190/after/logmonth-strawberry-matcha.png`), 16 or 24 px at the sides of sheets, the square marks on calendar days (F-012), the smaller rings on the month screen (F-009), and questions 10 and 11. With the orange, say that against the empty part of the ring it has only 2.64 in light and 2.19 in strawberry. Also say that strawberry's green is now the locked `#4e6d1e`, and that amber text in light and strawberry is now brownish (F-193).
 6. Run `git add`, the guard and `git commit` as separate plain commands. One line that joined them with a shell variable was denied, and so was one that piped a test run through `sed` and `tee`.
-7. To save time, run the checks that do not depend on each other at the same time (unit tests, types, lint, `check:ui`, coverage, reading CI). The browser suite and the measurement each still run alone, because they share a port, a build folder and an account. The suite is faster in two parts, one after the other: first `test:e2e --workers=3 account badge calendar colour focus goals licence shadow shape size spacing toast type routes`, which leave the data as it is, then `test:e2e a11y food perf rules sheets tabs today train weigh`, which write or measure time and need the PC to themselves. Add each new spec to one of the two lists. For a row's pictures, add `-g F-NNN` to `shots.mjs` both times, so before and after hold the same set.
+7. To save time, run the checks that do not depend on each other at the same time (unit tests, types, lint, `check:ui`, coverage, reading CI). The browser suite and the measurement each still run alone, because they share a port, a build folder and an account. The suite is faster in two parts, one after the other: first `test:e2e --workers=3 account badge calendar colour contrast focus goals licence shadow shape size spacing toast type routes`, which leave the data as it is, then `test:e2e a11y food perf rules sheets tabs today train weigh`, which write or measure time and need the PC to themselves. Add each new spec to one of the two lists. For a row's pictures, add `-g F-NNN` to `shots.mjs` both times, so before and after hold the same set.
 
 How to read a CI result:
 
@@ -621,10 +636,10 @@ Only `measure --save` writes `docs/fix/baseline.json`; never edit it by hand. Te
 
 ```
 Phase: A (GATE A not yet run; gates 0 and L passed)
-Rows: 19 fixed / 0 red / 173 open / 0 wontfix (of 192), grouping approved and frozen
-This run: critic round 2 for phase A, seven missed problems (D1 to D7); no app code changed
-Baseline: not compared this run; no count changed in the last comparison
-CI: on f8cd4dd checks and measure green, test:e2e red only on the frame-time test (question 10)
-Next: the grader for round 2, starting with the token contrast test and the faint amber and red text (D5, D1, D2)
+Rows: 23 fixed / 0 red / 172 open / 0 wontfix (of 195), grouping approved and frozen
+This run: F-193, F-194, F-195 and F-023 fixed (faint amber, red and green text); the token contrast test exists
+Baseline: 20 counts lower (COL-01 and A11Y-01), none higher
+CI: green on 1f98396; 791b36c has not run yet
+Next: D3 of critic round 2, the faint edge of text fields (new row F-196), then D6
 Blocked: F-191 on question 10; D4 of critic round 2 on question 11
 ```
