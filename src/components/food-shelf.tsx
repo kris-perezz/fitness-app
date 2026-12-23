@@ -142,7 +142,7 @@ export function FoodShelf({ foods }: { foods: Food[] }) {
 
         {foods.length > 0 && (
           <>
-            <div className="px-1">
+            <div className="mb-2 px-1">
               <InputGroup className="h-11">
                 <InputGroupAddon>
                   <Search />

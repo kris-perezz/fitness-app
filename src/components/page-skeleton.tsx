@@ -10,6 +10,7 @@ export function PageSkeleton({
   back = true,
   button = false,
   split = false,
+  lead,
   blocks,
 }: {
   /** A back chevron and title, as on every stacked screen. */
@@ -17,13 +18,15 @@ export function PageSkeleton({
   /** The full-width primary button the tab screens open with. */
   button?: boolean;
   split?: boolean;
+  /** Height in px of a search field or legend that sits close to the first block. */
+  lead?: number;
   /** Heights in px, top to bottom. */
   blocks: number[];
 }) {
   return (
     <main className={split ? PAGE_SPLIT : PAGE} aria-busy="true">
       {back && (
-        <div className="flex h-[52px] items-center gap-2 px-1 py-1 lg:col-span-2">
+        <div className="mb-2 flex h-[52px] items-center gap-2 px-1 py-1 lg:col-span-2">
           <Skeleton className="size-11 rounded-lg" />
           <Skeleton className="h-4 w-24" />
         </div>
@@ -33,6 +36,7 @@ export function PageSkeleton({
           <Skeleton className="h-12 w-full rounded-lg" />
         </div>
       )}
+      {lead && <Skeleton className="mb-2 w-full rounded-xl" style={{ height: lead }} />}
       {blocks.map((height, i) => (
         <Skeleton key={i} className="w-full rounded-xl" style={{ height }} />
       ))}

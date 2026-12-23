@@ -245,7 +245,7 @@ export function TrainScreen({
 
         <Button
           variant="outline"
-          className="h-11 w-full text-base"
+          className="mb-2 h-11 w-full text-base"
           onClick={() => setPicking(true)}
         >
           <Plus className="size-4" /> Add exercise

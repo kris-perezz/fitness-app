@@ -264,7 +264,7 @@ export function TrainHome({
         {/* THE VOLUME COLUMN. Wide on desktop (PAGE_SPLIT's `1fr`): the bar
             chart is the one block on this screen that actually uses extra
             width, the same role the trend chart plays on the progress tab. */}
-        <div className="space-y-2">
+        <div>
         <MonthVolume volume={monthVolume} month={month} today={today} scale={volumeScale} />
         </div>
 
@@ -273,7 +273,7 @@ export function TrainHome({
             get more useful by getting wider, and the session list belongs
             beside it rather than under the chart, so both fit one screen's
             height without a scroll on most months. */}
-        <div className="space-y-2">
+        <div className="space-y-6">
         <Card className={cn(SURFACE, "items-center px-1 py-2", "touch-pan-y")} {...monthSwipe}>
           <Calendar
             month={toDate(`${month}-01`)}
@@ -332,6 +332,7 @@ export function TrainHome({
         )}
 
         {monthSessions.length > 0 && (
+          <div>
           <ul className="divide-y divide-border">
             {sessionPage.visible.map((s) => (
               <li key={s.id}>
@@ -355,8 +356,9 @@ export function TrainHome({
               </li>
             ))}
           </ul>
+          <ShowMore paged={sessionPage} />
+          </div>
         )}
-        <ShowMore paged={sessionPage} />
         </div>
       </main>
 
