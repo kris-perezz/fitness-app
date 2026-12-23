@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { test, expect, type Page } from "@playwright/test";
 import { scanCode } from "../scripts/fix/measure/code.mjs";
+import { contrastOf } from "../scripts/fix/measure/contrast.mjs";
 import { OVERLAYS } from "../scripts/fix/measure/overlays.mjs";
 import { SCREENS } from "../scripts/fix/measure/screens.mjs";
 import { shot } from "./shots";
@@ -96,6 +97,68 @@ test("F-014 the backdrop, slider, camera, ring and chart colours come from the t
       await page.close();
     }),
   );
+});
+
+/** Every named theme colour as the sRGB value on screen, and the calendar's Calories dot and arcs. */
+function readCalories(tokens: string[]) {
+  const canvas = document.createElement("canvas").getContext("2d", { willReadFrequently: true })!;
+  const painted = (css: string) => {
+    canvas.fillStyle = css;
+    canvas.fillRect(0, 0, 1, 1);
+    return [...canvas.getImageData(0, 0, 1, 1).data];
+  };
+  const theme = getComputedStyle(document.documentElement);
+  const dot = getComputedStyle(document.querySelector("main .bg-macro-calories")!).backgroundColor;
+  const arcs = [...document.querySelectorAll("[data-day] circle")].map((arc) => painted(getComputedStyle(arc).stroke));
+  return {
+    dot: painted(dot),
+    arcs: arcs.filter((arc) => arc.join() === painted(dot).join()).length,
+    others: tokens.map((token) => ({ token, color: painted(theme.getPropertyValue(token)) })),
+  };
+}
+
+/** OKLab, where the distance between two colours follows how different they look. */
+function oklab(color: number[]) {
+  const [r, g, b] = color.map((v) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4));
+  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+  const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+  const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+  return [
+    0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s,
+    1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s,
+    0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s,
+  ];
+}
+
+test("F-190 the Calories ring is orange, apart from the red of deleting and every other ring", async ({ page }) => {
+  const apart = ["--destructive", "--warning", "--macro-protein", "--macro-carbs", "--macro-fat"];
+  await open(page, "logmonth");
+  for (const theme of THEMES) {
+    await page.evaluate(
+      ([all, wanted]) => {
+        document.documentElement.classList.remove(...all);
+        document.documentElement.classList.add(wanted as string);
+      },
+      [THEMES, theme] as const,
+    );
+    await shot(page, `logmonth-${theme}`);
+    const { dot, arcs, others } = await page.evaluate(readCalories, [...apart, "--card"]);
+    const [lightness, a, b] = oklab(dot);
+    const hue = (Math.atan2(b, a) * 180) / Math.PI;
+    // Red ends below this range and amber starts above it.
+    expect.soft(hue, `${theme}: hue`).toBeGreaterThan(38);
+    expect.soft(hue, `${theme}: hue`).toBeLessThan(60);
+    expect.soft(arcs, `${theme}: arcs in the legend's colour`).toBeGreaterThan(0);
+    for (const { token, color } of others) {
+      if (token === "--card") {
+        const ratio = contrastOf({ color: [...dot.slice(0, 3), 1], layers: [[...color.slice(0, 3), 1]] });
+        expect.soft(ratio, `${theme}: contrast with the card`).toBeGreaterThanOrEqual(3);
+        continue;
+      }
+      const [l2, a2, b2] = oklab(color);
+      expect.soft(Math.hypot(lightness - l2, a - a2, b - b2), `${theme}: distance from ${token}`).toBeGreaterThan(0.08);
+    }
+  }
 });
 
 test("F-014 no component names a colour outside the theme", () => {

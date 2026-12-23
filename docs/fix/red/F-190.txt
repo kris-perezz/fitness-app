@@ -1,0 +1,28 @@
+> playwright test --project=phone colour -g F-190
+(old code, 2026-12-23; stack paths, source excerpts and trace hints left out)
+
+  ok 1 [setup] › e2e\auth.setup.ts:3:6 › sign in and set targets (1.3s)
+  x  2 [phone] › e2e\colour.spec.ts:133:5 › F-190 the Calories ring is orange, apart from the red of deleting and every other ring (4.5s)
+
+    Error: dark: hue
+    expect(received).toBeGreaterThan(expected)
+    Expected: > 38
+    Received:   23.577061110679843
+
+    Error: light: hue
+    expect(received).toBeGreaterThan(expected)
+    Expected: > 38
+    Received:   28.957717764262473
+
+    Error: light: distance from --destructive
+    expect(received).toBeGreaterThan(expected)
+    Expected: > 0.08
+    Received:   0.048860559127558725
+
+    Error: strawberry-matcha: hue
+    expect(received).toBeGreaterThan(expected)
+    Expected: > 38
+    Received:   12.113722058481288
+
+  1 failed
+  1 passed (19.1s)
