@@ -7,6 +7,7 @@ import { addRecipeIngredient, saveScannedFood } from "@/app/actions";
 import { reach } from "@/lib/reach";
 import { FoodPicker, type PickerStep } from "@/components/food-picker";
 import { FoodSourceBadge } from "@/components/food-source-badge";
+import { OffNotice } from "@/components/off-notice";
 import {
   Drawer,
   DrawerContent,
@@ -207,6 +208,7 @@ function IngredientQtyStep({
           {Math.round(food.kcal).toLocaleString()} cal · {show(food.protein_g)} g protein · {show(food.carb_g)} g carbs ·{" "}
           {show(food.fat_g)} g fat per {basisLabel(food)}
         </p>
+        <OffNotice foods={[food]} className="mt-1" />
 
         <Field className="mt-5">
           <FieldLabel

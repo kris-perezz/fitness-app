@@ -27,6 +27,7 @@ import type { DescribeResult } from "@/lib/describe";
 import { post, reach } from "@/lib/reach";
 import { FoodPicker, type PickerStep } from "@/components/food-picker";
 import { FoodSourceBadge } from "@/components/food-source-badge";
+import { OffNotice } from "@/components/off-notice";
 import {
   Drawer,
   DrawerContent,
@@ -428,6 +429,7 @@ function QtyStep({
         {(food.source === "off" || food.source === "cnf" || food.derived_from === "cnf") && (
           <p className="mt-1 text-xs text-muted-foreground">{sourceHint(food.source, food.derived_from)}</p>
         )}
+        <OffNotice foods={[food]} className="mt-1" />
         <p className="mt-1 text-xs text-muted-foreground">
           {Math.round(food.kcal).toLocaleString()} cal · {show(food.protein_g)} g protein · {show(food.carb_g)} g carbs ·{" "}
           {show(food.fat_g)} g fat per {basisLabel(food)}

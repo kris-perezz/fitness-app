@@ -6,6 +6,7 @@ import { deleteFood, updateFood, type FoodEdit } from "@/app/actions";
 import { reach } from "@/lib/reach";
 import { basisLabel, countLabel, measureLabel, show, sourceHint, type Food } from "@/lib/food";
 import { FoodSourceBadge } from "@/components/food-source-badge";
+import { OffNotice } from "@/components/off-notice";
 import { ConfirmAction } from "@/components/confirm-action";
 import {
   Drawer,
@@ -164,6 +165,7 @@ function EditForm({
           <FoodSourceBadge source={food.source} />
         </div>
         <p className="mt-1 text-xs text-muted-foreground">{sourceHint(food.source, food.derived_from)}</p>
+        <OffNotice foods={[food]} className="mt-1" />
 
         <p className="mt-3 text-xs text-muted-foreground">
           Everything below is per {basisLabel(food)}. Changing it fixes every future log of

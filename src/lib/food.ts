@@ -107,6 +107,11 @@ export function sourceLabel(source: FoodSource): string {
   }
 }
 
+/** A corrected row still descends from the database, so the licence still applies to it. */
+export function isFromOff(food: Food): boolean {
+  return food.source === "off" || food.derived_from === "off";
+}
+
 /**
  * One line saying how much salt to take the numbers with.
  *

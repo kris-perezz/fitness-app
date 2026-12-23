@@ -28,6 +28,7 @@ import { downscaleToDataUrl } from "@/lib/image";
 import type { LabelDraft, LabelResult, PrintedServing } from "@/lib/label";
 import { BarcodeScanner } from "@/components/barcode-scanner";
 import { FoodSourceBadge } from "@/components/food-source-badge";
+import { OffNotice } from "@/components/off-notice";
 import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
 import { Input } from "@/components/ui/input";
@@ -277,6 +278,8 @@ function SearchStep({
 
         {results.length > 0 && <ul className="divide-y divide-border">{results.map(row)}</ul>}
 
+        <OffNotice foods={query === "" ? recent : results} className="px-5 pt-1 pb-3" />
+
         {/* Keyed on the query so a new search REMOUNTS this rather than
             resetting four pieces of state in an effect. Editing the search
             after a lookup must not leave results for a word no longer on
@@ -490,6 +493,7 @@ function OffSection({
         Open Food Facts · crowd-entered, unconfirmed, often the US version of a product sold
         here
       </p>
+      <OffNotice className="px-5 pt-1" />
 
       {error && <p className="px-5 py-3 text-sm text-muted-foreground">{error}</p>}
 

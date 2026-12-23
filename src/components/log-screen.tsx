@@ -60,6 +60,7 @@ import { cn } from "@/lib/utils";
 import { statusOf, toneOf, type Metric, type Paint, type Tone } from "@/lib/tone";
 import { AddSheet } from "@/components/add-sheet";
 import { FoodSourceBadge } from "@/components/food-source-badge";
+import { OffNotice } from "@/components/off-notice";
 import { CalorieRing } from "@/components/calorie-ring";
 import { toast } from "sonner";
 import { PAGE, SURFACE, SURFACE_PAD } from "@/lib/ui";
@@ -682,6 +683,7 @@ function EntryDetail({
                 ))}
               </dl>
 
+              {food && <OffNotice foods={[food]} className="mt-4" />}
             </div>
 
             <div className="shrink-0 border-t border-border px-5 pt-3 pb-safe">

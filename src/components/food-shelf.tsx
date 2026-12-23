@@ -10,6 +10,7 @@ import { searchNamed } from "@/lib/search";
 import { FoodPicker, type PickerStep } from "@/components/food-picker";
 import { EditFoodSheet } from "@/components/edit-food-sheet";
 import { FoodSourceBadge } from "@/components/food-source-badge";
+import { OffNotice } from "@/components/off-notice";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ShowMore, usePaged } from "@/components/show-more";
@@ -199,6 +200,7 @@ export function FoodShelf({ foods }: { foods: Food[] }) {
                 ))}
               </ul>
               <ShowMore paged={page} />
+              <OffNotice foods={page.visible} className="border-t border-border px-4 py-3" />
             </Card>
           </>
         )}

@@ -6,6 +6,9 @@ import type { MicroKey, Micros } from "./micros.ts";
  * calling out, so the app can keep its own timeout and User-Agent policy.
  */
 
+export const OFF_URL = "https://world.openfoodfacts.org/";
+export const OFF_LICENCE_URL = "https://opendatacommons.org/licenses/odbl/1-0/";
+
 const API = "https://world.openfoodfacts.org/api/v2/product";
 const TIMEOUT_MS = 5000;
 
