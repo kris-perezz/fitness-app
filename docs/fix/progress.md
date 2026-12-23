@@ -42,7 +42,7 @@ Phase: A (design tokens), started. Phases 0 and L are done.
    - The alternative is to leave the frame-time tests out of CI and run them only on this PC.
 8. (Needed in phase A, for F-190 only) Which colour should the Calories ring get instead of red? The choice is Kristian's. Until it is answered, skip F-190, work on the other rows and never pick a colour.
 9. (Not blocking the plan; needed before launch) The app keeps Open Food Facts foods in a catalogue all its users share. Does the licence's share-alike rule apply to that catalogue? The review left this open too, and F-001 does not settle it: it adds only the credit and the licence link. It is a legal question, not a UI fix.
-10. (Needed before `ci` becomes required on main) The frame-time test failed on GitHub again, on a52f2b8, and this time not by a hair: opening the sheet on `/log` and `/recipes` at desktop width took 66.7 and 66.8 ms for the longest frame, where the limit is 51. That is one whole extra frame, so your 1 ms allowance does not cover it. Both passed in the run before, and both pass on this PC. It failed again in the next run, on 775fcf8, at 83.4 and 66.7 ms, passed on 29085ce, failed on 6e7b38e at 66.7 and 66.6 ms, passed on 1c2b275, failed on 32af9ea on `/log` at 66.7 ms, failed on 0f27a24 on `/log` and `/recipes` at 83.4 and 66.7 ms, passed on 7cdcba8, failed on c9de29f on `/log` at 66.6 ms, and failed on f68b492 on `/log` and `/recipes` at 66.7 ms. How should F-191 be treated? It is `open` again. No run may change the limit.
+10. (Needed before `ci` becomes required on main) The frame-time test failed on GitHub again, on a52f2b8, and this time not by a hair: opening the sheet on `/log` and `/recipes` at desktop width took 66.7 and 66.8 ms for the longest frame, where the limit is 51. That is one whole extra frame, so your 1 ms allowance does not cover it. Both passed in the run before, and both pass on this PC. It failed again in the next run, on 775fcf8, at 83.4 and 66.7 ms, passed on 29085ce, failed on 6e7b38e at 66.7 and 66.6 ms, passed on 1c2b275, failed on 32af9ea on `/log` at 66.7 ms, failed on 0f27a24 on `/log` and `/recipes` at 83.4 and 66.7 ms, passed on 7cdcba8, failed on c9de29f on `/log` at 66.6 ms, failed on f68b492 on `/log` and `/recipes` at 66.7 ms, and passed on 1c43c29. How should F-191 be treated? It is `open` again. No run may change the limit.
    - Suggestion: run the frame-time tests only on this PC and leave them out of CI, because GitHub's shared machines have no graphics card and vary in speed. That switches a test off in CI, so it needs your approval in the row.
    - The alternative is to keep them in CI and accept that `ci` is sometimes red without a change to the app.
 
@@ -315,6 +315,17 @@ Protection of main (2026-12-22): Kristian confirmed that GitHub requires a pull 
   - Browser suite 136 of 136. `npm test` 226 pass, type check and `check:ui` clean, lint 0 errors and the same 27 warnings, coverage and guard pass.
   - `measure --save` prints more than 400 lines of counts; only the `baseline` lines at the end matter. `node scripts/fix/measure/out/large.mjs <view>` and `inspect.mjs <view> ""` show what breaks at 200%.
 
+- CI on 1c43c29 (2026-12-22, run 51244072885, the first with F-007): the first fully green run. `checks`, `measure`, `test:e2e` (136 passed) and `ci` all passed, the frame-time test included. That test has failed now and then before, so question 10 still stands.
+
+- F-008, gap between cards (2026-12-22): neighbouring cards are now 24 px apart on all eight screens, where they were 8 px (18e274c).
+  - Red proof in `docs/fix/red/F-008.txt`: the test in `e2e/spacing.spec.ts` failed on all eight screens before the fix. It measures the distance between cards at phone width, and accepts more than 24, because a button or a list may stand between two cards.
+  - `PAGE` and `PAGE_SPLIT` in `src/lib/ui.ts` now put 24 px between all blocks, not only cards. Three things keep 8 px, because they belong to what follows: the title bar, the search field on My foods and the ring legend on the month screen. "Add exercise" and "Finish session" also stay 8 px apart. On Train and Progress the main button is a block of its own, 24 px above the first card.
+  - The loading screens follow, because they use the same constants. `PageSkeleton` has a new `lead` height for the search field and the legend. The tests that check for layout shift pass on seven screens; the recipe, workout, exercise and month loading screens were changed the same way but have no such test.
+  - Pages are longer: Food by about 80 px with a full day. That follows from the locked scale.
+  - `measure` does not count LAY-06, so "8 → 0" rests on the test and the pictures in `docs/fix/shots/F-008/`. It gave "baseline: ok, 0 lower", so the baseline did not change. `after/` also holds four pictures without a "before" (foods, addsheet, entrydrawer, thememenu), because the whole spec was run for it.
+  - Not covered: widths from `lg` up, where the grid already had 24 px. No picture was taken there.
+  - Browser suite 137 of 137. `npm test` 226 pass, type check and `check:ui` clean, lint 0 errors and the same 27 warnings, coverage and guard pass.
+
 ## Gate lines
 
 GATE 0: AWAITING KRISTIAN 2026-12-22 Not every suite is green: four browser tests fail on two real app faults (question 5), and on GitHub a fifth failed by 0.1 ms (question 7). Everything else passed: coverage 825/825 mapped; baseline committed and matched on this PC and on GitHub; both scratch commits refused and reverted (docs/fix/red/gate0-guard.txt); guard, unit tests, lint, types and check:ui green on this PC and in CI run 51154902763 on 393cf8d. Kristian must confirm: (1) the backlog grouping, question 3; (2) how the four known failures count, question 5; (3) how to treat the frame-time test, question 7; (4) in GitHub settings, that main requires a pull request and blocks force pushes and deletion, leaving `ci` not required until it is green.
@@ -346,15 +357,17 @@ Run `node scripts/fix/coverage.mjs`. Stage the files, then run `node scripts/fix
 Gates 0 and L have passed. Phase A is under way (plan 4.4 and the phase A paragraph in section 6). Work through its rows in the order of `backlog.md`, one per run.
 
 1. First read the CI result of the newest pushed commit (steps below). No failures are known any more, except that the frame-time test of question 10 may be red.
-2. Then F-008: cards sit closer together (8 px) than their own padding (LAY-06, on log, recipe, goals, progress, trends, train, workout and exercise). The locked scale says 24 px between cards (plan 4.4).
-   - The gap is `space-y-2` in `PAGE` and `PAGE_SPLIT` in `src/lib/ui.ts`, plus two `space-y-2` columns in `src/components/train-home.tsx`. From `lg` up `PAGE_SPLIT` has a 24 px grid gap already. The loading screens use the same two constants, so they follow.
-   - Not everything in those pages is a card: headers, the three Food buttons, the search field and the main button also get the gap. Look at each screen before choosing which of them keep 8 px.
-   - `measure` does not count LAY-06 (`unmeasured.json`), so the test and the pictures are the proof. The test can measure the distance between neighbouring cards (`[data-slot=card]`) in `main` and compare it with the padding of the card, or with 24. Copy how `e2e/spacing.spec.ts` opens the screens.
-   - F-009 (page margins, `px-2` in the same two constants, to 16 px) and F-010 (calendar card padding) come next. Leave their values to them. F-009 takes 16 px from every card's width, so expect trouble with the calendars and with 200% text there.
+2. Then F-009: page margins differ, 8 px on the app's pages and 24 px on privacy and terms (LAY-07 and VIS-04, all 14 screens). The locked scale says 16 px on phones and 24 from 768 px (plan 4.4).
+   - The app's margin is `px-2` in `PAGE` and `PAGE_SPLIT` in `src/lib/ui.ts`; `md:px-6` (24 px) is right already. Privacy and terms write their own `px-6` in `src/app/privacy/page.tsx` and `src/app/terms/page.tsx`. Those pages are narrower on wide screens, so compare the margin at phone width and the padding from 768 px. Not looked at: the sign-in and password pages, which are not among the 14 screens.
+   - The title bars, the search field on My foods and Profile's heading have a `px-1` of their own inside the margin, so they start 4 px further in than the cards. Look at whether that should stay.
+   - It takes 16 px from every card's width. By calculation the month screen's ring calendar will not fit: seven cells of 52 px are 364 px, and at 390 px wide a card with 4 px of padding leaves 348. Cells of 48 px fit there (336), but not at 360 px wide (318 left). The other calendars use 44 px cells (308) and do fit at both widths. The comment beside `--cell-size` in `month-log.tsx` explains the present size and will need the new sum. INT-01 needs cells of at least 44 px.
+   - F-010 (calendar card padding, to 16 px) comes right after and takes up to 24 px more: at 390 px wide 324 px are left, which is 46 px a cell, and at 360 px 294, which is 42. Think about both rows before choosing a cell size. Do not solve it by going under 44 px; if nothing fits, write it down as a question.
+   - Expect A11Y-06 (200% text) to rise first on narrow rows, as it did in F-007. `measure` does not count LAY-07 or VIS-04, so the test and the pictures are the proof. The test can compare the padding of `main` on all 14 screens with 16 px. Copy how `e2e/spacing.spec.ts` opens the screens.
 3. A good order of work: run the new test and keep its output, make the fix, run the test again, and only then commit the test and the fix, one after the other. That way a wrong assertion is found before it is committed. Settle how the test is split up before that first run, because the old code cannot be brought back afterwards: `git stash` is denied, and so are `sed -i` and calling `eslint` directly (`npm run lint` works).
-4. F-190 waits for question 8, F-191 for question 10. After F-008 comes the rest of phase A in backlog order.
+4. F-190 waits for question 8, F-191 for question 10. After F-009 comes the rest of phase A in backlog order.
 5. The design-scale lint (R6) also belongs to phase A. It must catch 20 px and the other sizes that LAY-01 lets through (see F-007 in the run log).
-6. Run `git add`, the guard and `git commit` as separate plain commands. One line that joined them with a shell variable was denied.
+6. Run `git add`, the guard and `git commit` as separate plain commands. One line that joined them with a shell variable was denied, and so was one that piped a test run through `sed` and `tee`.
+7. To save time, run the checks that do not depend on each other at the same time (unit tests, types, lint, `check:ui`, coverage, reading CI). The browser suite and the measurement each still run alone. For a row's pictures, add `-g F-NNN` to `shots.mjs` both times, so before and after hold the same set.
 
 How to read a CI result:
 
@@ -383,10 +396,10 @@ Only `measure --save` writes `docs/fix/baseline.json`; never edit it by hand. Te
 
 ```
 Phase: A (GATE A not yet run; gates 0 and L passed)
-Rows: 9 fixed / 0 red / 182 open / 0 wontfix (of 191), grouping approved and frozen
-This run: F-007 fixed (LAY-01 → 0 everywhere, A11Y-06 lower on recipes and recipe)
-Baseline: 30 counts lower, none higher
-CI: f68b492 is the last result read (before this fix): checks and measure green, test:e2e and so ci red only on the frame-time test (question 10)
-Next: F-008 gap between cards
+Rows: 10 fixed / 0 red / 181 open / 0 wontfix (of 191), grouping approved and frozen
+This run: F-008 fixed (cards 24 px apart on all 8 screens; LAY-06 is not counted by measure)
+Baseline: unchanged, no count went up
+CI: green on 1c43c29, the last result read (before this fix)
+Next: F-009 page margins
 Blocked: F-190 on question 8, F-191 on question 10
 ```
