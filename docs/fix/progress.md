@@ -46,7 +46,7 @@ Phase: A (design tokens), started. Phases 0 and L are done.
    - In the strawberry theme Carbs is already orange (hue 58). Do not change Carbs. Record how far apart the two are, and save month-view pictures of all three themes in `docs/fix/shots/F-190/`.
    - List the orange, and the strawberry pictures, as a decision for Kristian in the Gate A summary.
 9. (Not blocking the plan; needed before launch) The app keeps Open Food Facts foods in a catalogue all its users share. Does the licence's share-alike rule apply to that catalogue? The review left this open too, and F-001 does not settle it: it adds only the credit and the licence link. It is a legal question, not a UI fix.
-10. (Needed before `ci` becomes required on main) The frame-time test failed on GitHub again, on a52f2b8, and this time not by a hair: opening the sheet on `/log` and `/recipes` at desktop width took 66.7 and 66.8 ms for the longest frame, where the limit is 51. That is one whole extra frame, so your 1 ms allowance does not cover it. Both passed in the run before, and both pass on this PC. It failed again in the next run, on 775fcf8, at 83.4 and 66.7 ms, passed on 29085ce, failed on 6e7b38e at 66.7 and 66.6 ms, passed on 1c2b275, failed on 32af9ea on `/log` at 66.7 ms, failed on 0f27a24 on `/log` and `/recipes` at 83.4 and 66.7 ms, passed on 7cdcba8, failed on c9de29f on `/log` at 66.6 ms, failed on f68b492 on `/log` and `/recipes` at 66.7 ms, passed on 1c43c29, failed on eebcb6d on `/log` at 66.7 ms, failed on 18e4180 on `/log` at 66.7 ms, failed on 17ebae7 on `/log` and `/recipes` at 66.7 ms, passed on 500e811, and failed on 59f0bf7 on `/log` at 66.7 ms. How should F-191 be treated? It is `open` again. No run may change the limit.
+10. (Needed before `ci` becomes required on main) The frame-time test failed on GitHub again, on a52f2b8, and this time not by a hair: opening the sheet on `/log` and `/recipes` at desktop width took 66.7 and 66.8 ms for the longest frame, where the limit is 51. That is one whole extra frame, so your 1 ms allowance does not cover it. Both passed in the run before, and both pass on this PC. It failed again in the next run, on 775fcf8, at 83.4 and 66.7 ms, passed on 29085ce, failed on 6e7b38e at 66.7 and 66.6 ms, passed on 1c2b275, failed on 32af9ea on `/log` at 66.7 ms, failed on 0f27a24 on `/log` and `/recipes` at 83.4 and 66.7 ms, passed on 7cdcba8, failed on c9de29f on `/log` at 66.6 ms, failed on f68b492 on `/log` and `/recipes` at 66.7 ms, passed on 1c43c29, failed on eebcb6d on `/log` at 66.7 ms, failed on 18e4180 on `/log` at 66.7 ms, failed on 17ebae7 on `/log` and `/recipes` at 66.7 ms, passed on 500e811, failed on 59f0bf7 on `/log` at 66.7 ms, passed on 02be2a8, and failed on 749731c on `/log` and `/recipes` at 66.7 and 66.6 ms. How should F-191 be treated? It is `open` again. No run may change the limit.
    - Suggestion: run the frame-time tests only on this PC and leave them out of CI, because GitHub's shared machines have no graphics card and vary in speed. That switches a test off in CI, so it needs your approval in the row.
    - The alternative is to keep them in CI and accept that `ci` is sometimes red without a change to the app.
 
@@ -402,6 +402,17 @@ Protection of main (2026-12-22): Kristian confirmed that GitHub requires a pull 
 
 - CI on 02be2a8 (2026-12-23, run 51268033277, the first with F-014): `checks` and `measure` green, `test:e2e` 148 passed and 1 failed. The frame-time tests passed. The failure is new: `F-002 every Tab stop on progress shows its focus at 3:1`, in dark and strawberry, for the calendar day "Tuesday, December 1st, 2026". It passed on this PC in the same day's full run. The cause has not been looked for.
 
+- CI on 749731c (2026-12-23, run 51269442826, the first with F-015): `checks` and `measure` green, `test:e2e` 149 passed and 3 failed: the F-002 focus test on progress again, and the desktop frame-time test on `/log` and `/recipes` (question 10).
+
+- F-002 focus test on progress (2026-12-23): the measuring helper was at fault, not the app. It is repaired (test 7e65e4f, fix de3607a), and F-002 stays `fixed`.
+  - Cause: from 00:00 to 04:00 the app still counts the day before as today, so the calendar's own "today" is a disabled day (F-027, open, phase B). The Tab stop then moves to the first day of the month. In the test data 1 December is a filled day, and the helper compared the ring with the day's fill. The fill ends where the button ends, so the ring is really drawn on the card around it.
+  - Proof: with the browser in a zone where it was about 02:00 (America/Bogota), the old helper failed in the same two themes for the same day in 3 of 3 runs at normal speed. Before midnight it passed every time. Close-up pictures of the focused day showed a clear 3 px ring on the card in all three themes; they were not kept.
+  - The repair is in `ringsOf` in `scripts/fix/measure/paint.mjs`: a fill that ends where the control ends no longer counts as what the ring is drawn on. If the fill reaches further on even one side, it still does. The new test checks both directions. No existing assertion, limit or timeout changed.
+  - After the repair, Progress, Train and the month screen pass in the 00:00 to 04:00 window too. Red proof in `docs/fix/red/F-002-ring.txt`.
+  - For a critic round to judge: the ring against the fill itself stays under 3:1 in dark and strawberry. It is seen because it stands out from the card.
+  - To test the hours after midnight at any time of day, set `timezoneId` to a zone where it is between 00:00 and 04:00. This will help with F-027.
+  - Browser suite 154 of 154 in its two parts (84 and 70, sign-in counted in both). `measure`: no count changed. `npm test` 226 pass, type check and `check:ui` clean, lint 0 errors and the same 27 warnings, coverage and guard pass. No app code changed.
+
 ## Gate lines
 
 GATE 0: AWAITING KRISTIAN 2026-12-22 Not every suite is green: four browser tests fail on two real app faults (question 5), and on GitHub a fifth failed by 0.1 ms (question 7). Everything else passed: coverage 825/825 mapped; baseline committed and matched on this PC and on GitHub; both scratch commits refused and reverted (docs/fix/red/gate0-guard.txt); guard, unit tests, lint, types and check:ui green on this PC and in CI run 51154902763 on 393cf8d. Kristian must confirm: (1) the backlog grouping, question 3; (2) how the four known failures count, question 5; (3) how to treat the frame-time test, question 7; (4) in GitHub settings, that main requires a pull request and blocks force pushes and deletion, leaving `ci` not required until it is green.
@@ -433,10 +444,7 @@ Run `node scripts/fix/coverage.mjs`. Stage the files, then run `node scripts/fix
 Gates 0 and L have passed. Phase A is under way (plan 4.4 and the phase A paragraph in section 6). Work through its rows in the order of `backlog.md`, one per run.
 
 1. First read the CI result of the newest pushed commit (steps below). The frame-time test of question 10 may be red.
-2. Then, before any new row (plan section 8), find out why `F-002 every Tab stop on progress` failed on GitHub (see "CI on 02be2a8" in the run log). It is not known whether the test or the app is at fault.
-   - The test is in `e2e/focus.spec.ts` and measures with `collectFocus` in `scripts/fix/measure/marks.mjs`. One idea, not checked: the calendar moves focus or marks its focused day a moment after the focus arrives, as the select list did in "F-003 test, chance failure". That entry and "L1 sheet test, chance failure" show how such causes were proven, including how to slow Chrome down.
-   - If the test is at fault, repair it without changing an assertion, a limit or a timeout. If the app is, reopen F-002. If neither can be shown in that run, add a `flaky` row.
-   - After that come F-190 (the first unblocked row in the backlog; try orange, as question 8 says), F-016, then the lint, one per run.
+2. The F-002 focus test on progress should pass there from de3607a on. If it is red again, look at that first (see "F-002 focus test on progress" in the run log). Otherwise do F-190 (the first unblocked row in the backlog; try orange, as question 8 says), then F-016, then the lint, one per run.
 3. A good order of work: run the new test and keep its output, make the fix, run the test again, and only then commit the test and the fix, one after the other. That way a wrong assertion is found before it is committed. Settle how the test is split up before that first run, because the old code cannot be brought back afterwards: `git stash` is denied, and so are `sed -i` and calling `eslint` directly (`npm run lint` works).
 4. For F-190 the colour is `--macro-calories` in `src/app/globals.css`, set in three themes. F-191 waits for question 10. For F-016 only the skeleton heights in `page-skeleton.tsx` (`lead` and `blocks`) are left, and it needs its own test.
 5. The design-scale lint (R6) also belongs to phase A. It must catch 20 px and the other sizes that LAY-01 lets through (see F-007 in the run log).
@@ -471,9 +479,9 @@ Only `measure --save` writes `docs/fix/baseline.json`; never edit it by hand. Te
 ```
 Phase: A (GATE A not yet run; gates 0 and L passed)
 Rows: 16 fixed / 0 red / 175 open / 0 wontfix (of 191), grouping approved and frozen
-This run: F-015 fixed (COD-02 app 1 → 0, registry 6 → 0)
-Baseline: 2 counts lower, no count went up
-CI: on 02be2a8 (before this fix) red only on the F-002 focus test for progress
-Next: find the cause of that CI failure, then F-190 orange Calories ring
+This run: cause of the F-002 focus test failure found and repaired; the measuring helper was wrong, not the app
+Baseline: unchanged, no count went up
+CI: on 749731c (before this repair) red on the F-002 focus test and the frame-time test (question 10)
+Next: F-190 orange Calories ring
 Blocked: F-191 on question 10
 ```
