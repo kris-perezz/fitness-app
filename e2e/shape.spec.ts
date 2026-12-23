@@ -113,6 +113,23 @@ for (let from = 0; from < VIEWS.length; from += 7) {
   });
 }
 
+for (const view of ["trends", "train"] as const) {
+  test(`F-012 chart bars on ${view} have square corners`, async ({ page }) => {
+    await page.goto(SCREENS[view], { waitUntil: "networkidle" });
+    const bars = page.locator(".recharts-bar-rectangle path");
+    await bars.first().waitFor();
+    // The bars on Train grow into place before this.
+    await page.waitForTimeout(1200);
+    await bars.first().scrollIntoViewIfNeeded();
+    await shot(page, `bars-${view}`);
+
+    const drawn = await bars.evaluateAll((paths) => paths.map((path) => path.getAttribute("d") ?? ""));
+    expect(drawn.length).toBeGreaterThan(0);
+    // An arc or a curve in the outline is a rounded corner.
+    expect(drawn.filter((outline) => /[acqs]/i.test(outline))).toEqual([]);
+  });
+}
+
 test("F-012 no class sets a corner radius of its own", () => {
   const files = readdirSync("src", { recursive: true, encoding: "utf8" }).filter((file) => /\.tsx?$/.test(file));
   const sources = Object.fromEntries(

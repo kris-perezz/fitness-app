@@ -1,0 +1,48 @@
+Output of `node scripts/fix/shots.mjs F-012 before shape -g "chart bars"` on the old code, 2026-12-23.
+Shortened: the first three outlines of each list are kept. Every "A 3,3" or "A 6,6" is a rounded corner.
+
+Running 3 tests using 1 worker
+
+  ok 1 [setup] › e2e\auth.setup.ts:3:6 › sign in and set targets (1.4s)
+  x  2 [phone] › e2e\shape.spec.ts:117:7 › F-012 chart bars on trends have square corners (3.3s)
+  x  3 [phone] › e2e\shape.spec.ts:117:7 › F-012 chart bars on train have square corners (3.4s)
+
+  1) [phone] › e2e\shape.spec.ts:117:7 › F-012 chart bars on trends have square corners
+
+    Error: expect(received).toEqual(expected) // deep equality
+
+    - Expected  -   1
+    + Received  + 114
+
+    - Array []
+    + Array [
+    +   "M39.8733,81.1263A 3,3,0,0,1,42.8733,78.1263L 42.8733,78.1263A 3,3,0,0,1,
+    +         45.8733,81.1263L 45.8733,150L 39.8733,150Z",
+    +   "M48.6067,79.4994A 3,3,0,0,1,51.6067,76.4994L 51.6067,76.4994A 3,3,0,0,1,
+    +         54.6067,79.4994L 54.6067,150L 48.6067,150Z",
+    +   "M66.0733,78.0811A 3,3,0,0,1,69.0733,75.0811L 69.0733,75.0811A 3,3,0,0,1,
+    +         72.0733,78.0811L 72.0733,150L 66.0733,150Z",
+    [...]
+
+  2) [phone] › e2e\shape.spec.ts:117:7 › F-012 chart bars on train have square corners
+
+    Error: expect(received).toEqual(expected) // deep equality
+
+    - Expected  -  1
+    + Received  + 44
+
+    - Array []
+    + Array [
+    +   "M78,2L 134.1,2A 6,6,0,0,1,
+    +         140.1,8L 140.1,9A 6,6,0,0,1,
+    +         134.1,15L 78,15Z",
+    +   "M78,19.6471L 196.2,19.6471A 6,6,0,0,1,
+    +         202.2,25.6471L 202.2,26.6471A 6,6,0,0,1,
+    +         196.2,32.6471L 78,32.6471Z",
+    +   "M78,37.2941L 165.15,37.2941A 6,6,0,0,1,
+    +         171.15,43.2941L 171.15,44.2941A 6,6,0,0,1,
+    +         165.15,50.2941L 78,50.2941Z",
+    [...]
+
+  2 failed
+  1 passed (25.7s)
