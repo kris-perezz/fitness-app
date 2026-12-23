@@ -55,13 +55,16 @@
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
-  --radius-sm: calc(var(--radius) * 0.6);
-  --radius-md: calc(var(--radius) * 0.8);
+  /* Three steps: days, menu items and segments; buttons, fields and menus;
+     cards, sheets and dialogs. The other names repeat the nearest step, so a
+     new registry component cannot bring in a fourth. */
+  --radius-sm: 0.5rem;
+  --radius-md: 0.5rem;
   --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.4);
-  --radius-2xl: calc(var(--radius) * 1.8);
-  --radius-3xl: calc(var(--radius) * 2.2);
-  --radius-4xl: calc(var(--radius) * 2.6);
+  --radius-xl: 1rem;
+  --radius-2xl: 1rem;
+  --radius-3xl: 1rem;
+  --radius-4xl: 1rem;
 }
 
 :root {
@@ -133,7 +136,7 @@
   --chart-3: oklch(0.439 0 0);
   --chart-4: oklch(0.371 0 0);
   --chart-5: oklch(0.269 0 0);
-  --radius: 0.875rem;
+  --radius: 0.75rem;
   --sidebar: oklch(0.985 0 0);
   --sidebar-foreground: oklch(0.145 0 0);
   --sidebar-primary: oklch(0.205 0 0);
@@ -215,7 +218,7 @@
  * a button nobody can read; it stays exactly as it is in the ring and the first
  * chart series, where nothing is written on top of it.
  *
- * Every token is restated rather than inherited. `dark:` utilities are keyed to
+ * Every colour is restated rather than inherited. `dark:` utilities are keyed to
  * `.dark` and none of them fire here, so anything left out would fall through
  * to whatever :root happens to hold.
  */
@@ -274,7 +277,6 @@
   --chart-3: oklch(0.73 0.091 56.2);
   --chart-4: oklch(0.413 0.09 127.9);
   --chart-5: oklch(0.756 0.095 74);
-  --radius: 0.875rem;
   --sidebar: oklch(0.973 0.01 67.7);
   --sidebar-foreground: oklch(0.239 0 90);
   --sidebar-primary: oklch(0.62 0.145 130);

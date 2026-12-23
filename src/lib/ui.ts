@@ -59,7 +59,7 @@ export const PAGE_SPLIT =
  * Outside the month only the fill is lighter: a digit has to stay readable.
  */
 export const DAY_MARK =
-  "rounded-full border-2 border-transparent bg-primary! bg-clip-padding font-medium text-primary-foreground! data-[outside=true]:bg-primary/40! data-[outside=true]:text-foreground!";
+  "border-2 border-transparent bg-primary! bg-clip-padding font-medium text-primary-foreground! data-[outside=true]:bg-primary/40! data-[outside=true]:text-foreground!";
 
 /** Padding inside a surface that holds a block of content rather than a list. */
 export const SURFACE_PAD = "p-4";

@@ -181,12 +181,7 @@ export function MonthLog({
                   // means "day with something on it" everywhere in the app.
                   logged: DAY_MARK,
                 }),
-            // A circle on a square cell, the cell's own radius on the taller
-            // ring cell: a ring drawn round a 44x60 box is an oval, which
-            // reads as a shape rather than as a mark on today.
-            today: strictMode
-              ? "rounded-(--cell-radius) ring-2 ring-ring ring-inset"
-              : "rounded-full ring-2 ring-ring ring-inset",
+            today: "ring-2 ring-ring ring-inset",
           }}
           // Square only in calm mode. A ring mark needs the numeral to sit
           // ABOVE it rather than inside it, which needs real height a square

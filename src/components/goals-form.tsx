@@ -558,20 +558,20 @@ export function GoalsForm({
             <ToggleGroup
               type="single"
               size="sm"
-              className="gap-0 rounded-full bg-muted/60 p-0.5"
+              className="gap-0 bg-muted/60 p-0.5"
               value={unit}
               onValueChange={(next) => next && switchUnit(next as DisplayUnit)}
               aria-label="Weight unit"
             >
               <ToggleGroupItem
                 value="lb"
-                className="rounded-full border-0 px-3 text-xs"
+                className="border-0 px-3 text-xs"
               >
                 lb
               </ToggleGroupItem>
               <ToggleGroupItem
                 value="kg"
-                className="rounded-full border-0 px-3 text-xs"
+                className="border-0 px-3 text-xs"
               >
                 kg
               </ToggleGroupItem>

@@ -128,7 +128,7 @@ export function LiftChart({ points: stored, unit }: { points: LiftPoint[]; unit:
                   value == null ? null : (
                     <>
                       <div
-                        className="h-2.5 w-2.5 shrink-0 rounded-[2px]"
+                        className="h-2.5 w-2.5 shrink-0 rounded-full"
                         style={{ background: `var(--color-${name})` }}
                       />
                       <span className="text-muted-foreground">
@@ -230,7 +230,7 @@ export function PinnedLiftsChart({ lifts, unit }: { lifts: PinnedLift[]; unit: D
                       value == null ? null : (
                         <>
                           <div
-                            className="h-2.5 w-2.5 shrink-0 rounded-[2px]"
+                            className="h-2.5 w-2.5 shrink-0 rounded-full"
                             style={{ background: item.color }}
                           />
                           <span className="text-muted-foreground">

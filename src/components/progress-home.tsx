@@ -343,7 +343,7 @@ export function ProgressHome({
             modifiers={{ weighed: weighedDays }}
             modifiersClassNames={{
               weighed: DAY_MARK,
-              today: "rounded-full ring-2 ring-ring ring-inset",
+              today: "ring-2 ring-ring ring-inset",
             }}
             onSelect={(day) => day && openWeighIn(dateKey(day))}
             mode="single"
@@ -821,7 +821,7 @@ function WeightChart({
         <ToggleGroup
           type="single"
           size="sm"
-          className="flex-wrap gap-0 rounded-full bg-muted/60 p-0.5"
+          className="flex-wrap gap-0 bg-muted/60 p-0.5"
           value={windowKey}
           // A single ToggleGroup deselects when its active item is pressed
           // again, which would leave the chart with no window at all; ignore
@@ -833,7 +833,7 @@ function WeightChart({
             <ToggleGroupItem
               key={w.key}
               value={w.key}
-              className="h-11 min-w-11 rounded-full border-0 px-3 text-xs"
+              className="h-11 min-w-11 border-0 px-3 text-xs"
             >
               {w.label}
             </ToggleGroupItem>

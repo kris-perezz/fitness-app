@@ -309,7 +309,7 @@ export function TrainHome({
               // Today keeps a ring rather than a background, so it stays
               // identifiable whether or not it is also filled -- the two facts
               // are independent and must not compete for one channel.
-              today: "rounded-full ring-2 ring-ring ring-inset",
+              today: "ring-2 ring-ring ring-inset",
             }}
             onSelect={(day) => day && open(dateKey(day))}
             mode="single"
@@ -439,16 +439,8 @@ function PickDay({
             // Six rows whatever the month needs, so paging does not resize the
             // sheet under the thumb that is paging it.
             fixedWeeks
-            // The same round day mark the tab calendars carry, so a day means
-            // the same shape wherever it is drawn. The day slot is restated
-            // rather than added to: the registry's own rules round the first
-            // and last cell of a selected RANGE, and in single mode they only
-            // ever cut a Sunday or a Saturday in half.
-            classNames={{
-              day: "group/day relative size-(--cell-size) shrink-0 rounded-full p-0 text-center select-none [&_button]:rounded-full",
-            }}
             modifiersClassNames={{
-              today: "rounded-full ring-2 ring-ring ring-inset",
+              today: "ring-2 ring-ring ring-inset",
             }}
             className="bg-transparent p-0 [--cell-size:--spacing(11)]"
           />
