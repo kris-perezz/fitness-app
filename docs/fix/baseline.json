@@ -242,9 +242,9 @@
       "strawberry": 0
     },
     "addsheetmenu": {
-      "dark": 4,
-      "light": 4,
-      "strawberry": 4
+      "dark": 0,
+      "light": 0,
+      "strawberry": 0
     },
     "entrydrawer": {
       "dark": 0,
@@ -277,9 +277,9 @@
       "strawberry": 0
     },
     "thememenu": {
-      "dark": 4,
-      "light": 4,
-      "strawberry": 4
+      "dark": 0,
+      "light": 0,
+      "strawberry": 0
     },
     "whichday": {
       "dark": 0,
@@ -318,14 +318,14 @@
     "terms": 0,
     "notfound": 0,
     "addsheet": 0,
-    "addsheetmenu": 4,
+    "addsheetmenu": 0,
     "entrydrawer": 0,
     "foodsave": 0,
     "newrecipe": 0,
     "addingredient": 0,
     "deleterecipeconfirm": 0,
     "goalshint": 0,
-    "thememenu": 4,
+    "thememenu": 0,
     "whichday": 18,
     "weighin": 0,
     "exercisepicker": 0,
