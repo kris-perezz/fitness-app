@@ -95,6 +95,59 @@ for (const view of ["train", "progress"] as const) {
   });
 }
 
+for (const view of ["train", "progress", "whichday"] as const) {
+  test(`F-005 the number of a day can be read under a mouse on ${view}`, async ({ page }) => {
+    const { on, press } = CALENDARS[view];
+    await page.goto(SCREENS[on as keyof typeof SCREENS], { waitUntil: "networkidle" });
+    await page.locator("main:not([aria-busy])").waitFor();
+    for (const target of press) await target(page).click();
+    const calendar = (press.length ? page.getByRole("dialog") : page.locator("main")).locator("[data-slot=calendar]");
+    await calendar.waitFor();
+    await page.addStyleTag({ content: "*{transition:none!important}" });
+    // The sheet slides in.
+    await page.waitForTimeout(600);
+    const cells = calendar.locator("td[data-day]");
+    const first = cells.first();
+    const shownFirst = (await first.getAttribute("data-day")) ?? "";
+    await calendar.getByRole("button", { name: "Go to the Previous Month" }).click();
+    await expect(first).not.toHaveAttribute("data-day", shownFirst);
+    // Taking a picture scrolls a calendar that is partly out of view, away from under the mouse.
+    await calendar.evaluate((el) => el.scrollIntoView({ block: "center" }));
+
+    const kinds = view === "whichday" ? ["plain", "picked"] : ["plain", "filled", "filled-outside"];
+    for (const kind of kinds) {
+      const day = await cells.evaluateAll((all, wanted) => {
+        const { fillOf } = globalThis as unknown as { fillOf: (el: Element) => unknown[] };
+        const found = all.find(
+          (cell) =>
+            fillOf(cell).length > 0 === wanted.startsWith("filled") &&
+            cell.hasAttribute("data-outside") === wanted.endsWith("outside"),
+        );
+        return found?.getAttribute("data-day");
+      }, kind);
+      expect(day, `a ${kind} day`).toBeTruthy();
+      const cell = calendar.locator(`td[data-day="${day}"]`);
+      const button = cell.getByRole("button");
+      if (kind === "picked") {
+        await button.click();
+        await expect(cell).toHaveAttribute("data-selected", "true");
+      }
+      for (const theme of THEMES) {
+        await setTheme(page, theme);
+        await page.mouse.move(0, 0);
+        const rest = (await digits(calendar)).find((digit) => digit.day === day)!;
+        await button.hover();
+        await shot(page, `${view}-hover-${kind}-${theme}`, calendar);
+        expect(await button.evaluate((el) => el.matches(":hover")), "the mouse is on the day").toBe(true);
+        const hovered = (await digits(calendar)).find((digit) => digit.day === day)!;
+        expect.soft(hovered.contrast, `${theme}: ${kind} day under a mouse`).toBeGreaterThanOrEqual(4.5);
+        // A picked day has nothing more to offer a mouse.
+        if (kind !== "picked") expect.soft(hovered.look, `${theme}: ${kind} day answers the mouse`).not.toBe(rest.look);
+      }
+    }
+  });
+}
+
 for (const [view, { on, press }] of Object.entries(CALENDARS)) {
   test(`F-005 the digits of ${view} can be read outside the month and on disabled days`, async ({ page }) => {
     await page.goto(SCREENS[on as keyof typeof SCREENS], { waitUntil: "networkidle" });

@@ -1,0 +1,33 @@
+F-005, the number of a calendar day under a mouse (critic round 3, E4)
+Run on 2026-12-23 with src/ as of 698484b, before the fix:
+node scripts/fix/shots.mjs F-005 before calendar -g "under a mouse"
+
+Running 4 tests using 1 worker
+
+  ok 1 [setup] › e2e\auth.setup.ts:3:6 › sign in and set targets (1.5s)
+  x  2 [phone] › e2e\calendar.spec.ts:99:7 › F-005 the number of a day can be read under a mouse on train (10.1s)
+  x  3 [phone] › e2e\calendar.spec.ts:99:7 › F-005 the number of a day can be read under a mouse on progress (9.8s)
+  ok 4 [phone] › e2e\calendar.spec.ts:99:7 › F-005 the number of a day can be read under a mouse on whichday (7.4s)
+
+  1) [phone] › F-005 the number of a day can be read under a mouse on train
+
+    Error: dark: filled day under a mouse
+
+    expect(received).toBeGreaterThanOrEqual(expected)
+
+    Expected: >= 4.5
+    Received:    3.529342968057198
+
+  2) [phone] › F-005 the number of a day can be read under a mouse on progress
+
+    Error: dark: filled day under a mouse
+
+    expect(received).toBeGreaterThanOrEqual(expected)
+
+    Expected: >= 4.5
+    Received:    3.529342968057198
+
+  2 failed
+  2 passed (42.7s)
+
+The day picker (whichday) passed before the fix too. It is there so that the repair does not break it.
