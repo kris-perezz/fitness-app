@@ -95,6 +95,32 @@ test("a baseline count may fall but never rise or disappear", async () => {
   assert.equal((await check({ ...partly, now: json({ "/log": 6, "/foods": 2 }) })).length, 1);
 });
 
+test("the off-scale list may shrink but never grow, not even with a new entry", async () => {
+  const path = "docs/fix/off-scale.json";
+  const before = JSON.stringify({ "src/a.tsx": { "px-5": 2, "py-10": 1 } });
+  assert.deepEqual(await check({ path, before: null, after: before }), []);
+  assert.deepEqual(await check({ path, before, after: JSON.stringify({ "src/a.tsx": { "px-5": 1 } }) }), []);
+  for (const grown of [
+    { "src/a.tsx": { "px-5": 3, "py-10": 1 } },
+    { "src/a.tsx": { "px-5": 2, "py-10": 1, "p-7": 1 } },
+    { "src/a.tsx": { "px-5": 2 }, "src/b.tsx": { "py-10": 1 } },
+  ]) {
+    const found = await check({ path, before, after: JSON.stringify(grown) });
+    assert.equal(found.length, 1);
+    assert.match(found[0], /^R6 abc1234 docs\/fix\/off-scale\.json/);
+  }
+  assert.equal((await check({ path, before, after: null })).length, 1);
+});
+
+test("deleting the off-scale list and adding it again does not let it grow", async () => {
+  const { keepLastList } = await load();
+  const path = "docs/fix/off-scale.json";
+  const steps = [[null, "first"], ["first", null], [null, "second"]];
+  const commits = steps.map(([before, after]) => ({ changes: [{ path, before, after }] }));
+  keepLastList(commits);
+  assert.deepEqual(commits.map((c) => c.changes[0].before), [null, "first", "first"]);
+});
+
 test("a weakening that a later commit undid no longer counts", async () => {
   assert.deepEqual(await check({ before: "", after: off("skip"), now: "" }), []);
   const path = BASELINE;

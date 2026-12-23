@@ -1,0 +1,26 @@
+> node --test scripts/fix/scale.test.mjs scripts/fix/guard.test.mjs
+(before scripts/fix/scale.mjs existed, 2026-12-23; repeated stack traces and the 13 earlier guard tests, which passed, left out)
+
+✖ the off-scale list may shrink but never grow, not even with a new entry (0.8867ms)
+✖ deleting the off-scale list and adding it again does not let it grow (0.2222ms)
+✖ every step of the locked scales is allowed (1.3406ms)
+✖ spacing off the scale is found, after a variant or a minus sign too (0.3622ms)
+✖ font sizes and corners off the scale are found (0.4552ms)
+✖ a value written straight into a class is found once (0.4958ms)
+✖ a comment with the number excuses a size but never spacing (0.5038ms)
+✖ comments do not count, and each place is named (0.4173ms)
+✖ the list allows exactly what it holds (0.3735ms)
+✖ the list must shrink together with the code (0.3356ms)
+ℹ tests 23
+ℹ pass 13
+ℹ fail 10
+
+test at scripts\fix\guard.test.mjs:98:1
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  0 !== 1
+
+test at scripts\fix\guard.test.mjs:115:1
+  TypeError: keepLastList is not a function
+
+all eight tests in scripts\fix\scale.test.mjs
+  Error [ERR_MODULE_NOT_FOUND]: Cannot find module './scripts/fix/scale.mjs'
