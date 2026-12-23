@@ -217,7 +217,7 @@ export function DayRingsButton({
       // always lost that fight. A column has room for both because this
       // page's day cell is no longer square (see month-log.tsx).
       className={cn(
-        "flex size-full flex-col items-center justify-center gap-0.5 border-0 font-normal group-data-[focused=true]/day:relative group-data-[focused=true]/day:z-10 group-data-[focused=true]/day:border-ring group-data-[focused=true]/day:ring-[3px] group-data-[focused=true]/day:ring-ring/50",
+        "flex size-full flex-col items-center justify-center gap-0.5 border-0 font-normal group-data-[focused=true]/day:relative group-data-[focused=true]/day:z-10 group-data-[focused=true]/day:border-ring group-data-[focused=true]/day:ring-[3px] group-data-[focused=true]/day:ring-ring",
         // A day spilling in from the month either side keeps its rings -- it
         // has food on it and hiding that would misreport the day -- but sits
         // back, so the month on screen is still the thing being read.
