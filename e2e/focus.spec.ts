@@ -22,8 +22,26 @@ const LISTS = {
     area: (page: Page) => page.getByRole("listbox"),
   },
 };
+const press = (name: string) => (page: Page) => page.getByRole("dialog").getByRole("button", { name, exact: true });
+// The ingredient sheet lists no food until something is typed.
+const searchFood = (page: Page) => ({
+  click: () => page.getByRole("dialog").getByPlaceholder("Search for a food").fill("Plain Greek yogurt"),
+});
+const firstFood = (page: Page) => page.getByRole("dialog").locator("[data-slot=item]").filter({ visible: true }).first();
+// The steps inside a sheet, each starting with a Back button.
+const STEPS = {
+  amountstep: { ...OVERLAYS.addsheet, press: [...OVERLAYS.addsheet.press, firstFood] },
+  labelstep: { ...OVERLAYS.addsheet, press: [...OVERLAYS.addsheet.press, press("Label")] },
+  describestep: { ...OVERLAYS.addsheet, press: [...OVERLAYS.addsheet.press, press("Describe")] },
+  ingredientstep: { ...OVERLAYS.addingredient, press: [...OVERLAYS.addingredient.press, searchFood, firstFood] },
+  newexercisestep: {
+    ...OVERLAYS.exercisepicker,
+    press: [...OVERLAYS.exercisepicker.press, press("Create an exercise")],
+  },
+};
+const OPENED = { ...OVERLAYS, ...STEPS };
 const TEXT_ONLY = ["goalshint"];
-const VIEWS = [...Object.keys(SCREENS), ...Object.keys(OVERLAYS)].filter(
+const VIEWS = [...Object.keys(SCREENS), ...Object.keys(OPENED)].filter(
   (view) => ![...MENUS, ...TEXT_ONLY].includes(view),
 );
 const PICTURED: Record<string, (page: Page) => ReturnType<Page["getByRole"]>> = {
@@ -33,6 +51,7 @@ const PICTURED: Record<string, (page: Page) => ReturnType<Page["getByRole"]>> = 
   goals: (page) => page.getByLabel("Daily calories"),
   trends: (page) => page.locator("svg.recharts-surface").first(),
   deleterecipeconfirm: (page) => page.getByRole("alertdialog").getByRole("button", { name: "Delete" }),
+  ...Object.fromEntries(Object.keys(STEPS).map((step) => [step, press("Back")])),
 };
 
 test.beforeEach(async ({ page }) => {
@@ -43,7 +62,7 @@ test.beforeEach(async ({ page }) => {
 
 for (const view of VIEWS) {
   test(`F-002 every Tab stop on ${view} shows its focus at 3:1`, async ({ page }) => {
-    const overlay = OVERLAYS[view as keyof typeof OVERLAYS];
+    const overlay = OPENED[view as keyof typeof OPENED];
     await page.goto(SCREENS[(overlay?.on ?? view) as keyof typeof SCREENS], { waitUntil: "networkidle" });
     await page.locator("main:not([aria-busy])").waitFor();
     for (const target of overlay?.press ?? []) await target(page).click();
@@ -52,6 +71,7 @@ for (const view of VIEWS) {
     // Charts and sheets animate in.
     await page.waitForTimeout(600);
     const area = await opened.elementHandle();
+    if (view in STEPS) await expect(press("Back")(page)).toBeVisible();
 
     // The browser shows focus only after a key press.
     await page.keyboard.press("Tab");

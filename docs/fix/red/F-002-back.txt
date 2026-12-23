@@ -1,0 +1,38 @@
+Failing output of the five new views in e2e/focus.spec.ts, on the app code of b00f7a3.
+Command: node scripts/fix/shots.mjs F-002 before focus -g step
+Shortened: call sites, trace paths and the code excerpt are left out. The first part of the output
+was cut on screen, so for amountstep, and for labelstep in dark and light, only the failure itself
+was seen here. The other lines are as printed.
+
+  1) [phone] › e2e\focus.spec.ts:64:7 › F-002 every Tab stop on amountstep shows its focus at 3:1
+  2) [phone] › e2e\focus.spec.ts:64:7 › F-002 every Tab stop on labelstep shows its focus at 3:1
+    - Array []
+    + Array [
+    +   "button \"Back\"",
+    + ]
+
+  3) [phone] › e2e\focus.spec.ts:64:7 › F-002 every Tab stop on describestep shows its focus at 3:1
+    Error: dark
+    - Array []
+    + Array [
+    +   "button \"Back\"",
+    + ]
+    Error: light
+    - Array []
+    + Array [
+    +   "button \"Back\"",
+    + ]
+    Error: strawberry-matcha
+    - Array []
+    + Array [
+    +   "button \"Back\"",
+    + ]
+
+  4) [phone] › e2e\focus.spec.ts:64:7 › F-002 every Tab stop on ingredientstep shows its focus at 3:1
+    the same three errors, for "button \"Back\"" in dark, light and strawberry-matcha
+
+  5) [phone] › e2e\focus.spec.ts:64:7 › F-002 every Tab stop on newexercisestep shows its focus at 3:1
+    the same three errors, for "button \"Back\"" in dark, light and strawberry-matcha
+
+  5 failed
+  1 passed (39.3s)
