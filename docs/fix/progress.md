@@ -42,7 +42,7 @@ Phase: A (design tokens), started. Phases 0 and L are done.
    - The alternative is to leave the frame-time tests out of CI and run them only on this PC.
 8. (Needed in phase A, for F-190 only) Which colour should the Calories ring get instead of red? The choice is Kristian's. Until it is answered, skip F-190, work on the other rows and never pick a colour.
 9. (Not blocking the plan; needed before launch) The app keeps Open Food Facts foods in a catalogue all its users share. Does the licence's share-alike rule apply to that catalogue? The review left this open too, and F-001 does not settle it: it adds only the credit and the licence link. It is a legal question, not a UI fix.
-10. (Needed before `ci` becomes required on main) The frame-time test failed on GitHub again, on a52f2b8, and this time not by a hair: opening the sheet on `/log` and `/recipes` at desktop width took 66.7 and 66.8 ms for the longest frame, where the limit is 51. That is one whole extra frame, so your 1 ms allowance does not cover it. Both passed in the run before, and both pass on this PC. It failed again in the next run, on 775fcf8, at 83.4 and 66.7 ms, passed on 29085ce, failed on 6e7b38e at 66.7 and 66.6 ms, passed on 1c2b275, failed on 32af9ea on `/log` at 66.7 ms, failed on 0f27a24 on `/log` and `/recipes` at 83.4 and 66.7 ms, passed on 7cdcba8, failed on c9de29f on `/log` at 66.6 ms, failed on f68b492 on `/log` and `/recipes` at 66.7 ms, passed on 1c43c29, failed on eebcb6d on `/log` at 66.7 ms, and failed on 18e4180 on `/log` at 66.7 ms. How should F-191 be treated? It is `open` again. No run may change the limit.
+10. (Needed before `ci` becomes required on main) The frame-time test failed on GitHub again, on a52f2b8, and this time not by a hair: opening the sheet on `/log` and `/recipes` at desktop width took 66.7 and 66.8 ms for the longest frame, where the limit is 51. That is one whole extra frame, so your 1 ms allowance does not cover it. Both passed in the run before, and both pass on this PC. It failed again in the next run, on 775fcf8, at 83.4 and 66.7 ms, passed on 29085ce, failed on 6e7b38e at 66.7 and 66.6 ms, passed on 1c2b275, failed on 32af9ea on `/log` at 66.7 ms, failed on 0f27a24 on `/log` and `/recipes` at 83.4 and 66.7 ms, passed on 7cdcba8, failed on c9de29f on `/log` at 66.6 ms, failed on f68b492 on `/log` and `/recipes` at 66.7 ms, passed on 1c43c29, failed on eebcb6d on `/log` at 66.7 ms, failed on 18e4180 on `/log` at 66.7 ms, and failed on 17ebae7 on `/log` and `/recipes` at 66.7 ms. How should F-191 be treated? It is `open` again. No run may change the limit.
    - Suggestion: run the frame-time tests only on this PC and leave them out of CI, because GitHub's shared machines have no graphics card and vary in speed. That switches a test off in CI, so it needs your approval in the row.
    - The alternative is to keep them in CI and accept that `ci` is sometimes red without a change to the app.
 
@@ -348,6 +348,18 @@ Protection of main (2026-12-22): Kristian confirmed that GitHub requires a pull 
   - `measure` does not count VIS-04, so "3 → 0" rests on the test and the pictures in `docs/fix/shots/F-010/`. It gave no count higher or lower, so the baseline did not change. `after/` also holds eleven pictures of other screens without a "before", because the F-009 tests were run along with it.
   - Browser suite 140 of 140. The 140 noted under F-009 probably counted a scratch test, since CI ran 139 then. `npm test` 226 pass, type check and `check:ui` clean, lint 0 errors and the same 27 warnings, coverage and guard pass.
 
+- CI on 17ebae7 (2026-12-22, run 51249877267, the first with F-010): `checks` and `measure` green, `test:e2e` 138 passed and 2 failed, only the desktop frame-time test on `/log` and `/recipes`, both at 66.7 ms (question 10).
+
+- F-012, corner radii (2026-12-22): every corner is now 8, 12 or 16 px, or a full pill, by kind of component (6abe796).
+  - Red proof in `docs/fix/red/F-012.txt`: all five tests in `e2e/shape.spec.ts` failed on the old code. They cover the 14 screens, 12 overlays, the set form and the Muscle group list, at phone width, in all three themes, and search `src/` for classes with a radius of their own. The file is shortened, because the output on screen was cut.
+  - The steps are fixed values in `src/app/globals.css`. `sm` is also 8, and `2xl` to `4xl` are also 16, so a new registry component cannot bring in another size. `--radius` (12 px) is set once; strawberry no longer repeats it.
+  - What looks different, for Kristian at Gate A: marked days in the calendars and today's ring were circles and are now squares with 8 px corners, because the locked scale gives calendar days 8. The chosen period on Progress and the lb/kg switch on Profile were pills and are now segments with 8 px corners. Pictures in `docs/fix/shots/F-012/`.
+  - The colour marks in chart tooltips were squares with 2 px corners and are now dots, like the pinned lifts' legend. The tooltip needs a mouse, so neither a test nor a picture shows it.
+  - SHP-02 is not met as the review wrote it (inner corner = outer corner less the padding), because the locked scale rules that out: a 12 px field in a 16 px card with 16 px of padding should then have 0. The test checks instead that no painted box is rounder than the painted box around it. Equal is allowed, because a card in a sheet has 16 in both. That part did not fail on the old code in the output that was visible, so it is only a guard. A critic round should judge this choice.
+  - Not covered: the rounded ends of chart bars (3 and 6 px, drawn in SVG), widths other than phone, the month log in calm mode, toasts and the scan, label and amount steps of the add sheet. The sheet's grab handle gets its 16 px from its own library; on a bar that thin it looks like a pill.
+  - Counts: SHP-01 is 0 everywhere (was 1 to 99 per view). COD-06 fell from 4 to 1 in the app and from 12 to 0 in the registry components; the 1 left is the card shadow, F-013. 29 counts went down, none up.
+  - Browser suite 145 of 145. `npm test` 226 pass, type check and `check:ui` clean, lint 0 errors and the same 27 warnings, coverage and guard pass.
+
 ## Gate lines
 
 GATE 0: AWAITING KRISTIAN 2026-12-22 Not every suite is green: four browser tests fail on two real app faults (question 5), and on GitHub a fifth failed by 0.1 ms (question 7). Everything else passed: coverage 825/825 mapped; baseline committed and matched on this PC and on GitHub; both scratch commits refused and reverted (docs/fix/red/gate0-guard.txt); guard, unit tests, lint, types and check:ui green on this PC and in CI run 51154902763 on 393cf8d. Kristian must confirm: (1) the backlog grouping, question 3; (2) how the four known failures count, question 5; (3) how to treat the frame-time test, question 7; (4) in GitHub settings, that main requires a pull request and blocks force pushes and deletion, leaving `ci` not required until it is green.
@@ -379,13 +391,14 @@ Run `node scripts/fix/coverage.mjs`. Stage the files, then run `node scripts/fix
 Gates 0 and L have passed. Phase A is under way (plan 4.4 and the phase A paragraph in section 6). Work through its rows in the order of `backlog.md`, one per run.
 
 1. First read the CI result of the newest pushed commit (steps below). No failures are known any more, except that the frame-time test of question 10 may be red.
-2. Then F-012: too many corner radii (SHP-01, SHP-02, COD-06). The locked scale has 8 px for calendar days, menu items and segments, 12 for buttons, fields and menus, 16 for cards, sheets and dialogs, and a full pill for badges, as fixed values and not multipliers.
-   - The steps are in `src/app/globals.css` lines 58 to 64, all multiples of `--radius`, which is 14 px and is set twice (lines 136 and 277; the second is strawberry). Today `md` is 11.2 px, `lg` 14, `xl` 19.6 and `4xl` 36.4. Setting `md` to 8, `lg` to 12 and `xl` to 16 fixes most of it; then check that each kind of component uses the right step.
-   - Twelve classes set a radius of their own from `--radius`, in `button.tsx`, `input-group.tsx`, `select.tsx`, `toggle.tsx` and `toggle-group.tsx` in `src/components/ui/`. Five more are `rounded-[2px]`, in `chart.tsx`, `lift-chart.tsx` and `weight-lines.tsx`. Find them with a search for `rounded-[`.
-   - SHP-02 as the review wrote it (inner corner = outer corner less the padding, 4 px off at most) cannot hold with the locked scale: a 12 px field in a 16 px card with 16 px of padding should then have 0. The locked scale comes first. Test the other half of the rule, that an inner corner is always smaller than its parent's, and record that choice in the run log for the critic round.
-   - `measure` counts SHP-01 on every view and COD-06 in the code, so both should fall; COD-06 also counts shadow classes, which belong to F-013. `collectBoxes` in `scripts/fix/measure/scale.mjs` and `offRadius`, used in `rules.mjs`, can carry the test. SHP-01 is read in dark only, so test strawberry too.
+2. Then F-013: cards have the strongest shadow, sheets and menus the weakest (SHP-04, COD-06). The locked scale has the smallest shadow on cards, a medium one on menus and the strongest on sheets and dialogs.
+   - Cards get `shadow-[var(--shadow-card)]` from `SURFACE` in `src/lib/ui.ts`. `--shadow-card` is set in all three themes in `src/app/globals.css` and has a wide 24 px blur, which is why it is the strongest.
+   - In `src/components/ui/`: menus, the select list and the popover have `shadow-md`, a submenu `shadow-lg`, and the chart tooltip `shadow-xl`. The desktop dialog in `drawer.tsx` has `shadow-lg`. The bottom sheet (the second class list in `drawer.tsx`) and `alert-dialog.tsx` have no shadow at all.
+   - A clean way: three named steps in the theme block of `globals.css`, with values per theme, and one class for each kind. That also takes the last COD-06 count (app 1) to 0. The bottom sheet's shadow has to fall upwards, or nobody sees it.
+   - `measure` does not count SHP-04, so its test and pictures are the proof. Compare the steps by a number read from the computed `box-shadow`, such as the largest blur and the total strength, in all three themes: card below menu below sheet. `OPENED` and `checkView` in `e2e/shape.spec.ts` show how to open every view.
+   - Afterwards check the frame-time test on this PC: a large shadow on a moving sheet costs drawing time (question 10).
 3. A good order of work: run the new test and keep its output, make the fix, run the test again, and only then commit the test and the fix, one after the other. That way a wrong assertion is found before it is committed. Settle how the test is split up before that first run, because the old code cannot be brought back afterwards: `git stash` is denied, and so are `sed -i` and calling `eslint` directly (`npm run lint` works).
-4. F-190 waits for question 8, F-191 for question 10. After F-012 comes the rest of phase A in backlog order.
+4. F-190 waits for question 8, F-191 for question 10. After F-013 comes the rest of phase A in backlog order.
 5. The design-scale lint (R6) also belongs to phase A. It must catch 20 px and the other sizes that LAY-01 lets through (see F-007 in the run log).
 6. Run `git add`, the guard and `git commit` as separate plain commands. One line that joined them with a shell variable was denied, and so was one that piped a test run through `sed` and `tee`.
 7. To save time, run the checks that do not depend on each other at the same time (unit tests, types, lint, `check:ui`, coverage, reading CI). The browser suite and the measurement each still run alone. For a row's pictures, add `-g F-NNN` to `shots.mjs` both times, so before and after hold the same set.
@@ -417,10 +430,10 @@ Only `measure --save` writes `docs/fix/baseline.json`; never edit it by hand. Te
 
 ```
 Phase: A (GATE A not yet run; gates 0 and L passed)
-Rows: 12 fixed / 0 red / 179 open / 0 wontfix (of 191), grouping approved and frozen
-This run: F-010 fixed (calendar cards have 16 px of padding; VIS-04 is not counted by measure)
-Baseline: unchanged, no count went up
-CI: red on 18e4180, the last result read (before this fix), only on the frame-time test of question 10
-Next: F-012 corner radii
+Rows: 13 fixed / 0 red / 178 open / 0 wontfix (of 191), grouping approved and frozen
+This run: F-012 fixed (SHP-01 0 on every view, COD-06 16 → 1)
+Baseline: 29 counts lower, no count went up
+CI: red on 17ebae7, the last result read (before this fix), only on the frame-time test of question 10
+Next: F-013 shadows
 Blocked: F-190 on question 8, F-191 on question 10
 ```
