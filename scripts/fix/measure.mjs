@@ -1,5 +1,6 @@
 // Counts rule failures per screen on the seeded user: node scripts/fix/with-local-db.mjs measure [--now=<iso time>]
 // It fails when a count is worse than docs/fix/baseline.json. Add --save to write the lower counts there.
+// With --shots=<folder> it measures nothing and only takes a picture of every screen in every theme.
 import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -44,6 +45,7 @@ if (!TEST_EMAIL || !TEST_PASSWORD) throw new Error("Run this through with-local-
 const otherMoment = process.argv.find((a) => a.startsWith("--now="))?.slice(6);
 const now = otherMoment ?? `${SEED_TODAY}T20:00:00.000Z`;
 const save = process.argv.includes("--save");
+const shots = process.argv.find((a) => a.startsWith("--shots="))?.slice(8);
 if (save && otherMoment) throw new Error("--save needs the seed's own moment, so leave out --now");
 
 /** GitHub shows logs only to signed-in people, but anyone can read annotations. */
@@ -232,6 +234,26 @@ const measureResized = (context, theme, name) => onView(context, theme, name, as
   return resized;
 });
 
+/** The repo is public, so the contact address on the legal pages is painted over. */
+const takePicture = (context, theme, name) => onView(context, theme, name, (page) =>
+  page.screenshot({
+    path: `${root}${shots}/${name}-${theme}.png`,
+    fullPage: true,
+    mask: [page.locator("a[href^='mailto:']")],
+    maskColor: "#888888",
+  }),
+);
+
+function report(pages) {
+  const counts = `${JSON.stringify({ ...countRules(pages), ...countCode(readSources()) }, null, 2)}\n`;
+  mkdirSync(OUT, { recursive: true });
+  writeFileSync(new URL("counts.json", OUT), counts);
+  writeFileSync(new URL("pages.json", OUT), `${JSON.stringify(pages, null, 2)}\n`);
+  console.log(counts);
+  // Another moment shows other data, so its counts say nothing about the baseline.
+  if (!otherMoment) checkBaseline(counts);
+}
+
 const server = await startServer();
 let browser;
 try {
@@ -247,6 +269,10 @@ try {
   for (const theme of themes) {
     const context = await phone(browser, login, theme);
     for (const name of views) {
+      if (shots) {
+        if (name in SCREENS) queue.push(() => takePicture(context, theme, name));
+        continue;
+      }
       queue.push(async () => {
         const { texts, targets, boxes, violations, marks } = await measureLook(context, theme, name);
         pages[name].texts[theme] = texts;
@@ -267,13 +293,7 @@ try {
   };
   await Promise.all(Array.from({ length: TABS }, worker));
 
-  const counts = `${JSON.stringify({ ...countRules(pages), ...countCode(readSources()) }, null, 2)}\n`;
-  mkdirSync(OUT, { recursive: true });
-  writeFileSync(new URL("counts.json", OUT), counts);
-  writeFileSync(new URL("pages.json", OUT), `${JSON.stringify(pages, null, 2)}\n`);
-  console.log(counts);
-  // Another moment shows other data, so its counts say nothing about the baseline.
-  if (!otherMoment) checkBaseline(counts);
+  if (!shots) report(pages);
 } catch (error) {
   annotate("Measuring failed", [error.message]);
   throw error;
