@@ -1,0 +1,23 @@
+Row F-200, on the old code of 0afc638, 2026-12-23.
+Stack paths, source excerpts and trace hints left out.
+
+> playwright test --project=phone contrast -g F-200
+
+ok [setup] sign in and set targets
+x  F-200 the disabled main button of goals can be read in every theme
+    Error: strawberry-matcha: contrast   Expected: >= 3   Received: 2.7089036737370358
+x  F-200 the disabled main button of recipe can be read in every theme
+    Error: strawberry-matcha: contrast   Expected: >= 3   Received: 2.7089036737370358
+x  F-200 the disabled main button of newrecipe can be read in every theme
+    Error: strawberry-matcha: contrast   Expected: >= 3   Received: 2.7089036737370358
+x  F-200 the disabled main button of describestep can be read in every theme
+    Error: strawberry-matcha: contrast   Expected: >= 3   Received: 2.7089036737370358
+x  F-200 the disabled main button of newexercisestep can be read in every theme
+    Error: strawberry-matcha: contrast   Expected: >= 3   Received: 2.7089036737370358
+
+5 failed, 1 passed
+
+> node scripts/fix/with-local-db.mjs measure
+
+"COL-07 other themes" (new, so not in the baseline yet) counted 1 in strawberry on recipe, goals and newrecipe,
+and 0 in light and strawberry on every other view.

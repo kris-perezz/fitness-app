@@ -247,6 +247,18 @@ test("marks and focus count in every theme, and states only in dark", async () =
   assert.deepEqual(counts["COL-07"], { log: 4 });
 });
 
+test("states and disabled texts count in the other themes too, apart from dark", async () => {
+  const { countRules } = await import("./measure/rules.mjs");
+  const lost = { name: "lost", marks: [] };
+  const look = (focus, states) => ({ shapes: [], focus, states, fields: [] });
+  const marks = { dark: look([lost], []), light: look([], []), strawberry: look([lost], [lost]) };
+  const off = text([200, 200, 200, 1], [WHITE], { disabled: true });
+  const texts = { dark: [], light: [off], strawberry: [off, off] };
+  const counts = countRules({ log: { ...NO_FLAWS, targets: [], boxes: [], texts, marks } });
+  assert.deepEqual(counts["COL-07"], { log: 1 });
+  assert.deepEqual(counts["COL-07 other themes"], { log: { light: 1, strawberry: 4 } });
+});
+
 test("a field counts in every theme when neither its border nor its fill is seen", async () => {
   const { countRules } = await import("./measure/rules.mjs");
   const look = (...fields) => ({ shapes: [], focus: [], states: [], fields });

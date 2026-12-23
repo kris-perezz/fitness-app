@@ -22,18 +22,21 @@ async function open(page: Page, path: string) {
   await page.addStyleTag({ content: "*{transition:none!important}" });
 }
 
+const wear = (page: Page, theme: string) =>
+  page.evaluate(
+    ([all, wantedTheme]) => {
+      document.documentElement.classList.remove(...all);
+      document.documentElement.classList.add(wantedTheme as string);
+    },
+    [THEMES, theme] as const,
+  );
+
 /** Fails for every text in `area` that is too faint in a theme, or when `wanted` is not among them. */
 async function expectReadable(page: Page, name: string, area: Locator, wanted: RegExp) {
   // Sheets animate in.
   await page.waitForTimeout(600);
   for (const theme of THEMES) {
-    await page.evaluate(
-      ([all, wantedTheme]) => {
-        document.documentElement.classList.remove(...all);
-        document.documentElement.classList.add(wantedTheme as string);
-      },
-      [THEMES, theme] as const,
-    );
+    await wear(page, theme);
     await shot(page, `${name}-${theme}`);
     type Text = { text: string; color: number[]; layers: number[][] };
     const texts: Text[] = await page.evaluate(collectTexts, await area.elementHandle());
@@ -88,13 +91,7 @@ for (const [view, { on, press, remove }] of Object.entries(DELETES)) {
     const redness = ([red, green, blue]: number[]) => red - Math.max(green, blue);
 
     for (const theme of THEMES) {
-      await page.evaluate(
-        ([all, wantedTheme]) => {
-          document.documentElement.classList.remove(...all);
-          document.documentElement.classList.add(wantedTheme as string);
-        },
-        [THEMES, theme] as const,
-      );
+      await wear(page, theme);
       await page.mouse.move(0, 0);
       const rest = await look();
       await target.hover();
@@ -105,6 +102,38 @@ for (const [view, { on, press, remove }] of Object.entries(DELETES)) {
       expect.soft(redness(hovered.color), `${theme}: red under a mouse`).toBeGreaterThan(80);
       expect.soft(contrastOf(hovered), `${theme}: contrast under a mouse`).toBeGreaterThanOrEqual(4.5);
       expect.soft(hovered.layers, `${theme}: the background answers the mouse`).not.toEqual(rest.layers);
+    }
+  });
+}
+
+const inSheet = (name: string) => (page: Page) => page.getByRole("dialog").getByRole("button", { name, exact: true });
+const DISABLED = {
+  goals: { on: "goals", press: [], off: button(/^Save/) },
+  recipe: { on: "recipe", press: [], off: button(/^Saved$/) },
+  newrecipe: { ...OVERLAYS.newrecipe, off: inSheet("Create") },
+  describestep: { ...OVERLAYS.addsheet, press: [...OVERLAYS.addsheet.press, inSheet("Describe")], off: inSheet("Add") },
+  newexercisestep: {
+    ...OVERLAYS.exercisepicker,
+    press: [...OVERLAYS.exercisepicker.press, inSheet("Create an exercise")],
+    off: inSheet("Create and add"),
+  },
+};
+
+for (const [view, { on, press, off }] of Object.entries(DISABLED)) {
+  test(`F-200 the disabled main button of ${view} can be read in every theme`, async ({ page }) => {
+    await open(page, SCREENS[on as keyof typeof SCREENS]);
+    for (const target of press) await target(page).click();
+    const target = off(page);
+    await expect(target).toBeDisabled();
+    // Sheets animate in.
+    await page.waitForTimeout(600);
+    for (const theme of THEMES) {
+      await wear(page, theme);
+      await shot(page, `${view}-${theme}`, target);
+      const [label] = await page.evaluate(collectTexts, await target.elementHandle());
+      expect.soft(contrastOf(label), `${theme}: contrast`).toBeGreaterThanOrEqual(3);
+      // At full strength it would look like a button that works.
+      expect.soft(label.color[3], `${theme}: faded`).toBeLessThanOrEqual(0.7);
     }
   });
 }

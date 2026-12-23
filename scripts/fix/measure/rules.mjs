@@ -9,6 +9,11 @@ const mapValues = (object, fn) =>
   Object.fromEntries(Object.entries(object).map(([key, value]) => [key, fn(value, key)]));
 
 const unseenDisabled = (texts) => texts.filter((t) => t.disabled && contrastOf(t) < 3);
+const unseenStates = ({ marks, texts }, theme) => [
+  ...unseen(marks[theme].focus),
+  ...unseen(marks[theme].states),
+  ...unseenDisabled(texts[theme] ?? []),
+];
 
 /** What breaks each rule on one measured page: a list, or one list per theme where the theme decides. */
 export const RULES = {
@@ -16,11 +21,12 @@ export const RULES = {
   "COL-01": (page) => mapValues(page.texts, tooFaint),
   "COL-02": (page) =>
     mapValues(page.marks, ({ shapes, focus, fields }) => [...faintMarks(shapes), ...unseen(focus), ...unseen(fields)]),
-  "COL-07": ({ marks, texts }) => [
-    ...unseen(marks.dark.focus),
-    ...unseen(marks.dark.states),
-    ...unseenDisabled(texts.dark),
-  ],
+  "COL-07": (page) => unseenStates(page, "dark"),
+  // Apart from the one above, whose saved counts are one number per screen and may not be removed.
+  "COL-07 other themes": (page) => {
+    const others = Object.keys(page.marks).filter((theme) => theme !== "dark");
+    return Object.fromEntries(others.map((theme) => [theme, unseenStates(page, theme)]));
+  },
   "LAY-01": (page) => offGrid(page.boxes),
   "SHP-01": (page) => offRadius(page.boxes),
   "TYP-01": (page) => offType(page.texts.dark),
