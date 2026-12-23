@@ -1,6 +1,6 @@
 # Fix progress
 
-Phase: A (design tokens) is next. Phases 0 and L are done.
+Phase: A (design tokens), started. Phases 0 and L are done.
 
 ## Phase 0 list, in order
 
@@ -42,6 +42,9 @@ Phase: A (design tokens) is next. Phases 0 and L are done.
    - The alternative is to leave the frame-time tests out of CI and run them only on this PC.
 8. (Needed in phase A, for F-190 only) Which colour should the Calories ring get instead of red? The choice is Kristian's. Until it is answered, skip F-190, work on the other rows and never pick a colour.
 9. (Not blocking the plan; needed before launch) The app keeps Open Food Facts foods in a catalogue all its users share. Does the licence's share-alike rule apply to that catalogue? The review left this open too, and F-001 does not settle it: it adds only the credit and the licence link. It is a legal question, not a UI fix.
+10. (Needed before `ci` becomes required on main) The frame-time test failed on GitHub again, on a52f2b8, and this time not by a hair: opening the sheet on `/log` and `/recipes` at desktop width took 66.7 and 66.8 ms for the longest frame, where the limit is 51. That is one whole extra frame, so your 1 ms allowance does not cover it. Both passed in the run before, and both pass on this PC. How should F-191 be treated? It is `open` again. No run may change the limit.
+   - Suggestion: run the frame-time tests only on this PC and leave them out of CI, because GitHub's shared machines have no graphics card and vary in speed. That switches a test off in CI, so it needs your approval in the row.
+   - The alternative is to keep them in CI and accept that `ci` is sometimes red without a change to the app.
 
 Protection of main (2026-12-22): Kristian confirmed that GitHub requires a pull request and blocks force pushes and deletion. `ci` stays not required until it is green.
 
@@ -207,6 +210,20 @@ Protection of main (2026-12-22): Kristian confirmed that GitHub requires a pull 
   - Browser suite 87 of 91, failing only on the four known failures. `npm test` 226 pass, type check and `check:ui` clean, lint 0 errors and the same 27 warnings, coverage and guard pass.
 - F-191 (2026-12-22): CI run 51221280379 on 8eb9870 passed the frame-time tests at both widths with the 51 ms limit, so the row is `fixed`. In that run `checks` and `measure` are green, and `test:e2e` has 80 passed and only the four known failures.
 
+- "Before" pictures for Gate A (2026-12-22): 42 pictures, 14 screens in 3 themes, in `docs/fix/shots/A/before/` (b96fbad). They show the app before any phase A change, on the seeded user with the frozen clock.
+  - `node scripts/fix/with-local-db.mjs measure --shots=docs/fix/shots/A/after` takes the same set again for the gate. It measures nothing and does not touch the baseline.
+  - The contact address on the privacy and terms pages is painted over, because the repo is public (R11). The bottom bar sits in the middle of the long pictures, because it is fixed to the window.
+
+- F-002, focus ring (2026-12-22): the ring is now `--muted-foreground` at full strength in all three themes (e18c504).
+  - Red proof in `docs/fix/red/F-002.txt`: every view failed in all three themes. `e2e/focus.spec.ts` checks each Tab stop on the 14 screens, 9 overlays and the set form with the measuring script's own functions. The two menus are left to F-003. The info popover has nothing to focus, so it was taken out before the test was committed.
+  - Also changed: delete buttons had their own faint red ring and now use the same one; charts showed no focus at all and now get an outline. Today's circle in the calendars uses the same colour, so it is stronger too.
+  - Contrast of the ring is now at least 6.31 dark, 4.95 light and 6.86 strawberry. COL-02 is 0 for focus everywhere outside the menus. What it still counts is chart marks and ring tracks (F-105), and COL-07 still counts disabled days (F-005). 96 counts went down, none up.
+  - Known limit: on rows that fill a card's width, such as "Add food", the card's edge clips the 3 px ring, and only the 1 px border in the ring colour goes all the way round. It was clipped before too. The test reads styles and cannot see clipping, and no backlog row names it. A critic round should judge it.
+  - Not covered: a focused field that is marked invalid may keep its faint red ring. No screen sets `aria-invalid` today, so this was not tested.
+  - Browser suite 111 of 115, failing only on the four known failures. `npm test` 226 pass, type check and `check:ui` clean, lint 0 errors and the same 27 warnings, coverage and guard pass.
+
+- CI on a52f2b8 (2026-12-22, run 51223415562): `checks` and `measure` green, `test:e2e` 85 passed and 6 failed. Four are the known failures, and the F-001 tests pass. The other two are the frame-time test on desktop, at 66.7 and 66.8 ms (question 10). That commit changed only documents; the last app change before it was the licence notice (b7b6253). Whether the notice plays any part was not tested; the `/recipes` sheet that failed does not show it. F-191 is back to `open`.
+
 ## Gate lines
 
 GATE 0: AWAITING KRISTIAN 2026-12-22 Not every suite is green: four browser tests fail on two real app faults (question 5), and on GitHub a fifth failed by 0.1 ms (question 7). Everything else passed: coverage 825/825 mapped; baseline committed and matched on this PC and on GitHub; both scratch commits refused and reverted (docs/fix/red/gate0-guard.txt); guard, unit tests, lint, types and check:ui green on this PC and in CI run 51154902763 on 393cf8d. Kristian must confirm: (1) the backlog grouping, question 3; (2) how the four known failures count, question 5; (3) how to treat the frame-time test, question 7; (4) in GitHub settings, that main requires a pull request and blocks force pushes and deletion, leaving `ci` not required until it is green.
@@ -235,13 +252,13 @@ Run `node scripts/fix/coverage.mjs`. Stage the files, then run `node scripts/fix
 
 ## Next
 
-Gates 0 and L have passed. Phase A is next (plan 4.4 and the phase A paragraph in section 6). Work through its rows in the order of `backlog.md`, one per run.
+Gates 0 and L have passed. Phase A is under way (plan 4.4 and the phase A paragraph in section 6). Work through its rows in the order of `backlog.md`, one per run.
 
-1. First read the CI result of the newest pushed commit (steps below). The 7 new F-001 tests should pass there, and only the four known failures may be red.
-2. Before the first token changes, take the "before" pictures Gate A needs: the 14 routes in 3 themes, into `docs/fix/shots/A/before/`. No script does this yet; the routes are in `scripts/fix/measure/screens.mjs`. Use the seeded user only. Afterwards the old look can only be seen by going back to an old commit.
-3. Then F-002: the focus ring is drawn at half strength and stays under 3:1 (rules A11Y-03, COL-02, COL-07). The locked scale says the ring uses `--muted-foreground`. `src/app/globals.css` sets `--ring` in each of the three themes and `outline-ring/50` in its base layer; look for other half-strength uses, such as `ring-ring/50`, in `src/components/ui/`.
-4. Test first, as in section 7 of the plan: `test: … [F-002]` with its output in `docs/fix/red/F-002.txt`, then the fix. COL-02 and COL-07 are counted, so both must drop; write the lower counts with `measure --save`.
-5. Kristian wants F-004 and F-129 fixed in this phase, because they cause the four known failures. F-190 waits for question 8.
+1. First read the CI result of the newest pushed commit (steps below). The 24 new F-002 tests should pass there. Besides the four known failures, only the frame-time test of question 10 may be red.
+2. Then F-003: in the dropdown menus the item the arrow keys are on differs from the others by 1.18:1 only, with no ring (rules A11Y-03, COL-02, COL-07; `addsheetmenu` and `thememenu`). The items are in `src/components/ui/dropdown-menu.tsx`: four of them, each with `outline-hidden` and `focus:bg-accent`. `select.tsx:115` has the same classes; check whether a screen uses it. The likely fix is an inset ring in `ring-ring`. Do not darken `--accent`, because other parts use it.
+3. Test first, as in section 7 of the plan: `test: … [F-003]` with its output in `docs/fix/red/F-003.txt`, then the fix. `e2e/focus.spec.ts` leaves the two menus out through `MENUS`; add a test there that opens each menu and checks it with `collectFocus`, which already treats menu items. Do not change its assertions. COL-02 and COL-07 are 4 on both menus and must drop to 0; write that with `measure --save`.
+4. A good order of work: run the new test and keep its output, make the fix, run the test again, and only then commit the test and the fix, one after the other. That way a wrong assertion is found before it is committed.
+5. Kristian wants F-004 and F-129 fixed in this phase, because they cause the four known failures. F-190 waits for question 8, F-191 for question 10.
 6. The design-scale lint (R6) also belongs to phase A.
 
 How to read a CI result:
@@ -270,11 +287,11 @@ Only `measure --save` writes `docs/fix/baseline.json`; never edit it by hand. Te
 ## Status
 
 ```
-Phase: L is done (gates 0 and L passed); phase A is next
+Phase: A (GATE A not yet run; gates 0 and L passed)
 Rows: 2 fixed / 0 red / 189 open / 0 wontfix (of 191), grouping approved and frozen
-This run: F-001 fixed (4 → 0 review rows), F-191 fixed (CI passed it)
-Baseline: 442 counts for 15 rules, 4102 places that break a rule (not comparable with 825); unchanged
-CI: 8eb9870 is the last result read: checks and measure green, test:e2e and so ci red on the four known failures only
-Next: "before" pictures for Gate A, then F-002 focus ring
-Blocked: F-190 only, on question 8
+This run: "before" pictures for Gate A; F-002 fixed (focus stops under 3:1 now 0 outside the menus); F-191 reopened
+Baseline: 96 counts lower (COL-02 and COL-07); no count went up
+CI: a52f2b8 is the last result read: checks and measure green, test:e2e and so ci red on the four known failures and two frame-time tests
+Next: F-003 keyboard highlight in dropdown menus
+Blocked: F-190 on question 8, F-191 on question 10
 ```
