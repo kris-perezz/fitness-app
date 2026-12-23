@@ -19,6 +19,8 @@ test("F-006 Sign out has the colour of an ordinary row and Delete my account doe
   const ordinary = main.getByRole("button", { name: "Export my data" });
   const remove = main.getByRole("button", { name: "Delete my account" });
   await expect(signOut).toBeVisible();
+  // Buttons fade between colours, and a busy machine can still be fading after any fixed wait.
+  await page.addStyleTag({ content: "*{transition:none!important}" });
 
   for (const theme of THEMES) {
     await page.evaluate(
@@ -28,8 +30,6 @@ test("F-006 Sign out has the colour of an ordinary row and Delete my account doe
       },
       [THEMES, theme] as const,
     );
-    // Buttons fade between colours.
-    await page.waitForTimeout(300);
     await shot(page, `goals-${theme}`, signOut);
     const plain = await colours(ordinary);
     expect.soft(await colours(signOut), `${theme}: Sign out`).toEqual(plain);
