@@ -70,6 +70,11 @@ function faintOf(pairs: Pair[]) {
     for (const [color, grounds, needed, themes] of pairs) {
       if (themes && !themes.includes(theme as keyof typeof THEMES)) continue;
       for (const ground of grounds) {
+        // Behind a see-through outermost ground, contrastOf would assume white.
+        const [token] = ground.split(" ").at(-1)!.split(/[+/]/);
+        const value = tokens[token];
+        const parts = /^(#[\da-f]{6}|var\(.+\)|oklch\([^/]+\))$/i.exec(value);
+        assert.ok(parts, `--${token} is a solid colour: ${value}`);
         const layers = ground.split(" ").map((layer) => paint(tokens, layer));
         const ratio = contrastOf({ color: paint(tokens, color), layers });
         if (ratio < needed) faint.push(`${theme}: ${color} on ${ground} ${ratio.toFixed(2)}, needs ${needed}`);
