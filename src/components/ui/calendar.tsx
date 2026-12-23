@@ -228,6 +228,8 @@ function CalendarDayButton({
       data-range-middle={modifiers.range_middle}
       className={cn(
         "relative isolate z-10 flex size-full flex-col gap-1 rounded-(--cell-radius) border-0 leading-none font-normal group-data-[focused=true]/day:relative group-data-[focused=true]/day:z-10 group-data-[focused=true]/day:border-ring group-data-[focused=true]/day:ring-[3px] group-data-[focused=true]/day:ring-ring data-[range-end=true]:rounded-(--cell-radius) data-[range-end=true]:rounded-r-(--cell-radius) data-[range-end=true]:bg-primary data-[range-end=true]:text-primary-foreground data-[range-middle=true]:rounded-none data-[range-middle=true]:bg-muted data-[range-middle=true]:text-foreground data-[range-start=true]:rounded-(--cell-radius) data-[range-start=true]:rounded-l-(--cell-radius) data-[range-start=true]:bg-primary data-[range-start=true]:text-primary-foreground data-[selected-single=true]:bg-primary data-[selected-single=true]:text-primary-foreground disabled:opacity-100 dark:hover:text-foreground [&>span]:text-xs [&>span]:opacity-70",
+        // A picked day's fill hides the ring its cell has as today. The border keeps this ring off the edge, focused too.
+        "group-data-[today=true]/day:data-[selected-single=true]:border-2 group-data-[today=true]/day:data-[selected-single=true]:border-primary! group-data-[today=true]/day:data-[selected-single=true]:inset-ring-2 group-data-[today=true]/day:data-[selected-single=true]:inset-ring-primary-foreground",
         defaultClassNames.day,
         className
       )}
