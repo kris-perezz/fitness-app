@@ -33,7 +33,8 @@ export function ShowMore({ paged }: { paged: Paged<unknown> }) {
   return (
     <Button
       variant="ghost"
-      className="h-11 w-full rounded-none border-t border-border text-muted-foreground"
+      size="row"
+      className="h-11 justify-center border-t border-border text-muted-foreground"
       onClick={paged.more}
     >
       Show {Math.min(paged.hidden, PAGE_SIZE)} more

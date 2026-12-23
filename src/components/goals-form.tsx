@@ -595,7 +595,8 @@ export function GoalsForm({
           <Button
             type="submit"
             variant="ghost"
-            className="h-12 w-full justify-start rounded-none px-4 text-base font-normal"
+            size="row"
+            className="text-base font-normal"
           >
             <LogOut className="size-4" /> Sign out
           </Button>
@@ -606,7 +607,8 @@ export function GoalsForm({
         <Button
           type="button"
           variant="ghost"
-          className="h-12 w-full justify-start rounded-none px-4 text-base font-normal"
+          size="row"
+          className="text-base font-normal"
           onClick={exportData}
           disabled={accountPending}
         >
@@ -617,7 +619,8 @@ export function GoalsForm({
             <Button
               type="button"
               variant="ghost"
-              className="h-12 w-full justify-start rounded-none px-4 text-base font-normal text-destructive"
+              size="row"
+              className="text-base font-normal text-destructive"
               disabled={accountPending}
             >
               <Trash2 className="size-4" /> Delete my account

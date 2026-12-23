@@ -31,6 +31,9 @@ const buttonVariants = cva(
         "icon-sm": "size-7",
         "icon-xl": "size-11",
         "icon-lg": "size-9",
+        // Fills a card from edge to edge. The card clips whatever sticks out, so the focus ring
+        // is drawn inside, with corners that clear the card's own.
+        row: "h-12 w-full justify-start gap-2 rounded-none px-4 focus-visible:rounded-lg focus-visible:ring-inset",
       },
     },
     defaultVariants: {

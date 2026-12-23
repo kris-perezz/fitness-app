@@ -385,7 +385,8 @@ export function LogScreen({
                   as a form rather than as a day. */}
               <Button
                 variant="ghost"
-                className="h-11 w-full justify-start px-4 text-sm font-medium text-primary"
+                size="row"
+                className="h-11 text-primary"
                 aria-label={`Add food to ${meal}`}
                 onClick={() => setAddingTo(meal)}
               >

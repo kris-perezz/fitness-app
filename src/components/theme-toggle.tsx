@@ -28,7 +28,8 @@ export function ThemeToggle() {
             shape that made this screen read as a stack of unrelated widgets. */}
         <Button
           variant="ghost"
-          className="h-12 w-full justify-start rounded-none px-4 text-base font-normal"
+          size="row"
+          className="text-base font-normal"
         >
           {/* Both icons render; CSS picks one, so nothing depends on the
               resolved theme being known before hydration. */}
