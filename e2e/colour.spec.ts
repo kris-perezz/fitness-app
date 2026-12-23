@@ -3,6 +3,7 @@ import { test, expect, type Page } from "@playwright/test";
 import { scanCode } from "../scripts/fix/measure/code.mjs";
 import { contrastOf } from "../scripts/fix/measure/contrast.mjs";
 import { OVERLAYS } from "../scripts/fix/measure/overlays.mjs";
+import * as paint from "../scripts/fix/measure/paint.mjs";
 import { SCREENS } from "../scripts/fix/measure/screens.mjs";
 import { shot } from "./shots";
 
@@ -129,6 +130,35 @@ function oklab(color: number[]) {
     0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s,
   ];
 }
+
+test("F-014 the grab handle of a sheet follows the theme and shows at 3:1", async ({ page }) => {
+  for (const helper of Object.values(paint)) await page.addInitScript(`globalThis.${helper.name} = ${helper}`);
+  await page.goto(SCREENS.log, { waitUntil: "networkidle" });
+  await page.locator("main:not([aria-busy])").waitFor();
+  for (const target of OVERLAYS.entrydrawer.press) await target(page).click();
+  await OVERLAYS.entrydrawer.area(page).waitFor();
+  await page.addStyleTag({ content: "*{transition:none!important}" });
+  const selector = "[data-vaul-handle]";
+  for (const theme of THEMES) {
+    await page.evaluate(
+      ([all, wanted]) => {
+        document.documentElement.classList.remove(...all);
+        document.documentElement.classList.add(wanted as string);
+      },
+      [THEMES, theme] as const,
+    );
+    await shot(page, `entrydrawer-${theme}`);
+    const fills = await page.locator(selector).evaluate((el) => {
+      type Fill = { color: number[]; layers: number[][] };
+      return (globalThis as unknown as { fillOf: (el: Element) => Fill[] }).fillOf(el);
+    });
+    const contrast = Math.max(0, ...fills.map((fill) => contrastOf(fill)));
+    expect.soft(contrast, `${theme}: handle against the sheet`).toBeGreaterThanOrEqual(3);
+    const mark: Painted = { selector, property: "backgroundColor", token: "--muted-foreground" };
+    const read = await page.evaluate(readPainted, mark);
+    expect.soft(read?.after, `${theme}: handle follows ${mark.token}`).not.toBe(read?.before);
+  }
+});
 
 test("F-190 the Calories ring is orange, apart from the red of deleting and every other ring", async ({ page }) => {
   const apart = ["--destructive", "--warning", "--macro-protein", "--macro-carbs", "--macro-fat"];

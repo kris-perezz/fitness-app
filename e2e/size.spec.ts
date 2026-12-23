@@ -50,6 +50,22 @@ test("F-015 the grab handle of a sheet grows with the text", async ({ page }) =>
   expect(await width()).toBeCloseTo(before * 2, 0);
 });
 
+test("F-015 the grab handle is 4 px high, grows with the text and keeps its touch area", async ({ page }) => {
+  await open(page, "log");
+  for (const target of OVERLAYS.entrydrawer.press) await target(page).click();
+  await OVERLAYS.entrydrawer.area(page).waitFor();
+  const handle = page.locator("[data-vaul-handle]");
+  const height = () => handle.evaluate((el) => parseFloat(getComputedStyle(el).height));
+  expect.soft(await height(), "height").toBe(4);
+  const touch = await handle.locator("[data-vaul-handle-hitarea]").evaluate((el) => {
+    const { width, height } = getComputedStyle(el);
+    return Math.min(parseFloat(width), parseFloat(height));
+  });
+  expect.soft(touch, "smallest side of the touch area").toBeGreaterThanOrEqual(44);
+  await doubleText(page);
+  expect.soft(await height(), "height at 200% text").toBe(8);
+});
+
 test("F-015 no class sets a fixed size without a reason", () => {
   const files = readdirSync("src", { recursive: true, encoding: "utf8" })
     .filter((file) => /\.tsx?$/.test(file))

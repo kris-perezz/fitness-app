@@ -1,0 +1,42 @@
+Command: node scripts/fix/shots.mjs F-014 before colour size -g "grab handle"
+Code: src/ as of 5fb90f3. Shortened: only the failing assertions are kept.
+Tests 2 and 4 are new, one for F-014 and one for F-015. Test 3 is older and passes.
+
+  ok 1 [setup] › e2e\auth.setup.ts:3:6 › sign in and set targets (1.5s)
+  x  2 [phone] › e2e\colour.spec.ts:134:5 › F-014 the grab handle of a sheet follows the theme and shows at 3:1 (3.5s)
+  ok 3 [phone] › e2e\size.spec.ts:41:5 › F-015 the grab handle of a sheet grows with the text (2.0s)
+  x  4 [phone] › e2e\size.spec.ts:53:5 › F-015 the grab handle is 4 px high, grows with the text and keeps its touch area (1.1s)
+
+  F-014
+
+    Error: dark: handle follows --muted-foreground
+    Expected: not "rgb(226, 226, 228)"
+
+    Error: light: handle against the sheet
+    Expected: >= 3
+    Received:    1.1942932614628843
+
+    Error: light: handle follows --muted-foreground
+    Expected: not "rgb(226, 226, 228)"
+
+    Error: strawberry-matcha: handle against the sheet
+    Expected: >= 3
+    Received:    1.1815288225950882
+
+    Error: strawberry-matcha: handle follows --muted-foreground
+    Expected: not "rgb(226, 226, 228)"
+
+  F-015
+
+    Error: height
+    Expected: 4
+    Received: 5
+
+    Error: height at 200% text
+    Expected: 8
+    Received: 5
+
+  2 failed
+    [phone] › e2e\colour.spec.ts:134:5 › F-014 the grab handle of a sheet follows the theme and shows at 3:1
+    [phone] › e2e\size.spec.ts:53:5 › F-015 the grab handle is 4 px high, grows with the text and keeps its touch area
+  2 passed (23.5s)
