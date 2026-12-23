@@ -343,6 +343,120 @@
     "setform": 0,
     "toast": 0
   },
+  "COL-07 other themes": {
+    "log": {
+      "light": 0,
+      "strawberry": 0
+    },
+    "logmonth": {
+      "light": 0,
+      "strawberry": 0
+    },
+    "foods": {
+      "light": 0,
+      "strawberry": 0
+    },
+    "recipes": {
+      "light": 0,
+      "strawberry": 0
+    },
+    "recipe": {
+      "light": 0,
+      "strawberry": 0
+    },
+    "goals": {
+      "light": 0,
+      "strawberry": 0
+    },
+    "progress": {
+      "light": 0,
+      "strawberry": 0
+    },
+    "trends": {
+      "light": 0,
+      "strawberry": 0
+    },
+    "train": {
+      "light": 0,
+      "strawberry": 0
+    },
+    "workout": {
+      "light": 0,
+      "strawberry": 0
+    },
+    "exercise": {
+      "light": 0,
+      "strawberry": 0
+    },
+    "privacy": {
+      "light": 0,
+      "strawberry": 0
+    },
+    "terms": {
+      "light": 0,
+      "strawberry": 0
+    },
+    "notfound": {
+      "light": 0,
+      "strawberry": 0
+    },
+    "addsheet": {
+      "light": 0,
+      "strawberry": 0
+    },
+    "addsheetmenu": {
+      "light": 0,
+      "strawberry": 0
+    },
+    "entrydrawer": {
+      "light": 0,
+      "strawberry": 0
+    },
+    "foodsave": {
+      "light": 0,
+      "strawberry": 0
+    },
+    "newrecipe": {
+      "light": 0,
+      "strawberry": 0
+    },
+    "addingredient": {
+      "light": 0,
+      "strawberry": 0
+    },
+    "deleterecipeconfirm": {
+      "light": 0,
+      "strawberry": 0
+    },
+    "goalshint": {
+      "light": 0,
+      "strawberry": 0
+    },
+    "thememenu": {
+      "light": 0,
+      "strawberry": 0
+    },
+    "whichday": {
+      "light": 0,
+      "strawberry": 0
+    },
+    "weighin": {
+      "light": 0,
+      "strawberry": 0
+    },
+    "exercisepicker": {
+      "light": 0,
+      "strawberry": 0
+    },
+    "setform": {
+      "light": 0,
+      "strawberry": 0
+    },
+    "toast": {
+      "light": 0,
+      "strawberry": 0
+    }
+  },
   "LAY-01": {
     "log": 0,
     "logmonth": 0,
