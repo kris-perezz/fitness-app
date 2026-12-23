@@ -1,0 +1,25 @@
+Row F-199, on the old code of 57e02bb, 2026-12-23.
+Stack paths, source excerpts and trace hints left out. The screen cut the middle of the output, so the lines of
+"editfood", "goals" and "workout" were not all seen; the summary at its end names all five tests as failed.
+
+> playwright test --project=phone contrast -g F-199
+
+ok [setup] sign in and set targets
+x  F-199 the delete button of entrydrawer stays red and readable under a mouse
+    Error: dark: red under a mouse              Expected: > 80   Received: 0
+    Error: light: red under a mouse             Expected: > 80   Received: 0
+    Error: strawberry-matcha: red under a mouse Expected: > 80   Received: 0
+x  F-199 the delete button of editfood stays red and readable under a mouse
+    Error: dark: red under a mouse              Expected: > 80   Received: 0
+    Error: light: red under a mouse             Expected: > 80   Received: 0
+    (cut)
+x  F-199 the delete button of goals stays red and readable under a mouse
+    (cut)
+x  F-199 the delete button of workout stays red and readable under a mouse
+    (cut)
+    Error: strawberry-matcha: red under a mouse Expected: > 80   Received: 0
+x  F-199 the delete button of editset stays red and readable under a mouse
+    Error: dark: red under a mouse              Expected: > 80   Received: 0
+    Error: light: red under a mouse             Expected: > 80   Received: 0
+    Error: strawberry-matcha: red under a mouse Expected: > 80   Received: 0
+5 failed, 1 passed

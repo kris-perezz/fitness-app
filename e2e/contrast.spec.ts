@@ -63,6 +63,52 @@ test("F-194 Delete in the food detail can be read in every theme", async ({ page
   await expectReadable(page, "entrydrawer", OVERLAYS.entrydrawer.area(page), /^Delete$/);
 });
 
+const button = (name: string | RegExp) => (page: Page) => page.getByRole("button", { name }).first();
+const DELETES = {
+  entrydrawer: { ...OVERLAYS.entrydrawer, remove: button("Delete") },
+  editfood: { on: "foods", press: [button(/^Plain Greek yogurt/)], remove: button("Delete food") },
+  goals: { on: "goals", press: [], remove: button("Delete my account") },
+  workout: { on: "workout", press: [], remove: button("Delete session") },
+  editset: { on: "workout", press: [button("Edit set 1")], remove: button("Delete this set") },
+};
+
+for (const [view, { on, press, remove }] of Object.entries(DELETES)) {
+  test(`F-199 the delete button of ${view} stays red and readable under a mouse`, async ({ page }) => {
+    await open(page, SCREENS[on as keyof typeof SCREENS]);
+    for (const target of press) await target(page).click();
+    const target = remove(page);
+    await expect(target).toBeVisible();
+    // Sheets animate in.
+    await page.waitForTimeout(600);
+    const look = () =>
+      target.evaluate((el) => {
+        const { rgba, behind } = globalThis as unknown as typeof paint;
+        return { color: rgba(getComputedStyle(el).color) as number[], layers: behind(el).layers as number[][] };
+      });
+    const redness = ([red, green, blue]: number[]) => red - Math.max(green, blue);
+
+    for (const theme of THEMES) {
+      await page.evaluate(
+        ([all, wantedTheme]) => {
+          document.documentElement.classList.remove(...all);
+          document.documentElement.classList.add(wantedTheme as string);
+        },
+        [THEMES, theme] as const,
+      );
+      await page.mouse.move(0, 0);
+      const rest = await look();
+      await target.hover();
+      await shot(page, `${view}-hover-${theme}`);
+      expect(await target.evaluate((el) => el.matches(":hover")), "the mouse is on the button").toBe(true);
+      const hovered = await look();
+      expect.soft(redness(rest.color), `${theme}: red at rest`).toBeGreaterThan(80);
+      expect.soft(redness(hovered.color), `${theme}: red under a mouse`).toBeGreaterThan(80);
+      expect.soft(contrastOf(hovered), `${theme}: contrast under a mouse`).toBeGreaterThanOrEqual(4.5);
+      expect.soft(hovered.layers, `${theme}: the background answers the mouse`).not.toEqual(rest.layers);
+    }
+  });
+}
+
 test("F-195 a secondary button can be read under a mouse in every theme", async ({ page }) => {
   await open(page, SCREENS.log);
   const button = page.locator("main [data-slot=button][data-variant=secondary]").filter({ hasText: "My foods" });
