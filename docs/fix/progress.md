@@ -42,7 +42,7 @@ Phase: A (design tokens), started. Phases 0 and L are done.
    - The alternative is to leave the frame-time tests out of CI and run them only on this PC.
 8. (Needed in phase A, for F-190 only) Which colour should the Calories ring get instead of red? The choice is Kristian's. Until it is answered, skip F-190, work on the other rows and never pick a colour.
 9. (Not blocking the plan; needed before launch) The app keeps Open Food Facts foods in a catalogue all its users share. Does the licence's share-alike rule apply to that catalogue? The review left this open too, and F-001 does not settle it: it adds only the credit and the licence link. It is a legal question, not a UI fix.
-10. (Needed before `ci` becomes required on main) The frame-time test failed on GitHub again, on a52f2b8, and this time not by a hair: opening the sheet on `/log` and `/recipes` at desktop width took 66.7 and 66.8 ms for the longest frame, where the limit is 51. That is one whole extra frame, so your 1 ms allowance does not cover it. Both passed in the run before, and both pass on this PC. It failed again in the next run, on 775fcf8, at 83.4 and 66.7 ms, passed on 29085ce, failed on 6e7b38e at 66.7 and 66.6 ms, passed on 1c2b275, failed on 32af9ea on `/log` at 66.7 ms, failed on 0f27a24 on `/log` and `/recipes` at 83.4 and 66.7 ms, passed on 7cdcba8, failed on c9de29f on `/log` at 66.6 ms, failed on f68b492 on `/log` and `/recipes` at 66.7 ms, passed on 1c43c29, failed on eebcb6d on `/log` at 66.7 ms, failed on 18e4180 on `/log` at 66.7 ms, and failed on 17ebae7 on `/log` and `/recipes` at 66.7 ms. How should F-191 be treated? It is `open` again. No run may change the limit.
+10. (Needed before `ci` becomes required on main) The frame-time test failed on GitHub again, on a52f2b8, and this time not by a hair: opening the sheet on `/log` and `/recipes` at desktop width took 66.7 and 66.8 ms for the longest frame, where the limit is 51. That is one whole extra frame, so your 1 ms allowance does not cover it. Both passed in the run before, and both pass on this PC. It failed again in the next run, on 775fcf8, at 83.4 and 66.7 ms, passed on 29085ce, failed on 6e7b38e at 66.7 and 66.6 ms, passed on 1c2b275, failed on 32af9ea on `/log` at 66.7 ms, failed on 0f27a24 on `/log` and `/recipes` at 83.4 and 66.7 ms, passed on 7cdcba8, failed on c9de29f on `/log` at 66.6 ms, failed on f68b492 on `/log` and `/recipes` at 66.7 ms, passed on 1c43c29, failed on eebcb6d on `/log` at 66.7 ms, failed on 18e4180 on `/log` at 66.7 ms, failed on 17ebae7 on `/log` and `/recipes` at 66.7 ms, passed on 500e811, and failed on 59f0bf7 on `/log` at 66.7 ms. How should F-191 be treated? It is `open` again. No run may change the limit.
    - Suggestion: run the frame-time tests only on this PC and leave them out of CI, because GitHub's shared machines have no graphics card and vary in speed. That switches a test off in CI, so it needs your approval in the row.
    - The alternative is to keep them in CI and accept that `ci` is sometimes red without a change to the app.
 
@@ -373,6 +373,19 @@ Protection of main (2026-12-22): Kristian confirmed that GitHub requires a pull 
   - The frame-time tests pass on this PC with the new shadow, at both widths. CI has not run with it yet.
   - Browser suite 147 of 147. `npm test` 226 pass, type check and `check:ui` clean, lint 0 errors and the same 27 warnings, coverage and guard pass.
 
+- F-014, hard-coded colours (2026-12-22): the backdrop, the slider's thumb, the camera view and the shadow of a ring's second lap now take their colour from the theme (5d75d54). Nothing should look different.
+  - Red proof in `docs/fix/red/F-014.txt`: both tests in `e2e/colour.spec.ts` failed on the old code. The first gives each new variable another colour and checks that the thing it paints follows, in all three themes. The second searches `src/` with the measuring script's own rule.
+  - The names are `--backdrop`, `--slider-thumb` and `--macro-edge`, set in each theme, and `--camera` and `--camera-foreground`, set once, because they are read against the camera's picture. All are in `src/app/globals.css`.
+  - The chart component used to look for the chart library's own grey and white by value. It now replaces every stroke that is not a theme variable. So a chart that sets a stroke such as `red` on a grid line, dot, reference line or pie slice will not show it; use `var(--…)`. A stroke of `none` on those is replaced too. No chart does either today, except the dots of three series, which are drawn without a stroke anyway.
+  - The first test also checks that no chart line keeps the library's own colour. That part passed before the fix too, so it is only a guard. It covers Trends, Progress and a hovered lift chart.
+  - A slip on the way: a missing space joined two classes in `chart.tsx`, which would have removed a rule that hides the outline after a click. No test noticed; reading the diff did. Read the diff of long class lists word by word: `git diff --word-diff=porcelain -U0 <file>`.
+  - Pictures in `docs/fix/shots/F-014/`, compared pixel by pixel. Nine of 21 are identical. The rest differ by the spinner's position, the drifting background of strawberry, or a faint change in one row of pixels. The camera view is pictured while it waits for a camera; a running camera was not tested.
+  - COD-01 is 0 for the app and the registry components (was 5 and 8).
+  - The run that made this change was cut off by a usage limit before it committed. The next run read the leftover changes, kept them all, ran every check again and committed them.
+  - Browser suite 149 of 149, run in two parts (see "Next", step 7), on 2026-12-23, so it also passes a day after the seed's day. `measure` gave "baseline: ok, 0 lower" against the lowered baseline. `npm test` 226 pass, type check and `check:ui` clean, lint 0 errors and the same 27 warnings, coverage and guard pass.
+
+- CI on 59f0bf7 (2026-12-23, run 51253524567, the first with F-013): `checks` and `measure` green, `test:e2e` 146 passed and 1 failed, only the desktop frame-time test on `/log` at 66.7 ms (question 10).
+
 ## Gate lines
 
 GATE 0: AWAITING KRISTIAN 2026-12-22 Not every suite is green: four browser tests fail on two real app faults (question 5), and on GitHub a fifth failed by 0.1 ms (question 7). Everything else passed: coverage 825/825 mapped; baseline committed and matched on this PC and on GitHub; both scratch commits refused and reverted (docs/fix/red/gate0-guard.txt); guard, unit tests, lint, types and check:ui green on this PC and in CI run 51154902763 on 393cf8d. Kristian must confirm: (1) the backlog grouping, question 3; (2) how the four known failures count, question 5; (3) how to treat the frame-time test, question 7; (4) in GitHub settings, that main requires a pull request and blocks force pushes and deletion, leaving `ci` not required until it is green.
@@ -404,15 +417,15 @@ Run `node scripts/fix/coverage.mjs`. Stage the files, then run `node scripts/fix
 Gates 0 and L have passed. Phase A is under way (plan 4.4 and the phase A paragraph in section 6). Work through its rows in the order of `backlog.md`, one per run.
 
 1. First read the CI result of the newest pushed commit (steps below). No failures are known any more, except that the frame-time test of question 10 may be red.
-2. Then F-014: colours are hard-coded in the chart, slider and overlay components (COD-01, 5 in the app and 8 in the registry components). `measure` counts this rule, so its counts should reach 0.
-   - App: `barcode-scanner.tsx` (`bg-black` and `bg-black/50` over the camera picture) and the lap shadow in `day-rings.tsx:87`. Those are three places; find the other two in what `scanCode` in `scripts/fix/measure/code.mjs` returns.
-   - Registry: the backdrop `bg-black/10` in `alert-dialog.tsx` and in `drawer.tsx` (one constant for sheet and dialog), `bg-white` on the thumb in `slider.tsx`, and the `#ccc` and `#fff` selectors in `chart.tsx`. Those selectors match values Recharts writes itself, so they name a colour without painting it. Look for a way to select them without the colour, and compare the charts' pictures before and after.
-   - A clean way is a named colour per use in `src/app/globals.css`, set in all three themes, such as one for the backdrop. The look should not change. The test can read `scanCode` as the last test of `e2e/shape.spec.ts` does.
+2. Then F-015: fixed pixel sizes in components without a reason (COD-02, 1 in the app and 6 in the registry components). `measure` counts this rule, so its counts should reach 0.
+   - `scanCode` in `scripts/fix/measure/code.mjs` returns each place with file and line. The last test of `e2e/colour.spec.ts` shows how a test reads it; use `["COD-02"]`.
+   - Replace a size with a step of the scale where one fits. Where the exact number is needed, say why in a comment on the line or right above it, with the same number in it; the rule accepts that. Do not write such a comment only to silence the count.
+   - Four of the registry places are probably the rem margins in `input-group.tsx` (see "Re-measure slice 4" in the run log).
 3. A good order of work: run the new test and keep its output, make the fix, run the test again, and only then commit the test and the fix, one after the other. That way a wrong assertion is found before it is committed. Settle how the test is split up before that first run, because the old code cannot be brought back afterwards: `git stash` is denied, and so are `sed -i` and calling `eslint` directly (`npm run lint` works).
-4. F-190 waits for question 8, F-191 for question 10. After F-014 come F-015 and F-016, then the lint below.
+4. F-190 waits for question 8, F-191 for question 10. After F-015 comes F-016 (only the skeleton heights in `page-skeleton.tsx:37` are left, and it needs its own test), then the lint below.
 5. The design-scale lint (R6) also belongs to phase A. It must catch 20 px and the other sizes that LAY-01 lets through (see F-007 in the run log).
 6. Run `git add`, the guard and `git commit` as separate plain commands. One line that joined them with a shell variable was denied, and so was one that piped a test run through `sed` and `tee`.
-7. To save time, run the checks that do not depend on each other at the same time (unit tests, types, lint, `check:ui`, coverage, reading CI). The browser suite and the measurement each still run alone. For a row's pictures, add `-g F-NNN` to `shots.mjs` both times, so before and after hold the same set.
+7. To save time, run the checks that do not depend on each other at the same time (unit tests, types, lint, `check:ui`, coverage, reading CI). The browser suite and the measurement each still run alone, because they share a port, a build folder and an account. The suite is faster in two parts, one after the other: first `test:e2e --workers=3 account badge calendar colour focus goals licence shadow shape spacing type routes`, which only read, then `test:e2e a11y food perf rules sheets tabs train weigh`, which write or measure time and need the PC to themselves. Add each new spec to one of the two lists. For a row's pictures, add `-g F-NNN` to `shots.mjs` both times, so before and after hold the same set.
 
 How to read a CI result:
 
@@ -441,10 +454,10 @@ Only `measure --save` writes `docs/fix/baseline.json`; never edit it by hand. Te
 
 ```
 Phase: A (GATE A not yet run; gates 0 and L passed)
-Rows: 14 fixed / 0 red / 177 open / 0 wontfix (of 191), grouping approved and frozen
-This run: F-013 fixed (SHP-04 by its test, COD-06 app 1 → 0)
-Baseline: 1 count lower, no count went up
-CI: green on 500e811, the last result read (before this fix)
-Next: F-014 hard-coded colours
+Rows: 15 fixed / 0 red / 176 open / 0 wontfix (of 191), grouping approved and frozen
+This run: F-014 fixed (COD-01 app 5 → 0, registry 8 → 0)
+Baseline: 2 counts lower, no count went up
+CI: on 59f0bf7 (before this fix) red only on the frame-time test of question 10
+Next: F-015 fixed pixel sizes
 Blocked: F-190 on question 8, F-191 on question 10
 ```
