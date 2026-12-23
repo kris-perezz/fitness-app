@@ -1,0 +1,47 @@
+F-201, the empty part of the rate slider on Profile, before the fix.
+Command: node scripts/fix/shots.mjs F-201 before field -g "F-201|on goals"
+Repeated code excerpts and trace paths are left out.
+
+Running 3 tests using 1 worker
+
+  ok 1 [setup] e2e\auth.setup.ts:3:6 sign in and set targets
+  x  2 [phone] e2e\field.spec.ts:74:7 F-196 the edge of every field on goals is seen at 3:1
+  x  3 [phone] e2e\field.spec.ts:83:5 F-201 the rate slider shows how far it is filled and how far it can go in every theme
+
+  1) F-196 the edge of every field on goals is seen at 3:1
+
+    Error: dark
+    + "span \"Rate, percent of body weight a week\" 1.18"
+    Error: light
+    + "span \"Rate, percent of body weight a week\" 1.19"
+    Error: strawberry-matcha
+    + "span \"Rate, percent of body weight a week\" 1.21"
+
+  2) F-201 the rate slider shows how far it is filled and how far it can go in every theme
+
+    Error: dark: the track against the card
+    Expected: >= 3
+    Received:    1.1846436986798505
+
+    Error: dark: the filled part is thicker
+    Expected: >= 8
+    Received:    4
+
+    Error: light: the track against the card
+    Expected: >= 3
+    Received:    1.192138863609936
+
+    Error: light: the filled part is thicker
+    Expected: >= 8
+    Received:    4
+
+    Error: strawberry-matcha: the track against the card
+    Expected: >= 3
+    Received:    1.2125546187180631
+
+    Error: strawberry-matcha: the filled part is thicker
+    Expected: >= 8
+    Received:    4
+
+  2 failed
+  1 passed (25.8s)

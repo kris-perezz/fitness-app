@@ -50,15 +50,15 @@ export function collectStates(area) {
   });
 }
 
-/** Runs in the page. What shows where each field that is not in use begins: its border and its fill, against what is around it. */
+/** Runs in the page. What shows where each field or slider track that is not in use begins: its border and its fill, against what is around it. */
 export function collectFields(area) {
   const still = new CSSStyleSheet();
   still.replaceSync("*,*::before,*::after{transition:none!important}");
   document.adoptedStyleSheets.push(still);
   // A sheet may open with the cursor in a field, and the focus ring would then hide a faint edge.
   document.activeElement?.blur();
-  const fields = within(area, "input,textarea,select,[role=combobox],[role=switch]").filter(
-    (el) => !el.matches(":disabled,[type=hidden],[aria-hidden=true]") && isShown(el),
+  const fields = within(area, "input,textarea,select,[role=combobox],[role=switch],[data-slot=slider-track]").filter(
+    (el) => !el.matches(":disabled,[data-disabled],[type=hidden],[aria-hidden=true]") && isShown(el),
   );
   return fields.map((field) => {
     // Some fields share one border with an icon or a unit beside them.
@@ -69,7 +69,9 @@ export function collectFields(area) {
       const [r, g, b, a] = rgba(cs.borderBottomColor);
       marks.push({ key: "border", color: [r, g, b, a * behind(el).opacity], layers: behind(el.parentElement).layers });
     }
-    const name = field.getAttribute("aria-label") || field.labels?.[0]?.textContent || field.placeholder || "";
+    // A slider's name is on its thumb, not on the track that is measured.
+    const named = field.closest("[data-slot=slider]")?.querySelector("[role=slider]") ?? field;
+    const name = named.getAttribute("aria-label") || field.labels?.[0]?.textContent || field.placeholder || "";
     return { el: field.tagName.toLowerCase(), name: name.trim().slice(0, 40), marks };
   });
 }
