@@ -61,3 +61,52 @@ test("F-002 the ring around today can be seen on a logged day", async ({ page })
   }
   await expect(page.getByRole("button", { name: /^Weighed in/ })).toHaveCount(0);
 });
+
+test("F-002 today keeps its ring in the day picker once it is picked", async ({ page }) => {
+  for (const helper of [...Object.values(shown), ...Object.values(paint)]) {
+    await page.addInitScript(`globalThis.${helper.name} = ${helper}`);
+  }
+  await page.goto(SCREENS.train, { waitUntil: "networkidle" });
+  // The server learns the time zone from a cookie the first visit sets.
+  await page.goto(SCREENS.train, { waitUntil: "networkidle" });
+  await page.getByRole("button", { name: "Past day" }).click();
+  const calendar = page.getByRole("dialog").locator("[data-slot=calendar]");
+  const today = calendar.locator("td[data-today=true]");
+  await expect(today).toHaveCount(1);
+  await page.addStyleTag({ content: "*{transition:none!important}" });
+  // The sheet slides in.
+  await page.waitForTimeout(600);
+
+  for (const state of ["not-picked", "picked"]) {
+    if (state === "picked") {
+      await today.getByRole("button").click();
+      await expect(today).toHaveAttribute("data-selected", "true");
+      await page.mouse.move(0, 0);
+    }
+    for (const theme of THEMES) {
+      await page.evaluate(
+        ([all, name]) => {
+          document.documentElement.classList.remove(...all);
+          document.documentElement.classList.add(name as string);
+        },
+        [THEMES, theme] as const,
+      );
+      await shot(page, `whichday-today-${state}-${theme}`, calendar);
+      const { fills, rings } = await today.evaluate((cell) => {
+        const { fillOf, ringsOf } = globalThis as unknown as Record<
+          "fillOf" | "ringsOf",
+          (el: Element) => (Mark & { key: string })[]
+        >;
+        const button = cell.querySelector("button")!;
+        const fills = fillOf(button);
+        // The button covers the cell, so once it is filled only what it draws itself can be seen.
+        return { fills, rings: ringsOf(fills.length > 0 ? button : cell) };
+      });
+      expect.soft(fills.length, `${theme}, ${state}: filled`).toBe(state === "picked" ? 1 : 0);
+      // The focus ring lies outside the day and says nothing about today.
+      const inside = rings.filter((ring) => ring.key.includes("inset"));
+      const best = Math.max(0, ...inside.map((ring) => contrastOf(ring)));
+      expect.soft(best, `${theme}, ${state}: ring around today`).toBeGreaterThanOrEqual(3);
+    }
+  }
+});

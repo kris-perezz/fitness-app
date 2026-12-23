@@ -1,0 +1,30 @@
+node scripts/fix/shots.mjs F-002 before today -g "day picker"
+Run on the code of f33f014 plus the new test. Shortened: the repeated code frames are left out.
+"not-picked" passed in all three themes.
+
+Running 2 tests using 1 worker
+
+  ok 1 [setup] › e2e\auth.setup.ts:3:6 › sign in and set targets (1.4s)
+  x  2 [phone] › e2e\today.spec.ts:65:5 › F-002 today keeps its ring in the day picker once it is picked (7.4s)
+
+    Error: dark, picked: ring around today
+    expect(received).toBeGreaterThanOrEqual(expected)
+    Expected: >= 3
+    Received:    0
+        at e2e\today.spec.ts:109:66
+
+    Error: light, picked: ring around today
+    expect(received).toBeGreaterThanOrEqual(expected)
+    Expected: >= 3
+    Received:    0
+        at e2e\today.spec.ts:109:66
+
+    Error: strawberry-matcha, picked: ring around today
+    expect(received).toBeGreaterThanOrEqual(expected)
+    Expected: >= 3
+    Received:    0
+        at e2e\today.spec.ts:109:66
+
+  1 failed
+    [phone] › e2e\today.spec.ts:65:5 › F-002 today keeps its ring in the day picker once it is picked
+  1 passed (22.7s)
