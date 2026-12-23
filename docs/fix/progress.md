@@ -46,7 +46,7 @@ Phase: A (design tokens), started. Phases 0 and L are done.
    - In the strawberry theme Carbs is already orange (hue 58). Do not change Carbs. Record how far apart the two are, and save month-view pictures of all three themes in `docs/fix/shots/F-190/`.
    - List the orange, and the strawberry pictures, as a decision for Kristian in the Gate A summary.
 9. (Not blocking the plan; needed before launch) The app keeps Open Food Facts foods in a catalogue all its users share. Does the licence's share-alike rule apply to that catalogue? The review left this open too, and F-001 does not settle it: it adds only the credit and the licence link. It is a legal question, not a UI fix.
-10. (Needed before `ci` becomes required on main) The frame-time test failed on GitHub again, on a52f2b8, and this time not by a hair: opening the sheet on `/log` and `/recipes` at desktop width took 66.7 and 66.8 ms for the longest frame, where the limit is 51. That is one whole extra frame, so your 1 ms allowance does not cover it. Both passed in the run before, and both pass on this PC. It failed again in the next run, on 775fcf8, at 83.4 and 66.7 ms, passed on 29085ce, failed on 6e7b38e at 66.7 and 66.6 ms, passed on 1c2b275, failed on 32af9ea on `/log` at 66.7 ms, failed on 0f27a24 on `/log` and `/recipes` at 83.4 and 66.7 ms, passed on 7cdcba8, failed on c9de29f on `/log` at 66.6 ms, failed on f68b492 on `/log` and `/recipes` at 66.7 ms, passed on 1c43c29, failed on eebcb6d on `/log` at 66.7 ms, failed on 18e4180 on `/log` at 66.7 ms, failed on 17ebae7 on `/log` and `/recipes` at 66.7 ms, passed on 500e811, failed on 59f0bf7 on `/log` at 66.7 ms, passed on 02be2a8, failed on 749731c on `/log` and `/recipes` at 66.7 and 66.6 ms, and failed on a1250fa on `/log` and `/recipes` at 116.7 and 66.7 ms. How should F-191 be treated? It is `open` again. No run may change the limit.
+10. (Needed before `ci` becomes required on main) The frame-time test failed on GitHub again, on a52f2b8, and this time not by a hair: opening the sheet on `/log` and `/recipes` at desktop width took 66.7 and 66.8 ms for the longest frame, where the limit is 51. That is one whole extra frame, so your 1 ms allowance does not cover it. Both passed in the run before, and both pass on this PC. It failed again in the next run, on 775fcf8, at 83.4 and 66.7 ms, passed on 29085ce, failed on 6e7b38e at 66.7 and 66.6 ms, passed on 1c2b275, failed on 32af9ea on `/log` at 66.7 ms, failed on 0f27a24 on `/log` and `/recipes` at 83.4 and 66.7 ms, passed on 7cdcba8, failed on c9de29f on `/log` at 66.6 ms, failed on f68b492 on `/log` and `/recipes` at 66.7 ms, passed on 1c43c29, failed on eebcb6d on `/log` at 66.7 ms, failed on 18e4180 on `/log` at 66.7 ms, failed on 17ebae7 on `/log` and `/recipes` at 66.7 ms, passed on 500e811, failed on 59f0bf7 on `/log` at 66.7 ms, passed on 02be2a8, failed on 749731c on `/log` and `/recipes` at 66.7 and 66.6 ms, failed on a1250fa on `/log` and `/recipes` at 116.7 and 66.7 ms, and passed on 96b8076. How should F-191 be treated? It is `open` again. No run may change the limit.
    - Suggestion: run the frame-time tests only on this PC and leave them out of CI, because GitHub's shared machines have no graphics card and vary in speed. That switches a test off in CI, so it needs your approval in the row.
    - The alternative is to keep them in CI and accept that `ci` is sometimes red without a change to the app.
 
@@ -425,6 +425,16 @@ Protection of main (2026-12-22): Kristian confirmed that GitHub requires a pull 
   - `measure` does not count COL-04, so "1 → 0" rests on the test and the pictures. No count changed.
   - Browser suite all green in its two parts (85 and 70, sign-in counted in both). `npm test` 226 pass, type check and `check:ui` clean, lint 0 errors and the same 27 warnings, coverage and guard pass.
 
+- CI on 96b8076 (2026-12-23, run 51274103042, the first with F-190): fully green, 154 browser tests passed, the frame-time test included. Question 10 still stands, because that test fails now and then.
+
+- F-016, loading screen heights (2026-12-23): the blocks of all 11 loading screens get their height from a class such as `h-37` instead of an inline style in px, so they grow with the text (4c01c31).
+  - Red proof in `docs/fix/red/F-016.txt`: both tests in `e2e/size.spec.ts` failed on the old code. The first searches `src/` for inline styles that set a size. The second opens the 11 loading screens and checks that every block is twice as high at 200% text.
+  - At normal text size every height is the same as before, by calculation. The before and after pictures of the Food loading screen were compared by eye and look the same; for the month, workout and Progress screens only the after picture was looked at.
+  - To look at a loading screen in a test, switch scripts off (`test.use({ javaScriptEnabled: false })`). The page then stays on what the server sends first.
+  - Not covered: whether the blocks still match the real screens at 200% text. The real cards do not all grow to exactly twice their height. The layout-shift tests pass at normal text size.
+  - `measure` could not see this fault (COD-09 was already 0), so "2 → 0" rests on the tests and the pictures in `docs/fix/shots/F-016/`. It gave "baseline: ok, 0 lower".
+  - Browser suite all green in its two parts (87 and 70, sign-in counted in both). `npm test` 226 pass, type check and `check:ui` clean, lint 0 errors and the same 27 warnings, coverage and guard pass.
+
 ## Gate lines
 
 GATE 0: AWAITING KRISTIAN 2026-12-22 Not every suite is green: four browser tests fail on two real app faults (question 5), and on GitHub a fifth failed by 0.1 ms (question 7). Everything else passed: coverage 825/825 mapped; baseline committed and matched on this PC and on GitHub; both scratch commits refused and reverted (docs/fix/red/gate0-guard.txt); guard, unit tests, lint, types and check:ui green on this PC and in CI run 51154902763 on 393cf8d. Kristian must confirm: (1) the backlog grouping, question 3; (2) how the four known failures count, question 5; (3) how to treat the frame-time test, question 7; (4) in GitHub settings, that main requires a pull request and blocks force pushes and deletion, leaving `ci` not required until it is green.
@@ -456,10 +466,14 @@ Run `node scripts/fix/coverage.mjs`. Stage the files, then run `node scripts/fix
 Gates 0 and L have passed. Phase A is under way (plan 4.4 and the phase A paragraph in section 6). Work through its rows in the order of `backlog.md`, one per run.
 
 1. First read the CI result of the newest pushed commit (steps below). The frame-time test of question 10 may be red.
-2. If anything else is red there, look at that first. Otherwise do F-016 (the last unblocked row of phase A), then the lint, one per run. After those come the critic rounds and Gate A (plan section 6), which needs before and after pictures of 14 routes in 3 themes in `docs/fix/shots/A/`. The Gate A summary must list the orange Calories ring and its strawberry picture as a decision for Kristian.
+2. If anything else is red there, look at that first. Otherwise do the design-scale lint (step 5). Every row of phase A except the blocked F-191 is fixed. After the lint come the critic rounds and Gate A (plan section 6), which needs before and after pictures of 14 routes in 3 themes in `docs/fix/shots/A/`. The Gate A summary must list the orange Calories ring and its strawberry picture as a decision for Kristian.
 3. A good order of work: run the new test and keep its output, make the fix, run the test again, and only then commit the test and the fix, one after the other. That way a wrong assertion is found before it is committed. Settle how the test is split up before that first run, because the old code cannot be brought back afterwards: `git stash` is denied, and so are `sed -i` and calling `eslint` directly (`npm run lint` works).
-4. F-191 waits for question 10. For F-016 only the skeleton heights in `page-skeleton.tsx` (`lead` and `blocks`) are left, and it needs its own test.
-5. The design-scale lint (R6) also belongs to phase A. It must catch 20 px and the other sizes that LAY-01 lets through (see F-007 in the run log).
+4. F-191 waits for question 10.
+5. The design-scale lint (R6) is the next piece of work. It is a step in `check:ui`, which runs `scripts/check-ui-primitives.mjs`.
+   - It must fail on fixed px font sizes, spacing or corners off the locked scale, and raw colours outside the theme file. `scanCode` in `scripts/fix/measure/code.mjs` already finds most of these except spacing steps, so reuse it. It counts any colour, size, font or corner written straight into a class, and skips the files that have no theme.
+   - Spacing on the locked scale is 4, 8, 12, 16, 24 and 32 px, so the classes ending in 1, 2, 3, 4, 6 and 8 (and 0). A rough search on 2026-12-23 for steps 5, 7, 9 and 10 or more found about 90 uses in `src/`: mostly `px-5` at the sides of sheets, `py-10` to `py-16` around empty states, and `pl-7` in `ui/dropdown-menu.tsx`. It did not look for half steps; `gap-0.5` (2 px) counts as a hairline.
+   - The uses that stay go into an allowlist that may only shrink. Compare it the way `baseline.mjs` compares counts: a number per file and class, which may go down but not up. A new entry must fail too, so the guard has to compare the list with the one on the commit before. That is a change to `guard.mjs` with a test first.
+   - Changing the sheets from 20 px to 16 or 24 px is a visible choice that the plan does not settle. Leave them in the allowlist and list the choice for Kristian at Gate A.
 6. Run `git add`, the guard and `git commit` as separate plain commands. One line that joined them with a shell variable was denied, and so was one that piped a test run through `sed` and `tee`.
 7. To save time, run the checks that do not depend on each other at the same time (unit tests, types, lint, `check:ui`, coverage, reading CI). The browser suite and the measurement each still run alone, because they share a port, a build folder and an account. The suite is faster in two parts, one after the other: first `test:e2e --workers=3 account badge calendar colour focus goals licence shadow shape size spacing type routes`, which only read, then `test:e2e a11y food perf rules sheets tabs train weigh`, which write or measure time and need the PC to themselves. Add each new spec to one of the two lists. For a row's pictures, add `-g F-NNN` to `shots.mjs` both times, so before and after hold the same set.
 
@@ -490,10 +504,10 @@ Only `measure --save` writes `docs/fix/baseline.json`; never edit it by hand. Te
 
 ```
 Phase: A (GATE A not yet run; gates 0 and L passed)
-Rows: 17 fixed / 0 red / 174 open / 0 wontfix (of 191), grouping approved and frozen
-This run: F-190 fixed (COL-04 1 → 0), orange as a trial until Gate A
+Rows: 18 fixed / 0 red / 173 open / 0 wontfix (of 191), grouping approved and frozen
+This run: F-016 fixed (COD-09 2 → 0)
 Baseline: unchanged, no count went up
-CI: on a1250fa (before F-190) red on the frame-time test only (question 10); the F-002 focus test passes again
-Next: F-016 skeleton heights set through inline styles
+CI: green on 96b8076 (before F-016), the frame-time test included
+Next: the design-scale lint in check:ui, with an allowlist that may only shrink
 Blocked: F-191 on question 10
 ```
