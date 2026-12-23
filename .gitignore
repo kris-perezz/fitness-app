@@ -61,6 +61,8 @@ supabase/personal/
 /e2e/.auth/
 /test-results/
 /playwright-report/
+# Scratch specs for finding a cause.
+/e2e/zz-*.spec.ts
 
 # Local Supabase: CLI scratch files, and a copy of supabase/migrations.
 /supabase/.temp/

@@ -94,6 +94,9 @@ for (const [view, list] of Object.entries(LISTS)) {
       );
       // The browser shows focus only after a key press.
       await page.keyboard.press("ArrowDown");
+      // The list moves focus on a zero timer, which would otherwise take it from the item being
+      // measured. Timers run in order, so one more waits for it.
+      await page.evaluate(() => new Promise((resolve) => setTimeout(resolve)));
       await shot(page, `${view}-${theme}`);
       const items = await page.evaluate(collectFocus, area);
       expect.soft(items.length, `${theme}: items`).toBeGreaterThan(1);
