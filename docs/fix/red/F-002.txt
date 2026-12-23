@@ -1,0 +1,49 @@
+$ node scripts/fix/shots.mjs F-002 before focus
+(runs: test:e2e --project=phone focus; 2026-12-22, with src/ unchanged; most call logs and lists trimmed)
+
+  ok  1 [setup] e2e/auth.setup.ts:3:6 sign in and set targets
+  x   2 [phone] F-002 every Tab stop on log shows its focus at 3:1
+  x   3 [phone] F-002 every Tab stop on logmonth shows its focus at 3:1
+  x   4 [phone] F-002 every Tab stop on foods shows its focus at 3:1
+  x   5 [phone] F-002 every Tab stop on recipes shows its focus at 3:1
+  x   6 [phone] F-002 every Tab stop on recipe shows its focus at 3:1
+  x   7 [phone] F-002 every Tab stop on goals shows its focus at 3:1
+  x   8 [phone] F-002 every Tab stop on progress shows its focus at 3:1
+  x   9 [phone] F-002 every Tab stop on trends shows its focus at 3:1
+  x  10 [phone] F-002 every Tab stop on train shows its focus at 3:1
+  x  11 [phone] F-002 every Tab stop on workout shows its focus at 3:1
+  x  12 [phone] F-002 every Tab stop on exercise shows its focus at 3:1
+  x  13 [phone] F-002 every Tab stop on privacy shows its focus at 3:1
+  x  14 [phone] F-002 every Tab stop on terms shows its focus at 3:1
+  x  15 [phone] F-002 every Tab stop on notfound shows its focus at 3:1
+  x  16 [phone] F-002 every Tab stop on addsheet shows its focus at 3:1
+  x  17 [phone] F-002 every Tab stop on entrydrawer shows its focus at 3:1
+  x  18 [phone] F-002 every Tab stop on foodsave shows its focus at 3:1
+  x  19 [phone] F-002 every Tab stop on newrecipe shows its focus at 3:1
+  x  20 [phone] F-002 every Tab stop on addingredient shows its focus at 3:1
+  x  21 [phone] F-002 every Tab stop on deleterecipeconfirm shows its focus at 3:1
+  x  22 [phone] F-002 every Tab stop on goalshint shows its focus at 3:1
+  x  23 [phone] F-002 every Tab stop on whichday shows its focus at 3:1
+  x  24 [phone] F-002 every Tab stop on weighin shows its focus at 3:1
+  x  25 [phone] F-002 every Tab stop on exercisepicker shows its focus at 3:1
+  x  26 [phone] F-002 every Tab stop on setform shows its focus at 3:1
+
+The first failure, on log in the dark theme (light and strawberry fail too):
+
+    Error: dark
+    expect(received).toEqual(expected) // deep equality
+    - Expected  -  1
+    + Received  + 21
+    - Array []
+    + Array [
+    +   "button \"Previous day\"",
+    +   "a \"Today\"",
+    +   "a \"My foods\"",
+    +   "a \"Recipes\"",
+    +   "a \"Trends\"",
+    +   "button \"Whole egg (large)2 eggs140\"",
+    +   ... every other Tab stop of the page, 19 in all
+    + ]
+
+goalshint (22) is not in the committed test. That popover holds only text, so it has no Tab stop,
+and it failed on the check that there is one, before and after the fix. The other 24 are unchanged.

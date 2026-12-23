@@ -1,0 +1,61 @@
+import { test, expect, type Page } from "@playwright/test";
+import { collectFocus, unseen } from "../scripts/fix/measure/marks.mjs";
+import { OVERLAYS } from "../scripts/fix/measure/overlays.mjs";
+import * as paint from "../scripts/fix/measure/paint.mjs";
+import { SCREENS } from "../scripts/fix/measure/screens.mjs";
+import * as shown from "../scripts/fix/measure/shown.mjs";
+import { shot } from "./shots";
+
+const THEMES = ["dark", "light", "strawberry-matcha"];
+// The arrow keys move through a menu, and it marks the item with a fill instead of a ring.
+const MENUS = ["addsheetmenu", "thememenu"];
+const TEXT_ONLY = ["goalshint"];
+const VIEWS = [...Object.keys(SCREENS), ...Object.keys(OVERLAYS)].filter(
+  (view) => ![...MENUS, ...TEXT_ONLY].includes(view),
+);
+const PICTURED: Record<string, (page: Page) => ReturnType<Page["getByRole"]>> = {
+  log: (page) => page.getByRole("button", { name: "Add food to Breakfast" }),
+  goals: (page) => page.getByLabel("Daily calories"),
+  trends: (page) => page.locator("svg.recharts-surface").first(),
+  deleterecipeconfirm: (page) => page.getByRole("alertdialog").getByRole("button", { name: "Delete" }),
+};
+
+test.beforeEach(async ({ page }) => {
+  for (const helper of [...Object.values(shown), ...Object.values(paint)]) {
+    await page.addInitScript(`globalThis.${helper.name} = ${helper}`);
+  }
+});
+
+for (const view of VIEWS) {
+  test(`F-002 every Tab stop on ${view} shows its focus at 3:1`, async ({ page }) => {
+    const overlay = OVERLAYS[view as keyof typeof OVERLAYS];
+    await page.goto(SCREENS[(overlay?.on ?? view) as keyof typeof SCREENS], { waitUntil: "networkidle" });
+    await page.locator("main:not([aria-busy])").waitFor();
+    for (const target of overlay?.press ?? []) await target(page).click();
+    const opened = overlay ? overlay.area(page) : page.locator("html");
+    await opened.waitFor();
+    // Charts and sheets animate in.
+    await page.waitForTimeout(600);
+    const area = await opened.elementHandle();
+
+    // The browser shows focus only after a key press.
+    await page.keyboard.press("Tab");
+    for (const theme of THEMES) {
+      await page.evaluate(
+        ([all, name]) => {
+          document.documentElement.classList.remove(...all);
+          document.documentElement.classList.add(name as string);
+        },
+        [THEMES, theme] as const,
+      );
+      if (view in PICTURED) {
+        await PICTURED[view](page).focus();
+        await shot(page, `${view}-${theme}`, PICTURED[view](page));
+      }
+      const stops = await page.evaluate(collectFocus, area);
+      expect.soft(stops.length, `${theme}: Tab stops`).toBeGreaterThan(0);
+      const hidden: { el: string; name: string }[] = unseen(stops);
+      expect.soft(hidden.map((stop) => `${stop.el} "${stop.name}"`), theme).toEqual([]);
+    }
+  });
+}
