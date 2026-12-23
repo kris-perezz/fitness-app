@@ -1,0 +1,25 @@
+Command: node scripts/fix/shots.mjs F-002 before today
+Code: src/ as of 68b6497. Shortened: only the failing assertions are kept.
+
+  ok 1 [setup] › e2e\auth.setup.ts:3:6 › sign in and set targets (1.4s)
+  x  2 [phone] › e2e\today.spec.ts:16:5 › F-002 the ring around today can be seen on a logged day (15.4s)
+
+    Error: dark, in the month: ring against the fill
+    Expected: >= 3
+    Received:    2.051027302851693
+
+    Error: strawberry-matcha, in the month: ring against the fill
+    Expected: >= 3
+    Received:    2.2519853860572545
+
+    Error: dark, outside the month: ring against the fill
+    Expected: >= 3
+    Received:    2.099686756038279
+
+    Error: light, outside the month: ring against the fill
+    Expected: >= 3
+    Received:    2.145327096721354
+
+  1 failed
+    [phone] › e2e\today.spec.ts:16:5 › F-002 the ring around today can be seen on a logged day
+  1 passed (29.8s)

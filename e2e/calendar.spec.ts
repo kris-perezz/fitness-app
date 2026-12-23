@@ -56,6 +56,45 @@ async function setTheme(page: Page, theme: string) {
   );
 }
 
+for (const view of ["train", "progress"] as const) {
+  test(`F-005 a logged day outside the month stands out from the card on ${view}`, async ({ page }) => {
+    await page.goto(SCREENS[view], { waitUntil: "networkidle" });
+    await page.locator("main:not([aria-busy])").waitFor();
+    await page.addStyleTag({ content: "*{transition:none!important}" });
+    const calendar = page.locator("main [data-slot=calendar]");
+    // Six weeks are always drawn, so the month before ends in days of this one.
+    const first = calendar.locator("td[data-day]").first();
+    const shownFirst = (await first.getAttribute("data-day")) ?? "";
+    await calendar.getByRole("button", { name: "Go to the Previous Month" }).click();
+    await expect(first).not.toHaveAttribute("data-day", shownFirst);
+
+    for (const theme of THEMES) {
+      await setTheme(page, theme);
+      await shot(page, `${view}-outside-${theme}`, calendar);
+      const days = await calendar.locator("td[data-day]:not([data-today=true])").evaluateAll((cells) => {
+        const { fillOf, ringsOf, behind } = globalThis as unknown as Record<"fillOf" | "ringsOf", (el: Element) => Text[]> & {
+          behind: (el: Element) => { layers: number[][] };
+        };
+        return cells
+          .filter((cell) => fillOf(cell).length > 0)
+          .map((cell) => ({
+            day: cell.getAttribute("data-day") ?? "",
+            outside: cell.hasAttribute("data-outside"),
+            fill: fillOf(cell)[0].color,
+            // A line along the edge of the fill is seen against the card as well.
+            marks: [...fillOf(cell), ...ringsOf(cell)].map(({ color }) => ({ color, layers: behind(cell.parentElement!).layers })),
+          }));
+      });
+      const outside = days.filter((day) => day.outside);
+      expect.soft(outside.length, `${theme}: logged days outside the month`).toBeGreaterThan(0);
+      const best = outside.map(({ day, marks }) => ({ day, contrast: Math.max(...marks.map((mark) => contrastOf(mark))) }));
+      expect.soft(best.filter((d) => d.contrast < 3).map((d) => `${d.day} ${d.contrast.toFixed(2)}`), theme).toEqual([]);
+      const inside = new Set(days.filter((day) => !day.outside).map((day) => String(day.fill)));
+      expect.soft(outside.filter((day) => inside.has(String(day.fill))).map((d) => d.day), `${theme}: looks like this month`).toEqual([]);
+    }
+  });
+}
+
 for (const [view, { on, press }] of Object.entries(CALENDARS)) {
   test(`F-005 the digits of ${view} can be read outside the month and on disabled days`, async ({ page }) => {
     await page.goto(SCREENS[on as keyof typeof SCREENS], { waitUntil: "networkidle" });

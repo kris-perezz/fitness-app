@@ -1,0 +1,23 @@
+Command: node scripts/fix/shots.mjs F-005 before calendar -g "logged day outside"
+Code: src/ as of 68b6497. Shortened: only the failing assertions are kept.
+
+  ok 1 [setup] › e2e\auth.setup.ts:3:6 › sign in and set targets (1.5s)
+  x  2 [phone] › e2e\calendar.spec.ts:60:7 › F-005 a logged day outside the month stands out from the card on train (3.6s)
+  x  3 [phone] › e2e\calendar.spec.ts:60:7 › F-005 a logged day outside the month stands out from the card on progress (3.6s)
+
+  train
+    Error: light
+    +   "2026-12-03 2.56", "2026-12-05 2.56", "2026-12-07 2.56", "2026-12-10 2.56", "2026-12-12 2.56"
+    Error: strawberry-matcha
+    +   "2026-12-03 1.56", "2026-12-05 1.56", "2026-12-07 1.56", "2026-12-10 1.56", "2026-12-12 1.56"
+
+  progress
+    Error: light
+    +   "2026-12-01 2.56", "2026-12-03 2.56", "2026-12-04 2.56", "2026-12-05 2.56", "2026-12-06 2.56",
+    +   "2026-12-08 2.56", "2026-12-09 2.56", "2026-12-10 2.56", "2026-12-11 2.56"
+    Error: strawberry-matcha
+    +   "2026-12-01 1.56", "2026-12-03 1.56", "2026-12-04 1.56", "2026-12-05 1.56", "2026-12-06 1.56",
+    +   "2026-12-08 1.56", "2026-12-09 1.56", "2026-12-10 1.56", "2026-12-11 1.56"
+
+  2 failed
+  1 passed (20.6s)
