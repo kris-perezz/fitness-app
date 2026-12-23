@@ -122,6 +122,49 @@ test("F-013 cards have the smallest shadow, menus a medium one, sheets and dialo
   }
 });
 
+/** The widest visible line around a box, from its borders and its hard ring. */
+function edgeLine(el: Element): number {
+  const seen = (colour: string) => {
+    const canvas = document.createElement("canvas").getContext("2d")!;
+    canvas.fillStyle = colour;
+    canvas.fillRect(0, 0, 1, 1);
+    return canvas.getImageData(0, 0, 1, 1).data[3] > 0;
+  };
+  const style = getComputedStyle(el);
+  const border = seen(style.borderTopColor) ? parseFloat(style.borderTopWidth) : 0;
+  const rings = style.boxShadow.split(/,\s*(?![^(]*\))/).map((layer) => {
+    const [, , blur = 0, spread = 0] = [...layer.matchAll(/(-?[\d.]+)px/g)].map((m) => +m[1]);
+    return blur === 0 && seen(layer.replace(/\s*-?[\d.]+px/g, "").trim()) ? spread : 0;
+  });
+  return Math.max(border, ...rings);
+}
+
+test("F-013 everything that floats above the page has a line around it", async ({ context }) => {
+  const floating = STEPS.slice(1).map(([, selector]) => selector).join(", ");
+  for (const name of ["deleterecipeconfirm", "addsheet", "thememenu", "goalshint"]) {
+    const { on, press = [] } = VIEWS[name];
+    const page = await context.newPage();
+    await page.setViewportSize(PHONE);
+    await page.goto(SCREENS[on as keyof typeof SCREENS], { waitUntil: "networkidle" });
+    await page.locator("main:not([aria-busy])").waitFor();
+    for (const target of press) await target(page).click();
+    await page.addStyleTag({ content: "*{transition:none!important}" });
+    await page.waitForTimeout(1200);
+    for (const theme of THEMES) {
+      await page.evaluate(
+        ([all, wanted]) => {
+          document.documentElement.classList.remove(...all);
+          document.documentElement.classList.add(wanted as string);
+        },
+        [THEMES, theme] as const,
+      );
+      const line = await page.locator(floating).filter({ visible: true }).last().evaluate(edgeLine);
+      expect.soft(line, `${name} in ${theme}`).toBeGreaterThanOrEqual(1);
+    }
+    await page.close();
+  }
+});
+
 test("F-013 no component sets a shadow outside the three steps", () => {
   const files = readdirSync("src", { recursive: true, encoding: "utf8" }).filter((file) => /\.tsx?$/.test(file));
   const found = files.flatMap((file) =>

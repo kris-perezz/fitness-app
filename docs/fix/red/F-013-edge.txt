@@ -1,0 +1,34 @@
+Both tests ran against src/ as of a34d311, on 2026-12-23. Shortened: repeated code excerpts are left out.
+
+> node --test src/lib/classes.test.mts
+
+✖ F-013 every class name in the app exists in the stylesheet (556.2185ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+
+  + [
+  +   'src/components/ui/alert-dialog.tsx:61 ring-1ring-foreground/10'
+  + ]
+  - []
+
+> node scripts/fix/with-local-db.mjs test:e2e --project=phone shadow
+
+  ok 1 [setup] › e2e\auth.setup.ts:3:6 › sign in and set targets (1.5s)
+  ok 2 [phone] › e2e\shadow.spec.ts:89:5 › F-013 cards have the smallest shadow, menus a medium one, sheets and dialogs the strongest (15.0s)
+  x  3 [phone] › e2e\shadow.spec.ts:142:5 › F-013 everything that floats above the page has a line around it (9.1s)
+  ok 4 [phone] › e2e\shadow.spec.ts:168:5 › F-013 no component sets a shadow outside the three steps (27ms)
+
+    Error: deleterecipeconfirm in dark
+    Expected: >= 1
+    Received:    0
+
+    Error: deleterecipeconfirm in light
+    Expected: >= 1
+    Received:    0
+
+    Error: deleterecipeconfirm in strawberry-matcha
+    Expected: >= 1
+    Received:    0
+
+  1 failed
+  3 passed (44.4s)
