@@ -485,6 +485,18 @@ Protection of main (2026-12-22): Kristian confirmed that GitHub requires a pull 
 
 - CI on ddbfa31 (2026-12-23, run 51280730129, C1): `checks` and `measure` green, `test:e2e` failed only on the desktop frame-time test on `/log` at 66.6 ms (question 10).
 
+- CI on be5c582 (2026-12-23, run 51283294790, the first with F-192): fully green, 161 browser tests passed, the frame-time test included. Question 10 still stands, because that test fails now and then.
+
+- C5 of critic round 1, focus rings cut off by cards (2026-12-23): fixed (test 76b0d83, fix 35fc34d) [F-002].
+  - The check first: `isCut` in `scripts/fix/measure/paint.mjs` compares how far a ring sticks out with every parent that clips, and `ringsOf` leaves out a ring that is cut on even one side. What lies further down a scrolling box counts as reachable. It has a test of its own.
+  - Red proof in `docs/fix/red/F-002-clipped.txt`: Food, My foods, Recipes, Profile, the add sheet and the exercise picker failed. The last two are sheets, which the critic had not measured. The lists for Profile and the add sheet are missing there, because the screen cut the output.
+  - The fix: rows made with `Item` draw their ring inside, in `src/components/ui/item.tsx`. Buttons that fill a card use the new button size `row` in `src/components/ui/button.tsx`: "Add food", the four rows on Profile and "Show more". Use `size="row"` for any new button of that kind.
+  - While a row has the focus its corners are 12 px round, because a card's round corners would otherwise cut the ring there. The check does not see round corners; the pictures of Food (dark), Recipes (light) and My foods (strawberry) in `docs/fix/shots/F-002/after/` were looked at and show a whole ring.
+  - "Add food" now has square corners at rest, like the other rows; it shows only while its background is coloured, on hover.
+  - Not covered: widths other than phone, and the food picker's online results and the recipe's ingredient rows beyond what the views open; they use the same `Item`.
+  - `after/` also holds new pictures of three menus, because the F-003 tests are in the same file. The "before" pictures of My foods and Recipes show the clipped ring, not the state before F-002.
+  - Browser suite all green in its two parts (64 without `focus`, and 70) and `focus` with 30, sign-in counted in each. `measure`: no count changed. `npm test` 237 pass, type check and `check:ui` clean, lint 0 errors and the same 27 warnings, coverage and guard pass.
+
 ## Gate lines
 
 GATE 0: AWAITING KRISTIAN 2026-12-22 Not every suite is green: four browser tests fail on two real app faults (question 5), and on GitHub a fifth failed by 0.1 ms (question 7). Everything else passed: coverage 825/825 mapped; baseline committed and matched on this PC and on GitHub; both scratch commits refused and reverted (docs/fix/red/gate0-guard.txt); guard, unit tests, lint, types and check:ui green on this PC and in CI run 51154902763 on 393cf8d. Kristian must confirm: (1) the backlog grouping, question 3; (2) how the four known failures count, question 5; (3) how to treat the frame-time test, question 7; (4) in GitHub settings, that main requires a pull request and blocks force pushes and deletion, leaving `ci` not required until it is green.
@@ -516,17 +528,18 @@ Run `node scripts/fix/coverage.mjs`. Stage the files, then run `node scripts/fix
 Gates 0 and L have passed. Phase A is under way (plan 4.4 and the phase A paragraph in section 6). Work through its rows in the order of `backlog.md`, one per run.
 
 1. First read the CI result of the newest pushed commit (steps below). The frame-time test of question 10 may be red.
-2. If anything else is red there, look at that first. Otherwise go on with the grader for critic round 1: read `docs/fix/critic/A-1.md`, sections C and F. **C1 to C4 are done.** Next is **C5**: on 25 controls that fill a card (rows on Food, My foods, Recipes and Profile) the card cuts off most of the focus ring. It belongs to F-002, so use that id.
-   - First teach `collectFocus` in `scripts/fix/measure/marks.mjs` about parents that clip (`overflow` other than visible), so that a ring that is cut off does not count as seen. Then the F-002 tests must fail on those screens; keep that output as `docs/fix/red/F-002-clipped.txt`.
-   - Then draw the ring inside the row (`ring-inset`), as the menus do since F-003, in the shared place where such rows get their classes. Sheets were not measured by the critic, so the stricter check may find more there.
-   - The stricter check raises COL-02 and COL-07 counts until the fix is in. Save the baseline only afterwards; no count may end higher.
-   - After that C6 with C7 (calendar marks), then C8. One item per run. Note each finished one here and in the run log.
+2. If anything else is red there, look at that first. Otherwise go on with the grader for critic round 1: read `docs/fix/critic/A-1.md`, sections C and F. **C1 to C5 are done.** Next is **C6 with C7**, the marks in the calendars. Use the ids F-002 and F-005.
+   - C6: once today is logged, the ring around today is hard to see on the filled day: 2.05 in dark, 3.27 in light, 2.25 in strawberry, where 3 is needed. C7: filled days outside the month are too faint against the card: 3.30, 2.56 and 1.56.
+   - Both come from `DAY_MARK` in `src/lib/ui.ts` and the today mark in `src/components/ui/calendar.tsx`. Progress, Train and the calm month view share `DAY_MARK`. Fix them there, not on one screen. The digits must stay readable (the F-005 tests in `e2e/calendar.spec.ts`).
+   - The test must log something today, for example a weigh-in on Progress, and must undo it: press Undo or delete it before the page closes (see F-192 in the run log). The seeded user has nothing for today there. Compare today's ring with the fill it lies on, because the measurement accepts the fill itself as today's mark.
+   - Between 00:00 and 04:00 the app marks the wrong day as today (F-027), so set `timezoneId` to a zone where it is daytime.
+   - After that C8 (the sheet's grab handle). One item per run. Note each finished one here and in the run log.
 3. A good order of work: run the new test and keep its output, make the fix, run the test again, and only then commit the test and the fix, one after the other. That way a wrong assertion is found before it is committed. Settle how the test is split up before that first run. To see old code again, commit first, then use `git restore --source=<hash> -- src` and undo it with `git restore -- src`. `git stash`, `sed -i` and calling `eslint` directly are denied (`npm run lint` works).
 4. F-191 waits for question 10.
 5. What is left of phase A, in this order:
    - Done: the "after" pictures. To take them again: `node scripts/fix/with-local-db.mjs measure --shots=docs/fix/shots/A/after`. It makes the same 42 pictures as `before/` and measures nothing. Look at some of them, and check that the contact address on privacy and terms is painted over before committing (R11). Take them again if a later critic round changes how the app looks.
    - Done: critic round 1, in `docs/fix/critic/A-1.md`.
-   - Now: the grader for round 1 (step 2); C1 to C4 are done. When it is done, take the "after" pictures again.
+   - Now: the grader for round 1 (step 2); C1 to C5 are done. When it is done, take the "after" pictures again.
    - Then critic round 2, written to `docs/fix/critic/A-2.md`, the only task of its run. The critic judges only from files, diffs, test output and pictures, and fixes nothing. It checks that red proofs are real, that no test was weakened, that pictures match the claims, and that each fix sits in the shared place. It must add at least 5 missed problems with proof, or say that none were found, which ends the rounds. Look first at what round 1 did not: overlays at other widths, focus rings cut off inside sheets, error messages, and what the grader changed. Also look for raised timeouts or retries outside `e2e/thresholds.ts`, which the guard does not see. At most 4 rounds, then the gate line.
    - The Gate A line is AWAITING KRISTIAN, with the evidence of plan section 6. It must list these decisions for Kristian: the orange Calories ring (picture `docs/fix/shots/F-190/after/logmonth-strawberry-matcha.png`), 16 or 24 px at the sides of sheets, the square marks on calendar days (F-012), the smaller rings on the month screen (F-009), and question 10. With the orange, say that against the empty part of the ring it has only 2.64 in light and 2.19 in strawberry. It must also say that strawberry's new green comes in phase B (F-023).
 6. Run `git add`, the guard and `git commit` as separate plain commands. One line that joined them with a shell variable was denied, and so was one that piped a test run through `sed` and `tee`.
@@ -542,7 +555,7 @@ How to read a CI result:
 6. The email check in the guard is skipped in CI, because the address file is not committed. That is expected; the runner checks it on this PC before pushing.
 7. If the browser suite runs on a day after 2026-12-22, note whether it still passes (see "Existing suites" in the run log). CI will always run on a later day. A full run takes about four minutes. On this PC, run it alone: it shares one account and one build folder with the measurement, and some of its tests measure time.
 
-How the measuring script is built: `scripts/fix/measure.mjs` builds and starts the app, signs in and visits every screen and overlay in each theme, ten pages at a time. `collectResized` gets a page of its own, because it leaves the text at 200%. A collector in `scripts/fix/measure/` runs inside the page, takes the area to measure (the whole page or one overlay) and returns raw data. It can call only the helpers in `shown.mjs` (`isShown`, `within`) and `paint.mjs` (`rgba`, `behind`, `fillOf`, `ringsOf`) from outside, which are loaded into every page. `collectFocus` must stay last, because it moves the focus. `code.mjs` reads the source and needs no browser. `rules.mjs` holds one entry per rule that returns what breaks it, as a list or as one list per theme. Collect what does not depend on the theme only in dark, as the tap targets do. To add a rule, add its collector's result to what `measureScreen` returns and an entry to `RULES`. Name any other script that reaches the database `measure*.mjs`, or the guard will not check it for the production refusal.
+How the measuring script is built: `scripts/fix/measure.mjs` builds and starts the app, signs in and visits every screen and overlay in each theme, ten pages at a time. `collectResized` gets a page of its own, because it leaves the text at 200%. A collector in `scripts/fix/measure/` runs inside the page, takes the area to measure (the whole page or one overlay) and returns raw data. It can call only the helpers in `shown.mjs` (`isShown`, `within`) and `paint.mjs` (`rgba`, `behind`, `fillOf`, `isCut`, `ringsOf`) from outside, which are loaded into every page. `collectFocus` must stay last, because it moves the focus. `code.mjs` reads the source and needs no browser. `rules.mjs` holds one entry per rule that returns what breaks it, as a list or as one list per theme. Collect what does not depend on the theme only in dark, as the tap targets do. To add a rule, add its collector's result to what `measureScreen` returns and an entry to `RULES`. Name any other script that reaches the database `measure*.mjs`, or the guard will not check it for the production refusal.
 
 What to know about measuring:
 - The review's measuring scripts are `docs/strict-review/scripts/measure-*.mjs`. They get their browser and address from `docs/strict-review/runner/pw.mjs`, whose `BASE` is the production site with Kristian's login. Do not run them. Copy the in-page measuring functions into `scripts/fix/measure/`, which must work in CI without the review folder.
@@ -560,9 +573,9 @@ Only `measure --save` writes `docs/fix/baseline.json`; never edit it by hand. Te
 ```
 Phase: A (GATE A not yet run; gates 0 and L passed)
 Rows: 19 fixed / 0 red / 173 open / 0 wontfix (of 192), grouping approved and frozen
-This run: grader for critic round 1, C2 to C4 fixed as the new row F-192 (pop-up messages)
-Baseline: no existing count changed; 16 new counts for the message, all 0
-CI: on ddbfa31 red only on the frame-time test; last fully green on 3bb9a6a
-Next: grader for round 1, C5 (focus rings cut off on rows that fill a card, F-002)
+This run: grader for critic round 1, C5 fixed (focus rings cut off on rows that fill a card, F-002)
+Baseline: no count changed
+CI: fully green on be5c582
+Next: grader for round 1, C6 with C7 (today's mark and days outside the month, F-002 and F-005)
 Blocked: F-191 on question 10
 ```
