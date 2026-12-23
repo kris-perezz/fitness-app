@@ -42,7 +42,6 @@ export function DayBars({
         <Bar
           dataKey={dataKey}
           fill={`var(--color-${dataKey})`}
-          radius={[3, 3, 0, 0]}
           // No animation, per the contract. A bar chart of a fixed 30-day
           // window has nothing to animate between -- unlike the month
           // pager on Train, nothing here swaps underneath it.

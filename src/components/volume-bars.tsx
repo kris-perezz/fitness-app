@@ -72,11 +72,6 @@ export function VolumeBars({ volume, scale }: { volume: MuscleVolume[]; scale: n
         <Bar
           dataKey="sets"
           fill="var(--color-sets)"
-          // The DATA END only. Rounding all four corners detaches a bar
-          // from the baseline it is measured from and makes short ones look
-          // longer than they are; the earlier version's comment said this
-          // and its code did not.
-          radius={[0, 6, 6, 0]}
           barSize={13}
           // Recharts animates a bar from its previous value to its new one,
           // so switching months slides the bars across rather than cutting.
