@@ -6,7 +6,8 @@ const LEMON = "Harbour Lane Sparkling Lemon Drink";
 const NOTICE =
   "Contains information from Open Food Facts, which is made available here under the Open Database License (ODbL).";
 
-const notice = (area: Locator) => area.getByText(NOTICE);
+// The search step stays mounted, hidden, behind the amount step.
+const notice = (area: Locator) => area.getByText(NOTICE).filter({ visible: true });
 
 async function expectNotice(area: Locator) {
   await expect(notice(area)).toHaveCount(1);
