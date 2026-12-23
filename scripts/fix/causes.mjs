@@ -91,7 +91,7 @@ export const CAUSES = [
   // Phase D: layout
   { id: "F-068", phase: "D", title: "Train is 2 px wider than a 320 px phone", fail: { "A11Y-07": "train whichday", "LAY-02": "whichday" } },
   { id: "F-069", phase: "D", title: "The bottom bar can cover the focused control", fail: { "LAY-09": "*" } },
-  { id: "F-070", phase: "D", title: "Section headings start 1 px left of their rows", fail: { "LAY-08": "log recipe trends" } },
+  { id: "F-070", phase: "D", title: "Section headings start 1 px left of their rows, and a workout's table and Add set start 4 px right of the lift's name", fail: { "LAY-08": "log recipe trends" } },
   { id: "F-071", phase: "D", title: "Source badges drift a few pixels from row to row, and the Foods search field misses the card edge", fail: { "LAY-08": "foods addsheet" } },
   { id: "F-072", phase: "D", title: "Profile's title and values miss the card's edges, and Save sits far below the first field", fail: { "LAY-08": "goals", "VIS-08": "goals" } },
   { id: "F-073", phase: "D", title: "Recipe amount fields start at different positions", fail: { "VIS-08": "recipe" } },
