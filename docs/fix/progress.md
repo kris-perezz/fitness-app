@@ -1,6 +1,6 @@
 # Fix progress
 
-Phase: 0 (safety net, no UI changes)
+Phase: L (licence notice). Phase 0 is done.
 
 ## Phase 0 list, in order
 
@@ -14,9 +14,9 @@ Phase: 0 (safety net, no UI changes)
 - [x] `scripts/fix/backlog.mjs`: `docs/fix/backlog.md` and a draft `docs/fix/row-map.json`
 - [x] `scripts/fix/coverage.mjs`: 825/825 FAIL rows mapped, GAP rows included
 - [x] Re-measure port: `npm run measure`
-- [ ] Existing suites green against local Supabase: 80 of 84 browser tests pass. The other 4 fail on real app faults and wait for question 5, so go on with the next item
+- [x] Existing suites against local Supabase: 80 of 84 browser tests pass. Kristian accepted the other 4 as known failures until phase A fixes F-004 and F-129 (question 5)
 - [x] `docs/fix/baseline.json` and the first baseline report (`docs/fix/baseline-report.md`)
-- [ ] `.github/workflows/ci.yml`, green on the branch: the workflow works on GitHub (393cf8d). `checks` and `measure` are green; `test:e2e`, and so `ci`, is red on five browser tests that wait for questions 5 and 7
+- [x] `.github/workflows/ci.yml`: the workflow works on GitHub (393cf8d). `checks` and `measure` are green; `test:e2e`, and so `ci`, stays red on the four known failures until phase A. The fifth failure should be gone with the new frame limit (F-191), but CI has not shown that yet
 - [x] Gate 0: the two scratch commits rejected by guard.mjs, output saved (`docs/fix/red/gate0-guard.txt`), commits reverted
 
 ## Questions for Kristian
@@ -189,9 +189,16 @@ Protection of main (2026-12-22): Kristian confirmed that GitHub requires a pull 
   - Branch protection: GitHub's public data says main is protected. It lists no required checks, and it does not show the other settings, so Kristian has to confirm those.
   - Not known yet: whether the browser suite passes on a later day than the seed's.
 
+- Gate 0 checked again after Kristian's answers (2026-12-22, on 52df7ba, this PC): every result agrees with them.
+  - Browser suite 80 of 84; the four failures are `/goals` and `/foods` in `a11y.spec.ts` at both widths, for the two causes in question 5. The frame-time tests pass with the 51 ms limit.
+  - `measure` "baseline: ok, 0 lower". `npm test` 226 pass, type check and `check:ui` clean, lint 0 errors and the same 27 warnings, coverage 825/825 and 85/85 on 191 rows with the map frozen, guard ok on 64 commits.
+  - 52df7ba was not on GitHub during this run, so CI has not run with the new limit. No app code changed.
+
 ## Gate lines
 
 GATE 0: AWAITING KRISTIAN 2026-12-22 Not every suite is green: four browser tests fail on two real app faults (question 5), and on GitHub a fifth failed by 0.1 ms (question 7). Everything else passed: coverage 825/825 mapped; baseline committed and matched on this PC and on GitHub; both scratch commits refused and reverted (docs/fix/red/gate0-guard.txt); guard, unit tests, lint, types and check:ui green on this PC and in CI run 51154902763 on 393cf8d. Kristian must confirm: (1) the backlog grouping, question 3; (2) how the four known failures count, question 5; (3) how to treat the frame-time test, question 7; (4) in GitHub settings, that main requires a pull request and blocks force pushes and deletion, leaving `ci` not required until it is green.
+
+GATE 0: PASS 2026-12-22 Approved by Kristian (questions 3, 5 and 7, and the protection of main). Rechecked on 52df7ba on this PC: browser suite 80 of 84, failing only on the four known failures Kristian accepted until phase A (F-004, F-129); coverage 825/825 mapped to 191 rows, grouping frozen; baseline committed and matched, 0 counts higher; both scratch commits refused and reverted (docs/fix/red/gate0-guard.txt); guard, 226 unit tests, lint, types and check:ui pass. Last CI result is run 51154902763 on 393cf8d: checks and measure green, test:e2e red on those four and the frame-time test since changed in F-191; CI has not run on 52df7ba yet.
 
 ## Filling in the test column
 
@@ -213,10 +220,14 @@ Run `node scripts/fix/coverage.mjs`. Stage the files, then run `node scripts/fix
 
 ## Next
 
-Kristian answered questions 3, 5 and 7 and confirmed the protection of main, and gate 0 is approved:
+Gate 0 has passed. Phase L has one row, F-001: Open Food Facts foods are shown without the licence notice or link (rules LIC-06 and TRU-06, screens foods and addsheet).
 
-1. The answers are carried out: the grouping is changed and frozen, F-129 is in phase A, and the frame limit is 51 ms.
-2. Run all checks again and append the PASS line only if they agree with those answers. Then phase L starts: backlog row F-001, the only one in that phase.
+1. First read the CI result of the newest pushed commit (steps below). If `P1-P3: opening the sheet on ${sheet.page}` passes there at both widths, set F-191 to `fixed` in `backlog.md`. If it still fails, record the time it took and leave the row open; do not raise the limit.
+2. Read AGENTS.md, then the review's LIC-06 and TRU-06 rows in `docs/strict-review/grades/` and their rules, to learn what the notice must say.
+3. Follow section 7 of the plan: a browser test first (`test: … [F-001]`, output in `docs/fix/red/F-001.txt`), then the fix in the shared place. Attribution and a licence link must appear wherever Open Food Facts foods appear: Foods, the add sheet and the food detail. Gate L needs screenshots of all three.
+4. The seeded user has two Open Food Facts foods, but none in the add sheet's Recent list, so the test has to search for one there. Changing the seed would change the baseline counts.
+5. Neither rule of F-001 is counted by `measure`, so its test and screenshots are the proof. New text and links must not raise any other count (R2).
+6. In the full browser suite only the four known failures may be red.
 
 How to read a CI result:
 
@@ -244,11 +255,11 @@ Only `measure --save` writes `docs/fix/baseline.json`; never edit it by hand. Te
 ## Status
 
 ```
-Phase: 0 (GATE 0 approved, PASS line not written yet)
+Phase: L (gate 0 passed, gate L not yet run)
 Rows: 0 fixed / 0 red / 191 open / 0 wontfix (of 191), grouping approved and frozen
-This run: CI read, the workflow works on GitHub; Gate 0 evidence collected; question 7 added
-Baseline: taken, 442 counts for 15 rules, 4102 places that break a rule (not comparable with 825); unchanged, and confirmed on Linux
-CI: 393cf8d: checks and measure green, test:e2e red (79 passed, 5 failed: four of question 5, one of question 7), so ci red
-Next: run all checks, write the Gate 0 PASS line, then phase L (F-001)
+This run: all checks run again after Kristian's answers; gate 0 passed
+Baseline: 442 counts for 15 rules, 4102 places that break a rule (not comparable with 825); unchanged
+CI: 393cf8d is the last result read: checks and measure green, test:e2e and so ci red (four known failures, one since addressed by F-191)
+Next: read CI for F-191, then F-001 licence notice
 Blocked: F-190 only, on question 8
 ```
