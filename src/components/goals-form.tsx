@@ -311,9 +311,9 @@ export function GoalsForm({
         onValueChange={(next) => setDirection(next as typeof direction)}
         aria-label="Weight goal direction"
       >
-        <ToggleGroupItem value="lose" className="h-11 flex-1">Lose</ToggleGroupItem>
-        <ToggleGroupItem value="maintain" className="h-11 flex-1">Maintain</ToggleGroupItem>
-        <ToggleGroupItem value="gain" className="h-11 flex-1">Gain</ToggleGroupItem>
+        <ToggleGroupItem value="lose" className="h-11 flex-1 px-2">Lose</ToggleGroupItem>
+        <ToggleGroupItem value="maintain" className="h-11 flex-1 px-2">Maintain</ToggleGroupItem>
+        <ToggleGroupItem value="gain" className="h-11 flex-1 px-2">Gain</ToggleGroupItem>
       </ToggleGroup>
       {(direction === "lose" || direction === "gain") && (
         <Field>
@@ -488,7 +488,7 @@ export function GoalsForm({
                   {caloriesOf(current)} cal
                 </span>
               </div>
-              <div className="grid grid-cols-3 gap-3">
+              <div className="grid grid-cols-3 gap-2">
                 {MACRO_KEYS.map((key) => (
                   <Field key={key}>
                     <FieldLabel htmlFor={key} className="text-xs font-normal text-muted-foreground">
@@ -501,7 +501,7 @@ export function GoalsForm({
                       value={form[key]}
                       onChange={(e) => setForm({ ...form, [key]: e.target.value })}
                       onBlur={() => reconcile(key)}
-                      className="h-12 text-base tabular-nums"
+                      className="h-12 px-2 text-base tabular-nums"
                     />
                   </Field>
                 ))}

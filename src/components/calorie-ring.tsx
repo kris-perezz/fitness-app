@@ -151,7 +151,7 @@ export function CalorieRing({
           deliver bad news is a line the reader learns to dread. Calm says
           nothing here, and neither tone says anything without a goal. */}
       {tone === "strict" && goal > 0 && (
-        <p className={cn("mt-1.5 text-xs font-medium tabular-nums", SAID[paint])}>
+        <p className={cn("mt-2 text-xs font-medium tabular-nums", SAID[paint])}>
           {remaining < 0
             ? `${Math.abs(remaining).toLocaleString()} over`
             : `${remaining.toLocaleString()} left`}

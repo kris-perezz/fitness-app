@@ -124,7 +124,7 @@ export function BottomNav({ openWorkoutId: fromServer }: { openWorkoutId?: strin
               aria-current={active ? "page" : undefined}
               className={cn(
                 // 44px minimum target, which is the floor on both platforms.
-                "relative flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-lg py-1.5 transition-colors active:bg-accent",
+                "relative flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-lg py-1 transition-colors active:bg-accent",
                 // A dot as well as the colour. Foreground against
                 // muted-foreground is one step of grey, which is not enough to
                 // find at a glance and nothing at all in greyscale.

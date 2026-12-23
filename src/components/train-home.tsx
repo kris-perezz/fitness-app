@@ -335,7 +335,7 @@ export function TrainHome({
           <ul className="divide-y divide-border">
             {sessionPage.visible.map((s) => (
               <li key={s.id}>
-                <Item asChild size="sm" className="rounded-none px-3.5 py-3 active:bg-accent">
+                <Item asChild size="sm" className="rounded-none px-4 py-3 active:bg-accent">
                   <IntentLink href={`/train/${s.id}`}>
                     <ItemContent className="min-w-0">
                       <ItemTitle className="font-normal">{dayTitle(s.date, today)}</ItemTitle>

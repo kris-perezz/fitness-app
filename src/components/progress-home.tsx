@@ -376,7 +376,7 @@ export function ProgressHome({
                 {/* The weigh-in sheet keeps the Delete button it always had;
                     this is the shortcut past it for a reading typed wrong. */}
                 <SwipeToDelete onConfirm={() => removeWeighIn(e.date)}>
-                  <Item size="sm" className="rounded-none px-3.5 py-3 active:bg-accent">
+                  <Item size="sm" className="rounded-none px-4 py-3 active:bg-accent">
                     <ItemContent className="min-w-0">
                       <ItemTitle className="font-normal">{dayTitle(e.date, today)}</ItemTitle>
                     </ItemContent>

@@ -105,9 +105,10 @@ export function RecipeList({ recipes }: { recipes: RecipeSummary[] }) {
                     description="The recipe and its ingredients go. Days you already logged a portion on are not touched."
                     onConfirm={() => remove(r)}
                   >
-                    <Item asChild size="sm" className="rounded-none px-3.5 py-3 active:bg-accent">
+                    <Item asChild size="sm" className="rounded-none px-4 py-3 active:bg-accent">
                       <Link href={`/recipes/${r.id}`}>
-                        <ItemContent className="min-w-0">
+                        {/* A width in rem, so with large text the calories move below the name. */}
+                        <ItemContent className="min-w-0 basis-32">
                           <ItemTitle className="font-normal">{r.name}</ItemTitle>
                           <ItemDescription className="text-xs">
                             {r.ingredientCount === 0

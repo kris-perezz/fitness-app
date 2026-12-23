@@ -188,7 +188,7 @@ function SearchStep({
                 must never push the name into an ellipsis, and the
                 description line is where the row already answers
                 "what am I looking at". */}
-            <ItemDescription className="flex items-center gap-1.5 text-xs">
+            <ItemDescription className="flex items-center gap-2 text-xs">
               <span>
                 {Math.round(f.kcal).toLocaleString()} cal per {basisLabel(f)}
               </span>
@@ -228,14 +228,14 @@ function SearchStep({
             dragged all the way up. These are the entry points to three of the
             four ways to add a food; they have to be visible on open. */}
         <ButtonGroup className="mt-2 w-full">
-          <Button variant="outline" className="h-11 flex-1" onClick={onScan}>
+          <Button variant="outline" className="h-11 flex-1 gap-1 px-2" onClick={onScan}>
             <ScanBarcode className="size-4" /> Scan
           </Button>
-          <Button variant="outline" className="h-11 flex-1" onClick={onLabel}>
+          <Button variant="outline" className="h-11 flex-1 gap-1 px-2" onClick={onLabel}>
             <Camera className="size-4" /> Label
           </Button>
           {onCustom && (
-            <Button variant="outline" className="h-11 flex-1" onClick={onCustom}>
+            <Button variant="outline" className="h-11 flex-1 gap-1 px-2" onClick={onCustom}>
               <Sparkles className="size-4" /> Describe
             </Button>
           )}

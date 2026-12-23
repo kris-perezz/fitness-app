@@ -245,7 +245,7 @@ export function LogScreen({
             <Button
               variant="ghost"
               asChild
-              className="h-11 w-full justify-center gap-1 text-base font-semibold tracking-[-0.01em]"
+              className="h-11 w-full justify-center gap-1 px-2 text-base font-semibold tracking-[-0.01em]"
             >
               <Link href="/log/month" prefetch>
                 {label}
@@ -280,7 +280,7 @@ export function LogScreen({
             { href: "/recipes", label: "Recipes", Icon: CookingPot },
             { href: "/trends", label: "Trends", Icon: ChartNoAxesColumn },
           ].map(({ href, label: text, Icon }) => (
-            <Button key={href} variant="secondary" className="h-11 text-sm" asChild>
+            <Button key={href} variant="secondary" className="h-11 gap-1 px-2 text-sm" asChild>
               <Link href={href} prefetch>
                 <Icon className="size-4" /> {text}
               </Link>
@@ -340,7 +340,7 @@ export function LogScreen({
 
           return (
             <Card key={meal} className={SURFACE}>
-              <div className="flex items-baseline justify-between px-3.5 pb-2 pt-3">
+              <div className="flex items-baseline justify-between px-4 pb-2 pt-3">
                 <h2 className="text-base font-semibold tracking-[-0.01em]">{meal}</h2>
                 <span className="text-sm tabular-nums text-muted-foreground">
                   {items.length > 0 && `${withCommas(mealKcal)} cal`}
@@ -358,7 +358,7 @@ export function LogScreen({
                         <Item
                           asChild
                           size="sm"
-                          className="rounded-none px-3.5 py-2 active:bg-accent"
+                          className="rounded-none px-4 py-2 active:bg-accent"
                         >
                           <button onClick={() => setDetail(e)} className="text-left">
                             <ItemContent className="min-w-0">
@@ -385,7 +385,7 @@ export function LogScreen({
                   as a form rather than as a day. */}
               <Button
                 variant="ghost"
-                className="h-11 w-full justify-start px-3.5 text-sm font-medium text-primary"
+                className="h-11 w-full justify-start px-4 text-sm font-medium text-primary"
                 aria-label={`Add food to ${meal}`}
                 onClick={() => setAddingTo(meal)}
               >

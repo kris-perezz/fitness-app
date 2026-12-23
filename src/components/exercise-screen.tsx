@@ -178,7 +178,7 @@ export function ExerciseScreen({
             <ul>
               {history.visible.map((session) => (
                 <li key={session.date}>
-                  <Item size="sm" className="rounded-none px-3.5 py-3">
+                  <Item size="sm" className="rounded-none px-4 py-3">
                     <ItemContent className="min-w-0">
                       <ItemTitle className="font-normal">{dayTitle(session.date, todayDate())}</ItemTitle>
                       <ItemDescription className="text-xs tabular-nums">

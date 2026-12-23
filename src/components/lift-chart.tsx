@@ -254,9 +254,9 @@ export function PinnedLiftsChart({ lifts, unit }: { lifts: PinnedLift[]; unit: D
         </p>
       )}
 
-      <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 text-sm">
+      <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-sm">
         {series.map((s) => (
-          <li key={s.id} className="flex items-center gap-1.5">
+          <li key={s.id} className="flex items-center gap-2">
             <span
               className="h-2.5 w-2.5 shrink-0 rounded-full"
               style={{ background: s.drawn ? s.color : "var(--muted-foreground)" }}

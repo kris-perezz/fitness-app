@@ -174,14 +174,14 @@ function TopFoods({ foods }: { foods: TopFood[] | null }) {
 
   return (
     <Card className={SURFACE}>
-      <h2 className="px-3.5 pt-4 text-sm font-medium">Where the calories went</h2>
-      <p className="px-3.5 pt-1 text-xs text-muted-foreground">
+      <h2 className="px-4 pt-4 text-sm font-medium">Where the calories went</h2>
+      <p className="px-4 pt-1 text-xs text-muted-foreground">
         Most calories over the last 30 days, whatever the portion size.
       </p>
       <ul className="mt-2">
         {foods.map((food) => (
           <li key={food.key}>
-            <Item size="sm" className="rounded-none px-3.5 py-3">
+            <Item size="sm" className="rounded-none px-4 py-3">
               <ItemContent className="min-w-0">
                 <ItemTitle className="font-normal">{food.name}</ItemTitle>
                 <ItemDescription className="text-xs tabular-nums">

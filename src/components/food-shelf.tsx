@@ -171,7 +171,7 @@ export function FoodShelf({ foods }: { foods: Food[] }) {
               <ul className="divide-y divide-border">
                 {page.visible.map((f) => (
                   <li key={f.id}>
-                    <Item asChild size="sm" className="rounded-none px-3.5 py-3 active:bg-accent">
+                    <Item asChild size="sm" className="rounded-none px-4 py-3 active:bg-accent">
                       {/* Tapping opens the correction sheet: the shelf is where
                           a number read off a crowded packet gets fixed, and
                           that was reachable only mid-log. */}
@@ -187,7 +187,7 @@ export function FoodShelf({ foods }: { foods: Food[] }) {
                       >
                         <ItemContent className="min-w-0">
                           <ItemTitle className="font-normal">{f.name}</ItemTitle>
-                          <ItemDescription className="flex items-center gap-1.5 text-xs">
+                          <ItemDescription className="flex items-center gap-2 text-xs">
                             <span>
                               {Math.round(f.kcal).toLocaleString()} cal per {basisLabel(f)}
                             </span>

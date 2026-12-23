@@ -459,7 +459,7 @@ function SlotSection({
         onConfirm={remove}
         disabled={pending}
       >
-        <div className="flex items-center justify-between gap-2 px-3.5 pb-2 pt-3">
+        <div className="flex items-center justify-between gap-2 px-4 pb-2 pt-3">
           <div className="min-w-0">
             {/* The name is the way into this lift's history (S80): "is bench
                 moving" is asked while looking at bench, and the answer should not
@@ -526,7 +526,7 @@ function SlotSection({
                   {set.set_index + 1}
                 </TableCell>
                 <TableCell>
-                  <span className="flex items-center gap-1.5">
+                  <span className="flex items-center gap-1">
                     <span className="tabular-nums">
                       {set.load_lb === 0 ? "BW" : loadText(set.load_lb, unit)}
                     </span>
@@ -535,7 +535,7 @@ function SlotSection({
                         load that would otherwise hint at it is exactly what a
                         warm-up shares with a bad day. */}
                     {set.set_type === "warmup" && (
-                      <Badge variant="secondary" className="px-1.5 text-xs">
+                      <Badge variant="secondary" className="px-2 text-xs">
                         Warm-up
                       </Badge>
                     )}
@@ -884,7 +884,7 @@ function SetForm({
           onPressedChange={setWarmup}
           variant="outline"
           aria-label="Log this as a warm-up set"
-          className="h-10 gap-1.5 px-3"
+          className="h-10 gap-1 px-3"
         >
           {warmup ? <Check /> : <Flame />}
           Warm-up

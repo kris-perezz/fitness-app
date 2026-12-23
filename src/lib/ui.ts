@@ -55,4 +55,4 @@ export const DAY_MARK =
   "rounded-full border-2 border-transparent bg-primary! bg-clip-padding font-medium text-primary-foreground! data-[outside=true]:bg-primary/40! data-[outside=true]:text-foreground!";
 
 /** Padding inside a surface that holds a block of content rather than a list. */
-export const SURFACE_PAD = "px-3.5 py-3";
+export const SURFACE_PAD = "p-4";

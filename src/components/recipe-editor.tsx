@@ -298,7 +298,7 @@ export function RecipeEditor({
         )}
 
         <Card className={SURFACE}>
-          <div className="flex items-center justify-between px-3.5 pb-2 pt-3">
+          <div className="flex items-center justify-between px-4 pb-2 pt-3">
             <h2 className="text-sm font-semibold">Ingredients</h2>
             <span className="text-sm tabular-nums text-muted-foreground">{lines.length}</span>
           </div>
@@ -328,7 +328,7 @@ export function RecipeEditor({
             </ul>
           )}
 
-          <div className="px-3.5 pb-4 pt-1">
+          <div className="px-4 pb-4 pt-1">
             <Button variant="outline" className="h-11 w-full" onClick={() => setAdding(true)}>
               <Plus className="size-4" /> Add ingredient
             </Button>
@@ -448,8 +448,9 @@ function IngredientRow({ line }: { line: EditorLine }) {
         onConfirm={remove}
         disabled={pending}
       >
-        <Item size="sm" className="rounded-none px-3.5 py-2.5">
-          <ItemContent className="min-w-0">
+        <Item size="sm" className="rounded-none px-4 py-2">
+          {/* A width in rem, so with large text the amount moves below the name. */}
+          <ItemContent className="min-w-0 basis-32">
             <ItemTitle className="line-clamp-2 font-normal whitespace-normal">{line.food.name}</ItemTitle>
             <ItemDescription className="text-xs">
               {round(macros.kcal).toLocaleString()} cal · {show(macros.protein_g)} g protein
