@@ -360,6 +360,19 @@ Protection of main (2026-12-22): Kristian confirmed that GitHub requires a pull 
   - Counts: SHP-01 is 0 everywhere (was 1 to 99 per view). COD-06 fell from 4 to 1 in the app and from 12 to 0 in the registry components; the 1 left is the card shadow, F-013. 29 counts went down, none up.
   - Browser suite 145 of 145. `npm test` 226 pass, type check and `check:ui` clean, lint 0 errors and the same 27 warnings, coverage and guard pass.
 
+- CI on 500e811 (2026-12-22, run 51251626474, the first with F-012): fully green, the frame-time test included. Question 10 still stands, because that test fails now and then.
+
+- F-013, shadows (2026-12-22): cards now have the smallest shadow, menus and tooltips a medium one, and sheets and dialogs the strongest, in all three themes (947a349).
+  - Red proof in `docs/fix/red/F-013.txt`: both tests in `e2e/shadow.spec.ts` failed on the old code. The first reads the shadows on 11 screens, 12 overlays, the set form, the Muscle group list, a chart tooltip and the add sheet at 1024 px wide. It compares their blur and strength, and checks that a sheet's shadow shows above its top edge. The second searches `src/` for other shadow classes.
+  - The values are `--shadow-card`, `--shadow-menu` and `--shadow-sheet` in `src/app/globals.css`, set per theme. Tailwind's `shadow-sm`, `shadow-md` and `shadow-lg` point at them, and its other sizes at the nearest one, so a new registry component cannot bring in another shadow.
+  - The sheet's shadow falls evenly on all sides, so one value works for a bottom sheet and for a dialog.
+  - The set form is a card inside a card. It has no shadow of its own, and the test leaves such cards out on purpose.
+  - Not covered: toasts keep the shadow of their own library, and submenus, which no screen uses today, were changed but not tested. In the dark theme the sheet's shadow is hard to see on the dark page; the sheet's border does most of the work there. A critic round should judge it.
+  - Pictures in `docs/fix/shots/F-013/`. A tall sheet such as the add sheet hardly shows its shadow on a phone; `after/weighin-*` shows it best but has no "before", because it was added after the fix.
+  - `measure` does not count SHP-04, so that part of "35 → 0" rests on the test and the pictures. COD-06 for the app fell from 1 to 0, so it is 0 everywhere. No count went up.
+  - The frame-time tests pass on this PC with the new shadow, at both widths. CI has not run with it yet.
+  - Browser suite 147 of 147. `npm test` 226 pass, type check and `check:ui` clean, lint 0 errors and the same 27 warnings, coverage and guard pass.
+
 ## Gate lines
 
 GATE 0: AWAITING KRISTIAN 2026-12-22 Not every suite is green: four browser tests fail on two real app faults (question 5), and on GitHub a fifth failed by 0.1 ms (question 7). Everything else passed: coverage 825/825 mapped; baseline committed and matched on this PC and on GitHub; both scratch commits refused and reverted (docs/fix/red/gate0-guard.txt); guard, unit tests, lint, types and check:ui green on this PC and in CI run 51154902763 on 393cf8d. Kristian must confirm: (1) the backlog grouping, question 3; (2) how the four known failures count, question 5; (3) how to treat the frame-time test, question 7; (4) in GitHub settings, that main requires a pull request and blocks force pushes and deletion, leaving `ci` not required until it is green.
@@ -391,14 +404,12 @@ Run `node scripts/fix/coverage.mjs`. Stage the files, then run `node scripts/fix
 Gates 0 and L have passed. Phase A is under way (plan 4.4 and the phase A paragraph in section 6). Work through its rows in the order of `backlog.md`, one per run.
 
 1. First read the CI result of the newest pushed commit (steps below). No failures are known any more, except that the frame-time test of question 10 may be red.
-2. Then F-013: cards have the strongest shadow, sheets and menus the weakest (SHP-04, COD-06). The locked scale has the smallest shadow on cards, a medium one on menus and the strongest on sheets and dialogs.
-   - Cards get `shadow-[var(--shadow-card)]` from `SURFACE` in `src/lib/ui.ts`. `--shadow-card` is set in all three themes in `src/app/globals.css` and has a wide 24 px blur, which is why it is the strongest.
-   - In `src/components/ui/`: menus, the select list and the popover have `shadow-md`, a submenu `shadow-lg`, and the chart tooltip `shadow-xl`. The desktop dialog in `drawer.tsx` has `shadow-lg`. The bottom sheet (the second class list in `drawer.tsx`) and `alert-dialog.tsx` have no shadow at all.
-   - A clean way: three named steps in the theme block of `globals.css`, with values per theme, and one class for each kind. That also takes the last COD-06 count (app 1) to 0. The bottom sheet's shadow has to fall upwards, or nobody sees it.
-   - `measure` does not count SHP-04, so its test and pictures are the proof. Compare the steps by a number read from the computed `box-shadow`, such as the largest blur and the total strength, in all three themes: card below menu below sheet. `OPENED` and `checkView` in `e2e/shape.spec.ts` show how to open every view.
-   - Afterwards check the frame-time test on this PC: a large shadow on a moving sheet costs drawing time (question 10).
+2. Then F-014: colours are hard-coded in the chart, slider and overlay components (COD-01, 5 in the app and 8 in the registry components). `measure` counts this rule, so its counts should reach 0.
+   - App: `barcode-scanner.tsx` (`bg-black` and `bg-black/50` over the camera picture) and the lap shadow in `day-rings.tsx:87`. Those are three places; find the other two in what `scanCode` in `scripts/fix/measure/code.mjs` returns.
+   - Registry: the backdrop `bg-black/10` in `alert-dialog.tsx` and in `drawer.tsx` (one constant for sheet and dialog), `bg-white` on the thumb in `slider.tsx`, and the `#ccc` and `#fff` selectors in `chart.tsx`. Those selectors match values Recharts writes itself, so they name a colour without painting it. Look for a way to select them without the colour, and compare the charts' pictures before and after.
+   - A clean way is a named colour per use in `src/app/globals.css`, set in all three themes, such as one for the backdrop. The look should not change. The test can read `scanCode` as the last test of `e2e/shape.spec.ts` does.
 3. A good order of work: run the new test and keep its output, make the fix, run the test again, and only then commit the test and the fix, one after the other. That way a wrong assertion is found before it is committed. Settle how the test is split up before that first run, because the old code cannot be brought back afterwards: `git stash` is denied, and so are `sed -i` and calling `eslint` directly (`npm run lint` works).
-4. F-190 waits for question 8, F-191 for question 10. After F-013 comes the rest of phase A in backlog order.
+4. F-190 waits for question 8, F-191 for question 10. After F-014 come F-015 and F-016, then the lint below.
 5. The design-scale lint (R6) also belongs to phase A. It must catch 20 px and the other sizes that LAY-01 lets through (see F-007 in the run log).
 6. Run `git add`, the guard and `git commit` as separate plain commands. One line that joined them with a shell variable was denied, and so was one that piped a test run through `sed` and `tee`.
 7. To save time, run the checks that do not depend on each other at the same time (unit tests, types, lint, `check:ui`, coverage, reading CI). The browser suite and the measurement each still run alone. For a row's pictures, add `-g F-NNN` to `shots.mjs` both times, so before and after hold the same set.
@@ -430,10 +441,10 @@ Only `measure --save` writes `docs/fix/baseline.json`; never edit it by hand. Te
 
 ```
 Phase: A (GATE A not yet run; gates 0 and L passed)
-Rows: 13 fixed / 0 red / 178 open / 0 wontfix (of 191), grouping approved and frozen
-This run: F-012 fixed (SHP-01 0 on every view, COD-06 16 → 1)
-Baseline: 29 counts lower, no count went up
-CI: red on 17ebae7, the last result read (before this fix), only on the frame-time test of question 10
-Next: F-013 shadows
+Rows: 14 fixed / 0 red / 177 open / 0 wontfix (of 191), grouping approved and frozen
+This run: F-013 fixed (SHP-04 by its test, COD-06 app 1 → 0)
+Baseline: 1 count lower, no count went up
+CI: green on 500e811, the last result read (before this fix)
+Next: F-014 hard-coded colours
 Blocked: F-190 on question 8, F-191 on question 10
 ```
