@@ -1,6 +1,6 @@
 # Fix progress
 
-Phase: A (design tokens), started. Phases 0 and L are done.
+Phase: A (design tokens), waiting for Kristian at Gate A. Phases 0 and L are done.
 
 ## Phase 0 list, in order
 
@@ -699,6 +699,18 @@ Protection of main (2026-12-22): Kristian confirmed that GitHub requires a pull 
   - Browser suite all green in its two parts (137 and 72, sign-in counted in both). `measure` gave "baseline: ok, 0 lower". `npm test` 246 pass, type check and `check:ui` clean, lint 0 errors and the same 27 warnings, coverage and guard pass.
   - Runs may not write files through a shell heredoc; use the edit tools.
 
+- G5 of critic round 4, the corners of chart bars (2026-12-23): fixed under F-012 (test 4b9b9bf, fix ea6870e). The bars on Trends and Train are square now. That was the last one for the grader of phase A.
+  - Red proof in `docs/fix/red/F-012-bars.txt`: both new tests in `e2e/shape.spec.ts` failed on the old code, where every drawn bar had corners of 3 or 6 px. They read the outline the chart library draws, at phone width, in the system's theme only; the outline does not depend on the theme.
+  - The two pictures after the fix, `bars-*.png` in `docs/fix/shots/F-012/after/`, were looked at. The shortest bars on Train (4.5 sets) are easy to read.
+  - Not covered: widths other than phone.
+  - Browser suite all green in its two parts (139 and 72, sign-in counted in both). `measure` gave "baseline: ok, 0 lower"; it does not look inside charts. `npm test` 246 pass, type check and `check:ui` clean, lint 0 errors and the same 27 warnings, coverage and guard pass.
+
+- "After" pictures for Gate A, taken again (2026-12-23): all 42 in `docs/fix/shots/A/after/` show the app as of ea6870e, after the last critic round.
+  - 26 files changed: all 14 in strawberry, and Food, My foods, Profile, the recipe, Train and Trends in dark and light. Why Food and My foods differ was not looked into.
+  - Six were looked at: privacy and terms in strawberry (the contact address is painted over in both), Train in strawberry, Trends and Food in dark, Profile in light. The legal pages in dark and light did not change; they were checked before.
+
+- CI on 2ca94c1 (2026-12-23, run 51352578603, the first with F-201): `checks` and `measure` green; `test:e2e` was still running when this was written, so its result has to be read again.
+
 ## Gate lines
 
 GATE 0: AWAITING KRISTIAN 2026-12-22 Not every suite is green: four browser tests fail on two real app faults (question 5), and on GitHub a fifth failed by 0.1 ms (question 7). Everything else passed: coverage 825/825 mapped; baseline committed and matched on this PC and on GitHub; both scratch commits refused and reverted (docs/fix/red/gate0-guard.txt); guard, unit tests, lint, types and check:ui green on this PC and in CI run 51154902763 on 393cf8d. Kristian must confirm: (1) the backlog grouping, question 3; (2) how the four known failures count, question 5; (3) how to treat the frame-time test, question 7; (4) in GitHub settings, that main requires a pull request and blocks force pushes and deletion, leaving `ci` not required until it is green.
@@ -706,6 +718,8 @@ GATE 0: AWAITING KRISTIAN 2026-12-22 Not every suite is green: four browser test
 GATE 0: PASS 2026-12-22 Approved by Kristian (questions 3, 5 and 7, and the protection of main). Rechecked on 52df7ba on this PC: browser suite 80 of 84, failing only on the four known failures Kristian accepted until phase A (F-004, F-129); coverage 825/825 mapped to 191 rows, grouping frozen; baseline committed and matched, 0 counts higher; both scratch commits refused and reverted (docs/fix/red/gate0-guard.txt); guard, 226 unit tests, lint, types and check:ui pass. Last CI result is run 51154902763 on 393cf8d: checks and measure green, test:e2e red on those four and the frame-time test since changed in F-191; CI has not run on 52df7ba yet.
 
 GATE L: PASS 2026-12-22 F-001 is fixed. Red proof docs/fix/red/F-001.txt (6 of 7 tests failed at 575bc94); green at b7b6253, all 7 pass in the full browser suite on this PC, which failed only on the four known failures (F-004, F-129). Screenshots in docs/fix/shots/F-001/after: Foods (foods.png), the add sheet (addsheet.png, food-amount.png) and the food detail (food-detail.png). Measure: no count above the baseline. CI has not run on b7b6253 yet.
+
+GATE A: AWAITING KRISTIAN 2026-12-23 Everything a run can check has passed on ea6870e on this PC. Token contrast tests pass (src/lib/theme-contrast.test.mts, part of the 246 passing unit tests). The design-scale lint is on in check:ui; its allowlist has held 92 uses, all spacing, since it was added, and has never grown (it has not shrunk yet either). Counts, first baseline to now, summed over all views and themes: COL-01 119 to 56, COL-02 944 to 167, COL-07 331 to 0, LAY-01 634 to 0, TYP-01 232 to 0, TYP-02 196 to 0, SHP-01 505 to 0, COD-01 13 to 0, COD-02 14 to 0, COD-03 18 to 0, COD-06 16 to 0, COD-09 2 to 0; no count is above the baseline. Pictures of 14 screens in 3 themes are in docs/fix/shots/A/before and docs/fix/shots/A/after. The browser suite is green (139 and 72 tests), guard and coverage pass, and all four critic rounds are done and their findings repaired, except the strict mode colours (question 11). One phase A row is still open: F-191, the frame-time test on GitHub (question 10). CI has not run on ea6870e yet. Kristian must: (1) look at the before and after pictures and say yes to the new look; (2) keep the orange Calories ring or choose another colour, looking at docs/fix/shots/F-190/after/logmonth-strawberry-matcha.png; against the empty part of the ring it has only 2.64 in light and 2.19 in strawberry; (3) choose 16 or 24 px for the sides of sheets, which are 20 px now; (4) accept the square marks on calendar days (docs/fix/shots/F-012/after); (5) accept the smaller rings on the month screen, 40 px instead of 48 (docs/fix/shots/F-009/after); (6) answer question 10, the frame-time test; (7) answer question 11, the strict mode colours; (8) know and accept that strawberry's green is now the locked #4e6d1e, that amber text in light and strawberry is now brownish (F-193), that text fields and toggles have a much clearer edge (F-196), and that chart bars have square ends (F-012).
 
 ## Filling in the test column
 
@@ -727,23 +741,19 @@ Run `node scripts/fix/coverage.mjs`. Stage the files, then run `node scripts/fix
 
 ## Next
 
-Gates 0 and L have passed. Phase A is under way (plan 4.4 and the phase A paragraph in section 6). Work through its rows in the order of `backlog.md`, one per run.
+Gates 0 and L have passed. The work of phase A is done, and Gate A waits for Kristian: the list of what to confirm is at the end of the GATE A line above.
 
-1. First read the CI result of the newest pushed commit (steps below). The frame-time test of question 10 may be red.
-2. **Now: the grader for critic round 4**, one problem per run, test first. The proof and a suggested repair for each are in `docs/fix/critic/A-4.md`, sections C and E. In this order:
-   - Done: G1, red delete buttons under a mouse (F-199).
-   - Done: G2, the text of a disabled main button (F-200).
-   - Done: G3, the error on the sign-in and new-password pages (F-194).
-   - Done: G4, the empty part of the rate slider (F-201).
-   - **G5, next, the last one:** the chart bars have corners of 3 px (`radius` in `src/components/day-bars.tsx:45`, on Trends) and 6 px (`src/components/volume-bars.tsx:79`, on Train), which are not on the scale of 8, 12, 16 or a full pill. It belongs to F-012, which is `fixed` and stays so once this is done. Suggested: no `radius`, so square bars, because 8 px does not fit: a volume bar is 13 px high, and the chart library should cap a corner at half of that (from memory, not checked). Square also keeps short bars honest. The comment above the volume bars' `radius` then goes too. The test belongs in `e2e/shape.spec.ts`: `collectBoxes` skips SVG, so read the drawn bars (`.recharts-bar-rectangle path`) or search `src/` for `radius=`. Look at a short bar in the pictures afterwards.
+1. First read the CI result of the newest pushed commit (steps below), and of 2ca94c1. The frame-time test of question 10 may be red.
+2. **Now: wait for Kristian.** Do not start phase B before the runner notes name A as an approved gate.
+   - When Kristian has answered, write the answers into questions 10 and 11 and next to the decisions of the gate line. Carry out any change Kristian asks for first, one per run, test first: another ring colour (F-190), 16 or 24 px at the sides of sheets (then lower `docs/fix/off-scale.json` with it), the strict mode colours, the frame-time test in CI (F-191). If one changes how the app looks, take the "after" pictures again (step 5).
+   - Once the runner notes name A as approved, append the gate line with PASS.
+   - Then phase B starts with F-017 (bug B-01): on a workout, the load and the reps overlap at 200% text. The repro is in `docs/strict-review/bugs.md`. Follow the order of `backlog.md`. F-023 is already fixed. Gate B also needs each repro run on the Vercel preview.
    - For a row that already exists, `backlog.mjs` keeps the `test` column as it is: after changing `causes.mjs`, edit that column in `backlog.md` by hand.
-   - Then take the "after" pictures again and write the Gate A line, both as step 5 describes. There is no fifth critic round.
-   - D4 of round 2 waits for question 11.
    - If the F-006 test in `e2e/account.spec.ts` fails again, read its entry in the run log first.
 3. A good order of work: run the new test and keep its output, make the fix, run the test again, and only then commit the test and the fix, one after the other. That way a wrong assertion is found before it is committed. Settle how the test is split up before that first run. To see old code again, commit first, then use `git restore --source=<hash> -- src` and undo it with `git restore -- src`. `git stash`, `sed -i` and calling `eslint` directly are denied (`npm run lint` works).
 4. F-191 waits for question 10.
-5. What is left of phase A, in this order:
-   - The "after" pictures are as of 74fc2ff and out of date since F-200 and F-201. Take them again after G5. The command to take them again: `node scripts/fix/with-local-db.mjs measure --shots=docs/fix/shots/A/after`, with the local stack running and the PC to itself. It makes the same 42 pictures as `before/` and measures nothing. Look at some of them, and check that the contact address on privacy and terms is painted over before committing (R11). Take them again if a later critic round changes how the app looks.
+5. The "after" pictures of phase A, and what has been done:
+   - The pictures are as of ea6870e and up to date. The command to take them again: `node scripts/fix/with-local-db.mjs measure --shots=docs/fix/shots/A/after`, with the local stack running and the PC to itself. It makes the same 42 pictures as `before/` and measures nothing. Look at some of them, and check that the contact address on privacy and terms is painted over before committing (R11). Take them again if a later critic round changes how the app looks.
    - Done: critic round 1, in `docs/fix/critic/A-1.md`.
    - Done: the grader for round 1, C1 to C8.
    - Done: critic round 2, in `docs/fix/critic/A-2.md`.
@@ -751,8 +761,7 @@ Gates 0 and L have passed. Phase A is under way (plan 4.4 and the phase A paragr
    - Done: critic round 3, in `docs/fix/critic/A-3.md`.
    - Done: the grader for round 3, and the "after" pictures again.
    - Done: critic round 4, the last one, in `docs/fix/critic/A-4.md`.
-   - Now (step 2): the grader for round 4, only G5 is left. Then the "after" pictures again, then the gate line.
-   - The Gate A line is AWAITING KRISTIAN, with the evidence of plan section 6. It must list these decisions for Kristian: the orange Calories ring (picture `docs/fix/shots/F-190/after/logmonth-strawberry-matcha.png`), 16 or 24 px at the sides of sheets, the square marks on calendar days (F-012), the smaller rings on the month screen (F-009), and questions 10 and 11. With the orange, say that against the empty part of the ring it has only 2.64 in light and 2.19 in strawberry. Also say that strawberry's green is now the locked `#4e6d1e`, and that amber text in light and strawberry is now brownish (F-193), and that text fields and toggles have a much clearer edge (F-196).
+   - Done: the grader for round 4, the "after" pictures again, and the Gate A line.
 6. Run `git add`, the guard and `git commit` as separate plain commands, and wait for the guard's answer before committing. One line that joined them with a shell variable was denied, and so was one that piped a test run through `sed` and `tee`.
 7. To save time, run the checks that do not depend on each other at the same time (unit tests, types, lint, `check:ui`, coverage, reading CI). The browser suite and the measurement each still run alone, because they share a port, a build folder and an account. The suite is faster in two parts, one after the other: first `test:e2e --workers=3 account badge calendar clock colour contrast field focus goals licence shadow shape size spacing toast type routes`, which leave the data as it is, then `test:e2e a11y food perf rules sheets tabs today train weigh`, which write or measure time and need the PC to themselves. Add each new spec to one of the two lists. For a row's pictures, add `-g F-NNN` to `shots.mjs` both times, so before and after hold the same set.
 
@@ -782,11 +791,11 @@ Only `measure --save` writes `docs/fix/baseline.json`; never edit it by hand. Te
 ## Status
 
 ```
-Phase: A (GATE A not yet run; gates 0 and L passed)
+Phase: A (GATE A awaits Kristian; gates 0 and L passed)
 Rows: 28 fixed / 0 red / 173 open / 0 wontfix (of 201), grouping approved and frozen
-This run: G4 of critic round 4 fixed as F-201 (the rate slider's empty part, COL-02 on goals 1 → 0 in each theme)
+This run: G5 of critic round 4 fixed under F-012 (square chart bars, 2 failing tests → 0); new "after" pictures; Gate A line written
 Baseline: no count changed
-CI: on 3b39ca7 checks and measure green, test:e2e red only on the frame-time test (question 10); has not run on 83cd283 yet
-Next: G5 of critic round 4 (the corners of chart bars, F-012), then the "after" pictures and the Gate A line
-Blocked: F-191 on question 10; D4 of critic round 2 on question 11
+CI: on 2ca94c1 checks and measure green, test:e2e still running; has not run on ea6870e yet
+Next: Kristian's answers to the list in the GATE A line, then phase B from F-017
+Blocked: Gate A on Kristian; F-191 on question 10; D4 of critic round 2 on question 11
 ```
