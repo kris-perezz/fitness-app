@@ -42,7 +42,7 @@ Phase: A (design tokens), started. Phases 0 and L are done.
    - The alternative is to leave the frame-time tests out of CI and run them only on this PC.
 8. (Needed in phase A, for F-190 only) Which colour should the Calories ring get instead of red? The choice is Kristian's. Until it is answered, skip F-190, work on the other rows and never pick a colour.
 9. (Not blocking the plan; needed before launch) The app keeps Open Food Facts foods in a catalogue all its users share. Does the licence's share-alike rule apply to that catalogue? The review left this open too, and F-001 does not settle it: it adds only the credit and the licence link. It is a legal question, not a UI fix.
-10. (Needed before `ci` becomes required on main) The frame-time test failed on GitHub again, on a52f2b8, and this time not by a hair: opening the sheet on `/log` and `/recipes` at desktop width took 66.7 and 66.8 ms for the longest frame, where the limit is 51. That is one whole extra frame, so your 1 ms allowance does not cover it. Both passed in the run before, and both pass on this PC. It failed again in the next run, on 775fcf8, at 83.4 and 66.7 ms, passed on 29085ce, and failed on 6e7b38e at 66.7 and 66.6 ms. How should F-191 be treated? It is `open` again. No run may change the limit.
+10. (Needed before `ci` becomes required on main) The frame-time test failed on GitHub again, on a52f2b8, and this time not by a hair: opening the sheet on `/log` and `/recipes` at desktop width took 66.7 and 66.8 ms for the longest frame, where the limit is 51. That is one whole extra frame, so your 1 ms allowance does not cover it. Both passed in the run before, and both pass on this PC. It failed again in the next run, on 775fcf8, at 83.4 and 66.7 ms, passed on 29085ce, failed on 6e7b38e at 66.7 and 66.6 ms, passed on 1c2b275, and failed on 32af9ea on `/log` at 66.7 ms. How should F-191 be treated? It is `open` again. No run may change the limit.
    - Suggestion: run the frame-time tests only on this PC and leave them out of CI, because GitHub's shared machines have no graphics card and vary in speed. That switches a test off in CI, so it needs your approval in the row.
    - The alternative is to keep them in CI and accept that `ci` is sometimes red without a change to the app.
 
@@ -261,6 +261,18 @@ Protection of main (2026-12-22): Kristian confirmed that GitHub requires a pull 
 
 - CI on 1c2b275 (2026-12-22, run 51233738827, before the L1 repair): `checks` and `measure` green, `test:e2e` 118 passed and 2 failed, only the known `/goals` failures. The repaired F-003 test passes there, and so did the frame-time tests this time (question 10 still stands).
 
+- CI on 32af9ea (2026-12-22, run 51235288122, the first with the L1 repair): `checks` and `measure` green, `test:e2e` 3 failed: the two known `/goals` failures and the desktop frame-time test on `/log` at 66.7 ms (question 10). The L1 test passes there.
+
+- F-005, calendar digits (2026-12-22): in all four calendars (month log, Train, Progress, "Which day?") only the mark on a day is faded now, never its digit (33f9065).
+  - Red proof in `docs/fix/red/F-005.txt`: all four tests in `e2e/calendar.spec.ts` failed. Disabled digits measured 1.33 to 2.68 where 3 is needed, and digits outside the month 1.66 to 4.35 where 4.5 is needed. Train and Progress had the same fault although the row names only the other two.
+  - A digit now has one of three strengths: full in the month, `--muted-foreground` outside it, and 75% of that on a day that cannot be picked. In the ring view the month's own digits were grey and are now full strength, so that the days outside still look different.
+  - A marked day outside the month has its fill at 40% with a dark or light digit in the normal text colour. The three tab calendars share that mark as `DAY_MARK` in `src/lib/ui.ts`. Rings outside the month are at 40%, about as faint as before (36%).
+  - COL-07 is 0 on `logmonth`, `progress`, `train` and `whichday` (was 18 each), and COL-01 is 0 on `logmonth` in every theme (was 2). 16 counts went down, none up.
+  - Not covered: the month log in calm mode, where logged days are filled circles. The seeded user has rings; the code is the same `DAY_MARK`. In strawberry, white digits on the month's own filled days are still too faint; that is the strawberry main colour, not this row.
+  - Not measured: how well the 40% fill itself stands out from the card. In the pictures it is easy to see in all three themes. A critic round should judge it.
+  - `calendar.spec.ts`, `focus.spec.ts` and `badge.spec.ts` run at phone width only: the desktop project in `playwright.config.ts` takes only `rules` and `a11y`. The note above that the F-002 tests pass at both widths is wrong.
+  - Browser suite 122 of 124, failing only on the two `/goals` tests (F-129). `npm test` 226 pass, type check and `check:ui` clean, lint 0 errors and the same 27 warnings, coverage and guard pass.
+
 ## Gate lines
 
 GATE 0: AWAITING KRISTIAN 2026-12-22 Not every suite is green: four browser tests fail on two real app faults (question 5), and on GitHub a fifth failed by 0.1 ms (question 7). Everything else passed: coverage 825/825 mapped; baseline committed and matched on this PC and on GitHub; both scratch commits refused and reverted (docs/fix/red/gate0-guard.txt); guard, unit tests, lint, types and check:ui green on this PC and in CI run 51154902763 on 393cf8d. Kristian must confirm: (1) the backlog grouping, question 3; (2) how the four known failures count, question 5; (3) how to treat the frame-time test, question 7; (4) in GitHub settings, that main requires a pull request and blocks force pushes and deletion, leaving `ci` not required until it is green.
@@ -292,12 +304,11 @@ Run `node scripts/fix/coverage.mjs`. Stage the files, then run `node scripts/fix
 Gates 0 and L have passed. Phase A is under way (plan 4.4 and the phase A paragraph in section 6). Work through its rows in the order of `backlog.md`, one per run.
 
 1. First read the CI result of the newest pushed commit (steps below). Only the two `/goals` tests are known failures; the frame-time test of question 10 may also be red.
-2. Then F-005: calendar digits outside the month (COL-01, `logmonth`) and on days that cannot be picked (COL-07, `whichday`) are too faint. The review measured 1.98 dark, 1.66 light and 1.8 strawberry outside the month, and 1.94 for disabled days. COL-01 asks for 4.5 and COL-07 for 3.
-   - From reading the code, not measured: three things fade a digit, and they multiply. Outside the month, `outside: "opacity-60"` on the cell in `month-log.tsx`, `train-home.tsx` and `progress-home.tsx`; in the ring view `day-rings.tsx` fades the button by the same 60% again, so 36% is left. Disabled days have `text-muted-foreground/70` in `ui/calendar.tsx`, and probably the shared button's own disabled fade on top.
-   - A place to start: stop fading digits and fade only the rings (the `svg` in `day-rings.tsx`). Trained, weighed and logged days outside the month also have a filled circle under the digit, so check the digit against that fill.
-   - The digit must still look different from a day of the month and from a day that can be picked. Look at the pictures in all three themes.
-   - `baseline.json` counts 18 for COL-07 on each of `logmonth`, `progress`, `train` and `whichday`, and 2 per theme for COL-01 on `logmonth`. Ring marks under 3:1 are F-105, not this row, but no count may rise.
-   - For the test, `collectTexts` and `contrastOf` in `scripts/fix/measure/contrast.mjs` give each digit's contrast and whether it is disabled; `e2e/focus.spec.ts` shows how a spec loads such a collector and switches themes.
+2. Then F-006: Sign out on Profile (`/goals`) is red, and the locked scale keeps red for deleting and errors (COL-04).
+   - It is the `text-destructive` class on the Sign out button near the end of `src/components/goals-form.tsx`. Its neighbour "Export my data" is the look to match: the same row without that class. The comment above the Sign out card explains the red, so it has to change too.
+   - "Delete my account" in the next card deletes something and stays red. The red Calories ring is F-190, not this row.
+   - For the test: in all three themes, Sign out has the same text and icon colour as "Export my data", and "Delete my account" has a different one. `e2e/badge.spec.ts` shows how to switch themes and save pictures. Never press Sign out in a test: it could end the session the other specs share.
+   - `measure` does not count COL-04, so the test and the pictures are the proof. No count may rise.
 3. A good order of work: run the new test and keep its output, make the fix, run the test again, and only then commit the test and the fix, one after the other. That way a wrong assertion is found before it is committed.
 4. Kristian wants F-129 fixed in this phase, because it causes the two known failures. The slider is `src/components/ui/slider.tsx`, used in `src/components/goals-form.tsx`: a name given to `Slider` lands on its root, not on the thumb that has the slider role. The review says the two switches in the same form have no name either. F-190 waits for question 8, F-191 for question 10.
 5. The design-scale lint (R6) also belongs to phase A.
@@ -330,10 +341,10 @@ Only `measure --save` writes `docs/fix/baseline.json`; never edit it by hand. Te
 
 ```
 Phase: A (GATE A not yet run; gates 0 and L passed)
-Rows: 4 fixed / 0 red / 187 open / 0 wontfix (of 191), grouping approved and frozen
-This run: no new row; the L1 sheet test that failed by chance on GitHub is repaired
-Baseline: unchanged, no app code changed
-CI: 1c2b275 is the last result read (before this repair): checks and measure green, test:e2e and so ci red on the two known /goals failures only
-Next: F-005 faint calendar digits
+Rows: 5 fixed / 0 red / 186 open / 0 wontfix (of 191), grouping approved and frozen
+This run: F-005 fixed (COL-07 18 → 0 on logmonth, progress, train and whichday; COL-01 2 → 0 on logmonth)
+Baseline: 16 counts lower, none higher
+CI: 32af9ea is the last result read (before this fix): checks and measure green, test:e2e and so ci red on the two known /goals failures and the frame-time test of question 10
+Next: F-006 red Sign out
 Blocked: F-190 on question 8, F-191 on question 10
 ```
