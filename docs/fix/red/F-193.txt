@@ -1,0 +1,59 @@
+Rows F-193, F-194, F-195 and the colour part of F-023, on the old colours of 1f98396, 2026-12-23.
+Stack paths, source excerpts and trace hints left out.
+
+> node --test src/lib/theme-contrast.test.mts
+
+✖ F-023 green text and text on a main button can be read in every theme
+  +   'strawberry: primary on card 3.43, needs 4.5',
+  +   'strawberry: primary on popover 3.43, needs 4.5',
+  +   'strawberry: success on card 3.43, needs 4.5',
+  +   'strawberry: primary-foreground on primary 3.39, needs 4.5',
+  +   'strawberry: primary-foreground on primary/90 card 2.94, needs 4.5',
+  +   'strawberry: primary-foreground on primary/90 background 2.97, needs 4.5'
+✖ F-193 amber text can be read in every theme
+  +   'light: warning on card 4.03, needs 4.5',
+  +   'light: warning on popover 4.03, needs 4.5',
+  +   'strawberry: warning on card 3.70, needs 4.5',
+  +   'strawberry: warning on popover 3.70, needs 4.5'
+✖ F-194 red text can be read in every theme, on the page too
+  +   'light: destructive on background 4.37, needs 4.5',
+  +   'strawberry: destructive on background 4.40, needs 4.5'
+✖ F-195 text on a secondary button can be read at rest and under a mouse
+  +   'strawberry: secondary-foreground on secondary+foreground/5 4.11, needs 4.5'
+✔ ordinary and muted text and the focus ring stand out in every theme
+pass 1, fail 4
+
+> playwright test --project=phone contrast -g F-193   (then F-194 and F-195, each in a run of its own)
+
+x F-193 a finished day that fell short can be read in every theme
+    Error: light
+    +   "\"191 left\" 4.02",
+    +   "\"164\" 4.02",
+    +   "\"short\" 4.02",
+    +   "\"62\" 4.02",
+    +   "\"short\" 4.02",
+    Error: strawberry-matcha
+    +   "\"191 left\" 3.69",
+    +   "\"200\" 3.42",
+    +   "\"met\" 3.42",
+    +   "\"164\" 3.69",
+    +   "\"short\" 3.69",
+    +   "\"62\" 3.69",
+    +   "\"short\" 3.69",
+    +   "\"Add food\" 3.42",   (four times)
+x F-193 the question about an unlikely weight can be read in every theme
+    Error: light
+    +   "\"Check this weight. Tap again to save.\" 4.02",
+    Error: strawberry-matcha
+    +   "\"Check this weight. Tap again to save.\" 3.69",
+    +   "\"Save anyway\" 2.56",
+x F-194 Delete in the food detail can be read in every theme
+    Error: light
+    +   "\"Delete\" 4.38",
+    Error: strawberry-matcha
+    +   "\"Breakfast\" 3.38",
+    +   "\"Delete\" 4.41",
+x F-195 a secondary button can be read under a mouse in every theme
+    Error: strawberry-matcha
+    +   "\"My foods\" 4.11",
+4 failed
