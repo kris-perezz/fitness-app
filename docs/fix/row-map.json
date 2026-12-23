@@ -1,5 +1,5 @@
 {
-  "status": "draft",
+  "status": "frozen",
   "fail": {
     "addingredient A11Y-03": "F-002",
     "addingredient CNT-05": "F-155",
@@ -383,7 +383,7 @@
     "logmonth COL-01": "F-005",
     "logmonth COL-02": "F-002",
     "logmonth COL-03": "F-101",
-    "logmonth COL-04": "F-006",
+    "logmonth COL-04": "F-190",
     "logmonth COL-06": "F-092",
     "logmonth COL-07": "F-002",
     "logmonth COL-10": "F-092",

@@ -24,19 +24,25 @@ Phase: 0 (safety net, no UI changes)
 1. (Not blocking) Production has 54 exercises that no migration creates, so a fresh database fails at 0016. The local copy gets them from `scripts/fix/db/local-migrations/`. Ids, muscles and aliases come from migrations 0013 and 0015, but display names, `muscle_group`, `equipment` and `load_is_per_side` are inferred from the ids. Do any differ from production in a way that matters?
 2. (Not blocking) The privacy and terms pages, already on main, publish the address listed in `docs/fix/private/account-email.txt` as the contact (review row CNT-10). Which address should replace it? The guard refuses only copies this branch adds, but both it and the push check in `loop.ps1` also stop on a commit that removes the address. Runs may not edit `loop.ps1`, so that row needs you.
 3. (Needed at Gate 0) Is the grouping in `docs/fix/backlog.md` right? It has 189 rows: 170 causes for the 825 failures, and 19 checks the review could not make. Please look at these choices:
+   - **Answered by Kristian, 2026-12-22:** the grouping is right, with F-006 split. F-006 is now the red Sign out only, and F-190 is the red Calories ring. There are 191 rows, and the map is frozen.
    - A review row that names two problems is mapped to one cause only. For example, Progress's mixed chart dates count under the today ring bug (F-027), because the review marks that row with the bug.
    - The Calories ring counts as wrong use of red (F-006), because the locked scale keeps red for deleting and errors. Fixing it means a new ring colour.
    - Large-text problems that are not one of the 16 bugs (F-074 to F-080) are in phase D, because the plan's phase C does not list them.
    - "Rule source links were not opened" has no row, because it is about the review and not the app.
 4. (Not blocking until phase D) Three rows may need more than a UI change: F-164 (double saves) may need a database change, F-153 (mixed capitals in names) may need a data fix, and F-169 needs you to choose a licence.
 5. (Needed at Gate 0) Four browser tests fail because the app has two real faults, each found at phone and desktop width. Phase 0 may not change the app, and the tests may not be weakened, so Gate 0 ("every suite runs green") cannot pass as written. How should it treat them?
+   - **Answered by Kristian, 2026-12-22:** yes. Gate 0 may pass with exactly these four tests as known failures. Both rows are fixed in phase A, so F-129 moved there. Any other failing test still fails the gate.
    - Profile (`/goals`): the rate slider has no name for screen readers. Backlog row F-129, now in phase D.
    - Foods (`/foods`): the Open Food Facts badge is too faint in the light theme, 4.01 where 4.5 is needed. Backlog row F-004, in phase A.
    - Suggestion: let Gate 0 pass with exactly these four listed as known failures, and move F-129 forward to phase A. The alternative is to fix both rows before Gate 0. Until they are fixed, a `ci` check that runs the whole browser suite is red, so do not make it required on main yet.
 6. (Not blocking) The first time the add-food sheet opens in a freshly started browser, one frame takes 68 to 110 ms on this PC; the test's limit is 50 ms. Later openings pass. No backlog row names this fault; F-176 only checks response times. Should it get its own row?
 7. (Needed before `ci` becomes required on main) On GitHub one more test failed, by a hair: `P1-P3: opening the sheet on /recipes` on desktop took 50.1 ms for its longest frame, where the limit is 50. It passed on this PC. A 60 Hz screen draws a frame every 16.67 ms, so a gap of three frames is exactly 50.0 ms, and the smallest timing noise pushes it over. It may therefore fail now and then without any change to the app. Runs may not change a limit (R1). How should it be treated?
+   - **Answered by Kristian, 2026-12-22:** yes, the limit is 51 ms (row F-191, approved). Set that row to `fixed` once CI passes the test.
    - Suggestion: allow 1 ms for timing noise (limit 51), which still fails a four-frame gap of 66.7 ms. This needs your approval in a backlog row, because it changes the test.
    - The alternative is to leave the frame-time tests out of CI and run them only on this PC.
+8. (Needed in phase A, for F-190 only) Which colour should the Calories ring get instead of red? The choice is Kristian's. Until it is answered, skip F-190, work on the other rows and never pick a colour.
+
+Protection of main (2026-12-22): Kristian confirmed that GitHub requires a pull request and blocks force pushes and deletion. `ci` stays not required until it is green.
 
 ## Run log
 
@@ -207,9 +213,9 @@ Run `node scripts/fix/coverage.mjs`. Stage the files, then run `node scripts/fix
 
 ## Next
 
-Gate 0 waits for Kristian (see "Gate lines"). Nothing in phase 0 is left that a run can do alone. Once "Approved gates" names gate 0:
+Kristian answered questions 3, 5 and 7 and confirmed the protection of main, and gate 0 is approved:
 
-1. Read Kristian's answers to questions 3, 5 and 7 and do what they ask. If an answer is missing, do not guess: record it as blocked. If the grouping is approved, set `"status": "frozen"` in `docs/fix/row-map.json`. Regrouping goes through `scripts/fix/causes.mjs`.
+1. The answers are carried out: the grouping is changed and frozen, F-129 is in phase A, and the frame limit is 51 ms.
 2. Run all checks again and append the PASS line only if they agree with those answers. Then phase L starts: backlog row F-001, the only one in that phase.
 
 How to read a CI result:
@@ -238,11 +244,11 @@ Only `measure --save` writes `docs/fix/baseline.json`; never edit it by hand. Te
 ## Status
 
 ```
-Phase: 0 (GATE 0 awaiting Kristian)
-Rows: 0 fixed / 0 red / 189 open / 0 wontfix (of 189), grouping not approved yet
+Phase: 0 (GATE 0 approved, PASS line not written yet)
+Rows: 0 fixed / 0 red / 191 open / 0 wontfix (of 191), grouping approved and frozen
 This run: CI read, the workflow works on GitHub; Gate 0 evidence collected; question 7 added
 Baseline: taken, 442 counts for 15 rules, 4102 places that break a rule (not comparable with 825); unchanged, and confirmed on Linux
 CI: 393cf8d: checks and measure green, test:e2e red (79 passed, 5 failed: four of question 5, one of question 7), so ci red
-Next: Kristian answers questions 3, 5 and 7 and confirms the protection of main; then the Gate 0 PASS line and phase L
-Blocked: Gate 0, on those answers
+Next: run all checks, write the Gate 0 PASS line, then phase L (F-001)
+Blocked: F-190 only, on question 8
 ```

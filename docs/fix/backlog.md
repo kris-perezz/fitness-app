@@ -11,8 +11,10 @@ The first number in `before → after` is how many review rows failed for this c
 | F-003 | Keyboard highlight in dropdown menus is 1.18:1 with no ring | review | A11Y-03, COL-02, COL-07 | S2 | addsheetmenu, thememenu | A |  |  | open |  | 6 → |  |
 | F-004 | Open Food Facts badge is amber, the colour of Fat, too faint in light, and unlike the other source badges | review | A11Y-01, COL-01, COL-04, VIS-03 | S2 | foods, addsheet | A |  |  | open |  | 6 → |  |
 | F-005 | Calendar digits outside the month and on disabled days are too faint | review | COL-01, COL-07 | S2 | logmonth, whichday | A |  |  | open |  | 2 → |  |
-| F-006 | Red also marks Sign out and the Calories ring, not only deleting and errors | review | COL-04 | S2 | logmonth, goals | A |  |  | open |  | 2 → |  |
+| F-006 | Sign out is red, the colour kept for deleting and errors | review | COL-04 | S2 | goals | A |  |  | open |  | 1 → |  |
 | F-011 | Too many font sizes, some under 12 px, many fixed in px so they ignore large text | review | A11Y-06, COD-03, TYP-01, TYP-02 | S2 | log, logmonth, foods, recipes, recipe, goals, progress, trends, train, workout, exercise, privacy, terms, notfound, entrydrawer, thememenu, whichday | A |  |  | open |  | 52 → |  |
+| F-129 | The rate slider and Profile's switches have no accessible name | review | A11Y-01, A11Y-04, FRM-02 | S2 | goals | A |  |  | open |  | 3 → |  |
+| F-190 | The month view's Calories ring is red, the colour kept for deleting and errors (Kristian must choose the new colour) | review | COL-04 | S2 | logmonth | A |  |  | open |  | 1 → |  |
 | F-007 | Spacing uses 6, 10 and 14 px, off the scale | review | LAY-01 | S3 | all | A |  |  | open |  | 26 → |  |
 | F-008 | Cards sit closer together than their own padding | review | LAY-06 | S3 | log, recipe, goals, progress, trends, train, workout, exercise | A |  |  | open |  | 8 → |  |
 | F-009 | Page margins differ: 8 px on app pages, 24 px on legal pages | review | LAY-07, VIS-04 | S3 | log, logmonth, foods, recipes, recipe, goals, progress, trends, train, workout, exercise, privacy, terms, notfound | A |  |  | open |  | 16 → |  |
@@ -22,6 +24,7 @@ The first number in `before → after` is how many review rows failed for this c
 | F-014 | Colours are hard-coded in the chart, slider and overlay components | review | COD-01 | S3 | goals, progress, trends, train, exercise, addsheet, entrydrawer, foodsave, newrecipe, addingredient, deleterecipeconfirm, whichday, weighin, exercisepicker | A |  |  | open |  | 14 → |  |
 | F-015 | Arbitrary pixel sizes in components without a reason | review | COD-02 | S3 | logmonth, goals, train, workout, addsheet, addsheetmenu, entrydrawer, foodsave, newrecipe, addingredient, thememenu, whichday, weighin, exercisepicker | A |  |  | open |  | 14 → |  |
 | F-016 | Fixed sizes are set through inline styles | review | COD-09 | S4 | log, workout | A |  |  | open |  | 2 → |  |
+| F-191 | The frame-time test fails on 0.1 ms of timing noise | gate 0 | PRF-10 | S4 |  | A | e2e/rules.spec.ts "P1-P3: opening the sheet on ${sheet.page} is smooth and fast" |  | open | kristian: allow 1 ms for timing noise, limit 50 to 51 ms (2026-12-22) |  |  |
 | F-017 | Workout load and reps overlap at 200% text | bug B-01 | A11Y-06, CNT-08 | S2 | workout | B |  |  | open |  | 2 → |  |
 | F-018 | Trends says the lighter bar is today, which is false in dark theme | bug B-02 | CNT-07, COL-03 | S2 | trends | B |  |  | open |  | 2 → |  |
 | F-019 | The set form allows values the server rejects, and the server message is wrong | bug B-03 | FRM-05, USA-05 | S2 | workout | B |  |  | open |  | 2 → |  |
@@ -86,7 +89,6 @@ The first number in `before → after` is how many review rows failed for this c
 | F-110 | Chart values can only be read with a mouse | review | CHT-11, INT-11 | S2 | progress, trends, exercise | D |  |  | open |  | 6 → |  |
 | F-127 | Search fields have no lasting label | review | FRM-02 | S2 | foods, addsheet, foodsave, addingredient, exercisepicker | D |  |  | open |  | 5 → |  |
 | F-128 | The entry amount and weigh-in fields have no visible label | review | FRM-02 | S2 | entrydrawer, weighin | D |  |  | open |  | 2 → |  |
-| F-129 | The rate slider and Profile's switches have no accessible name | review | A11Y-01, A11Y-04, FRM-02 | S2 | goals | D |  |  | open |  | 3 → |  |
 | F-130 | Portions never start from the last amount used | review | FRM-03 | S2 | addsheet, addingredient | D |  |  | open |  | 2 → |  |
 | F-135 | Lift and legal pages light no tab | review | NAV-02 | S2 | exercise, privacy, terms | D |  |  | open |  | 3 → |  |
 | F-136 | Legal pages have no back button | review | NAV-03 | S2 | privacy, terms | D |  |  | open |  | 2 → |  |
