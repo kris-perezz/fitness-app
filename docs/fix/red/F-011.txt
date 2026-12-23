@@ -1,0 +1,53 @@
+$ node scripts/fix/shots.mjs F-011 before type
+(runs: test:e2e --project=phone type; 2026-12-22, with src/ unchanged; code frames and trace paths trimmed)
+
+This run used the first version of the spec: one test per screen or overlay, with the same three checks.
+The committed version checks seven of them at a time in one test, to save two minutes. See the second run below.
+
+  ok   1 [setup] sign in and set targets
+  x    2-15 [phone] F-011 every text on ${view} is on the type scale and grows with the text size
+         log, logmonth, foods, recipes, recipe, goals, progress, trends, train, workout, exercise, privacy, terms, notfound
+  x   18 [phone] the same, entrydrawer
+  x   25 [phone] the same, whichday
+  x   29 [phone] F-011 no class sets a font size of its own
+  ok  16, 17, 19-24, 26-28: addsheet, addsheetmenu, foodsave, newrecipe, addingredient, deleterecipeconfirm,
+         goalshint, thememenu, weighin, exercisepicker, setform
+
+Every message is expect(received).toEqual([]). Three of them:
+
+  log
+    Error: off the scale
+      "17px Today", "36px 1,032", "10px / 2,200", "17px Breakfast", "15px 380 cal", "17px Lunch", "15px 652 cal",
+      "17px Dinner", "17px Snacks", "11px Food", "11px Train", "11px Progress", "11px Profile"
+
+  goals
+    Error: does not grow
+      "Profile", "Appearance", "Sign out", "Export my data", "Delete my account", "Food", "Train", "Progress", "Profile"
+
+  progress
+    Error: off the scale
+      "18px lb", "11px Oct 2", "11px Oct 27", "11px Nov 22", "11px Dec 22", "11px 140", "11px 150", "11px 160",
+      "11px 170", "11px 180", "10px 150 lb", "17px Pinned lifts", "11px Oct 1", "11px Nov 14", "11px Dec 19",
+      "11px 150", "11px 200", "11px 250", "11px 300", "11px 350", "12.8px Su", "12.8px Mo", "12.8px Tu",
+      "12.8px We", "12.8px Th", "12.8px Fr", "12.8px Sa", "11px Food", "11px Train", "11px Progress", "11px Profile",
+      "11px 200"
+
+
+$ node scripts/fix/with-local-db.mjs test:e2e --project=phone type --reporter=list
+(the committed spec, with only three of the old sizes put back into the fixed code: the chart ticks,
+the bottom bar and the calendar's weekdays; the whole old code was not run against this version)
+
+  ok 1 [setup] sign in and set targets
+  x  2 [phone] F-011 ...: log, logmonth, foods, recipes, recipe, goals, progress
+  x  3 [phone] F-011 ...: trends, train, workout, exercise, privacy, terms, notfound
+  ok 4 [phone] F-011 ...: addsheet, addsheetmenu, entrydrawer, foodsave, newrecipe, addingredient, deleterecipeconfirm
+  x  5 [phone] F-011 ...: goalshint, thememenu, whichday, weighin, exercisepicker, setform
+  x  6 [phone] F-011 no class sets a font size of its own
+
+    Error: foods: off the scale
+      "11px Food", "11px Train", "11px Progress", "11px Profile"
+    Error: foods: too small
+      "11px Food", "11px Train", "11px Progress", "11px Profile"
+    Error: exercise: off the scale
+      "11px Sep 29", "11px Nov 12", "11px Dec 17", "11px 160", "11px 180", "11px 200", "11px 220", "11px 240",
+      "11px Food", "11px Train", "11px Progress", "11px Profile", "11px 160"
