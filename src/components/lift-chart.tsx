@@ -77,7 +77,7 @@ export function LiftChart({ points: stored, unit }: { points: LiftPoint[]; unit:
         <XAxis {...TIME_AXIS} />
         {/* Fitted, never zero-based: a lift is a measure, not a count (S79
             rule 1), and a 0-300 axis draws a real 20 lb gain as a flat line. */}
-        <YAxis domain={domain} {...Y_AXIS} tickCount={MEASURE_TICKS} width={38} />
+        <YAxis domain={domain} {...Y_AXIS} tickCount={MEASURE_TICKS} />
 
         <Line
           {...SERIES}
@@ -205,7 +205,7 @@ export function PinnedLiftsChart({ lifts, unit }: { lifts: PinnedLift[]; unit: D
           <LineChart data={rows} margin={{ left: 0, right: 8, top: 4 }} accessibilityLayer>
             <CartesianGrid vertical={false} />
             <XAxis {...TIME_AXIS} />
-            <YAxis domain={domain} {...Y_AXIS} tickCount={MEASURE_TICKS} width={38} />
+            <YAxis domain={domain} {...Y_AXIS} tickCount={MEASURE_TICKS} />
 
             {drawn.map((s) => (
               <Line

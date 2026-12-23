@@ -47,7 +47,7 @@ import { leaveSheet } from "@/lib/sheet-back";
 // above the chart needs it to become tappable.
 const VolumeBars = dynamic(() => import("@/components/volume-bars").then((m) => m.VolumeBars), {
   ssr: false,
-  loading: () => <div className="mt-2 h-[300px] w-full" />,
+  loading: () => <div className="mt-2 h-75 w-full" />,
 });
 
 /** S32. One day's credit to one muscle, straight off the muscle_volume view. */

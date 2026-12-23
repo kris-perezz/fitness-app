@@ -222,7 +222,7 @@ export function DayRingsButton({
       )}
       {...props}
     >
-      <span aria-hidden className="text-[11px] leading-none tabular-nums">
+      <span aria-hidden className="text-xs leading-none tabular-nums">
         {day.date.getDate()}
       </span>
       {ratios && (

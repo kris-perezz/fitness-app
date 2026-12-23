@@ -250,7 +250,7 @@ function IngredientQtyStep({
         <dl className="mt-6 grid grid-cols-4 gap-2 border-t border-border pt-4 text-center">
           {previewRows.map(([label, value]) => (
             <div key={label}>
-              <dd className="text-lg tabular-nums">{value ?? "—"}</dd>
+              <dd className="text-xl tabular-nums">{value ?? "—"}</dd>
               <dt className="mt-0.5 text-xs text-muted-foreground">{label}</dt>
             </div>
           ))}

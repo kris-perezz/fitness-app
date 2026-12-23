@@ -134,7 +134,7 @@ export function BottomNav({ openWorkoutId: fromServer }: { openWorkoutId?: strin
               )}
             >
               <Icon className="size-5" aria-hidden />
-              <span className="text-[11px] leading-none font-medium">{label}</span>
+              <span className="text-xs leading-none font-medium">{label}</span>
             </Link>
           </li>
         ))}
@@ -164,7 +164,7 @@ export function BottomNav({ openWorkoutId: fromServer }: { openWorkoutId?: strin
               )}
             >
               <Icon className="size-5" aria-hidden />
-              <span className="text-[11px] leading-none font-medium">{label}</span>
+              <span className="text-xs leading-none font-medium">{label}</span>
             </Link>
           </li>
         ))}

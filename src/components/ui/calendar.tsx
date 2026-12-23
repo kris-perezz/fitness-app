@@ -102,7 +102,7 @@ function Calendar({
         month_grid: cn("w-full border-collapse", defaultClassNames.month_grid),
         weekdays: cn("flex justify-between", defaultClassNames.weekdays),
         weekday: cn(
-          "w-(--cell-size) rounded-(--cell-radius) text-[0.8rem] font-normal text-muted-foreground select-none",
+          "w-(--cell-size) rounded-(--cell-radius) text-xs font-normal text-muted-foreground select-none",
           defaultClassNames.weekday
         ),
         week: cn("mt-0.5 flex w-full justify-between", defaultClassNames.week),
@@ -111,7 +111,7 @@ function Calendar({
           defaultClassNames.week_number_header
         ),
         week_number: cn(
-          "text-[0.8rem] text-muted-foreground select-none",
+          "text-xs text-muted-foreground select-none",
           defaultClassNames.week_number
         ),
         // Sized in whole pixels off --cell-size rather than as a seventh of

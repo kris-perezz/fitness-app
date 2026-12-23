@@ -28,7 +28,7 @@ export function VolumeBars({ volume, scale }: { volume: MuscleVolume[]; scale: n
   const hoverable = useFinePointer();
 
   return (
-    <ChartContainer config={volumeConfig} className="mt-2 h-[300px] w-full">
+    <ChartContainer config={volumeConfig} className="mt-2 h-75 w-full">
       <BarChart
         accessibilityLayer
         data={volume}
@@ -57,9 +57,9 @@ export function VolumeBars({ volume, scale }: { volume: MuscleVolume[]; scale: n
           // it dropped every other label, so eight of the sixteen bars had
           // no name against them.
           interval={0}
-          // Wide enough for "Upper back" on ONE line: at 78 it wrapped to
-          // two and stopped lining up with its own bar.
-          width={92}
+          // Fits the longest name on ONE line at any text size: a wrapped name
+          // stops lining up with its own bar.
+          width="auto"
           // Set on the tick rather than by className: recharts renders SVG
           // <text>, which a Tailwind font-size class does not reach.
           tick={AXIS_TICK}
@@ -95,7 +95,7 @@ export function VolumeBars({ volume, scale }: { volume: MuscleVolume[]; scale: n
             dataKey="sets"
             position="right"
             offset={6}
-            fontSize={11}
+            fontSize={AXIS_TICK.fontSize}
             className="fill-muted-foreground tabular-nums"
             // The empty row already says zero; a printed 0 on each is noise.
             formatter={(v) => (v === 0 ? "" : v)}

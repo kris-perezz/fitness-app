@@ -247,7 +247,7 @@ export function RecipeEditor({
               ["Fat", `${per.fat_g} g`],
             ].map(([label, value]) => (
               <div key={label}>
-                <div className="text-lg tabular-nums">{value}</div>
+                <div className="text-xl tabular-nums">{value}</div>
                 <div className="mt-0.5 text-xs text-muted-foreground">{label}</div>
               </div>
             ))}

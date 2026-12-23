@@ -145,11 +145,11 @@ export function ExerciseScreen({
               <dl className="mt-2 flex gap-6 tabular-nums">
                 <div>
                   <dt className="text-xs text-muted-foreground">Current</dt>
-                  <dd className="text-lg font-medium">{show(marks[marks.length - 1])}</dd>
+                  <dd className="text-xl font-medium">{show(marks[marks.length - 1])}</dd>
                 </div>
                 <div>
                   <dt className="text-xs text-muted-foreground">Best</dt>
-                  <dd className="text-lg font-medium">{show(Math.max(...marks))}</dd>
+                  <dd className="text-xl font-medium">{show(Math.max(...marks))}</dd>
                 </div>
               </dl>
             )}

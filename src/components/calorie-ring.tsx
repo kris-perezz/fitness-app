@@ -2,14 +2,12 @@ import { fillPercent, ringFigure, statusOf, toneOf, type Tone } from "@/lib/tone
 import { cn } from "@/lib/utils";
 import type { Paint } from "@/lib/tone";
 import {
-  RING_CAPTION_LINE_PX,
-  RING_CAPTION_PX,
   RING_CIRCUMFERENCE,
   RING_MIN_FRACTION,
   RING_RADIUS,
   RING_SIZE,
   RING_STROKE,
-  ringFontSize,
+  ringFigureClass,
 } from "@/lib/ring";
 
 /**
@@ -88,15 +86,14 @@ export function CalorieRing({
 
   return (
     <div className="flex flex-col items-center">
-      <div className="relative" style={{ width: RING_SIZE, height: RING_SIZE }}>
+      {/* In rem, so the circle grows with the figure inside it. */}
+      <div className="relative size-41">
         <svg
-          width={RING_SIZE}
-          height={RING_SIZE}
           viewBox={`0 0 ${RING_SIZE} ${RING_SIZE}`}
           // The figures below are the accessible content; the arc restates them.
           aria-hidden
           // Start the arc at 12 o'clock instead of 3.
-          className="-rotate-90"
+          className="size-full -rotate-90"
         >
           <circle
             cx={RING_SIZE / 2}
@@ -128,24 +125,16 @@ export function CalorieRing({
 
         <div className="absolute inset-0 flex flex-col items-center justify-center">
           <span
-            className={cn("leading-none font-semibold tabular-nums", FIGURE[paint])}
-            // Sized to the string rather than by a type scale: five figures
-            // reach the arc at the size four figures sit comfortably at, and
-            // the circle around them cannot grow to make room.
-            style={{ fontSize: ringFontSize(label) }}
+            // The size steps down for a long figure: five digits reach the arc
+            // at the size four sit comfortably at.
+            className={cn(ringFigureClass(label), "leading-none font-semibold tabular-nums", FIGURE[paint])}
           >
             {label}
           </span>
           <span
-            className="uppercase tracking-[0.1em] text-muted-foreground"
-            // In pixels for the same reason the figure is, and to the same
-            // numbers the fit above assumes: this line is what pushes the
-            // figure off centre, so it is not free to grow underneath it.
-            style={{
-              fontSize: RING_CAPTION_PX,
-              lineHeight: `${RING_CAPTION_LINE_PX}px`,
-              marginTop: 4,
-            }}
+            // This line pushes the figure off centre, so its height and gap
+            // are part of the fit in lib/ring.ts.
+            className="mt-1 text-xs uppercase tracking-[0.1em] text-muted-foreground"
           >
             {/* A fraction rather than a sentence: the figure above is what was
                 eaten and this is what it was against, which is the whole of

@@ -245,7 +245,7 @@ export function LogScreen({
             <Button
               variant="ghost"
               asChild
-              className="h-11 w-full justify-center gap-1 text-[17px] font-semibold tracking-[-0.01em]"
+              className="h-11 w-full justify-center gap-1 text-base font-semibold tracking-[-0.01em]"
             >
               <Link href="/log/month" prefetch>
                 {label}
@@ -341,8 +341,8 @@ export function LogScreen({
           return (
             <Card key={meal} className={SURFACE}>
               <div className="flex items-baseline justify-between px-3.5 pb-2 pt-3">
-                <h2 className="text-[17px] font-semibold tracking-[-0.01em]">{meal}</h2>
-                <span className="text-[15px] tabular-nums text-muted-foreground">
+                <h2 className="text-base font-semibold tracking-[-0.01em]">{meal}</h2>
+                <span className="text-sm tabular-nums text-muted-foreground">
                   {items.length > 0 && `${withCommas(mealKcal)} cal`}
                 </span>
               </div>
@@ -567,7 +567,7 @@ function EntryDetail({
           <div className="flex min-h-0 flex-1 flex-col">
             <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-4">
               <div className="flex items-center gap-2">
-                <h2 className="text-lg font-semibold leading-tight">{entry.name}</h2>
+                <h2 className="text-base font-semibold leading-tight">{entry.name}</h2>
                 {food && <FoodSourceBadge source={food.source} />}
               </div>
               <p className="mt-0.5 text-sm text-muted-foreground">
@@ -678,7 +678,7 @@ function EntryDetail({
                 ].map(([label, value]) => (
                   <div key={label}>
                     <dt className="text-xs text-muted-foreground">{label}</dt>
-                    <dd className="mt-0.5 text-lg tabular-nums">{value}</dd>
+                    <dd className="mt-0.5 text-xl tabular-nums">{value}</dd>
                   </div>
                 ))}
               </dl>

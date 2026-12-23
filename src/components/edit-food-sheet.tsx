@@ -161,7 +161,7 @@ function EditForm({
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-4">
         <div className="flex items-center gap-2">
-          <h2 className="text-lg font-semibold leading-tight">{food.name}</h2>
+          <h2 className="text-base font-semibold leading-tight">{food.name}</h2>
           <FoodSourceBadge source={food.source} />
         </div>
         <p className="mt-1 text-xs text-muted-foreground">{sourceHint(food.source, food.derived_from)}</p>

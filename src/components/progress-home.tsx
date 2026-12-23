@@ -483,9 +483,9 @@ function Headline({
         <p className="text-xs font-semibold uppercase tracking-[0.08em] text-muted-foreground">
           Last reading
         </p>
-        <p className="mt-1 text-[40px] font-semibold leading-none tracking-[-0.03em] tabular-nums">
+        <p className="mt-1 text-4xl font-semibold leading-none tracking-[-0.03em] tabular-nums">
           {toDisplay(head.latest.weightLb, unit).toFixed(1)}
-          <span className="ml-1 text-lg font-medium text-muted-foreground">{unit}</span>
+          <span className="ml-1 text-xl font-medium text-muted-foreground">{unit}</span>
         </p>
         <p className="mt-1 text-xs text-muted-foreground">
           {shortDate(head.latest.date)} · {need} more {need === 1 ? "weigh-in" : "weigh-ins"} and
@@ -508,9 +508,9 @@ function Headline({
       {/* Both weights to one decimal. `trim` drops a trailing .0, which printed
           the trend as "163" next to a reading of "161.8" and made two
           measurements of one quantity look like two kinds of number. */}
-      <p className="mt-1 text-[40px] font-semibold leading-none tracking-[-0.03em] tabular-nums">
+      <p className="mt-1 text-4xl font-semibold leading-none tracking-[-0.03em] tabular-nums">
         {toDisplay(head.trendLb, unit).toFixed(1)}
-        <span className="ml-1 text-lg font-medium text-muted-foreground">{unit}</span>
+        <span className="ml-1 text-xl font-medium text-muted-foreground">{unit}</span>
       </p>
       {rate ? (
         <p className="mt-1 text-sm text-muted-foreground">
@@ -715,7 +715,7 @@ function PinnedLiftsBlock({ pinned, unit }: { pinned: PinnedLift[]; unit: Displa
   return (
     <Card className={cn(SURFACE, SURFACE_PAD)}>
       <div className="flex items-baseline justify-between gap-2">
-        <h2 className="text-[17px] font-semibold tracking-[-0.01em]">Pinned lifts</h2>
+        <h2 className="text-base font-semibold tracking-[-0.01em]">Pinned lifts</h2>
         <span className="text-xs font-semibold uppercase tracking-[0.08em] text-muted-foreground">
           Best 1RM, 6 weeks
         </span>

@@ -3,7 +3,7 @@
 import { CartesianGrid, Line, LineChart, ReferenceLine, XAxis, YAxis } from "recharts";
 import { shortDate, trim } from "@/lib/training";
 import type { DisplayUnit } from "@/lib/weight";
-import { CHART_CLASS, MEASURE_TICKS, SERIES, TOOLTIP, X_AXIS, Y_AXIS, dayTick } from "@/lib/chart";
+import { AXIS_TICK, CHART_CLASS, MEASURE_TICKS, SERIES, TOOLTIP, X_AXIS, Y_AXIS, dayTick } from "@/lib/chart";
 import { useFinePointer } from "@/lib/pointer";
 import {
   ChartContainer,
@@ -61,7 +61,7 @@ export function WeightLines({
             label={{
               value: `${trim(goalWeight)} ${unit}`,
               position: "insideTopRight",
-              fontSize: 10,
+              fontSize: AXIS_TICK.fontSize,
               fill: "var(--muted-foreground)",
             }}
           />

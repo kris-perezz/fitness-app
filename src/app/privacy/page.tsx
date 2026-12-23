@@ -2,12 +2,12 @@ import Link from "next/link";
 
 export const metadata = { title: "Privacy Policy" };
 
-const H = "mt-6 text-base font-semibold";
+const H = "mt-6 text-xl font-semibold";
 
 export default function PrivacyPage() {
   return (
-    <main className="mx-auto w-full max-w-md space-y-3 px-6 py-10 text-sm leading-relaxed md:max-w-2xl">
-      <h1 className="text-xl font-semibold tracking-tight">Privacy Policy</h1>
+    <main className="mx-auto w-full max-w-md space-y-3 px-6 py-10 text-base leading-relaxed wrap-anywhere md:max-w-2xl">
+      <h1 className="text-2xl font-semibold tracking-tight">Privacy Policy</h1>
       <p className="text-muted-foreground">Last updated 2026-10-22</p>
       <p>
         Jacked AF is a personal food and training log. This explains what it

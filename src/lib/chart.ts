@@ -41,14 +41,18 @@
  *    is the one exception in the app.
  */
 
-/** ~180px inside `max-w-md`. Denser than this is unreadable at arm's length. */
-export const CHART_CLASS = "h-[180px] w-full";
+/**
+ * ~180px inside `max-w-md`. Denser than this is unreadable at arm's length. The
+ * axis band has a fixed height, so large tick text may reach past the drawing.
+ */
+export const CHART_CLASS = "h-45 w-full [&_.recharts-surface]:overflow-visible";
 
 /**
  * Set on the tick rather than by className: recharts renders SVG `<text>`,
- * which a Tailwind font-size class does not reach.
+ * which a Tailwind font-size class does not reach. In rem, so it follows the
+ * reader's text size like the classes do.
  */
-export const AXIS_TICK = { fontSize: 11 } as const;
+export const AXIS_TICK = { fontSize: "0.75rem" } as const;
 
 /** At most four x-ticks on a phone, and no tick furniture. */
 export const X_AXIS = {
@@ -63,7 +67,7 @@ export const Y_AXIS = {
   tickLine: false,
   axisLine: false,
   tickCount: 4,
-  width: 34,
+  width: "auto",
   tick: AXIS_TICK,
 } as const;
 

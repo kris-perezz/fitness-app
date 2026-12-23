@@ -495,7 +495,7 @@ function QtyStep({
         <dl className="mt-6 grid grid-cols-4 gap-2 border-t border-border pt-4 text-center">
           {previewRows.map((row) => (
             <div key={row.label}>
-              <dd className="text-lg tabular-nums">{row.value ?? "—"}</dd>
+              <dd className="text-xl tabular-nums">{row.value ?? "—"}</dd>
               <dt className="mt-0.5 text-xs text-muted-foreground">{row.label}</dt>
             </div>
           ))}

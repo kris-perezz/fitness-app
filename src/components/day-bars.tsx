@@ -28,7 +28,6 @@ export function DayBars({
         <XAxis dataKey="date" {...X_AXIS} tickFormatter={dayTick} />
         <YAxis
           {...Y_AXIS}
-          width={38}
           // The goal line is inside the domain on purpose: above the
           // tallest bar it would otherwise be clipped off the top, and an
           // invisible reference is worse than none.

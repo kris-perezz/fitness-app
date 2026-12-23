@@ -392,7 +392,7 @@ export function GoalsForm({
   return (
     <main className={PAGE}>
       <header className="px-1 pt-1">
-        <h1 className="text-[17px] font-semibold tracking-[-0.01em]">Profile</h1>
+        <h1 className="text-base font-semibold tracking-[-0.01em]">Profile</h1>
         {email && <p className="text-xs text-muted-foreground">{email}</p>}
       </header>
       <Card className={cn(SURFACE, SURFACE_PAD, "space-y-5")}>
@@ -595,7 +595,7 @@ export function GoalsForm({
           <Button
             type="submit"
             variant="ghost"
-            className="h-12 w-full justify-start rounded-none px-4 text-[15px] font-normal"
+            className="h-12 w-full justify-start rounded-none px-4 text-base font-normal"
           >
             <LogOut className="size-4" /> Sign out
           </Button>
@@ -606,7 +606,7 @@ export function GoalsForm({
         <Button
           type="button"
           variant="ghost"
-          className="h-12 w-full justify-start rounded-none px-4 text-[15px] font-normal"
+          className="h-12 w-full justify-start rounded-none px-4 text-base font-normal"
           onClick={exportData}
           disabled={accountPending}
         >
@@ -617,7 +617,7 @@ export function GoalsForm({
             <Button
               type="button"
               variant="ghost"
-              className="h-12 w-full justify-start rounded-none px-4 text-[15px] font-normal text-destructive"
+              className="h-12 w-full justify-start rounded-none px-4 text-base font-normal text-destructive"
               disabled={accountPending}
             >
               <Trash2 className="size-4" /> Delete my account

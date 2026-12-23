@@ -196,7 +196,7 @@ export function MonthLog({
           classNames={
             strictMode
               ? {
-                  day: "group/day relative w-(--cell-size) h-[68px] shrink-0 rounded-(--cell-radius) p-0 text-center select-none",
+                  day: "group/day relative w-(--cell-size) h-17 shrink-0 rounded-(--cell-radius) p-0 text-center select-none",
                 }
               : undefined
           }
