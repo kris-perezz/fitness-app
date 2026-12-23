@@ -1,0 +1,54 @@
+> playwright test --project=phone size -g F-016
+(old code, 2026-12-23; trace hints and repeated code excerpts left out, and the height lists put on one line)
+
+  ok 1 [setup] › e2e\auth.setup.ts:3:6 › sign in and set targets (1.4s)
+  x  2 [phone] › e2e\size.spec.ts:62:5 › F-016 no inline style sets a size (23ms)
+  x  3 [phone] › e2e\size.spec.ts:80:7 › loading screens › F-016 the blocks of every loading screen grow with the text (8.7s)
+
+  1) F-016 no inline style sets a size
+
+    Error: expect(received).toEqual(expected) // deep equality
+    - Array []
+    + Array [
+    +   "src/components/page-skeleton.tsx style={{ height: lead }}",
+    +   "src/components/page-skeleton.tsx style={{ height }}",
+    + ]
+
+  2) F-016 the blocks of every loading screen grow with the text
+
+    Error: log: heights at 200% text
+      Expected: 88, 574, 296, 296, 180, 180
+      Received: 44, 287, 148, 148, 90, 90
+    Error: logmonth: heights at 200% text
+      Expected: 34, 948
+      Received: 17, 474
+    Error: foods: heights at 200% text
+      Expected: 88, 1040
+      Received: 44, 520
+    Error: recipes: heights at 200% text
+      Expected: 640, 88
+      Received: 320, 44
+    Error: recipe: heights at 200% text
+      Expected: 516, 208, 374, 200
+      Received: 258, 104, 187, 100
+    Error: goals: heights at 200% text
+      Expected: 1060, 100, 100
+      Received: 530, 50, 50
+    Error: progress: heights at 200% text
+      Expected: 280, 516, 600, 560
+      Received: 140, 258, 300, 280
+    Error: trends: heights at 200% text
+      Expected: 492, 492, 800
+      Received: 246, 246, 400
+    Error: train: heights at 200% text
+      Expected: 702, 1136
+      Received: 351, 568
+    Error: workout: heights at 200% text
+      Expected: 470, 714
+      Received: 235, 357
+    Error: exercise: heights at 200% text
+      Expected: 188, 800
+      Received: 94, 400
+
+  2 failed
+  1 passed (27.8s)

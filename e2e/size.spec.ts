@@ -58,3 +58,39 @@ test("F-015 no class sets a fixed size without a reason", () => {
   const found: { where: string; what: string }[] = scanCode(sources)["COD-02"];
   expect(found.map(({ where, what }) => `${where} ${what}`)).toEqual([]);
 });
+
+test("F-016 no inline style sets a size", () => {
+  const sizes = /\b(?:(?:min|max)?(?:width|height)|padding\w*|margin\w*|gap|fontSize|borderRadius)\b/i;
+  const found = readdirSync("src", { recursive: true, encoding: "utf8" })
+    .map((file) => `src/${file.replaceAll("\\", "/")}`)
+    // Generated images and the page shown without the layout have no stylesheet.
+    .filter((file) => file.endsWith(".tsx") && !/global-error|dumbbell-icon/.test(file))
+    .flatMap((file) =>
+      [...readFileSync(file, "utf8").matchAll(/style=\{\{([^}]*)\}\}/g)]
+        .filter(([, body]) => sizes.test(body))
+        .map(([style]) => `${file} ${style}`),
+    );
+  expect(found).toEqual([]);
+});
+
+test.describe("loading screens", () => {
+  // Without scripts the page stays on the loading screen the server sends first.
+  test.use({ javaScriptEnabled: false });
+
+  test("F-016 the blocks of every loading screen grow with the text", async ({ page }) => {
+    const names = [
+      "log", "logmonth", "foods", "recipes", "recipe", "goals", "progress", "trends", "train", "workout", "exercise",
+    ] as const;
+    for (const name of names) {
+      await page.goto(SCREENS[name]);
+      const blocks = page.locator("main[aria-busy] > [data-slot=skeleton]");
+      await blocks.first().waitFor();
+      const heights = () => blocks.evaluateAll((all) => all.map((el) => el.getBoundingClientRect().height));
+      await shot(page, `${name}-loading`);
+      const before = await heights();
+      expect.soft(Math.min(...before), `${name}: smallest block`).toBeGreaterThan(16);
+      await doubleText(page);
+      expect.soft(await heights(), `${name}: heights at 200% text`).toEqual(before.map((height) => height * 2));
+    }
+  });
+});
