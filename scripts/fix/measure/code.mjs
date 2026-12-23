@@ -16,16 +16,16 @@ const HUES =
 const PAINTED = "bg|text|border(?:-[trblxyse])?|ring|outline|fill|stroke|from|via|to|shadow|divide|accent|caret|decoration|placeholder";
 const SIZED =
   "(?:min-|max-)?[wh]|size|basis|p[trblxyse]?|m[trblxyse]?|gap(?:-[xy])?|space-[xy]|inset(?:-[xy])?|top|right|bottom|left|start|end|translate-[xy]|scroll-[pm][trblxyse]?";
-const LENGTH = String.raw`\[-?[\d.]+(?:px|rem|em)\]`;
+export const LENGTH = String.raw`\[-?[\d.]+(?:px|rem|em)\]`;
 const COLOUR = [
   String.raw`#(?:[\da-f]{8}|[\da-f]{6}|[\da-f]{3,4})\b`,
   String.raw`\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch)\(`,
   String.raw`(?<=^|[\s:!])(?:${PAINTED})-(?:black|white|(?:${HUES})-\d+)(?![\w-])`,
 ].join("|");
 /** A class at the start of the text, after a space, or after a variant such as `md:`. */
-const className = (pattern) => new RegExp(String.raw`(?<=^|[\s:!])-?(?:${pattern})`, "g");
+export const className = (pattern) => new RegExp(String.raw`(?<=^|[\s:!])-?(?:${pattern})`, "g");
 
-const TEXT_RULES = {
+export const TEXT_RULES = {
   "COD-01": new RegExp(COLOUR, "gi"),
   "COD-02": className(`(?:${SIZED})-${LENGTH}`),
   "COD-03": className(`text-${LENGTH}`),
@@ -75,8 +75,8 @@ function staticStyles(attribute) {
 }
 
 /** `{ rule: [{ where, what }] }` for `{ path: source }`. Works on parsed code, so comments never count. */
-export function scanCode(sources) {
-  const found = Object.fromEntries([...Object.keys(TEXT_RULES), "COD-09"].map((rule) => [rule, []]));
+export function scanCode(sources, textRules = TEXT_RULES) {
+  const found = Object.fromEntries([...Object.keys(textRules), "COD-09"].map((rule) => [rule, []]));
   for (const [path, source] of Object.entries(sources)) {
     if (NO_THEME.has(path)) continue;
     const file = ts.createSourceFile(path, source, ts.ScriptTarget.Latest, true);
@@ -89,7 +89,7 @@ export function scanCode(sources) {
     const visit = (node) => {
       if (isText(node)) {
         const start = node.getStart() + 1;
-        for (const [rule, pattern] of Object.entries(TEXT_RULES)) {
+        for (const [rule, pattern] of Object.entries(textRules)) {
           if (rule === "COD-01" && isThemeColor(node)) continue;
           for (const match of node.text.matchAll(pattern)) add(rule, start + match.index, match[0]);
         }

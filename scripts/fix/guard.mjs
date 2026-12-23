@@ -1,14 +1,16 @@
 // Checks every commit since origin/main plus whatever is staged:
 //   node scripts/fix/guard.mjs [--message "the commit message you are about to use"]
-// R3, R6 and R9 are not here: critic rounds, the design-scale lint and the runner settings cover them.
+// R3 and R9 are not here: critic rounds and the runner settings cover them. For R6 only the list of
+// allowed uses is checked here; scripts/fix/scale.mjs compares it with the code.
 import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { raisedOrRemoved } from "./baseline.mjs";
+import { raisedOrNew, raisedOrRemoved } from "./baseline.mjs";
 
 const BASE = "origin/main";
 const BACKLOG = "docs/fix/backlog.md";
 const BASELINE = "docs/fix/baseline.json";
+const OFF_SCALE = "docs/fix/off-scale.json";
 const THRESHOLDS = "e2e/thresholds.ts";
 const EMAIL_FILE = "docs/fix/private/account-email.txt";
 
@@ -41,11 +43,15 @@ function lost(a, b) {
   return [...Map.groupBy(a, (l) => l)].filter(([l, copies]) => copies.length > (left.get(l)?.length ?? 0)).map(([l]) => l);
 }
 
-/** R1 and R2: every way `after` is weaker than `before`, as key -> problem. */
+/** R1, R2 and R6: every way `after` is weaker than `before`, as key -> problem. */
 function weakened(path, before, after) {
   const found = new Map();
   if (path === BASELINE) {
     for (const [key, problem] of raisedOrRemoved(before, after)) found.set(key, `R2 ${problem}`);
+  } else if (path === OFF_SCALE) {
+    if (before !== null && after === null) found.set("deleted", "R6 list deleted");
+    // Only the commit that first adds the list may fill it.
+    if (before !== null) for (const [key, problem] of raisedOrNew(before, after)) found.set(key, `R6 ${problem}`);
   } else if (path === THRESHOLDS) {
     for (const l of lost(codeLines(before), codeLines(after))) found.set(l, `R1 threshold changed: ${l}`);
   } else if (isTest(path)) {
@@ -107,6 +113,15 @@ export function commitProblems({ id, message, changes }, read, backlog) {
   return problems;
 }
 
+/** Gives a list that was deleted and added again its last contents as `before`, so it is not taken for a first one. */
+export function keepLastList(commits) {
+  let last = null;
+  for (const change of commits.flatMap((c) => c.changes).filter((c) => c.path === OFF_SCALE)) {
+    change.before ??= last;
+    last = change.after ?? change.before;
+  }
+}
+
 /** R4: scripts that reach a database refuse production, and the seed deletes only its own user's rows. */
 export function missingRefusals(paths, read) {
   const SEED = "scripts/fix/seed.mjs";
@@ -138,7 +153,7 @@ function readChanges(statuses, before, after) {
   const changes = [];
   for (let i = 0; i < statuses.length; i += 2) {
     const [status, path] = [statuses[i], statuses[i + 1]];
-    const needed = path === BACKLOG || path === BASELINE || path === THRESHOLDS || isTest(path);
+    const needed = [BACKLOG, BASELINE, OFF_SCALE, THRESHOLDS].includes(path) || isTest(path);
     changes.push({
       path,
       before: needed && status !== "A" ? git("show", `${before}:${path}`) : null,
@@ -194,6 +209,8 @@ if (import.meta.main) {
     message,
     changes: readChanges(nulls(git("diff", "--cached", "-z", "--name-status", "--no-renames")), "HEAD", ""),
   });
+
+  keepLastList(commits);
 
   const tracked = new Set(nulls(git("ls-files", "-z")));
   const read = (path) => (tracked.has(path) ? git("show", `:${path}`) : null);

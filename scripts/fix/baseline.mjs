@@ -26,6 +26,13 @@ export function raisedOrRemoved(before, after) {
   return found;
 }
 
+/** R6: every count that rose or is new, as key -> problem. For a list of allowed uses, a new entry is growth too. */
+export function raisedOrNew(before, after) {
+  const was = flatCounts(before);
+  const grown = [...flatCounts(after)].filter(([key, n]) => n > (was.get(key) ?? 0));
+  return new Map(grown.map(([key, n]) => [key, `raised: ${key} from ${was.get(key) ?? 0} to ${n}`]));
+}
+
 /** What a new measurement changes: `worse` breaks R2, and `unsaved` counts are not guarded until they are saved. */
 export function compare(before, after) {
   const was = flatCounts(before);

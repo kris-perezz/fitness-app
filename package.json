@@ -8,7 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "test": "node --test \"src/**/*.test.mts\" \"scripts/fix/**/*.test.mjs\"",
-    "check:ui": "node scripts/check-ui-primitives.mjs",
+    "check:ui": "node scripts/check-ui-primitives.mjs && node scripts/fix/scale.mjs",
     "eval:describe": "node scripts/eval/run.mjs",
     "eval:score": "node scripts/eval/score.mjs",
     "check:paint": "node scripts/check-paint-cost.mjs",
