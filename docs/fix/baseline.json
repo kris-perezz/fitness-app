@@ -41,8 +41,8 @@
     },
     "foods": {
       "dark": 0,
-      "light": 2,
-      "strawberry": 2
+      "light": 0,
+      "strawberry": 0
     },
     "recipes": {
       "dark": 0,
@@ -460,8 +460,8 @@
     },
     "foods": {
       "dark": 0,
-      "light": 2,
-      "strawberry": 2
+      "light": 0,
+      "strawberry": 0
     },
     "recipes": {
       "dark": 0,
