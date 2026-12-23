@@ -435,6 +435,18 @@ Protection of main (2026-12-22): Kristian confirmed that GitHub requires a pull 
   - `measure` could not see this fault (COD-09 was already 0), so "2 → 0" rests on the tests and the pictures in `docs/fix/shots/F-016/`. It gave "baseline: ok, 0 lower".
   - Browser suite all green in its two parts (87 and 70, sign-in counted in both). `npm test` 226 pass, type check and `check:ui` clean, lint 0 errors and the same 27 warnings, coverage and guard pass.
 
+- CI on 0bcc162 (2026-12-23, run 51275758406, the first with F-016): `checks` and `measure` green. `test:e2e` was still running when this run ended, so its result has to be read again.
+
+- Design-scale lint, R6 (2026-12-23): `npm run check:ui` now also runs `scripts/fix/scale.mjs` (test b2307e0, code 800ff59). It fails on spacing, font sizes, corners and colours in `src/` that are off the locked scales.
+  - Red proof in `docs/fix/red/phase-a-scale-lint.txt`: 10 new tests failed, 8 because the script did not exist yet and 2 because the guard had no such rule.
+  - It reuses `scanCode`, and adds spacing steps other than 0, 0.5, 1, 2, 3, 4, 6 and 8, the font sizes `lg`, `3xl` and `5xl` up, and the corners `rounded` and `rounded-xs`, which the theme does not set. A comment may excuse a fixed size, but not spacing.
+  - `docs/fix/off-scale.json` lists the 92 uses that stay for now, per file and class. All 92 are spacing; there is no font size, corner or colour off the scale. The list must match the code exactly, so whoever removes a use must lower the list too.
+  - The guard refuses a commit that raises a number, adds an entry or deletes the list, unless it names a row Kristian approved. Deleting the list and adding it again does not get around that. Checked on the real list with a staged scratch edit (one number raised, one entry added): both were refused, and the edit was undone.
+  - Moving such a class to another file also counts as a new entry. Put the value on the scale when moving code.
+  - Not covered: values worked out inside a class, such as `px-[min(…)]` and `pb-[calc(6rem+…)]` in `src/lib/ui.ts`; class names put together while the app runs; positions such as `top-5`; font weights and letter spacing (F-086); and any stylesheet, of which `globals.css` is the only one.
+  - For Gate A, a decision for Kristian: 50 of the 92 are `px-5` (20 px), mostly at the sides of sheets. Should sheets get 16 px like cards, or 24? They stay in the list until then.
+  - No app code changed. The four browser specs that read the source with `scanCode` (colour, shape, size, type) pass, 19 of 19 with sign-in; the other browser specs were not run. `measure` gave "baseline: ok, 0 lower". `npm test` 236 pass, type check and `check:ui` clean, lint 0 errors and the same 27 warnings, coverage and guard pass.
+
 ## Gate lines
 
 GATE 0: AWAITING KRISTIAN 2026-12-22 Not every suite is green: four browser tests fail on two real app faults (question 5), and on GitHub a fifth failed by 0.1 ms (question 7). Everything else passed: coverage 825/825 mapped; baseline committed and matched on this PC and on GitHub; both scratch commits refused and reverted (docs/fix/red/gate0-guard.txt); guard, unit tests, lint, types and check:ui green on this PC and in CI run 51154902763 on 393cf8d. Kristian must confirm: (1) the backlog grouping, question 3; (2) how the four known failures count, question 5; (3) how to treat the frame-time test, question 7; (4) in GitHub settings, that main requires a pull request and blocks force pushes and deletion, leaving `ci` not required until it is green.
@@ -466,14 +478,15 @@ Run `node scripts/fix/coverage.mjs`. Stage the files, then run `node scripts/fix
 Gates 0 and L have passed. Phase A is under way (plan 4.4 and the phase A paragraph in section 6). Work through its rows in the order of `backlog.md`, one per run.
 
 1. First read the CI result of the newest pushed commit (steps below). The frame-time test of question 10 may be red.
-2. If anything else is red there, look at that first. Otherwise do the design-scale lint (step 5). Every row of phase A except the blocked F-191 is fixed. After the lint come the critic rounds and Gate A (plan section 6), which needs before and after pictures of 14 routes in 3 themes in `docs/fix/shots/A/`. The Gate A summary must list the orange Calories ring and its strawberry picture as a decision for Kristian.
+2. If anything else is red there, look at that first. Otherwise take the "after" pictures and start the critic rounds (step 5). The design-scale lint is on, and every row of phase A except the blocked F-191 is fixed.
 3. A good order of work: run the new test and keep its output, make the fix, run the test again, and only then commit the test and the fix, one after the other. That way a wrong assertion is found before it is committed. Settle how the test is split up before that first run, because the old code cannot be brought back afterwards: `git stash` is denied, and so are `sed -i` and calling `eslint` directly (`npm run lint` works).
 4. F-191 waits for question 10.
-5. The design-scale lint (R6) is the next piece of work. It is a step in `check:ui`, which runs `scripts/check-ui-primitives.mjs`.
-   - It must fail on fixed px font sizes, spacing or corners off the locked scale, and raw colours outside the theme file. `scanCode` in `scripts/fix/measure/code.mjs` already finds most of these except spacing steps, so reuse it. It counts any colour, size, font or corner written straight into a class, and skips the files that have no theme.
-   - Spacing on the locked scale is 4, 8, 12, 16, 24 and 32 px, so the classes ending in 1, 2, 3, 4, 6 and 8 (and 0). A rough search on 2026-12-23 for steps 5, 7, 9 and 10 or more found about 90 uses in `src/`: mostly `px-5` at the sides of sheets, `py-10` to `py-16` around empty states, and `pl-7` in `ui/dropdown-menu.tsx`. It did not look for half steps; `gap-0.5` (2 px) counts as a hairline.
-   - The uses that stay go into an allowlist that may only shrink. Compare it the way `baseline.mjs` compares counts: a number per file and class, which may go down but not up. A new entry must fail too, so the guard has to compare the list with the one on the commit before. That is a change to `guard.mjs` with a test first.
-   - Changing the sheets from 20 px to 16 or 24 px is a visible choice that the plan does not settle. Leave them in the allowlist and list the choice for Kristian at Gate A.
+5. What is left of phase A, in this order:
+   - Take the "after" pictures: `node scripts/fix/with-local-db.mjs measure --shots=docs/fix/shots/A/after`. It makes the same 42 pictures as `before/` and measures nothing. Look at some of them, and check that the contact address on privacy and terms is painted over before committing (R11). Take them again if a later critic round changes how the app looks.
+   - Critic round 1 (plan section 6, "Critic rounds"). The critic judges only from files, diffs, test output and pictures, and fixes nothing. It checks that red proofs are real, re-running five of them where the rules allow (R3; `git checkout` of an old commit may be denied, so say so if it is), that no test was weakened, that pictures match the claims, and that each fix sits in the shared place. It must add at least 5 missed problems with proof, or say that none were found, which ends the rounds. Write the result to `docs/fix/critic/A-1.md`.
+   - Start the critic with the points this run log leaves to it: search it for "critic round". Also look for raised timeouts or retries outside `e2e/thresholds.ts`, which the guard does not see.
+   - The run after a critic is the grader, which fixes what was raised, test first. At most 4 rounds, then the gate line.
+   - The Gate A line is AWAITING KRISTIAN, with the evidence of plan section 6. It must list these decisions for Kristian: the orange Calories ring (picture `docs/fix/shots/F-190/after/logmonth-strawberry-matcha.png`), 16 or 24 px at the sides of sheets, the square marks on calendar days (F-012), the smaller rings on the month screen (F-009), and question 10.
 6. Run `git add`, the guard and `git commit` as separate plain commands. One line that joined them with a shell variable was denied, and so was one that piped a test run through `sed` and `tee`.
 7. To save time, run the checks that do not depend on each other at the same time (unit tests, types, lint, `check:ui`, coverage, reading CI). The browser suite and the measurement each still run alone, because they share a port, a build folder and an account. The suite is faster in two parts, one after the other: first `test:e2e --workers=3 account badge calendar colour focus goals licence shadow shape size spacing type routes`, which only read, then `test:e2e a11y food perf rules sheets tabs train weigh`, which write or measure time and need the PC to themselves. Add each new spec to one of the two lists. For a row's pictures, add `-g F-NNN` to `shots.mjs` both times, so before and after hold the same set.
 
@@ -505,9 +518,9 @@ Only `measure --save` writes `docs/fix/baseline.json`; never edit it by hand. Te
 ```
 Phase: A (GATE A not yet run; gates 0 and L passed)
 Rows: 18 fixed / 0 red / 173 open / 0 wontfix (of 191), grouping approved and frozen
-This run: F-016 fixed (COD-09 2 → 0)
+This run: design-scale lint added to check:ui; 92 older spacing uses on a list that may only shrink
 Baseline: unchanged, no count went up
-CI: green on 96b8076 (before F-016), the frame-time test included
-Next: the design-scale lint in check:ui, with an allowlist that may only shrink
+CI: on 0bcc162 checks and measure green, test:e2e not finished; last fully green on 96b8076
+Next: the "after" pictures for Gate A, then critic round 1
 Blocked: F-191 on question 10
 ```
