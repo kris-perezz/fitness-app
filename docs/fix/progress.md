@@ -46,7 +46,7 @@ Phase: A (design tokens), started. Phases 0 and L are done.
    - In the strawberry theme Carbs is already orange (hue 58). Do not change Carbs. Record how far apart the two are, and save month-view pictures of all three themes in `docs/fix/shots/F-190/`.
    - List the orange, and the strawberry pictures, as a decision for Kristian in the Gate A summary.
 9. (Not blocking the plan; needed before launch) The app keeps Open Food Facts foods in a catalogue all its users share. Does the licence's share-alike rule apply to that catalogue? The review left this open too, and F-001 does not settle it: it adds only the credit and the licence link. It is a legal question, not a UI fix.
-10. (Needed before `ci` becomes required on main) The frame-time test failed on GitHub again, on a52f2b8, and this time not by a hair: opening the sheet on `/log` and `/recipes` at desktop width took 66.7 and 66.8 ms for the longest frame, where the limit is 51. That is one whole extra frame, so your 1 ms allowance does not cover it. Both passed in the run before, and both pass on this PC. It failed again in the next run, on 775fcf8, at 83.4 and 66.7 ms, passed on 29085ce, failed on 6e7b38e at 66.7 and 66.6 ms, passed on 1c2b275, failed on 32af9ea on `/log` at 66.7 ms, failed on 0f27a24 on `/log` and `/recipes` at 83.4 and 66.7 ms, passed on 7cdcba8, failed on c9de29f on `/log` at 66.6 ms, failed on f68b492 on `/log` and `/recipes` at 66.7 ms, passed on 1c43c29, failed on eebcb6d on `/log` at 66.7 ms, failed on 18e4180 on `/log` at 66.7 ms, failed on 17ebae7 on `/log` and `/recipes` at 66.7 ms, passed on 500e811, failed on 59f0bf7 on `/log` at 66.7 ms, passed on 02be2a8, and failed on 749731c on `/log` and `/recipes` at 66.7 and 66.6 ms. How should F-191 be treated? It is `open` again. No run may change the limit.
+10. (Needed before `ci` becomes required on main) The frame-time test failed on GitHub again, on a52f2b8, and this time not by a hair: opening the sheet on `/log` and `/recipes` at desktop width took 66.7 and 66.8 ms for the longest frame, where the limit is 51. That is one whole extra frame, so your 1 ms allowance does not cover it. Both passed in the run before, and both pass on this PC. It failed again in the next run, on 775fcf8, at 83.4 and 66.7 ms, passed on 29085ce, failed on 6e7b38e at 66.7 and 66.6 ms, passed on 1c2b275, failed on 32af9ea on `/log` at 66.7 ms, failed on 0f27a24 on `/log` and `/recipes` at 83.4 and 66.7 ms, passed on 7cdcba8, failed on c9de29f on `/log` at 66.6 ms, failed on f68b492 on `/log` and `/recipes` at 66.7 ms, passed on 1c43c29, failed on eebcb6d on `/log` at 66.7 ms, failed on 18e4180 on `/log` at 66.7 ms, failed on 17ebae7 on `/log` and `/recipes` at 66.7 ms, passed on 500e811, failed on 59f0bf7 on `/log` at 66.7 ms, passed on 02be2a8, failed on 749731c on `/log` and `/recipes` at 66.7 and 66.6 ms, and failed on a1250fa on `/log` and `/recipes` at 116.7 and 66.7 ms. How should F-191 be treated? It is `open` again. No run may change the limit.
    - Suggestion: run the frame-time tests only on this PC and leave them out of CI, because GitHub's shared machines have no graphics card and vary in speed. That switches a test off in CI, so it needs your approval in the row.
    - The alternative is to keep them in CI and accept that `ci` is sometimes red without a change to the app.
 
@@ -413,6 +413,18 @@ Protection of main (2026-12-22): Kristian confirmed that GitHub requires a pull 
   - To test the hours after midnight at any time of day, set `timezoneId` to a zone where it is between 00:00 and 04:00. This will help with F-027.
   - Browser suite 154 of 154 in its two parts (84 and 70, sign-in counted in both). `measure`: no count changed. `npm test` 226 pass, type check and `check:ui` clean, lint 0 errors and the same 27 warnings, coverage and guard pass. No app code changed.
 
+- CI on a1250fa (2026-12-23, run 51272459491, the first with the repaired F-002 test): `checks` and `measure` green, `test:e2e` 151 passed and 2 failed, only the desktop frame-time test on `/log` at 116.7 ms and `/recipes` at 66.7 ms (question 10). The F-002 focus test on progress passes again.
+
+- F-190, Calories ring (2026-12-23): the outer ring in the month view and its dot in the legend are now orange in all three themes, as Kristian's trial (49f49db). `--macro-calories` is used nowhere else.
+  - Red proof in `docs/fix/red/F-190.txt`: the test failed on the old colour in all three themes. It checks that the painted colour is orange, that arcs are drawn in it, that it has 3:1 on the card, and that it is clearly apart from `--destructive`, `--warning` and the other three rings.
+  - The values: light `oklch(0.67 0.21 45)`, dark `oklch(0.74 0.2 48)`, strawberry `oklch(0.67 0.21 42)`. Contrast with the card is 3.24, 6.86 and 3.20.
+  - How far apart two colours look, as distance in OKLab on an ordinary screen (0 is the same; the test asks for more than 0.08, a limit chosen here, not taken from a standard). From the red of deleting: light 0.107 (was 0.049), dark 0.094 (was 0.092), strawberry 0.104 (was 0.086). From the warning colour: 0.138, 0.105 and 0.118. From Fat: 0.163, 0.173 and 0.261.
+  - In strawberry, Calories and Carbs are now 0.091 apart, where they were 0.137. Carbs did not change. In the pictures Calories is a bright orange and Carbs a brown one, and they are never neighbouring rings, but they are the closest pair of rings in any theme.
+  - Against the empty part of the ring the orange has 2.64 in light and 2.19 in strawberry, less than the red had (3.26 and 2.70). `measure` compares with the card, so it does not see this. A critic round should judge it.
+  - For Gate A, a decision for Kristian: keep this orange or choose another, looking above all at `docs/fix/shots/F-190/after/logmonth-strawberry-matcha.png`. Pictures of all three themes, before and after, are in that folder.
+  - `measure` does not count COL-04, so "1 → 0" rests on the test and the pictures. No count changed.
+  - Browser suite all green in its two parts (85 and 70, sign-in counted in both). `npm test` 226 pass, type check and `check:ui` clean, lint 0 errors and the same 27 warnings, coverage and guard pass.
+
 ## Gate lines
 
 GATE 0: AWAITING KRISTIAN 2026-12-22 Not every suite is green: four browser tests fail on two real app faults (question 5), and on GitHub a fifth failed by 0.1 ms (question 7). Everything else passed: coverage 825/825 mapped; baseline committed and matched on this PC and on GitHub; both scratch commits refused and reverted (docs/fix/red/gate0-guard.txt); guard, unit tests, lint, types and check:ui green on this PC and in CI run 51154902763 on 393cf8d. Kristian must confirm: (1) the backlog grouping, question 3; (2) how the four known failures count, question 5; (3) how to treat the frame-time test, question 7; (4) in GitHub settings, that main requires a pull request and blocks force pushes and deletion, leaving `ci` not required until it is green.
@@ -444,9 +456,9 @@ Run `node scripts/fix/coverage.mjs`. Stage the files, then run `node scripts/fix
 Gates 0 and L have passed. Phase A is under way (plan 4.4 and the phase A paragraph in section 6). Work through its rows in the order of `backlog.md`, one per run.
 
 1. First read the CI result of the newest pushed commit (steps below). The frame-time test of question 10 may be red.
-2. The F-002 focus test on progress should pass there from de3607a on. If it is red again, look at that first (see "F-002 focus test on progress" in the run log). Otherwise do F-190 (the first unblocked row in the backlog; try orange, as question 8 says), then F-016, then the lint, one per run.
+2. If anything else is red there, look at that first. Otherwise do F-016 (the last unblocked row of phase A), then the lint, one per run. After those come the critic rounds and Gate A (plan section 6), which needs before and after pictures of 14 routes in 3 themes in `docs/fix/shots/A/`. The Gate A summary must list the orange Calories ring and its strawberry picture as a decision for Kristian.
 3. A good order of work: run the new test and keep its output, make the fix, run the test again, and only then commit the test and the fix, one after the other. That way a wrong assertion is found before it is committed. Settle how the test is split up before that first run, because the old code cannot be brought back afterwards: `git stash` is denied, and so are `sed -i` and calling `eslint` directly (`npm run lint` works).
-4. For F-190 the colour is `--macro-calories` in `src/app/globals.css`, set in three themes. F-191 waits for question 10. For F-016 only the skeleton heights in `page-skeleton.tsx` (`lead` and `blocks`) are left, and it needs its own test.
+4. F-191 waits for question 10. For F-016 only the skeleton heights in `page-skeleton.tsx` (`lead` and `blocks`) are left, and it needs its own test.
 5. The design-scale lint (R6) also belongs to phase A. It must catch 20 px and the other sizes that LAY-01 lets through (see F-007 in the run log).
 6. Run `git add`, the guard and `git commit` as separate plain commands. One line that joined them with a shell variable was denied, and so was one that piped a test run through `sed` and `tee`.
 7. To save time, run the checks that do not depend on each other at the same time (unit tests, types, lint, `check:ui`, coverage, reading CI). The browser suite and the measurement each still run alone, because they share a port, a build folder and an account. The suite is faster in two parts, one after the other: first `test:e2e --workers=3 account badge calendar colour focus goals licence shadow shape size spacing type routes`, which only read, then `test:e2e a11y food perf rules sheets tabs train weigh`, which write or measure time and need the PC to themselves. Add each new spec to one of the two lists. For a row's pictures, add `-g F-NNN` to `shots.mjs` both times, so before and after hold the same set.
@@ -478,10 +490,10 @@ Only `measure --save` writes `docs/fix/baseline.json`; never edit it by hand. Te
 
 ```
 Phase: A (GATE A not yet run; gates 0 and L passed)
-Rows: 16 fixed / 0 red / 175 open / 0 wontfix (of 191), grouping approved and frozen
-This run: cause of the F-002 focus test failure found and repaired; the measuring helper was wrong, not the app
+Rows: 17 fixed / 0 red / 174 open / 0 wontfix (of 191), grouping approved and frozen
+This run: F-190 fixed (COL-04 1 → 0), orange as a trial until Gate A
 Baseline: unchanged, no count went up
-CI: on 749731c (before this repair) red on the F-002 focus test and the frame-time test (question 10)
-Next: F-190 orange Calories ring
+CI: on a1250fa (before F-190) red on the frame-time test only (question 10); the F-002 focus test passes again
+Next: F-016 skeleton heights set through inline styles
 Blocked: F-191 on question 10
 ```
