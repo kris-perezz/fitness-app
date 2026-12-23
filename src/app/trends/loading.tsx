@@ -1,5 +1,5 @@
 import { PageSkeleton } from "@/components/page-skeleton";
 
 export default function Loading() {
-  return <PageSkeleton blocks={[246, 246, 400]} />;
+  return <PageSkeleton blocks={["h-61.5", "h-61.5", "h-100"]} />;
 }

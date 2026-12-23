@@ -1,5 +1,6 @@
 import { Skeleton } from "@/components/ui/skeleton";
 import { PAGE, PAGE_SPLIT } from "@/lib/ui";
+import { cn } from "@/lib/utils";
 
 /**
  * Loading screens drawn from the same page containers as the screens they
@@ -18,10 +19,10 @@ export function PageSkeleton({
   /** The full-width primary button the tab screens open with. */
   button?: boolean;
   split?: boolean;
-  /** Height in px of a search field or legend that sits close to the first block. */
-  lead?: number;
-  /** Heights in px, top to bottom. */
-  blocks: number[];
+  /** Height class of a search field or legend that sits close to the first block. */
+  lead?: `h-${number}`;
+  /** Height classes, top to bottom. Written out in full, or Tailwind does not generate them. */
+  blocks: `h-${number}`[];
 }) {
   return (
     <main className={split ? PAGE_SPLIT : PAGE} aria-busy="true">
@@ -36,9 +37,9 @@ export function PageSkeleton({
           <Skeleton className="h-12 w-full rounded-lg" />
         </div>
       )}
-      {lead && <Skeleton className="mb-2 w-full rounded-xl" style={{ height: lead }} />}
+      {lead && <Skeleton className={cn("mb-2 w-full rounded-xl", lead)} />}
       {blocks.map((height, i) => (
-        <Skeleton key={i} className="w-full rounded-xl" style={{ height }} />
+        <Skeleton key={i} className={cn("w-full rounded-xl", height)} />
       ))}
     </main>
   );
