@@ -83,6 +83,8 @@ for (const sheet of SHEETS) {
 
   test(`L1: opening the sheet on ${sheet.page} does not move the page`, async ({ page }) => {
     await page.goto(sheet.page);
+    // The loading screen has a `main` of its own, which can vanish while it is being measured.
+    await page.locator("main:not([aria-busy])").waitFor();
     const main = page.locator("main").first();
     const before = (await main.boundingBox())!;
     await sheet.open(page);
