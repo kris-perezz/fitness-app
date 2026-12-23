@@ -390,6 +390,18 @@ Protection of main (2026-12-22): Kristian confirmed that GitHub requires a pull 
 
 - CI on 59f0bf7 (2026-12-23, run 51253524567, the first with F-013): `checks` and `measure` green, `test:e2e` 146 passed and 1 failed, only the desktop frame-time test on `/log` at 66.7 ms (question 10).
 
+- F-015, fixed pixel sizes (2026-12-23): the switch, the sheet's grab handle, submenus and the loading screen's title bar now use steps that grow with the text (c278e09).
+  - Red proof in `docs/fix/red/F-015.txt`: all three tests in `e2e/size.spec.ts` failed on the old code. They run at phone width only.
+  - The test found a visible fault: at 200% text the switch's thumb grew and its track did not, so the thumb hung outside. `docs/fix/shots/F-015/before/goals-200.png` and the same file in `after/` show it. The switch is now 18 px high instead of 18.4.
+  - The handle's old class of 100 px never applied, because the stylesheet of its library, vaul, outranks ordinary classes. It was 32 px wide on screen and still is, but now grows. The same stylesheet decides the handle's height (5 px), its grey (`#e2e2e4`) and its corners, so the classes for those do nothing either. That grey is the same in every theme, and the F-014 test cannot see it, because it is not in `src/`. No row names it; a critic round should judge it.
+  - Two of the review's places, the chart height and the month's day cells, were already changed by earlier rows.
+  - Not tested: submenus, which no screen uses, the small switch, which no screen uses either, and the loading title bar at large text. Only the search of `src/` covers those.
+  - Seen in the pictures, there before too: at 200% text the "Experimental" badge on Profile runs past the card's edge and hides the second switch. Whether a row covers it was not checked.
+  - COD-02 is 0 for the app and the registry components (was 1 and 6). No count went up.
+  - Browser suite all green in its two parts (83 and 70 tests, sign-in counted in both). `npm test` 226 pass, type check and `check:ui` clean, lint 0 errors and the same 27 warnings, coverage and guard pass.
+
+- CI on 02be2a8 (2026-12-23, run 51268033277, the first with F-014): `checks` and `measure` green, `test:e2e` 148 passed and 1 failed. The frame-time tests passed. The failure is new: `F-002 every Tab stop on progress shows its focus at 3:1`, in dark and strawberry, for the calendar day "Tuesday, December 1st, 2026". It passed on this PC in the same day's full run. The cause has not been looked for.
+
 ## Gate lines
 
 GATE 0: AWAITING KRISTIAN 2026-12-22 Not every suite is green: four browser tests fail on two real app faults (question 5), and on GitHub a fifth failed by 0.1 ms (question 7). Everything else passed: coverage 825/825 mapped; baseline committed and matched on this PC and on GitHub; both scratch commits refused and reverted (docs/fix/red/gate0-guard.txt); guard, unit tests, lint, types and check:ui green on this PC and in CI run 51154902763 on 393cf8d. Kristian must confirm: (1) the backlog grouping, question 3; (2) how the four known failures count, question 5; (3) how to treat the frame-time test, question 7; (4) in GitHub settings, that main requires a pull request and blocks force pushes and deletion, leaving `ci` not required until it is green.
@@ -420,16 +432,16 @@ Run `node scripts/fix/coverage.mjs`. Stage the files, then run `node scripts/fix
 
 Gates 0 and L have passed. Phase A is under way (plan 4.4 and the phase A paragraph in section 6). Work through its rows in the order of `backlog.md`, one per run.
 
-1. First read the CI result of the newest pushed commit (steps below). No failures are known any more, except that the frame-time test of question 10 may be red.
-2. Then F-015: fixed pixel sizes in components without a reason (COD-02, 1 in the app and 6 in the registry components). `measure` counts this rule, so its counts should reach 0.
-   - `scanCode` in `scripts/fix/measure/code.mjs` returns each place with file and line. The last test of `e2e/colour.spec.ts` shows how a test reads it; use `["COD-02"]`.
-   - Replace a size with a step of the scale where one fits. Where the exact number is needed, say why in a comment on the line or right above it, with the same number in it; the rule accepts that. Do not write such a comment only to silence the count.
-   - Four of the registry places are probably the rem margins in `input-group.tsx` (see "Re-measure slice 4" in the run log).
+1. First read the CI result of the newest pushed commit (steps below). The frame-time test of question 10 may be red.
+2. Then, before any new row (plan section 8), find out why `F-002 every Tab stop on progress` failed on GitHub (see "CI on 02be2a8" in the run log). It is not known whether the test or the app is at fault.
+   - The test is in `e2e/focus.spec.ts` and measures with `collectFocus` in `scripts/fix/measure/marks.mjs`. One idea, not checked: the calendar moves focus or marks its focused day a moment after the focus arrives, as the select list did in "F-003 test, chance failure". That entry and "L1 sheet test, chance failure" show how such causes were proven, including how to slow Chrome down.
+   - If the test is at fault, repair it without changing an assertion, a limit or a timeout. If the app is, reopen F-002. If neither can be shown in that run, add a `flaky` row.
+   - After that come F-190 (the first unblocked row in the backlog; try orange, as question 8 says), F-016, then the lint, one per run.
 3. A good order of work: run the new test and keep its output, make the fix, run the test again, and only then commit the test and the fix, one after the other. That way a wrong assertion is found before it is committed. Settle how the test is split up before that first run, because the old code cannot be brought back afterwards: `git stash` is denied, and so are `sed -i` and calling `eslint` directly (`npm run lint` works).
-4. F-190 is unblocked: try orange, as question 8 says. F-191 waits for question 10. After F-015 comes F-016 (only the skeleton heights in `page-skeleton.tsx:37` are left, and it needs its own test), then the lint below.
+4. For F-190 the colour is `--macro-calories` in `src/app/globals.css`, set in three themes. F-191 waits for question 10. For F-016 only the skeleton heights in `page-skeleton.tsx` (`lead` and `blocks`) are left, and it needs its own test.
 5. The design-scale lint (R6) also belongs to phase A. It must catch 20 px and the other sizes that LAY-01 lets through (see F-007 in the run log).
 6. Run `git add`, the guard and `git commit` as separate plain commands. One line that joined them with a shell variable was denied, and so was one that piped a test run through `sed` and `tee`.
-7. To save time, run the checks that do not depend on each other at the same time (unit tests, types, lint, `check:ui`, coverage, reading CI). The browser suite and the measurement each still run alone, because they share a port, a build folder and an account. The suite is faster in two parts, one after the other: first `test:e2e --workers=3 account badge calendar colour focus goals licence shadow shape spacing type routes`, which only read, then `test:e2e a11y food perf rules sheets tabs train weigh`, which write or measure time and need the PC to themselves. Add each new spec to one of the two lists. For a row's pictures, add `-g F-NNN` to `shots.mjs` both times, so before and after hold the same set.
+7. To save time, run the checks that do not depend on each other at the same time (unit tests, types, lint, `check:ui`, coverage, reading CI). The browser suite and the measurement each still run alone, because they share a port, a build folder and an account. The suite is faster in two parts, one after the other: first `test:e2e --workers=3 account badge calendar colour focus goals licence shadow shape size spacing type routes`, which only read, then `test:e2e a11y food perf rules sheets tabs train weigh`, which write or measure time and need the PC to themselves. Add each new spec to one of the two lists. For a row's pictures, add `-g F-NNN` to `shots.mjs` both times, so before and after hold the same set.
 
 How to read a CI result:
 
@@ -458,10 +470,10 @@ Only `measure --save` writes `docs/fix/baseline.json`; never edit it by hand. Te
 
 ```
 Phase: A (GATE A not yet run; gates 0 and L passed)
-Rows: 15 fixed / 0 red / 176 open / 0 wontfix (of 191), grouping approved and frozen
-This run: F-014 fixed (COD-01 app 5 → 0, registry 8 → 0)
+Rows: 16 fixed / 0 red / 175 open / 0 wontfix (of 191), grouping approved and frozen
+This run: F-015 fixed (COD-02 app 1 → 0, registry 6 → 0)
 Baseline: 2 counts lower, no count went up
-CI: on 59f0bf7 (before this fix) red only on the frame-time test of question 10
-Next: F-015 fixed pixel sizes
+CI: on 02be2a8 (before this fix) red only on the F-002 focus test for progress
+Next: find the cause of that CI failure, then F-190 orange Calories ring
 Blocked: F-191 on question 10
 ```
