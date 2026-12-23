@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./test";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
 const ROUTES = [

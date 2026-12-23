@@ -4,6 +4,9 @@ import { generatedFood } from "../../src/lib/recipe.ts";
 
 /** A Tuesday. Fixed, so a clock frozen on this day always shows the same screens. */
 export const SEED_TODAY = "2026-12-22";
+export const SEED_ZONE = "America/Edmonton";
+/** Early afternoon in SEED_ZONE: lunch is logged and dinner is not, as the seed leaves today. */
+export const SEED_NOW = `${SEED_TODAY}T20:00:00.000Z`;
 
 const DAY_MS = 86_400_000;
 const day = (ago) => new Date(Date.parse(SEED_TODAY) - ago * DAY_MS).toISOString().slice(0, 10);

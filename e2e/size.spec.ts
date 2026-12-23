@@ -1,5 +1,5 @@
 import { readdirSync, readFileSync } from "node:fs";
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Page } from "./test";
 import { scanCode } from "../scripts/fix/measure/code.mjs";
 import { OVERLAYS } from "../scripts/fix/measure/overlays.mjs";
 import { SCREENS } from "../scripts/fix/measure/screens.mjs";

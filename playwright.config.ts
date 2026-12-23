@@ -1,5 +1,6 @@
 import { defineConfig } from "@playwright/test";
 import { assertLocalSupabase } from "./scripts/fix/local-only.mjs";
+import { SEED_NOW, SEED_ZONE } from "./scripts/fix/seed-data.mjs";
 
 // Before the env file loads, so a file cannot quietly allow production.
 assertLocalSupabase();
@@ -20,7 +21,10 @@ export default defineConfig({
   expect: { timeout: 10_000 },
   // Production build: Next does not prefetch in dev, so tab speed is untestable there.
   webServer: {
-    command: "npm run build && npx next start -p 3100",
+    // The test data ends on a fixed day, so the server stays on it; e2e/test.ts does the same for the browser.
+    command:
+      "npm run build && node --import ./scripts/fix/measure/clock.mjs node_modules/next/dist/bin/next start -p 3100",
+    env: { FROZEN_NOW: SEED_NOW },
     url: "http://localhost:3100/login",
     // Never reuse: a server left from an older build 500s on the new chunks.
     reuseExistingServer: false,
@@ -31,6 +35,7 @@ export default defineConfig({
     channel: "chrome",
     viewport: { width: 390, height: 844 },
     hasTouch: false,
+    timezoneId: SEED_ZONE,
     trace: "retain-on-failure",
   },
   projects: [

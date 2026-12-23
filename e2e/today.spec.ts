@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./test";
 import { contrastOf } from "../scripts/fix/measure/contrast.mjs";
 import * as paint from "../scripts/fix/measure/paint.mjs";
 import { SCREENS } from "../scripts/fix/measure/screens.mjs";
@@ -6,10 +6,6 @@ import * as shown from "../scripts/fix/measure/shown.mjs";
 import { shot } from "./shots";
 
 const THEMES = ["dark", "light", "strawberry-matcha"];
-
-/** A zone where it is about noon, because the app starts a new day only at 04:00. */
-const ahead = 12 - new Date().getUTCHours();
-test.use({ timezoneId: ahead === 0 ? "Etc/GMT" : `Etc/GMT${ahead > 0 ? "-" : "+"}${Math.abs(ahead)}` });
 
 type Mark = { color: number[]; layers: number[][] };
 

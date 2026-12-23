@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Page } from "./test";
 
 async function discardSession(page: Page) {
   await page.getByRole("button", { name: /^(Discard|Delete) session$/ }).click();

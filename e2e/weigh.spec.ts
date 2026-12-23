@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./test";
 
 test("a weigh-in saves, lists and deletes for good", async ({ page }) => {
   await page.goto("/progress");

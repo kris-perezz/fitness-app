@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./test";
 import { shot } from "./shots";
 
 test("F-129 the rate slider and the switches on Profile have a name", async ({ page }) => {

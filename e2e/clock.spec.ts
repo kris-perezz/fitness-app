@@ -1,5 +1,5 @@
 import { readdirSync, readFileSync } from "node:fs";
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./test";
 import { SEED_TODAY } from "../scripts/fix/seed-data.mjs";
 
 test("F-197 the server and the browser are on the last day of the test data", async ({ page }) => {

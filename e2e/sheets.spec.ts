@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Page } from "./test";
 
 const addFood = (page: Page) => page.getByRole("button", { name: "Add food to Breakfast" });
 const drawer = (page: Page) => page.getByRole("dialog");

@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Page } from "./test";
 
 const search = (page: Page) => page.getByPlaceholder("Search for a food");
 

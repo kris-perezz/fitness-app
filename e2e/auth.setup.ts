@@ -1,4 +1,4 @@
-import { test as setup, expect } from "@playwright/test";
+import { test as setup, expect } from "./test";
 
 setup("sign in and set targets", async ({ page }) => {
   const { TEST_EMAIL, TEST_PASSWORD } = process.env;

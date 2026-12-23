@@ -21,7 +21,7 @@ import { collectBoxes } from "./measure/scale.mjs";
 import { SCREENS } from "./measure/screens.mjs";
 import * as shown from "./measure/shown.mjs";
 import { collectTargets } from "./measure/targets.mjs";
-import { SEED_TODAY } from "./seed-data.mjs";
+import { SEED_NOW, SEED_ZONE as ZONE } from "./seed-data.mjs";
 
 // The numbers must come from the seeded user, so not even the production opt-in may let it through.
 assertLocalSupabase({ ...process.env, ALLOW_PROD_TEST_USER: undefined });
@@ -32,7 +32,6 @@ const BASELINE = new URL("../../docs/fix/baseline.json", import.meta.url);
 const NEXT ="node_modules/next/dist/bin/next";
 const PORT = "3101";
 const BASE = `http://localhost:${PORT}`;
-const ZONE = "America/Edmonton";
 const TABS = 10;
 const PHONE = { width: 390, height: 844 };
 // The stored name of each theme, which is also its class on <html>.
@@ -42,9 +41,8 @@ const OPENED = { ...OVERLAYS, ...MESSAGES };
 const { TEST_EMAIL, TEST_PASSWORD } = process.env;
 if (!TEST_EMAIL || !TEST_PASSWORD) throw new Error("Run this through with-local-db.mjs");
 
-// Early afternoon in ZONE: lunch is logged and dinner is not, as the seed leaves today.
 const otherMoment = process.argv.find((a) => a.startsWith("--now="))?.slice(6);
-const now = otherMoment ?? `${SEED_TODAY}T20:00:00.000Z`;
+const now = otherMoment ?? SEED_NOW;
 const save = process.argv.includes("--save");
 const shots = process.argv.find((a) => a.startsWith("--shots="))?.slice(8);
 if (save && otherMoment) throw new Error("--save needs the seed's own moment, so leave out --now");

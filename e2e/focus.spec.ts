@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Page } from "./test";
 import { collectFocus, unseen } from "../scripts/fix/measure/marks.mjs";
 import { OVERLAYS } from "../scripts/fix/measure/overlays.mjs";
 import * as paint from "../scripts/fix/measure/paint.mjs";

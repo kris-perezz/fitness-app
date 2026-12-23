@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./test";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 
 const ROUTES = ["/log", "/train", "/progress", "/goals", "/trends", "/recipes"];

@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Page } from "./test";
 
 // One test per rule in docs/parked/ui-rules.md, run at phone and desktop width.
 
