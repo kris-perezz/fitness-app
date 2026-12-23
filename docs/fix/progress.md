@@ -677,6 +677,17 @@ Protection of main (2026-12-22): Kristian confirmed that GitHub requires a pull 
   - The helper `wear` in `contrast.spec.ts` changes the theme for all tests there. No assertion changed.
   - Browser suite all green in its two parts (134 and 72, sign-in counted in both). `measure --save`: 0 lower, 56 new. `npm test` 246 pass, type check and `check:ui` clean, lint 0 errors and the same 27 warnings, coverage and guard pass.
 
+- CI on ce675e0 (2026-12-23, run 51347671032, the first with F-200): `checks` and `measure` green; `test:e2e` was still running when this run ended, so its result has to be read again.
+
+- G3 of critic round 4, the error on the sign-in and new-password pages (2026-12-23): fixed under F-194 (test 0b1fb39, fix 0f740de). The error now stands in the registry's `Alert`, whose card colour is solid, so the drifting pink is no longer behind the text. The red did not change.
+  - Red proof in `docs/fix/red/F-194-pink.txt`: both new tests in `e2e/contrast.spec.ts` had 3.51 in strawberry, where 4.5 is needed. Dark and light passed before too. The test paints the page in the three pinks at full strength, all overlapping, which is worse than the drift ever gets; it leaves out the fine grain.
+  - The critic named three places. The third, on the "Sent to" screen of sign-in, could never show: every way to that screen clears the error first. It was removed instead of changed.
+  - `Alert` also has the role `alert`, so screen readers should now read the error out when it appears. That was not tested with one.
+  - A trap for later: `AlertDescription` inside a red `Alert` fades the red to 90%, which was not checked for contrast. Put the text straight into `Alert`, as here.
+  - The new-password test fakes the answer to the save, so the test user keeps its password. The sign-in test opens `/login?error=expired`; a wrong password shows its message in the same place but was not tested. Widths other than phone were not tested either.
+  - Two of the six "after" pictures were looked at: sign-in in strawberry and the new password in dark. The Gate A pictures do not include these pages.
+  - Browser suite all green in its two parts (136 and 72, sign-in counted in both). `measure` gave "baseline: ok, 0 lower"; it does not open these pages. `npm test` 246 pass, type check and `check:ui` clean, lint 0 errors and the same 27 warnings, coverage and guard pass.
+
 ## Gate lines
 
 GATE 0: AWAITING KRISTIAN 2026-12-22 Not every suite is green: four browser tests fail on two real app faults (question 5), and on GitHub a fifth failed by 0.1 ms (question 7). Everything else passed: coverage 825/825 mapped; baseline committed and matched on this PC and on GitHub; both scratch commits refused and reverted (docs/fix/red/gate0-guard.txt); guard, unit tests, lint, types and check:ui green on this PC and in CI run 51154902763 on 393cf8d. Kristian must confirm: (1) the backlog grouping, question 3; (2) how the four known failures count, question 5; (3) how to treat the frame-time test, question 7; (4) in GitHub settings, that main requires a pull request and blocks force pushes and deletion, leaving `ci` not required until it is green.
@@ -711,9 +722,10 @@ Gates 0 and L have passed. Phase A is under way (plan 4.4 and the phase A paragr
 2. **Now: the grader for critic round 4**, one problem per run, test first. The proof and a suggested repair for each are in `docs/fix/critic/A-4.md`, sections C and E. In this order:
    - Done: G1, red delete buttons under a mouse (F-199).
    - Done: G2, the text of a disabled main button (F-200).
-   - **G3, next:** the error on the sign-in and new-password pages drops to 4.27 on strawberry's drifting pink, where 4.5 is needed. It belongs to F-194, which is `fixed`: add the new test to that row's `test` text in `scripts/fix/causes.mjs`, rerun `backlog.mjs`, and add the new commits to the row. Put the error on something solid instead of darkening the red, which would also change every Delete button. The three places are two in `login/page.tsx` and one in `reset-password/page.tsx`; make them share one piece. Test the new-password page with a faked answer, so the test user keeps its password. The painted background moves, so let the test calculate against the strongest pink, as the F-196 unit test in `src/lib/theme-contrast.test.mts` does, or pause the drift's animations and set their `currentTime`. New browser tests go into `e2e/contrast.spec.ts`, where `wear` sets the theme.
-   - **G4:** the track of the rate slider (new row, F-201).
+   - Done: G3, the error on the sign-in and new-password pages (F-194).
+   - **G4, next:** the empty part of the rate slider on Profile has 1.18 to 1.21 against the card, where 3 is needed. New row F-201 (`critic A-4`, S3, COL-02, screen `goals`): add it to `scripts/fix/causes.mjs` and run `backlog.mjs`. The place is `bg-muted` on `slider-track` in `src/components/ui/slider.tsx`; the critic suggests `bg-input`, as on a switch that is off. Check the filled part against it: in strawberry the green `--primary` and `--input` are about equally dark, so the two parts may differ in hue only (estimated from the values, not measured). If so, the thumb still shows where the filled part ends; decide whether that is enough, or make the filled part differ in another way, such as its thickness, and record the choice. Test the track in all three themes, and let `collectFields` in `scripts/fix/measure/marks.mjs` count slider tracks too, seen failing first.
    - **G5:** the corners of the chart bars (F-012).
+   - For a row that already exists, `backlog.mjs` keeps the `test` column as it is: after changing `causes.mjs`, edit that column in `backlog.md` by hand.
    - Then take the "after" pictures again and write the Gate A line, both as step 5 describes. There is no fifth critic round.
    - D4 of round 2 waits for question 11.
    - If the F-006 test in `e2e/account.spec.ts` fails again, read its entry in the run log first.
@@ -728,7 +740,7 @@ Gates 0 and L have passed. Phase A is under way (plan 4.4 and the phase A paragr
    - Done: critic round 3, in `docs/fix/critic/A-3.md`.
    - Done: the grader for round 3, and the "after" pictures again.
    - Done: critic round 4, the last one, in `docs/fix/critic/A-4.md`.
-   - Now (step 2): the grader for round 4, G3 to G5 (G1 and G2 are done). Then the "after" pictures again, then the gate line.
+   - Now (step 2): the grader for round 4, G4 and G5 (G1 to G3 are done). Then the "after" pictures again, then the gate line.
    - The Gate A line is AWAITING KRISTIAN, with the evidence of plan section 6. It must list these decisions for Kristian: the orange Calories ring (picture `docs/fix/shots/F-190/after/logmonth-strawberry-matcha.png`), 16 or 24 px at the sides of sheets, the square marks on calendar days (F-012), the smaller rings on the month screen (F-009), and questions 10 and 11. With the orange, say that against the empty part of the ring it has only 2.64 in light and 2.19 in strawberry. Also say that strawberry's green is now the locked `#4e6d1e`, and that amber text in light and strawberry is now brownish (F-193), and that text fields and toggles have a much clearer edge (F-196).
 6. Run `git add`, the guard and `git commit` as separate plain commands, and wait for the guard's answer before committing. One line that joined them with a shell variable was denied, and so was one that piped a test run through `sed` and `tee`.
 7. To save time, run the checks that do not depend on each other at the same time (unit tests, types, lint, `check:ui`, coverage, reading CI). The browser suite and the measurement each still run alone, because they share a port, a build folder and an account. The suite is faster in two parts, one after the other: first `test:e2e --workers=3 account badge calendar clock colour contrast field focus goals licence shadow shape size spacing toast type routes`, which leave the data as it is, then `test:e2e a11y food perf rules sheets tabs today train weigh`, which write or measure time and need the PC to themselves. Add each new spec to one of the two lists. For a row's pictures, add `-g F-NNN` to `shots.mjs` both times, so before and after hold the same set.
@@ -761,9 +773,9 @@ Only `measure --save` writes `docs/fix/baseline.json`; never edit it by hand. Te
 ```
 Phase: A (GATE A not yet run; gates 0 and L passed)
 Rows: 27 fixed / 0 red / 173 open / 0 wontfix (of 200), grouping approved and frozen
-This run: F-200 fixed (G2 of critic round 4: the text of a disabled main button in strawberry, COL-07 there 3 → 0)
-Baseline: no count went up; 56 new counts, all 0
-CI: checks and measure green on 0afc638, test:e2e red only on the frame-time test (question 10); has not run on afdbcfe yet
-Next: G3 of critic round 4 (the error on the sign-in and new-password pages in strawberry), row F-194
+This run: G3 of critic round 4 fixed under F-194 (the sign-in and new-password errors in strawberry, 2 failing tests → 0)
+Baseline: no count changed
+CI: checks and measure green on ce675e0, test:e2e still running there; has not run on 0f740de yet
+Next: G4 of critic round 4 (the track of the rate slider), new row F-201
 Blocked: F-191 on question 10; D4 of critic round 2 on question 11
 ```
