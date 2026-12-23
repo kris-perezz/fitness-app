@@ -590,20 +590,14 @@ export function GoalsForm({
         <ThemeToggle />
       </Card>
 
-      {/* Its own card, away from the settings. Sign out is not a preference, and
-          a row that ends the session should not sit in the same box as one that
-          changes a colour.
-
-          A quiet list row like Appearance above, not a filled destructive
-          button -- a solid colour block inside a card reads as a
-          clipped rectangle rather than a row. Destructive stays legible in the
-          colour of the label and icon instead. */}
+      {/* Its own card, because ending the session is not a preference. Not red:
+          signing out loses nothing, and red is kept for deleting and errors. */}
       <Card className={SURFACE}>
         <form action={signOut}>
           <Button
             type="submit"
             variant="ghost"
-            className="h-12 w-full justify-start rounded-none px-4 text-[15px] font-normal text-destructive"
+            className="h-12 w-full justify-start rounded-none px-4 text-[15px] font-normal"
           >
             <LogOut className="size-4" /> Sign out
           </Button>
