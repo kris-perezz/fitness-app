@@ -50,6 +50,7 @@ Phase: B (the 16 proven bugs). Phases 0, L and A are done.
 10. (Needed before `ci` becomes required on main) The frame-time test failed on GitHub again, on a52f2b8, and this time not by a hair: opening the sheet on `/log` and `/recipes` at desktop width took 66.7 and 66.8 ms for the longest frame, where the limit is 51. That is one whole extra frame, so your 1 ms allowance does not cover it. Both passed in the run before, and both pass on this PC. It failed again in the next run, on 775fcf8, at 83.4 and 66.7 ms, passed on 29085ce, failed on 6e7b38e at 66.7 and 66.6 ms, passed on 1c2b275, failed on 32af9ea on `/log` at 66.7 ms, failed on 0f27a24 on `/log` and `/recipes` at 83.4 and 66.7 ms, passed on 7cdcba8, failed on c9de29f on `/log` at 66.6 ms, failed on f68b492 on `/log` and `/recipes` at 66.7 ms, passed on 1c43c29, failed on eebcb6d on `/log` at 66.7 ms, failed on 18e4180 on `/log` at 66.7 ms, failed on 17ebae7 on `/log` and `/recipes` at 66.7 ms, passed on 500e811, failed on 59f0bf7 on `/log` at 66.7 ms, passed on 02be2a8, failed on 749731c on `/log` and `/recipes` at 66.7 and 66.6 ms, failed on a1250fa on `/log` and `/recipes` at 116.7 and 66.7 ms, passed on 96b8076, 0bcc162 and 3bb9a6a, and failed on b9e7fbe on `/log` and `/recipes` at 66.7 ms, on a34d311 on `/log` at 66.7 ms, on ddbfa31 on `/log` at 66.6 ms, on 68b6497 on `/log` and `/recipes` at 66.7 ms, on 5fb90f3 on both at 66.7 ms, on 80734fe on `/log` at 66.6 ms, on f8cd4dd on both at 66.8 and 66.7 ms, on 52660ff on both at 66.7 and 66.6 ms, on da1d571 on both at 83.3 and 66.7 ms, on 698484b on both at 66.8 and 66.7 ms, and on fc9430f on both at 66.7 ms, passed on 57e02bb, and failed on 0afc638 on both at 83.2 and 66.8 ms, on ce675e0 on both at 66.7 and 66.8 ms, on 3b39ca7 and 2ca94c1 on `/log` at 66.7 ms, on 5e85362 on both at 66.7 ms, on 8427a5f on both at 66.7 ms, and on 5afb614 on `/log` at 66.7 ms, and passed on 1477507, and failed on 3dac9a2 on both at 66.7 and 66.8 ms. How should F-191 be treated? It is `open` again. No run may change the limit.
    - Suggestion: run the frame-time tests only on this PC and leave them out of CI, because GitHub's shared machines have no graphics card and vary in speed. That switches a test off in CI, so it needs your approval in the row.
    - The alternative is to keep them in CI and accept that `ci` is sometimes red without a change to the app.
+   - **Answered by Kristian, 2026-12-23:** "PC only". The test is skipped when `CI` is set (a9f7b63), so F-191 is `fixed`. Every full run on this PC still has to pass it.
 
 11. (Needed at Gate A) Which colours should strict mode use? On a finished day it shows "over" in red and "short" in amber, for calories and all three macros. The locked scale in plan 4.4 keeps red for deleting and errors, and amber for Fat. Critic round 2 found this (D4 in `docs/fix/critic/A-2.md`).
    - Suggestion: keep both colours and record strict mode as an exception to the scale. The words "over" and "short" stand beside the macro figures, and strict mode is something the user switches on.
@@ -64,7 +65,7 @@ Phase: B (the 16 proven bugs). Phases 0, L and A are done.
 13. (Gate A) What did Kristian decide about the rest of the list?
    - **Kristian, 2026-12-23:** "Approve gate A".
    - Passed on by another Claude session the same evening as Kristian's answers: the sides of sheets stay 20 px for now, the square calendar marks and the smaller month rings are good, and strict mode keeps red and amber as an exception to the scale (question 11). None of these changes the app.
-   - The same session says Kristian agreed to run the frame-time tests only on this PC (question 10). That switches a test off in CI, so do not do it until Kristian confirms it here. The approval now in the F-191 row covers only the 51 ms limit.
+   - The frame-time tests run only on this PC. Kristian confirmed this later the same evening (question 10).
 
 Protection of main (2026-12-22): Kristian confirmed that GitHub requires a pull request and blocks force pushes and deletion. `ci` stays not required until it is green.
 
@@ -836,14 +837,14 @@ Run `node scripts/fix/coverage.mjs`. Stage the files, then run `node scripts/fix
 
 Gates 0, L and A have passed. Phase B is next. What Kristian decided for Gate A is in question 13.
 
-1. First read the CI result of the newest pushed commit (steps below). The last fully green one is 1477507. The frame-time test of question 10 may be red.
+1. First read the CI result of the newest pushed commit (steps below). The last fully green one is 1477507. CI skips the frame-time test from a9f7b63 on, so any red there is new.
 2. **Now: phase B, one row per run.**
    - F-017 to F-021, F-023, F-028 and F-029 are fixed. **Next is F-022 (bug B-06):** the axis labels of the charts are the chart library's grey (`#666`), 3.12:1 on a dark card where 4.5 is needed, on Progress, Trends, Train and a lift's page. Read from the code and not checked: `chart.tsx` has a class meant to colour them (`[&_.recharts-cartesian-axis-tick_text]:fill-muted-foreground`), which apparently does not match what the library draws. All axes that show labels take their `tick` from `AXIS_TICK` in `src/lib/chart.ts`, which sets only a font size, so a `fill` of `var(--muted-foreground)` there may be the one shared place. Check the goal line's label and the y-axis of `volume-bars.tsx` too. The test should read the painted colour of every axis label in all three themes, on Progress, Trends, Train and a lift; `e2e/colour.spec.ts` or `contrast.spec.ts` can hold it. `measure` counts this under COL-01, dark, on those four screens, so the baseline must fall. It does not count COL-05 (see `unmeasured.json`).
    - After that: F-027, then **F-030, which is mostly done already.** The F-021 fix brought all seven weekdays back at 200% text. What is left of bug B-14 is the ring legend above the month calendar, which does not wrap ("Fat" is cut, the 1 left under A11Y-06 on `logmonth`). Take its red proof from the legend and the width of the page, and check that the rings do not cover the numbers below them. Then follow the order of `backlog.md`. Gate B also needs each repro run on the Vercel preview.
    - For a row that already exists, `backlog.mjs` keeps the `test` column as it is: after changing `causes.mjs`, edit that column in `backlog.md` by hand.
    - If the F-006 test in `e2e/account.spec.ts` fails again, read its entry in the run log first.
 3. A good order of work: run the new test and keep its output, make the fix, run the test again, and only then commit the test and the fix, one after the other. That way a wrong assertion is found before it is committed. Settle how the test is split up before that first run. To see old code again, commit first, then use `git restore --source=<hash> -- src` and undo it with `git restore -- src`. `git stash`, `sed -i` and calling `eslint` directly are denied (`npm run lint` works).
-4. F-191 waits for question 10.
+4. F-191 is fixed. Run the frame-time test in its usual list of specs: on its own it always fails, because the first sheet in a new browser is slow (question 6).
 5. The "after" pictures of phase A, and what has been done:
    - The pictures are as of a881da8 and up to date. The command to take them again: `node scripts/fix/with-local-db.mjs measure --shots=docs/fix/shots/A/after`, with the local stack running and the PC to itself. It makes the same 42 pictures as `before/` and measures nothing. Look at some of them, and check that the contact address on privacy and terms is painted over before committing (R11). Take them again if a later critic round changes how the app looks.
    - Done: critic round 1, in `docs/fix/critic/A-1.md`.
@@ -861,9 +862,9 @@ How to read a CI result:
 
 1. Check in `docs/fix/runner/log.txt` that the push worked.
 2. Read the result with WebFetch, no login needed; this works. `git remote -v` gives OWNER/REPO. Start with `https://api.github.com/repos/OWNER/REPO/commits/HASH/check-runs`, which lists the jobs, then `.../actions/runs/RUN_ID/jobs` for each job's steps, and `.../check-runs/JOB_ID/annotations` for the failures (a job's id is also its check run's id). The next run starts seconds after the push, so CI will still be busy. WebFetch keeps an answer for 15 minutes: add something new to the address, such as `?per_page=51`, to ask again.
-3. Expected red: now and then the desktop frame-time test (question 10), which turns `test:e2e` and `ci` red. Do not hide that in the workflow.
+3. Nothing is expected to be red from a9f7b63 on. Four frame-time tests show as skipped (question 10). Older commits may be red on them.
 4. `measure` gives no higher count on Linux than on Windows. If that changes, do not raise the baseline; record what differs from the annotation.
-5. The frame-time tests in `rules.spec.ts` sit right at their limit on GitHub (question 7). `perf.spec.ts` passed there. Do not raise any limit without approval (R1).
+5. The frame-time tests in `rules.spec.ts` run only on this PC. `perf.spec.ts` still runs on GitHub. Do not raise any limit without approval (R1).
 6. The email check in the guard is skipped in CI, because the address file is not committed. That is expected; the runner checks it on this PC before pushing.
 7. The browser suite passes on a day after 2026-12-22 since F-197, because its clock is frozen. A full run takes about four minutes. On this PC, run it alone: it shares one account and one build folder with the measurement, and some of its tests measure time.
 
@@ -884,10 +885,10 @@ Only `measure --save` writes `docs/fix/baseline.json`; never edit it by hand. Te
 
 ```
 Phase: B (gates 0, L and A passed)
-Rows: 35 fixed / 0 red / 166 open / 0 wontfix (of 201), grouping approved and frozen
+Rows: 36 fixed / 0 red / 165 open / 0 wontfix (of 201), grouping approved and frozen
 This run: F-021, F-028 and F-029 fixed (calendars on small, large-text and sideways phones)
 Baseline: A11Y-06 down by 127 on four views; no count went up
 CI: on 3dac9a2 red only on the frame-time test; not run yet on this run's commits
 Next: F-022, the chart labels are too faint in the dark theme
-Blocked: F-191 on question 10
+Blocked: nothing
 ```
