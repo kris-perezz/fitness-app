@@ -1202,6 +1202,12 @@ Protection of main (2026-12-22): Kristian confirmed that GitHub requires a pull 
   - Not covered: calm mode, a finished day with "over" or "short" under the figures, the loading screen's height at large text, other themes than the system's, a real phone and Safari.
   - Browser suite green in its two parts (260 and 117, sign-in counted in both), run on the final code. `npm test` 252 pass, type check and `check:ui` clean, lint 0 errors and 27 warnings, coverage and guard pass.
 
+- Critic round 4 for phase B, the last one (2026-12-24): `docs/fix/critic/B-4.md`. The red proofs of F-214 to F-220 are real (23 of 29 tests failed on the old code, the other six are guards), and no test was weakened. Six missed problems, M1 to M6.
+  - The worst is M1: turning a phone on its side while a sheet is open wipes what was typed in five of the seven sheets tried, on phones at least 768 px wide that way.
+  - Nothing in `src/` or in a committed test changed, so the browser suite, `measure`, unit tests and lint were not run again. Types, coverage and guard pass. The test users were seeded again at the end, and the scratch spec `e2e/zz-critic.spec.ts` is empty.
+
+- CI on 3a4ba52 (the first with F-220), read on 2026-12-24: `checks` and `measure` are green. `test:e2e` was still running when this was written, so it has to be read again. It is also the first run that can show F-219 green on GitHub.
+
 ## Gate lines
 
 GATE 0: AWAITING KRISTIAN 2026-12-22 Not every suite is green: four browser tests fail on two real app faults (question 5), and on GitHub a fifth failed by 0.1 ms (question 7). Everything else passed: coverage 825/825 mapped; baseline committed and matched on this PC and on GitHub; both scratch commits refused and reverted (docs/fix/red/gate0-guard.txt); guard, unit tests, lint, types and check:ui green on this PC and in CI run 51154902763 on 393cf8d. Kristian must confirm: (1) the backlog grouping, question 3; (2) how the four known failures count, question 5; (3) how to treat the frame-time test, question 7; (4) in GitHub settings, that main requires a pull request and blocks force pushes and deletion, leaving `ci` not required until it is green.
@@ -1267,7 +1273,15 @@ Gates 0, L and A have passed. Phase B is next. What Kristian decided for Gate A 
      5. Done: K5, confirmations taller than a small phone (F-218).
      6. Done: K6, the sheet for editing a food on a phone on its side (F-219).
      7. Done: K7, the three macros on Food (F-220).
-   - **Start here: critic round 4, the last one, in `docs/fix/critic/B-4.md`.** The rows to judge are F-214 to F-220. Points left for a critic are marked "For a critic" in their run log entries. New rows of its grader go into `scripts/fix/causes.mjs` with the source `critic B-4`, phase B, followed by `node scripts/fix/backlog.mjs`. It judges above all the grader's work since `B-3.md`. Red proofs: put back the old `src/` with `git restore --source=bebe082 -- src` (the code round 3 judged), run the tests of the new rows, then `git restore -- src`. The critic judges only: no change in `src/` or to a committed test. It must list at least five missed problems with proof, or say that none were found. Its grader follows, and then the Gate B line. Questions 14 and 15 are answered and say on what terms it can pass.
+   - Done: critic round 4, the last one, in `docs/fix/critic/B-4.md`.
+   - **Start here: the grader for round 4, M1 to M6.** One cause per run, test first. Section F of `B-4.md` says how to fix and test each one. New rows go into `scripts/fix/causes.mjs` with the source `critic B-4`, phase B, from F-221 on, followed by `node scripts/fix/backlog.mjs`.
+     1. **Next: M1, turning the phone wipes what was typed in a sheet (F-221).** `Drawer` in `src/components/ui/drawer.tsx` changes from a sheet to a modal at 48rem while it is open, which builds its content anew. Let it keep the kind it opened with until it closes. The test types in the seven sheets that `B-4.md` names, turns 390 × 844 to 844 × 390 and back, and expects the same text and step. Afterwards look at the tests in `e2e/large-text.spec.ts` that change the size with a sheet open (F-204, F-206 and the F-217 tests about boxes).
+     2. M2, Food says "Nothing logged" about days it could not load.
+     3. M3, the name of an estimated item runs under its grams field.
+     4. M4, steps in a sheet that take away the pressed button lose the keyboard focus.
+     5. M5, a catalog result that cannot be added loses the focus.
+     6. M6, "Vitamins and minerals" is cut at 320 px and 200% text.
+   - After M6 comes the Gate B line. There is no fifth round. Questions 14 and 15 are answered and say on what terms it can pass.
    - For a row that already exists, `backlog.mjs` keeps the `test` column as it is: after changing `causes.mjs`, edit that column in `backlog.md` by hand.
    - If the F-006 test in `e2e/account.spec.ts` fails again, read its entry in the run log first.
 3. A good order of work: run the new test and keep its output, make the fix, run the test again, and only then commit the test and the fix, one after the other. That way a wrong assertion is found before it is committed. Settle how the test is split up before that first run. To see old code again, commit first, then use `git restore --source=<hash> -- src` and undo it with `git restore -- src`. `git stash`, `sed -i` and calling `eslint` directly are denied (`npm run lint` works).
@@ -1313,9 +1327,9 @@ Only `measure --save` writes `docs/fix/baseline.json`; never edit it by hand. Te
 ```
 Phase: B (gates 0, L and A passed)
 Rows: 62 fixed / 0 red / 157 open / 1 wontfix (of 220), grouping approved and frozen
-This run: F-220 fixed (K7, the three macros on Food at large text: A11Y-06 on log 6 → 5, 1 failing test → 0)
-Baseline: 1 count lower; no count went up
-CI: fully green on f9acd47; red on 66d3af2 because the database could not start, no test failed; not run yet on this run's commits
-Next: critic round 4 for phase B, the last one, in docs/fix/critic/B-4.md
+This run: critic round 4 for phase B, the last one: red proofs real, no test weakened, 6 missed problems (M1 to M6)
+Baseline: unchanged, no app code changed
+CI: fully green on f9acd47; on 3a4ba52 checks and measure green, test:e2e still running; not run yet on this run's commit
+Next: the grader for round 4, starting with M1 (F-221), turning the phone wipes what was typed in a sheet
 Blocked: none
 ```
