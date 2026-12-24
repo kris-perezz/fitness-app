@@ -1,0 +1,21 @@
+Output of `node scripts/fix/with-local-db.mjs test:e2e --project=phone spacing -g F-008` on the code with
+24 px between cards, 2026-12-23. Shortened: each list of differences is written as one line.
+
+  ok 1 [setup] › e2e\auth.setup.ts:3:6 › sign in and set targets (1.4s)
+  x  2 [phone] › e2e\spacing.spec.ts:101:5 › F-008 cards sit 12 px apart, and so do the two columns of a wide screen (3.3s)
+
+    Error: trends: gaps other than 12 px                   received [24, 24, 24]
+    Error: exercise: gaps other than 12 px                 received [24]
+    Error: goals: gaps other than 12 px                    received [24, 24, 24]
+    Error: recipe: gaps other than 12 px                   received [24, 24]
+    Error: workout: gaps other than 12 px                  received [24, 24, 24]
+    Error: log: gaps other than 12 px                      received [24, 24, 24, 24]
+    Error: train: gaps other than 12 px                    received [24]
+    Error: progress: gaps other than 12 px                 received [24, 24, 24]
+    Error: progress at 1280 px: gaps other than 12 px      received [24, 24, 24]
+    Error: train at 1280 px: gap between the columns       expected [12], received [24]
+    Error: progress at 1280 px: gap between the columns    expected [12], received [24]
+
+  1 failed
+    [phone] › e2e\spacing.spec.ts:101:5 › F-008 cards sit 12 px apart, and so do the two columns of a wide screen
+  1 passed (14.3s)

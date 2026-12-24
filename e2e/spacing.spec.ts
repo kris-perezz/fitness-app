@@ -55,20 +55,50 @@ async function checkCardGaps(context: BrowserContext, view: (typeof CARD_SCREENS
   await page.waitForTimeout(600);
   await shot(page, view);
 
-  const gaps = await main.locator("[data-slot=card]").evaluateAll((cards) => {
-    const boxes = cards
-      .filter((card) => !card.parentElement?.closest("[data-slot=card]"))
-      .map((card) => card.getBoundingClientRect())
-      .filter((box) => box.height > 0)
-      .sort((a, b) => a.top - b.top);
-    return boxes.slice(1).map((box, i) => Math.round(box.top - boxes[i].bottom));
-  });
+  const gaps = await main.evaluate(gapsBetweenCards);
   expect.soft(gaps.length, `${view}: gaps between cards`).toBeGreaterThan(0);
-  expect.soft(gaps.filter((gap) => gap < 24), `${view}: gaps under 24 px`).toEqual([]);
+  expect.soft(gaps.filter((gap) => gap !== 12), `${view}: gaps other than 12 px`).toEqual([]);
+
+  if (view === "progress" || view === "train") {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.waitForTimeout(600);
+    await shot(page, `${view}-wide`);
+    const stacked = await main.evaluate(gapsBetweenCards);
+    expect.soft(stacked.filter((gap) => gap !== 12), `${view} at 1280 px: gaps other than 12 px`).toEqual([]);
+    expect.soft(await main.evaluate(gapsBetweenColumns), `${view} at 1280 px: gap between the columns`).toEqual([12]);
+  }
   await page.close();
 }
 
-test("F-008 cards sit at least 24 px apart, further than their own padding", async ({ context }) => {
+/** From each card up to the nearest one above it, unless a button or a list stands between them. */
+function gapsBetweenCards(main: Element) {
+  const boxes = (els: Iterable<Element>) =>
+    [...els].map((el) => el.getBoundingClientRect()).filter((box) => box.height > 1);
+  const cards = boxes(
+    [...main.querySelectorAll("[data-slot=card]")].filter((card) => !card.parentElement?.closest("[data-slot=card]")),
+  );
+  const all = boxes(main.querySelectorAll("*"));
+  const inLine = (a: DOMRect, b: DOMRect) => a.left < b.right && b.left < a.right;
+  return cards.flatMap((card) => {
+    const above = cards.filter((other) => other.bottom <= card.top && inLine(other, card));
+    if (above.length === 0) return [];
+    const edge = Math.max(...above.map((other) => other.bottom));
+    const parted = all.some((box) => box.top >= edge && box.bottom <= card.top && inLine(box, card));
+    return parted ? [] : [Math.round(card.top - edge)];
+  });
+}
+
+function gapsBetweenColumns(main: Element) {
+  const blocks = [...main.children].map((el) => el.getBoundingClientRect()).filter((box) => box.height > 1);
+  const gaps = blocks.flatMap((left) =>
+    blocks
+      .filter((right) => right.left >= left.right && right.top < left.bottom && left.top < right.bottom)
+      .map((right) => Math.round(right.left - left.right)),
+  );
+  return [...new Set(gaps)];
+}
+
+test("F-008 cards sit 12 px apart, and so do the two columns of a wide screen", async ({ context }) => {
   await Promise.all(CARD_SCREENS.map((view) => checkCardGaps(context, view)));
 });
 
