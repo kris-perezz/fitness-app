@@ -38,6 +38,14 @@ export function fillOf(el) {
 /** Whether a parent that clips cuts into what `el` draws up to `reach` px outside its box. */
 export function isCut(el, reach) {
   const own = el.getBoundingClientRect();
+  let xs = [own.left - reach, own.right + reach];
+  let ys = [own.top - reach, own.bottom + reach];
+  // Where scrolling a box brings something, if it was out of sight there.
+  const scrolledInto = ([from, to], overflow, start, size) => {
+    if (overflow === "visible" || overflow === "hidden" || overflow === "clip") return [from, to];
+    const move = from < start ? start - from : Math.min(0, Math.max(start + size - to, start - from));
+    return [from + move, to + move];
+  };
   let { position } = getComputedStyle(el);
   for (let n = el.parentElement; n && n !== document.body; n = n.parentElement) {
     if (position === "fixed") return false;
@@ -55,8 +63,10 @@ export function isCut(el, reach) {
     const x = sides(cs.overflowX, box.left, n.clientLeft, n.clientWidth, n.scrollLeft, n.scrollWidth);
     const y = sides(cs.overflowY, box.top, n.clientTop, n.clientHeight, n.scrollTop, n.scrollHeight);
     // Half a pixel more, because layout rounds.
-    if (x && (own.left - reach < x[0] - 0.5 || own.right + reach > x[1] + 0.5)) return true;
-    if (y && (own.top - reach < y[0] - 0.5 || own.bottom + reach > y[1] + 0.5)) return true;
+    if (x && (xs[0] < x[0] - 0.5 || xs[1] > x[1] + 0.5)) return true;
+    if (y && (ys[0] < y[0] - 0.5 || ys[1] > y[1] + 0.5)) return true;
+    xs = scrolledInto(xs, cs.overflowX, box.left + n.clientLeft, n.clientWidth);
+    ys = scrolledInto(ys, cs.overflowY, box.top + n.clientTop, n.clientHeight);
   }
   return false;
 }
