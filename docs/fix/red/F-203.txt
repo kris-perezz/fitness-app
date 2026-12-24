@@ -1,0 +1,17 @@
+F-203, red proof. Run on 2026-12-24 on the code before the fix (src/ as of 8063d37). Shortened by hand: code
+excerpts, the call log and most of the list of days left out.
+Command: node scripts/fix/shots.mjs F-203 before large-text -g F-203
+The test failed; only signing in passed.
+
+  x  e2e/large-text.spec.ts F-203 Which day? shows its days at 200% text on a phone on its side
+    The same three errors at 667 × 375, 740 × 360 and 844 × 390:
+
+    Error: the picked day shows when the sheet opens
+      Expected: true
+      Received: false
+    Error: whole weeks on screen at once
+      Expected: >= 2
+      Received:    0
+    Error: days and buttons no scrolling brings into view
+      Expected: []
+      Received: all 42 days, "Go to the Previous Month", "Go to the Next Month"

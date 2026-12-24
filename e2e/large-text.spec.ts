@@ -109,6 +109,66 @@ test("F-028 Train and its Which day? sheet stay on screen at 200% text", async (
   await expect.soft(sheet.getByRole("button", { name: /^Log / }), "the button that opens the day").toBeInViewport({ ratio: 1 });
 });
 
+/** Scrolls the sheet from top to bottom and notes which days and buttons show in full, not under anything else. */
+function daysWhileScrolling(sheet: Element) {
+  const shows = (el: Element) => {
+    const box = el.getBoundingClientRect();
+    return [
+      [box.left + 3, box.top + 3],
+      [box.right - 3, box.top + 3],
+      [box.left + 3, box.bottom - 3],
+      [box.right - 3, box.bottom - 3],
+    ].every(([x, y]) => {
+      const top = document.elementFromPoint(x, y);
+      // The sheet's own background also lies beside the part that scrolls, where a day is cut off.
+      return top !== null && top !== sheet && sheet.contains(top) && (el.contains(top) || top.contains(el));
+    });
+  };
+  const weeks = [...sheet.querySelectorAll("tr")].filter((row) => row.querySelector("td[data-day]"));
+  const days = [...sheet.querySelectorAll("td[data-day]")];
+  const buttons = [...sheet.querySelectorAll("button")].filter((el) => !el.closest("td"));
+  const name = (el: Element) => el.getAttribute("aria-label") ?? el.getAttribute("data-day") ?? el.textContent!;
+
+  const picked = sheet.querySelector("td[data-selected=true]");
+  const pickedShows = picked !== null && shows(picked);
+
+  let box = sheet.querySelector("[data-slot=calendar]")!.parentElement!;
+  while (box !== sheet && !(/auto|scroll/.test(getComputedStyle(box).overflowY) && box.scrollHeight > box.clientHeight)) {
+    box = box.parentElement!;
+  }
+  const missed = new Set([...days, ...buttons]);
+  let mostWeeks = 0;
+  for (let at = 0; at <= box.scrollHeight - box.clientHeight + 8; at += 8) {
+    box.scrollTop = at;
+    for (const el of missed) if (shows(el)) missed.delete(el);
+    mostWeeks = Math.max(mostWeeks, weeks.filter((row) => [...row.querySelectorAll("td")].every(shows)).length);
+  }
+  return { days: days.length, pickedShows, mostWeeks, missed: [...missed].map(name) };
+}
+
+test("F-203 Which day? shows its days at 200% text on a phone on its side", async ({ page }) => {
+  await open(page, "train");
+  await textSize(page, 200);
+  for (const [width, height] of [[667, 375], [740, 360], [844, 390]]) {
+    const at = `${width} × ${height}`;
+    await page.setViewportSize({ width, height });
+    await page.getByRole("button", { name: "Past day" }).click();
+    const sheet = page.getByRole("dialog", { name: "Which day?" });
+    await sheet.waitFor();
+    // The sheet slides in.
+    await page.waitForTimeout(600);
+    await shot(page, `whichday-200-${width}`);
+    const seen = await sheet.evaluate(daysWhileScrolling);
+    await shot(page, `whichday-200-${width}-end`);
+    expect.soft(seen.days, `${at}: days`).toBe(42);
+    expect.soft(seen.pickedShows, `${at}: the picked day shows when the sheet opens`).toBe(true);
+    expect.soft(seen.mostWeeks, `${at}: whole weeks on screen at once`).toBeGreaterThanOrEqual(2);
+    expect.soft(seen.missed, `${at}: days and buttons no scrolling brings into view`).toEqual([]);
+    await page.keyboard.press("Escape");
+    await sheet.waitFor({ state: "hidden" });
+  }
+});
+
 /** Legend entries past the screen, columns past the card, and rings drawn over a date. */
 function faultsInMonth(main: Element) {
   const width = document.documentElement.clientWidth;
