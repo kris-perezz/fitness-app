@@ -802,6 +802,16 @@ Protection of main (2026-12-22): Kristian confirmed that GitHub requires a pull 
   - To get a red proof while the fix already exists: `git add` the new `src/` files, `git restore --source=HEAD --worktree -- src`, run the test, then `git restore --worktree -- src` brings the staged version back.
   - Browser suite all green in its two parts (171 and 72, sign-in counted in both). `npm test` 249 pass, type check and `check:ui` clean, lint 0 errors and the same 27 warnings, coverage and guard pass.
 
+- CI on 2096621 (2026-12-23, run 51515536553, the first with F-021, F-028 and F-029): `checks` and `measure` green, `test:e2e` 240 passed and 2 failed, only the desktop frame-time test on `/log` at 83.3 ms and `/recipes` at 66.7 ms. It came before a9f7b63, which skips that test on GitHub. 2270b7f had not been pushed when this was written.
+
+- F-022, chart labels (2026-12-23): the labels on the axes of every chart now have the theme's grey, `--muted-foreground`, in all three themes (test 5b16c77, fix 1f65b59). Bug B-06.
+  - Cause: the class in `src/components/ui/chart.tsx` that colours them named `recharts-cartesian-axis-tick`, but the installed version of the chart library calls the text `recharts-cartesian-axis-tick-value`. The class matched nothing, so the library's own `#666` stayed. The one-class fix there covers every chart, so `AXIS_TICK` did not have to change.
+  - Red proof in `docs/fix/red/F-022.txt`: all four tests in `e2e/contrast.spec.ts` failed on the old code, with 3.12 in dark. They read every text in every chart on Progress, Trends, Train and a lift's page, in all three themes, at phone width only, and ask for 4.5 and for the theme's grey. The goal line's label and the figures on Train's bars had that grey already.
+  - Counts: COL-01 in dark fell to 0 on `progress` (17), `trends` (14), `train` (17) and `exercise` (8), so COL-01 is 0 on every view and theme. None up. COL-05 is not counted by `measure`; the test is its proof.
+  - Pictures in `docs/fix/shots/F-022/`; Trends in dark before and after, and Train in strawberry after, were looked at. The Gate A pictures show the older labels.
+  - Gate B still has to run the repro of B-06 on the Vercel preview.
+  - Browser suite all green in its two parts (175 and 72, sign-in counted in both). `npm test` 249 pass, type check and `check:ui` clean, lint 0 errors and the same 27 warnings, coverage and guard pass.
+
 ## Gate lines
 
 GATE 0: AWAITING KRISTIAN 2026-12-22 Not every suite is green: four browser tests fail on two real app faults (question 5), and on GitHub a fifth failed by 0.1 ms (question 7). Everything else passed: coverage 825/825 mapped; baseline committed and matched on this PC and on GitHub; both scratch commits refused and reverted (docs/fix/red/gate0-guard.txt); guard, unit tests, lint, types and check:ui green on this PC and in CI run 51154902763 on 393cf8d. Kristian must confirm: (1) the backlog grouping, question 3; (2) how the four known failures count, question 5; (3) how to treat the frame-time test, question 7; (4) in GitHub settings, that main requires a pull request and blocks force pushes and deletion, leaving `ci` not required until it is green.
@@ -839,8 +849,9 @@ Gates 0, L and A have passed. Phase B is next. What Kristian decided for Gate A 
 
 1. First read the CI result of the newest pushed commit (steps below). The last fully green one is 1477507. CI skips the frame-time test from a9f7b63 on, so any red there is new.
 2. **Now: phase B, one row per run.**
-   - F-017 to F-021, F-023, F-028 and F-029 are fixed. **Next is F-022 (bug B-06):** the axis labels of the charts are the chart library's grey (`#666`), 3.12:1 on a dark card where 4.5 is needed, on Progress, Trends, Train and a lift's page. Read from the code and not checked: `chart.tsx` has a class meant to colour them (`[&_.recharts-cartesian-axis-tick_text]:fill-muted-foreground`), which apparently does not match what the library draws. All axes that show labels take their `tick` from `AXIS_TICK` in `src/lib/chart.ts`, which sets only a font size, so a `fill` of `var(--muted-foreground)` there may be the one shared place. Check the goal line's label and the y-axis of `volume-bars.tsx` too. The test should read the painted colour of every axis label in all three themes, on Progress, Trends, Train and a lift; `e2e/colour.spec.ts` or `contrast.spec.ts` can hold it. `measure` counts this under COL-01, dark, on those four screens, so the baseline must fall. It does not count COL-05 (see `unmeasured.json`).
-   - After that: F-027, then **F-030, which is mostly done already.** The F-021 fix brought all seven weekdays back at 200% text. What is left of bug B-14 is the ring legend above the month calendar, which does not wrap ("Fat" is cut, the 1 left under A11Y-06 on `logmonth`). Take its red proof from the legend and the width of the page, and check that the rings do not cover the numbers below them. Then follow the order of `backlog.md`. Gate B also needs each repro run on the Vercel preview.
+   - F-017 to F-023, F-028 and F-029 are fixed. **Next is F-027 (bug B-11):** from 00:00 to 04:00 the app still counts the day before as today, but the calendars put today's ring on the browser's date, which is a disabled day, and the real app day has no mark. Cause: no `<Calendar>` gets a `today`, so the calendar library uses the browser's clock. There are four: one in `month-log.tsx`, one in `progress-home.tsx` and two in `train-home.tsx` (the month calendar and "Which day?"). Each already has the app day as `today`, used in `disabled={{ after: toDate(today) }}`, so `today={toDate(today)}` beside it is the likely fix; not tried yet. Consider making the prop required in `src/components/ui/calendar.tsx`, so a new calendar cannot forget it.
+   - The test for F-027: set `timezoneId` to `Asia/Dhaka`, where the suite's frozen moment is 02:00, and load the page twice, because the server learns the zone from a cookie (not tried yet, see F-197). Ask on all four calendars that the one day marked as today is the app day, can be pressed and has the ring. `today.spec.ts` and `calendar.spec.ts` hold related tests. `measure` does not count CNT-03, so the test and pictures are the proof.
+   - After that: **F-030, which is mostly done already.** The F-021 fix brought all seven weekdays back at 200% text. What is left of bug B-14 is the ring legend above the month calendar, which does not wrap ("Fat" is cut, the 1 left under A11Y-06 on `logmonth`). Take its red proof from the legend and the width of the page, and check that the rings do not cover the numbers below them. Then follow the order of `backlog.md`. Gate B also needs each repro run on the Vercel preview.
    - For a row that already exists, `backlog.mjs` keeps the `test` column as it is: after changing `causes.mjs`, edit that column in `backlog.md` by hand.
    - If the F-006 test in `e2e/account.spec.ts` fails again, read its entry in the run log first.
 3. A good order of work: run the new test and keep its output, make the fix, run the test again, and only then commit the test and the fix, one after the other. That way a wrong assertion is found before it is committed. Settle how the test is split up before that first run. To see old code again, commit first, then use `git restore --source=<hash> -- src` and undo it with `git restore -- src`. `git stash`, `sed -i` and calling `eslint` directly are denied (`npm run lint` works).
@@ -885,10 +896,10 @@ Only `measure --save` writes `docs/fix/baseline.json`; never edit it by hand. Te
 
 ```
 Phase: B (gates 0, L and A passed)
-Rows: 36 fixed / 0 red / 165 open / 0 wontfix (of 201), grouping approved and frozen
-This run: F-021, F-028 and F-029 fixed (calendars on small, large-text and sideways phones)
-Baseline: A11Y-06 down by 127 on four views; no count went up
-CI: on 3dac9a2 red only on the frame-time test; not run yet on this run's commits
-Next: F-022, the chart labels are too faint in the dark theme
+Rows: 37 fixed / 0 red / 164 open / 0 wontfix (of 201), grouping approved and frozen
+This run: F-022 fixed (chart labels can be read in the dark theme)
+Baseline: COL-01 in dark down by 56 on four views, now 0 everywhere; no count went up
+CI: on 2096621 red only on the frame-time test; not run yet on 2270b7f or this run's commits
+Next: F-027, today's ring in the calendars from 00:00 to 04:00
 Blocked: nothing
 ```
