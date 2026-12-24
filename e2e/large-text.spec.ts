@@ -442,6 +442,59 @@ for (const name of ["whichday", "addsheet", "exercisepicker", "entrydrawer", "we
   });
 }
 
+/** Opens a food from My foods for editing, and waits until its sheet has slid in. */
+async function editFood(page: Page, food: string) {
+  await page.getByRole("button", { name: food }).click();
+  const sheet = page.getByRole("dialog", { name: /^Edit / });
+  await sheet.waitFor();
+  await page.waitForTimeout(700);
+  return sheet;
+}
+
+// Nothing here is ever saved, so the test data stays as it is.
+for (const [food, name] of [["a counted food", "Corner cafe grilled"], ["a scanned food", "Northfield Crunchy"]]) {
+  test(`F-213 the sheet for editing ${food} shows all it holds with large text on a phone on its side`, async ({ page }) => {
+    test.slow();
+    for (const [width, height, percent] of [[667, 375, 200], [740, 360, 200], [844, 390, 200], [844, 390, 150], [740, 360, 100]]) {
+      const state = `${percent}% text at ${width} × ${height}`;
+      await page.setViewportSize({ width, height });
+      await open(page, "foods");
+      await textSize(page, percent);
+      const sheet = await editFood(page, name);
+      await shot(page, `${name.split(" ")[0].toLowerCase()}-${percent}-${width}`);
+      const { controls, missed } = await sheet.evaluate(neverInFull);
+      expect.soft(controls, `${state}: controls`).toBeGreaterThan(8);
+      expect.soft(missed, `${state}: never in full view`).toEqual([]);
+
+      const hidden = new Set<string>();
+      for (const key of ["Tab", "Shift+Tab"]) {
+        for (let presses = 0; presses < controls + 2; presses++) {
+          await page.keyboard.press(key);
+          const now = await sheet.evaluate(focusInView);
+          if (!now.shows) hidden.add(`${key}: ${now.name}`);
+        }
+      }
+      expect.soft([...hidden], `${state}: focused but not in full view`).toEqual([]);
+    }
+  });
+}
+
+test("F-213 the sheet for editing a food keeps Save changes in view on an upright phone", async ({ page }) => {
+  for (const [width, height, percent] of [[390, 844, 100], [390, 844, 200], [360, 640, 100]]) {
+    const state = `${percent}% text at ${width} × ${height}`;
+    await page.setViewportSize({ width, height });
+    await open(page, "foods");
+    await textSize(page, percent);
+    const sheet = await editFood(page, "Corner cafe grilled");
+    await shot(page, `upright-${percent}-${width}`);
+    const save = sheet.getByRole("button", { name: "Save changes" });
+    await expect.soft(save, `${state}: when the sheet opens`).toBeInViewport({ ratio: 1 });
+    await sheet.getByLabel("Sodium (mg)").focus();
+    await expect.soft(save, `${state}: at the last field`).toBeInViewport({ ratio: 1 });
+    expect.soft((await sheet.evaluate(focusInView)).shows, `${state}: the last field shows`).toBe(true);
+  }
+});
+
 /** Legend entries past the screen, columns past the card, and rings drawn over a date. */
 function faultsInMonth(main: Element) {
   const width = document.documentElement.clientWidth;

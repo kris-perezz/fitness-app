@@ -1,0 +1,30 @@
+node scripts/fix/shots.mjs F-213 before large-text -g F-213 --workers=4 --fully-parallel --reporter=list
+
+Run on the app of f7d15e3, before the fix. Shortened by hand: code frames and trace paths are left out, and only
+two of the sizes are shown. The screen cut the middle of the output (844 × 390 at 150%, 740 × 360 at 100% and the
+start of the second test), so nothing is claimed about those here.
+
+ok F-213 the sheet for editing a food keeps Save changes in view on an upright phone
+   (it passed before the fix too, so it is only a guard)
+
+x  F-213 the sheet for editing a counted food shows all it holds with large text on a phone on its side
+    Error: 200% text at 740 × 360: never in full view
+    expect(received).toEqual(expected)
+    - Array []
+    + "edit_name", "g", "ml", "Unknown", "0", "0", "0", "0", "0", "0", " Delete food"
+    Error: 200% text at 740 × 360: focused but not in full view
+    - Array []
+    + "Tab: edit_name", "Tab: g", "Tab: Unknown", "Tab: 0", "Tab:  Delete food",
+      "Shift+Tab: g", "Shift+Tab: edit_name", "Shift+Tab:  Delete food", "Shift+Tab: 0", "Shift+Tab: Unknown"
+    (667 × 375 and 844 × 390 at 200% failed in the same way, but there Delete food showed)
+
+x  F-213 the sheet for editing a scanned food shows all it holds with large text on a phone on its side
+    Error: 200% text at 740 × 360: never in full view
+    - Array []
+    + "Open Food Facts", "edit_name", "Unknown", "0", "0", "0", "0", "0", "0", " Delete food"
+    Error: 200% text at 844 × 390: never in full view
+    - Array []
+    + "edit_name", "Unknown", "0", "0", "0", "0", "0", "0"
+
+  2 failed
+  2 passed (25.8s)
