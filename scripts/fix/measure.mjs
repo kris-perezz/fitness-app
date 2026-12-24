@@ -150,6 +150,8 @@ async function phone(browser, storageState, theme) {
   const context = await browser.newContext({
     storageState, timezoneId: ZONE, colorScheme: theme === "dark" ? "dark" : "light",
     viewport: PHONE,deviceScaleFactor: 1, hasTouch: true, isMobile: true,
+    // A worker's requests can pass by the block on writes below.
+    serviceWorkers: "block",
   });
   await context.addInitScript((name) => localStorage.setItem("theme", name), THEMES[theme]);
   for (const helper of [...Object.values(shown), ...Object.values(paint)]) {

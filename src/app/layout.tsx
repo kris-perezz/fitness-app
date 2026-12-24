@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { Geist, Geist_Mono } from "next/font/google";
 import { BottomNav } from "@/components/bottom-nav";
 import { OfflineNotice } from "@/components/offline-notice";
+import { OfflineWorker } from "@/components/offline-worker";
 import { StrawberryOrbs } from "@/components/strawberry-orbs";
 import { ThemeColor } from "@/components/theme-color";
 import { TimeZoneCookie } from "@/components/time-zone-cookie";
@@ -60,6 +61,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         <ThemeProvider>
           <ThemeColor />
           <TimeZoneCookie />
+          <OfflineWorker />
           <StrawberryOrbs />
           <StartupSplash />
           {/* md:pl-20 clears the desktop rail BottomNav draws at that width --

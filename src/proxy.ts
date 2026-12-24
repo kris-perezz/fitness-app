@@ -58,7 +58,7 @@ export const config = {
   matcher: [
     // Metadata routes are excluded deliberately: a browser fetches the manifest
     // and icons without credentials, so redirecting them to /login breaks
-    // installing the app.
-    "/((?!_next/static|_next/image|favicon.ico|manifest.webmanifest|icon|apple-icon|pwa-icon|.*\.(?:svg|png|jpg|webp)$).*)",
+    // installing the app. A worker may not be redirected at all, so `sw.js` too.
+    "/((?!_next/static|_next/image|favicon.ico|manifest.webmanifest|sw.js|icon|apple-icon|pwa-icon|.*\.(?:svg|png|jpg|webp)$).*)",
   ],
 };
