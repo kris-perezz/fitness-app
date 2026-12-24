@@ -1012,6 +1012,17 @@ Protection of main (2026-12-22): Kristian confirmed that GitHub requires a pull 
   - Not covered: the save-a-food and add ingredient sheets have no test of their own here (they share the changed code), the barcode step, a food with a label already read, dragging the sheet to close it while it is short, themes other than the system's, a real phone and Safari.
   - Browser suite green in its two parts (200 and 107, sign-in counted in both), run on the final code; only two comments were shortened afterwards. `measure` gave "baseline: ok, 0 lower". `npm test` 252 pass, type check and `check:ui` clean, lint 0 errors, coverage and guard pass.
 
+- CI on 3cfb078 (2026-12-24, run 51570512990, the first with F-208): `checks` and `measure` green; `test:e2e` was still running when this was written, so its result has to be read again.
+
+- F-209, the note under the chart on a lift's page, J4 of critic round B-2 (2026-12-24): with one session of 11 to 20 reps the note now says "The separate dot is a set of 11 to 20 reps" and gives the same reason as before. From two such sessions on it explains the dashed line (test d902881, fix 7af4cf6).
+  - What counts as a line: the chart joins these points across the sessions between them, so any two make one. They need not be neighbours, unlike the goal line of F-205.
+  - The critic asked only to hide the note. The "before" picture showed a lone dot at about 172 lb above a "Best" of 129, which nothing would then have explained, so the note describes the dot.
+  - The change is in `src/components/exercise-screen.tsx` only. The chart itself did not change.
+  - Red proof in `docs/fix/red/F-209.txt`: the case with one long set failed. The cases with none and with two passed on the old code too, so they are only guards. `measure` does not count CNT-07; the tests are the proof. In `docs/fix/shots/F-209/`, `one-long-set.png` was looked at before and after the fix, the other pictures were not.
+  - `e2e/exercise.spec.ts` is new. It adds four sessions of a lift the test data does not use (Leg press) in the test data's long break, and deletes them after each test.
+  - Not covered: themes other than the system's, widths other than phone, and a single session with several long sets, where the dot is the best of them.
+  - Browser suite green in its two parts (200 and 110, sign-in counted in both), run on the final code. `measure` gave "baseline: ok, 0 lower". `npm test` 252 pass, type check and `check:ui` clean, lint 0 errors and the same 27 warnings, coverage and guard pass.
+
 ## Gate lines
 
 GATE 0: AWAITING KRISTIAN 2026-12-22 Not every suite is green: four browser tests fail on two real app faults (question 5), and on GitHub a fifth failed by 0.1 ms (question 7). Everything else passed: coverage 825/825 mapped; baseline committed and matched on this PC and on GitHub; both scratch commits refused and reverted (docs/fix/red/gate0-guard.txt); guard, unit tests, lint, types and check:ui green on this PC and in CI run 51154902763 on 393cf8d. Kristian must confirm: (1) the backlog grouping, question 3; (2) how the four known failures count, question 5; (3) how to treat the frame-time test, question 7; (4) in GitHub settings, that main requires a pull request and blocks force pushes and deletion, leaving `ci` not required until it is green.
@@ -1047,8 +1058,8 @@ Run `node scripts/fix/coverage.mjs`. Stage the files, then run `node scripts/fix
 
 Gates 0, L and A have passed. Phase B is next. What Kristian decided for Gate A is in question 13.
 
-1. **First, check CI on the newest pushed commit (steps below); it is the first with F-208.** If a test is red there, repair that before any new row (section 8 of the plan).
-   - The last fully green commit is d8a22c3. The next free row id is F-209.
+1. **First, check CI on 3cfb078 (the first with F-208) and on the newest pushed commit (the first with F-209); steps below.** If a test is red there, repair that before any new row (section 8 of the plan).
+   - The last fully green commit is d8a22c3. On 3cfb078 only `test:e2e` was still running. The next free row id is F-210.
 2. **Then the phase B critic rounds.**
    - F-017 to F-024 and F-026 to F-032 are fixed. F-025 is not a fault of the app and waits for question 14: skip it, and do not look for a fix.
    - Done: critic round 1, in `docs/fix/critic/B-1.md`.
@@ -1063,8 +1074,8 @@ Gates 0, L and A have passed. Phase B is next. What Kristian decided for Gate A 
      1. Done: J1, buttons that switch themselves off or go away and lose the keyboard focus (F-207).
      2. Done: J2 and J3, the food sheets, the exercise picker and the weigh-in sheet (F-208).
         Still to do, after J7: the sheet for editing a food, as a new row. Measure it first with `neverInFull` in `e2e/large-text.spec.ts`; the F-208 entry in the run log says what is known.
-     3. **Start here:** J4 (new row F-209), the note about a dashed line on a lift's page (`exercise-screen.tsx`, near line 169, and `lift-chart.tsx`). Show it only when two neighbouring points make a line. First find out whether the chart joins points across sessions that have no such set, because that decides what counts as a line. Follow F-205: the tests in `e2e/trends.spec.ts` read the note and also measure the drawn line's length. The test user never has just one long set, so the test must add one and remove it afterwards; such a test belongs in the second part of the suite.
-     4. J5, small text cut in rows on a lift's page and Trends.
+     3. Done: J4, the note about a dashed line on a lift's page (F-209).
+     4. **Start here:** J5 (new row F-210), small text cut in rows at 200% text on a lift's page (the end of the last set) and on Trends ("each" in "608 cal each"). The cause is `line-clamp-2` in `ItemDescription` in `src/components/ui/item.tsx`, which 11 places use; `grep` for `<ItemDescription`. The two rows are in `exercise-screen.tsx` and `trends-screen.tsx`, and `line-clamp-none` there may be enough. Look at the other lists before changing the shared component: Train's row is cut on one line on purpose. Test at 390 px and 200% text in `e2e/large-text.spec.ts`, by comparing `scrollHeight` with `clientHeight` for every row. A11Y-06 on `exercise` is 6 in the baseline and should fall; save the lower count with `measure --save`.
      5. J6, Tab landing on a hidden arrow in "Which day?".
      6. J7, the outline without a bottom line on a lift's page (under F-202).
    - Then critic round 3, in `docs/fix/critic/B-3.md`, which judges above all the grader's work since `B-2.md`. Red proofs: put back the old `src/` with `git restore --source=d657cfa -- src` (the code round 2 judged), run the tests of the new rows, then `git restore -- src`. The critic judges only: no change in `src/` or to a committed test. It must list at least five missed problems with proof, or say that none were found, which ends the rounds early. At most four rounds. After the rounds comes the Gate B line. It needs Kristian's answers to question 14 (F-025) and question 15 (the repros on the Vercel preview). Do not write FAIL only because those answers are missing.
@@ -1083,7 +1094,7 @@ Gates 0, L and A have passed. Phase B is next. What Kristian decided for Gate A 
    - Done: critic round 4, the last one, in `docs/fix/critic/A-4.md`.
    - Done: the grader for round 4, the "after" pictures again, and the Gate A line.
 6. Run `git add`, the guard and `git commit` as separate plain commands, and wait for the guard's answer before committing. One line that joined them with a shell variable was denied, and so was one that piped a test run through `sed` and `tee`.
-7. To save time, run the checks that do not depend on each other at the same time (unit tests, types, lint, `check:ui`, coverage, reading CI). The browser suite and the measurement each still run alone, because they share a port, a build folder and an account. The suite is faster in two parts, one after the other, after a `seed`: first `test:e2e --workers=4 --fully-parallel account badge calendar clock colour contrast field focus goals large-text licence pressed scroll set-form shadow shape size spacing targets toast type`, which leave the seeded account's data as it is (about 2 minutes; the quick checks can run beside it), then `test:e2e a11y food perf routes rules saved sheets show-more tabs today train trends weigh`, which write or measure time and need the PC to themselves (about 3 minutes). Add each new spec to one of the two lists. `routes` breaks when split over workers (they open the same workout), and `trends` shares the empty test user, so both stay in the second part. Never give the second part more than one worker. Runs may not delete files with `rm`, so settle a picture's name before the first `shots.mjs` run, and name only the row's own tests in it. For a row's pictures, add `-g F-NNN` to `shots.mjs` both times, so before and after hold the same set.
+7. To save time, run the checks that do not depend on each other at the same time (unit tests, types, lint, `check:ui`, coverage, reading CI). The browser suite and the measurement each still run alone, because they share a port, a build folder and an account. The suite is faster in two parts, one after the other, after a `seed`: first `test:e2e --workers=4 --fully-parallel account badge calendar clock colour contrast field focus goals large-text licence pressed scroll set-form shadow shape size spacing targets toast type`, which leave the seeded account's data as it is (about 2 minutes; the quick checks can run beside it), then `test:e2e a11y exercise food perf routes rules saved sheets show-more tabs today train trends weigh`, which write or measure time and need the PC to themselves (about 3 minutes). Add each new spec to one of the two lists. `routes` breaks when split over workers (they open the same workout), and `trends` shares the empty test user, so both stay in the second part. Never give the second part more than one worker. Runs may not delete files with `rm`, so settle a picture's name before the first `shots.mjs` run, and name only the row's own tests in it. For a row's pictures, add `-g F-NNN` to `shots.mjs` both times, so before and after hold the same set.
 
 How to read a CI result:
 
@@ -1112,10 +1123,10 @@ Only `measure --save` writes `docs/fix/baseline.json`; never edit it by hand. Te
 
 ```
 Phase: B (gates 0, L and A passed)
-Rows: 50 fixed / 0 red / 158 open / 0 wontfix (of 208), grouping approved and frozen
-This run: F-208 fixed (J2 and J3: sheets with large text on a phone on its side had no room for what they hold; 5 failing tests → 0)
+Rows: 51 fixed / 0 red / 158 open / 0 wontfix (of 209), grouping approved and frozen
+This run: F-209 fixed (J4: a lift's page explained a dashed line that was not drawn; 1 failing test → 0)
 Baseline: no count changed
-CI: fully green on d8a22c3; not run yet on this run's commits
-Next: J4 as new row F-209 (a lift's page explains a dashed line that is not drawn)
+CI: fully green on d8a22c3; on 3cfb078 checks and measure green, test:e2e still running; not run yet on this run's commits
+Next: J5 as new row F-210 (small text in rows is cut at 200% text on a lift's page and on Trends)
 Blocked: Gate B, until Kristian answers questions 14 (F-025) and 15 (the repros on the Vercel preview). The critic rounds can go on
 ```
