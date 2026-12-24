@@ -1097,6 +1097,19 @@ Protection of main (2026-12-22): Kristian confirmed that GitHub requires a pull 
 
 - Answers from Kristian (2026-12-24): the answers under questions 14 and 15, and question 16, were added to this file by someone else while this run was working. The run did not write them and committed them unchanged. F-025 is `wontfix` as the answer asks. The notes this run got named only gates 0 and A as approved, so check the runner notes for C before relying on question 16.
 
+- CI on 623942d, read again (2026-12-24): fully green, `ci` included. On f7d15e3 (the first with F-212) `checks` and `measure` are green; `test:e2e` was still running when this was written, so it has to be read again.
+
+- F-213, the sheet for editing a food (2026-12-24): with large text on a phone on its side, its fields can now be reached and seen (test cc8fd79, fix 1bdb6e8). The calculation in the F-208 entry was right: at 200% text no field ever showed in full, at any of the three sizes, and at 740 × 360 Delete food was cut too.
+  - The whole sheet is now one scrolling box. The two buttons are pinned to its end, and on a screen less than 20rem high they scroll with the rest. In the pictures at 390 × 844 nothing changed.
+  - The rule is two utilities in `src/app/globals.css`, `sheet-actions` and `sheet-scroll`. The sheet is as tall as its content, so the container query of F-208 cannot be used. A sheet of that kind with two pinned buttons can use both; `sheet-scroll` holds room for about 8rem of buttons.
+  - The tests open a counted and a scanned food at 667 × 375, 740 × 360 and 844 × 390 with 200% text, 844 × 390 with 150% and 740 × 360 with 100%. They look for controls that never show in full and press Tab and Shift+Tab through the sheet. A third test asks that Save changes stays in view on an upright phone.
+  - Red proof in `docs/fix/red/F-213.txt`: two of the three tests failed. The upright one passed before too, so it is only a guard. `measure` does not open this sheet; the tests are the proof. Pictures in `docs/fix/shots/F-213/`; two before and four after the fix were looked at.
+  - For a critic: on a short screen the sheet opens without its buttons in view, and only the cut text hints that more follows. At 740 × 360 with 100% text the buttons stay pinned and leave about 140 px for the fields.
+  - Not covered: the confirmation after Delete food, dragging the sheet with a finger, the keyboard of a real phone, themes other than the system's, and Safari.
+  - Browser suite green in its two parts (233 and 115, sign-in counted in both), run on the final code. `measure` gave "baseline: ok, 0 lower". `npm test` 252 pass, type check and `check:ui` clean, lint 0 errors and 27 warnings, coverage and guard pass.
+
+- The runner notes of this run name gates 0, A and C as approved, which agrees with question 16.
+
 ## Gate lines
 
 GATE 0: AWAITING KRISTIAN 2026-12-22 Not every suite is green: four browser tests fail on two real app faults (question 5), and on GitHub a fifth failed by 0.1 ms (question 7). Everything else passed: coverage 825/825 mapped; baseline committed and matched on this PC and on GitHub; both scratch commits refused and reverted (docs/fix/red/gate0-guard.txt); guard, unit tests, lint, types and check:ui green on this PC and in CI run 51154902763 on 393cf8d. Kristian must confirm: (1) the backlog grouping, question 3; (2) how the four known failures count, question 5; (3) how to treat the frame-time test, question 7; (4) in GitHub settings, that main requires a pull request and blocks force pushes and deletion, leaving `ci` not required until it is green.
@@ -1132,8 +1145,8 @@ Run `node scripts/fix/coverage.mjs`. Stage the files, then run `node scripts/fix
 
 Gates 0, L and A have passed. Phase B is next. What Kristian decided for Gate A is in question 13.
 
-1. **First, check CI on the newest pushed commit (the first with F-212) and read `test:e2e` on 623942d again; steps below.** If a test is red there, repair that before any new row (section 8 of the plan).
-   - The last fully green commit is 51b1d1f. The next free row id is F-213.
+1. **First, check CI on the newest pushed commit (the first with F-213) and read `test:e2e` on f7d15e3 again; steps below.** If a test is red there, repair that before any new row (section 8 of the plan).
+   - The last fully green commit is 623942d. The next free row id is F-214.
 2. **Then the phase B critic rounds.**
    - F-017 to F-024 and F-026 to F-032 are fixed. F-025 is not a fault of the app and is closed as `wontfix` (question 14).
    - Done: critic round 1, in `docs/fix/critic/B-1.md`.
@@ -1144,17 +1157,16 @@ Gates 0, L and A have passed. Phase B is next. What Kristian decided for Gate A 
      3. Done: H7, the notes on Trends (F-205).
      4. Done: H8, the cooked weight on a recipe (F-031). Profile's part of it is phase D (F-075).
    - Done: critic round 2, in `docs/fix/critic/B-2.md`.
-   - **Next is the grader for round 2, J1 to J7.** One cause per run, test first. Read sections C and F of `B-2.md`. New rows go into `scripts/fix/causes.mjs` with the source `critic B-2`, phase B, followed by `node scripts/fix/backlog.mjs`.
+   - Done: the grader for round 2, J1 to J7. One cause per run, test first. New rows go into `scripts/fix/causes.mjs` with the source `critic B-N`, phase B, followed by `node scripts/fix/backlog.mjs`.
      1. Done: J1, buttons that switch themselves off or go away and lose the keyboard focus (F-207).
      2. Done: J2 and J3, the food sheets, the exercise picker and the weigh-in sheet (F-208).
-        Still to do, see point 8: the sheet for editing a food, as the new row F-213 (source `run F-208`). Measure it first with `neverInFull` in `e2e/large-text.spec.ts`; the F-208 entry in the run log says what is known.
      3. Done: J4, the note about a dashed line on a lift's page (F-209).
      4. Done: J5, small text cut in rows (F-210).
      5. Done: J6, Tab lands on a hidden control in a sheet (F-211).
      6. Done: J7, the cut outline after the last "Show more" (F-202).
      7. Done: Shift+Tab stuck in the entry sheet and in "Which day?" (F-212).
-     8. **Start here:** the sheet for editing a food (`edit-food-sheet.tsx`, opened from My foods), row F-213; see point 2. If the measurement finds no fault, say so in the run log and go on.
-   - Then critic round 3, in `docs/fix/critic/B-3.md`, which judges above all the grader's work since `B-2.md`. Red proofs: put back the old `src/` with `git restore --source=d657cfa -- src` (the code round 2 judged), run the tests of the new rows, then `git restore -- src`. The critic judges only: no change in `src/` or to a committed test. It must list at least five missed problems with proof, or say that none were found, which ends the rounds early. At most four rounds. After the rounds comes the Gate B line. Questions 14 and 15 are answered and say on what terms it can pass.
+     8. Done: the sheet for editing a food (F-213).
+   - **Start here: critic round 3**, in `docs/fix/critic/B-3.md`, which judges above all the grader's work since `B-2.md` (F-207 to F-213, and J7 in F-202). Red proofs: put back the old `src/` with `git restore --source=d657cfa -- src` (the code round 2 judged), run the tests of the new rows, then `git restore -- src`. The critic judges only: no change in `src/` or to a committed test. It must list at least five missed problems with proof, or say that none were found, which ends the rounds early. At most four rounds. After the rounds comes the Gate B line. Questions 14 and 15 are answered and say on what terms it can pass.
    - For a row that already exists, `backlog.mjs` keeps the `test` column as it is: after changing `causes.mjs`, edit that column in `backlog.md` by hand.
    - If the F-006 test in `e2e/account.spec.ts` fails again, read its entry in the run log first.
 3. A good order of work: run the new test and keep its output, make the fix, run the test again, and only then commit the test and the fix, one after the other. That way a wrong assertion is found before it is committed. Settle how the test is split up before that first run. To see old code again, commit first, then use `git restore --source=<hash> -- src` and undo it with `git restore -- src`. `git stash`, `sed -i` and calling `eslint` directly are denied (`npm run lint` works).
@@ -1199,10 +1211,10 @@ Only `measure --save` writes `docs/fix/baseline.json`; never edit it by hand. Te
 
 ```
 Phase: B (gates 0, L and A passed)
-Rows: 54 fixed / 0 red / 157 open / 1 wontfix (of 212), grouping approved and frozen
-This run: F-212 fixed (Shift+Tab was stuck in the entry sheet and in "Which day?"; 4 failing tests → 0); F-025 closed as wontfix on Kristian's answer
+Rows: 55 fixed / 0 red / 157 open / 1 wontfix (of 213), grouping approved and frozen
+This run: F-213 fixed (the sheet for editing a food had no room for its fields with large text on a phone on its side; 2 failing tests → 0)
 Baseline: no count changed
-CI: fully green on 51b1d1f; on 623942d checks and measure green, test:e2e still running; not run yet on this run's commits
-Next: F-213 (the sheet for editing a food with large text on a phone on its side; measure first), then critic round 3
+CI: fully green on 623942d; on f7d15e3 checks and measure green, test:e2e still running; not run yet on this run's commits
+Next: critic round 3 of phase B (docs/fix/critic/B-3.md)
 Blocked: none
 ```
