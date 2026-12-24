@@ -44,7 +44,7 @@ The first number in `before → after` is how many review rows failed for this c
 | F-027 | From 00:00 to 04:00 the today ring marks a disabled day | bug B-11 | CNT-03 | S2 | logmonth, progress, train, whichday | B | e2e/today.spec.ts "F-027 after midnight today on ${view} is still the day the app logs to" |  | fixed |  | 4 → 0 | a810141, 3775e24 |
 | F-028 | Train grows wider than the phone at 200% text and pushes Past day off screen | bug B-12 | A11Y-06 | S2 | train, whichday | B | e2e/large-text.spec.ts "F-028 Train and its Which day? sheet stay on screen at 200% text" |  | fixed |  | 2 → 0 | 888a88e, 68cb239 |
 | F-029 | Which day? in phone landscape hides its only action button | bug B-13 | LAY-11 | S2 | whichday | B | e2e/calendar.spec.ts "F-029 Which day? on a phone on its side shows its button and scrolls to every day" |  | fixed |  | 1 → 0 | 888a88e, 68cb239 |
-| F-030 | The month calendar hides weekdays at 200% text | bug B-14 | A11Y-06 | S2 | logmonth | B |  |  | open |  | 1 → |  |
+| F-030 | The month calendar hides weekdays at 200% text | bug B-14 | A11Y-06 | S2 | logmonth | B | e2e/large-text.spec.ts "F-030 the month shows its whole legend and all seven weekdays at 200% text" |  | red |  | 1 → |  |
 | F-031 | Recipe ingredient names cover their amount fields at 200% text | bug B-15 | A11Y-06 | S2 | recipe | B |  |  | open |  | 1 → |  |
 | F-024 | Dropdown fields in Create an exercise are 32 px tall although the code asks for 44 | bug B-08 | INT-01 | S3 | exercisepicker | B |  |  | open |  |  |  |
 | F-025 | Going back from a lift to Progress loses the scroll position | bug B-09 | NAV-08 | S3 | progress | B |  |  | open |  | 1 → |  |

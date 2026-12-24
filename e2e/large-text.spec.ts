@@ -109,6 +109,55 @@ test("F-028 Train and its Which day? sheet stay on screen at 200% text", async (
   await expect.soft(sheet.getByRole("button", { name: /^Log / }), "the button that opens the day").toBeInViewport({ ratio: 1 });
 });
 
+/** Legend entries past the screen, columns past the card, and rings drawn over a date. */
+function faultsInMonth(main: Element) {
+  const width = document.documentElement.clientWidth;
+  const legend = ["Calories", "Protein", "Carbs", "Fat"].map((name) => {
+    const entry = [...main.querySelectorAll("span")].find((el) => el.textContent === name);
+    const box = entry?.getBoundingClientRect();
+    return box && box.width > 0 && box.left >= 0 && box.right <= width ? "" : `${name} is not all on screen`;
+  });
+  const calendar = main.querySelector("[data-slot=calendar]")!;
+  const card = calendar.closest("[data-slot=card]")!.getBoundingClientRect();
+  const columns = [...calendar.querySelectorAll("th, td")]
+    .filter((el) => el.getBoundingClientRect().left < card.left || el.getBoundingClientRect().right > card.right)
+    .map((el) => `${el.textContent} is past the card's edge`);
+  const rings = [...calendar.querySelectorAll("td svg")].map((el) => el.getBoundingClientRect());
+  const covered = [...calendar.querySelectorAll("td button > span")]
+    .filter((el) => {
+      const date = el.getBoundingClientRect();
+      return rings.some(
+        (ring) =>
+          ring.left < date.right && ring.right > date.left && ring.top < date.bottom - 1 && ring.bottom > date.top + 1,
+      );
+    })
+    .map((el) => `a ring covers ${el.textContent}`);
+  return {
+    weekdays: calendar.querySelectorAll("th").length,
+    rings: rings.length,
+    faults: [...legend.filter(Boolean), ...columns, ...covered],
+  };
+}
+
+test("F-030 the month shows its whole legend and all seven weekdays at 200% text", async ({ page }) => {
+  await open(page, "logmonth");
+  const main = page.locator("main");
+  for (const percent of [100, 200]) {
+    await textSize(page, percent);
+    for (const width of [390, 360]) {
+      const state = `${percent}% text at ${width} px`;
+      await page.setViewportSize({ width, height: 844 });
+      await page.waitForTimeout(600);
+      expect.soft(await page.evaluate(() => innerWidth), `width of the page, ${state}`).toBe(width);
+      const { weekdays, rings, faults } = await main.evaluate(faultsInMonth);
+      expect.soft(weekdays, `weekdays, ${state}`).toBe(7);
+      expect.soft(rings, `days with rings, ${state}`).toBeGreaterThan(0);
+      expect.soft(faults, state).toEqual([]);
+      await shot(page, `logmonth-${percent}-${width}`);
+    }
+  }
+});
+
 test("F-017 the form for changing a set shows its figures inside the card at 200% text", async ({ page }) => {
   await open(page, "workout");
   await textSize(page, 200);
