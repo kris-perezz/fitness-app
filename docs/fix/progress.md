@@ -1166,6 +1166,18 @@ Protection of main (2026-12-22): Kristian confirmed that GitHub requires a pull 
   - Not covered: swiping this sheet with a finger, the keyboard of a real phone, the new box from 768 px wide with large text, themes other than the system's, and Safari.
   - Browser suite green in its two parts (253 and 117, sign-in counted in both), run on the final code. `measure` gave "baseline: ok, 0 lower". `npm test` 252 pass, type check and `check:ui` clean, lint 0 errors and 27 warnings, coverage and guard pass.
 
+- CI on 0133bd9 (F-216) and b83247c (F-217), read on 2026-12-24: both fully green, `ci` included.
+
+- F-218, confirmations taller than a small phone, K5 of critic round B-3 (2026-12-24): every confirmation is now at most as high as the screen and scrolls when its question needs more (test 9eaaee3, fix 13016fa).
+  - The change is in `AlertDialogContent`, which all confirmations use. The limit is the full screen height (`max-h-dvh`). With the suggested margin of 2rem, 64 px at 200% text, questions that used to fit opened with their buttons out of sight, for example Delete recipe at 740 × 360.
+  - Radix takes Tab from the last button round to the first without scrolling to it, so Cancel could have the focus out of sight. `showFocused`, made for the sheets in F-211, does this scrolling. It moved from `drawer.tsx` to `src/lib/show-focused.ts` for both, and now also works when the overlay itself is the box that scrolls. The F-211 tests still pass.
+  - The test opens four confirmations (Delete food, recipe, session and account) at five sizes with 200% text and at 390 × 844 with 100%. It checks that the question starts in view, that a finger brings every line and both buttons into view, and that Tab and Shift+Tab reach only buttons that show. The red button is never pressed, and requests that would change data are blocked.
+  - Red proof in `docs/fix/red/F-218.txt`: Delete food and Delete recipe failed. Delete session and Delete my account passed before too, so they are only guards. `measure` opens Delete recipe only at 390 px, where it fits; the test is the proof.
+  - Pictures in `docs/fix/shots/F-218/`; one before and three after the final fix were looked at.
+  - For a critic: at 320 × 568 and 200% text, Delete food opens with its text in full and both buttons just below the edge. Nothing hints at them, and Cancel has the focus out of sight until Tab is pressed.
+  - Not covered: removing an ingredient, an exercise, a set or an entry (the same component), other text sizes, themes other than the system's, a real phone and Safari.
+  - Browser suite green in its two parts (257 and 117, sign-in counted in both), run on the final code. `measure` gave "baseline: ok, 0 lower". `npm test` 252 pass, type check and `check:ui` clean, lint 0 errors, coverage and guard pass.
+
 ## Gate lines
 
 GATE 0: AWAITING KRISTIAN 2026-12-22 Not every suite is green: four browser tests fail on two real app faults (question 5), and on GitHub a fifth failed by 0.1 ms (question 7). Everything else passed: coverage 825/825 mapped; baseline committed and matched on this PC and on GitHub; both scratch commits refused and reverted (docs/fix/red/gate0-guard.txt); guard, unit tests, lint, types and check:ui green on this PC and in CI run 51154902763 on 393cf8d. Kristian must confirm: (1) the backlog grouping, question 3; (2) how the four known failures count, question 5; (3) how to treat the frame-time test, question 7; (4) in GitHub settings, that main requires a pull request and blocks force pushes and deletion, leaving `ci` not required until it is green.
@@ -1202,7 +1214,7 @@ Run `node scripts/fix/coverage.mjs`. Stage the files, then run `node scripts/fix
 Gates 0, L and A have passed. Phase B is next. What Kristian decided for Gate A is in question 13.
 
 1. **First, check CI on the newest pushed commit; steps below.** If a test is red there, repair that before any new row (section 8 of the plan).
-   - The last fully green commit is 65720fd. On 0133bd9 only `test:e2e` was still running. The next free row id is F-218.
+   - The last fully green commit is b83247c. The next free row id is F-219.
 2. **Then the phase B critic rounds.**
    - F-017 to F-024 and F-026 to F-032 are fixed. F-025 is not a fault of the app and is closed as `wontfix` (question 14).
    - Done: critic round 1, in `docs/fix/critic/B-1.md`.
@@ -1228,10 +1240,11 @@ Gates 0, L and A have passed. Phase B is next. What Kristian decided for Gate A 
      2. Done: K2, the amount of an ingredient and the food search (F-215).
      3. Done: K3, the buttons of the set form (F-216).
      4. Done: K4, Create in the New recipe sheet (F-217).
-     5. **Next: K5 (F-218)**, a confirmation is taller than a small phone at large text and does not scroll. All of them use `AlertDialogContent` in `src/components/ui/alert-dialog.tsx`, through `src/components/confirm-action.tsx` or, for Delete recipe, directly in `src/components/recipe-editor.tsx`. It has no height limit. At 200% text, deleting a food with a long name: at 320 × 568 the first lines are off the top, 51 of 64 px of Delete show and Cancel is off the bottom; at 360 × 640, 51 of 64 px of Cancel show.
-        - Suggested fix, not tried: `max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain` on the content, for all confirmations. Check that the title or the first lines show when it opens, although Radix puts the focus on Cancel, which is at the end and may scroll the box down.
-        - Test in `e2e/large-text.spec.ts` with `neverInFull`, and check the text as well: the title and the description must be reachable, which that helper does not look at. Sizes 320 × 568 and 360 × 640 upright and the three on its side, with 200%. Cover Delete food (My foods, a long name), Delete recipe (`OVERLAYS.deleterecipeconfirm`), Delete session on a workout and Delete my account on Profile; the critic did not reach the last two. **Never press the red button**, only Cancel or Escape.
-     6. K6, no field in view in the sheet for editing a food (belongs to F-213).
+     5. Done: K5, confirmations taller than a small phone (F-218).
+     6. **Next: K6 (F-219)**, the sheet for editing a food opens on a phone on its side without a single field in view, at normal text size. Its two buttons take up half of the sheet, and only the label "Name" shows above them. See `docs/fix/shots/F-213/after/corner-100-740.png`. It follows from F-213 but gets a row of its own, because F-213 is closed.
+        - Where: the buttons are pinned by the class `sheet-actions` in `src/components/edit-food-sheet.tsx`. That class and `sheet-scroll` are in `src/app/globals.css` and stop pinning below a screen height of 20rem, 320 px at normal text; this phone has 360.
+        - Suggested fix, not tried: raise the limit in both classes, so that a phone on its side (up to about 430 px high) does not pin while 360 × 640 upright still does. The F-213 tests ask for Save changes in view at 390 × 844 with 100 and 200% text and at 360 × 640 with 100%. At 200% text 844 px is 26.4rem, so the limit must stay under that.
+        - Test in `e2e/large-text.spec.ts`: when the sheet opens at 667 × 375, 740 × 360, 844 × 390 and 932 × 430 with 100% text, the first field shows in full. `editFood` opens the sheet. Nothing is ever saved.
      7. K7, Protein and Carbs that overlap on Food. Check F-074 first.
    - After the grader: critic round 4, the last one, in `docs/fix/critic/B-4.md`. It judges above all the grader's work since `B-3.md`. Red proofs: put back the old `src/` with `git restore --source=bebe082 -- src` (the code round 3 judged), run the tests of the new rows, then `git restore -- src`. The critic judges only: no change in `src/` or to a committed test. It must list at least five missed problems with proof, or say that none were found. Its grader follows, and then the Gate B line. Questions 14 and 15 are answered and say on what terms it can pass.
    - For a row that already exists, `backlog.mjs` keeps the `test` column as it is: after changing `causes.mjs`, edit that column in `backlog.md` by hand.
@@ -1278,10 +1291,10 @@ Only `measure --save` writes `docs/fix/baseline.json`; never edit it by hand. Te
 
 ```
 Phase: B (gates 0, L and A passed)
-Rows: 59 fixed / 0 red / 157 open / 1 wontfix (of 217), grouping approved and frozen
-This run: F-217 fixed (K4, Create in the New recipe sheet at large text: 1 failing test → 0)
+Rows: 60 fixed / 0 red / 157 open / 1 wontfix (of 218), grouping approved and frozen
+This run: F-218 fixed (K5, confirmations taller than a small phone at large text: 2 failing tests → 0)
 Baseline: not changed; no count went up
-CI: fully green on 65720fd; on 0133bd9 checks and measure green, test:e2e still running; not run yet on this run's commits
-Next: K5 of critic round 3 as F-218 (confirmations taller than a small phone at large text)
+CI: fully green on b83247c; not run yet on this run's commits
+Next: K6 of critic round 3 as F-219 (no field in view in the sheet for editing a food on a phone on its side)
 Blocked: none
 ```
