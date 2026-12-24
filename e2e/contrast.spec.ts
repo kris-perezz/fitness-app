@@ -197,6 +197,35 @@ for (const [view, { on, press, off }] of Object.entries(DISABLED)) {
   });
 }
 
+for (const view of ["progress", "trends", "train", "exercise"] as const) {
+  test(`F-022 every chart label on ${view} has the theme's grey and can be read`, async ({ page }) => {
+    await open(page, SCREENS[view]);
+    // Charts are still moving before this.
+    await page.waitForTimeout(1200);
+    const charts = page.locator("main [data-slot=chart]");
+    expect(await charts.count(), "charts were seen").toBeGreaterThan(0);
+    for (const theme of THEMES) {
+      await wear(page, theme);
+      await shot(page, `${view}-${theme}`, charts.first());
+      const grey = await page.evaluate(() => {
+        const { rgba } = globalThis as unknown as typeof paint;
+        return rgba(getComputedStyle(document.documentElement).getPropertyValue("--muted-foreground")) as number[];
+      });
+      for (const [i, chart] of (await charts.all()).entries()) {
+        const what = `${theme}, chart ${i + 1}`;
+        const axis = chart.locator(".recharts-cartesian-axis-tick-value");
+        expect.soft(await axis.count(), `${what}: axis labels were seen`).toBeGreaterThan(1);
+        type Text = { text: string; color: number[]; layers: number[][] };
+        const texts: Text[] = await page.evaluate(collectTexts, await chart.elementHandle());
+        const faint = tooFaint(texts) as Text[];
+        expect.soft(faint.map((t) => `"${t.text}" ${contrastOf(t).toFixed(2)}`), `${what}: too faint`).toEqual([]);
+        const other = texts.filter(({ color }) => String(color) !== String(grey));
+        expect.soft(other.map((t) => `"${t.text}" ${t.color}`), `${what}: not the theme's grey`).toEqual([]);
+      }
+    }
+  });
+}
+
 test("F-195 a secondary button can be read under a mouse in every theme", async ({ page }) => {
   await open(page, SCREENS.log);
   const button = page.locator("main [data-slot=button][data-variant=secondary]").filter({ hasText: "My foods" });
