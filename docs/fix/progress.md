@@ -823,6 +823,19 @@ Protection of main (2026-12-22): Kristian confirmed that GitHub requires a pull 
 
 - CI on d56735c (2026-12-23, run 51519674338, the first with F-022 and with the frame-time test skipped): `checks` and `measure` green; `test:e2e` was still running when this was written, so its result has to be read again.
 
+  - Read again in the next run: fully green, `ci` included.
+
+- F-030, the ring legend at 200% text (2026-12-23): the four names above the month calendar now wrap onto a second row, so none is cut and the page stays as wide as the phone (test 77596f6, fix 361a9af). Bug B-14.
+  - The change is one line in `src/components/month-log.tsx`. The hidden weekdays and the rings that covered the dates were already repaired with F-021.
+  - Red proof in `docs/fix/red/F-030.txt`: "Calories" and "Fat" were cut and the page was 405 px wide on a 390 px phone. The new test in `e2e/large-text.spec.ts` also checks the seven weekdays, the edges of the card and that no ring covers a date. Those three passed before too, so they are only guards.
+  - Counts: A11Y-06 on `logmonth` fell from 1 to 0. None up.
+  - Pictures in `docs/fix/shots/F-030/`, at 390 and 360 px and at 100% and 200% text; three at 200% were looked at. At 390 px "Fat" stands alone on the second row.
+  - Not covered: the loading screen keeps room for one row of the legend, so at large text the calendar probably moves down a little when the page loads. Read from the code, not measured. Text sizes between 100% and 200% were not tested, nor themes other than the system's.
+  - Gate B still has to run the repro of B-14 on the Vercel preview.
+  - Browser suite all green in its two parts (176 and 76, sign-in counted in both). `npm test` 249 pass, type check and `check:ui` clean, lint 0 errors and the same 27 warnings, coverage and guard pass.
+
+- CI on d4ed5bf (2026-12-24, run 51521312412, the first with F-027): `checks` and `measure` green; `test:e2e` was still running when this was written, so its result has to be read again.
+
 ## Gate lines
 
 GATE 0: AWAITING KRISTIAN 2026-12-22 Not every suite is green: four browser tests fail on two real app faults (question 5), and on GitHub a fifth failed by 0.1 ms (question 7). Everything else passed: coverage 825/825 mapped; baseline committed and matched on this PC and on GitHub; both scratch commits refused and reverted (docs/fix/red/gate0-guard.txt); guard, unit tests, lint, types and check:ui green on this PC and in CI run 51154902763 on 393cf8d. Kristian must confirm: (1) the backlog grouping, question 3; (2) how the four known failures count, question 5; (3) how to treat the frame-time test, question 7; (4) in GitHub settings, that main requires a pull request and blocks force pushes and deletion, leaving `ci` not required until it is green.
@@ -858,10 +871,11 @@ Run `node scripts/fix/coverage.mjs`. Stage the files, then run `node scripts/fix
 
 Gates 0, L and A have passed. Phase B is next. What Kristian decided for Gate A is in question 13.
 
-1. First read the CI result of the newest pushed commit (steps below). The last fully green one is 1477507. CI skips the frame-time test from a9f7b63 on, so any red there is new.
+1. First read the CI result of the newest pushed commit (steps below). The last fully green one is d56735c. CI skips the frame-time test from a9f7b63 on, so any red there is new.
 2. **Now: phase B, one row per run.**
-   - F-017 to F-023 and F-027 to F-029 are fixed. **Next is F-030 (bug B-14), which is mostly done already.** The F-021 fix brought all seven weekdays back at 200% text. What is left is the ring legend above the month calendar in `src/components/month-log.tsx` (the `strictMode` block with `RING_LEGEND`), which does not wrap: "Fat" is cut, the 1 left under A11Y-06 on `logmonth`. `flex-wrap` on that row is the likely fix; not tried yet. Take its red proof from the legend and the width of the page, in `e2e/large-text.spec.ts`, and check that the rings do not cover the numbers below them.
-   - After that, in the order of `backlog.md`: F-031, F-024, F-025, F-026 and F-032. Then Gate B, which also needs each repro run on the Vercel preview.
+   - F-017 to F-023 and F-027 to F-030 are fixed. **Next is F-031 (bug B-15): at 200% text the ingredient names on a recipe cover their amount fields.** The F-007 fix (d151992) probably repaired it already: in `src/components/recipe-editor.tsx` the amount now moves below the name when the text is large, and `measure` no longer names any ingredient on `recipe`. No test guards it yet. Add one to `e2e/large-text.spec.ts` on the screen `recipe`, at 390 and 360 px: no name shares space with its amount field or is cut, and every control stays inside the card. Try a long name too. For the red proof, commit or finish everything else first, put the old code back with `git restore --source=d151992~1 -- src`, run the test, and undo it with `git restore -- src`. If the test passes on today's code, no app change is needed; the row still needs a `fix:` hash, and that is d151992.
+   - What `measure` still counts under A11Y-06 on `recipe` (5) is something else: the recipe's title is cut, in the heading and in its name field, and three figures of the totals are covered. Check whether the covered figures are only the bottom bar over them, and which phase D row names the title (F-074 to F-080), before touching either.
+   - After that, in the order of `backlog.md`: F-024, F-025, F-026 and F-032. Then Gate B, which also needs each repro run on the Vercel preview.
    - For a row that already exists, `backlog.mjs` keeps the `test` column as it is: after changing `causes.mjs`, edit that column in `backlog.md` by hand.
    - If the F-006 test in `e2e/account.spec.ts` fails again, read its entry in the run log first.
 3. A good order of work: run the new test and keep its output, make the fix, run the test again, and only then commit the test and the fix, one after the other. That way a wrong assertion is found before it is committed. Settle how the test is split up before that first run. To see old code again, commit first, then use `git restore --source=<hash> -- src` and undo it with `git restore -- src`. `git stash`, `sed -i` and calling `eslint` directly are denied (`npm run lint` works).
@@ -906,10 +920,10 @@ Only `measure --save` writes `docs/fix/baseline.json`; never edit it by hand. Te
 
 ```
 Phase: B (gates 0, L and A passed)
-Rows: 38 fixed / 0 red / 163 open / 0 wontfix (of 201), grouping approved and frozen
-This run: F-027 fixed (after midnight, today's ring stays on the day the app logs to)
-Baseline: no count changed; measure does not count CNT-03
-CI: on d56735c checks and measure green, test:e2e still running; not run yet on this run's commits
-Next: F-030, the ring legend above the month calendar at 200% text
+Rows: 39 fixed / 0 red / 162 open / 0 wontfix (of 201), grouping approved and frozen
+This run: F-030 fixed (A11Y-06 on the month screen 1 → 0)
+Baseline: 1 count lower, none higher
+CI: d56735c fully green; on d4ed5bf checks and measure green, test:e2e still running; not run yet on this run's commits
+Next: F-031, ingredient names over their amount fields at 200% text
 Blocked: nothing
 ```
