@@ -20,7 +20,9 @@ import {
   updateRecipeIngredient,
   type RecipeRow,
 } from "@/app/actions";
+import { AMOUNT, numberFault } from "@/lib/faults";
 import { reach } from "@/lib/reach";
+import { CheckedInput, useChecked } from "@/components/checked-input";
 import { IngredientSheet } from "@/components/ingredient-sheet";
 import { ConfirmAction } from "@/components/confirm-action";
 import { SwipeToDelete } from "@/components/swipe-to-delete";
@@ -90,6 +92,10 @@ export function RecipeEditor({
 
   const servingCount = Number(servings);
   const cookedWeight = cooked.trim() === "" ? null : Number(cooked);
+
+  const servingsFault = numberFault(servings, { name: "Servings", above: 0 });
+  const cookedFault = numberFault(cooked, { name: "Cooked weight", above: 0 });
+  const ready = name.trim() !== "" && servings.trim() !== "" && !servingsFault && !cookedFault;
 
   const total = totalMacros(lines);
   const per = perServingMacros(lines, servingCount);
@@ -183,8 +189,9 @@ export function RecipeEditor({
             <FieldLabel htmlFor="recipe_name" className="text-xs font-normal text-muted-foreground">
               Name
             </FieldLabel>
-            <Input
+            <CheckedInput
               id="recipe_name"
+              required="Enter a name"
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="Chicken adobo"
@@ -202,8 +209,10 @@ export function RecipeEditor({
                 >
                   Servings
                 </FieldLabel>
-                <Input
+                <CheckedInput
                   id="recipe_servings"
+                  fault={servingsFault}
+                  required="Enter the servings"
                   type="text"
                   inputMode="decimal"
                   value={servings}
@@ -219,8 +228,9 @@ export function RecipeEditor({
                 >
                   Cooked weight (g)
                 </FieldLabel>
-                <Input
+                <CheckedInput
                   id="recipe_cooked"
+                  fault={cookedFault}
                   type="text"
                   inputMode="decimal"
                   value={cooked}
@@ -346,7 +356,7 @@ export function RecipeEditor({
             <Button
               className="h-11 flex-1 text-base"
               onClick={save}
-              disabled={pending || !dirty || name.trim() === ""}
+              disabled={pending || !dirty || !ready}
             >
               {pending ? "Saving" : dirty ? "Save changes" : "Saved"}
             </Button>
@@ -413,6 +423,7 @@ function IngredientRow({ line }: { line: EditorLine }) {
   // The field stays on while it saves, so a second amount can be typed before the first is answered.
   const sent = useRef(line.qty);
   const stored = useRef(line.qty);
+  const check = useChecked({ value: qty, fault: numberFault(qty, AMOUNT), required: "Enter an amount" });
 
   const macros = totalMacros([line]);
   // Reads the same either way: a per_100g food's unit IS g or ml, and a
@@ -421,8 +432,9 @@ function IngredientRow({ line }: { line: EditorLine }) {
 
   function commit() {
     const n = Number(qty);
+    // A wrong amount stays on screen with its reason, and the stored one keeps counting.
     if (!Number.isFinite(n) || n <= 0) {
-      setQty(String(sent.current));
+      check.sent();
       return;
     }
     if (n === sent.current) return;
@@ -479,10 +491,14 @@ function IngredientRow({ line }: { line: EditorLine }) {
               aria-label={`Amount of ${line.food.name}`}
               value={qty}
               disabled={removing}
-              onChange={(e) => setQty(e.target.value)}
+              onChange={(e) => {
+                check.typed(e.target.value);
+                setQty(e.target.value);
+              }}
               onBlur={commit}
               onKeyDown={(e) => e.key === "Enter" && commit()}
               onFocus={(e) => e.currentTarget.select()}
+              {...check.aria}
               className="h-11 w-16 text-base tabular-nums"
             />
             <span className="max-w-12 shrink-0 truncate text-xs text-muted-foreground">{unit}</span>
@@ -504,6 +520,7 @@ function IngredientRow({ line }: { line: EditorLine }) {
               }
             />
           </ItemActions>
+          {check.message && <div className="basis-full">{check.error}</div>}
         </Item>
       </SwipeToDelete>
     </li>

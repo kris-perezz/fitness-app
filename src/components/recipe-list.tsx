@@ -9,7 +9,7 @@ import { reach } from "@/lib/reach";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ShowMore, usePaged } from "@/components/show-more";
-import { Input } from "@/components/ui/input";
+import { CheckedInput } from "@/components/checked-input";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Item, ItemActions, ItemContent, ItemDescription, ItemTitle } from "@/components/ui/item";
 import {
@@ -178,8 +178,9 @@ function NewRecipeSheet({
             <FieldLabel htmlFor="new_recipe_name" className="text-xs font-normal text-muted-foreground">
               What is the dish called?
             </FieldLabel>
-            <Input
+            <CheckedInput
               id="new_recipe_name"
+              required="Enter a name"
               value={name}
               onChange={(e) => setName(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && create()}

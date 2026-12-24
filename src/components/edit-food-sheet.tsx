@@ -2,7 +2,8 @@
 
 import { useState, useTransition } from "react";
 import { Trash2 } from "lucide-react";
-import { deleteFood, updateFood, type FoodEdit } from "@/app/actions";
+import { deleteFood, updateFood } from "@/app/actions";
+import { ENTRY, numberFault, type Nutrient } from "@/lib/faults";
 import { reach } from "@/lib/reach";
 import { basisLabel, countLabel, measureLabel, show, sourceHint, type Food } from "@/lib/food";
 import { FoodSourceBadge } from "@/components/food-source-badge";
@@ -16,7 +17,7 @@ import {
   DrawerTitle,
 } from "@/components/ui/drawer";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { CheckedInput } from "@/components/checked-input";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { toast } from "sonner";
@@ -30,7 +31,7 @@ import { toast } from "sonner";
  * typing back and forth for no gain. The label step converts (there the point
  * is checking against a printed panel); here the point is fixing a stored row.
  */
-const FIELDS: [keyof FoodEdit, string][] = [
+const FIELDS: [Nutrient, string][] = [
   ["kcal", "Calories"],
   ["protein_g", "Protein (g)"],
   ["carb_g", "Carbs (g)"],
@@ -110,6 +111,13 @@ function EditForm({
       ? "One serving"
       : `How much one ${countLabel(food, 1)} is`;
 
+  // The label is too long to start the message with.
+  const servingFault = numberFault(serving, { name: "This", above: 0 });
+  const ready =
+    name.trim() !== "" &&
+    !servingFault &&
+    FIELDS.every(([key]) => !numberFault(form[key], { name: ENTRY[key].name }));
+
   // An untouched field sends the stored value, not the rounded one it shows,
   // so renaming a food never rounds its macros.
   const stored = (key: string) => {
@@ -177,8 +185,9 @@ function EditForm({
           <FieldLabel htmlFor="edit_name" className="text-xs font-normal text-muted-foreground">
             Name
           </FieldLabel>
-          <Input
+          <CheckedInput
             id="edit_name"
+            required="Enter a name"
             value={name}
             onChange={(e) => setName(e.target.value)}
             className="h-11 text-base"
@@ -213,8 +222,9 @@ function EditForm({
               </ToggleGroup>
             )}
           </div>
-          <Input
+          <CheckedInput
             id="edit_serving"
+            fault={servingFault}
             type="text"
             inputMode="decimal"
             value={serving}
@@ -222,11 +232,13 @@ function EditForm({
             className="h-11 text-base tabular-nums"
             placeholder="Unknown"
           />
-          <p className="text-xs text-muted-foreground">
-            {serving.trim() === ""
-              ? `Fill this in to log ${food.name} by ${measureLabel(food)} as well as by the ${countLabel(food, 1)}.`
-              : `One ${countLabel(food, 1)} is ${serving} ${weightUnit}.`}
-          </p>
+          {!servingFault && (
+            <p className="text-xs text-muted-foreground">
+              {serving.trim() === ""
+                ? `Fill this in to log ${food.name} by ${measureLabel(food)} as well as by the ${countLabel(food, 1)}.`
+                : `One ${countLabel(food, 1)} is ${serving} ${weightUnit}.`}
+            </p>
+          )}
         </Field>
 
         <FieldGroup className="mt-4 grid grid-cols-2 gap-3">
@@ -238,11 +250,12 @@ function EditForm({
               >
                 {label}
               </FieldLabel>
-              <Input
+              <CheckedInput
                 id={`edit_${key}`}
+                fault={numberFault(form[key], { name: ENTRY[key].name })}
                 type="text"
                 inputMode="decimal"
-                value={form[key] ?? ""}
+                value={form[key]}
                 onChange={(e) => setForm({ ...form, [key]: e.target.value })}
                 className="h-11 text-base tabular-nums"
                 placeholder="0"
@@ -256,7 +269,7 @@ function EditForm({
         <Button
           className="h-11 w-full text-base"
           onClick={save}
-          disabled={pending || name.trim() === ""}
+          disabled={pending || !ready}
         >
           {pending ? "Saving" : "Save changes"}
         </Button>

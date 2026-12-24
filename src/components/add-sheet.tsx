@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useId, useRef, useState, useTransition } from "react";
 import { Camera, ChevronDown, ImageUp, Sparkles, X } from "lucide-react";
 import {
   MEALS,
@@ -46,8 +46,8 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Input } from "@/components/ui/input";
-import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { CheckedInput, refused } from "@/components/checked-input";
+import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import {
   Item,
   ItemActions,
@@ -63,6 +63,15 @@ import {
   InputGroupText,
 } from "@/components/ui/input-group";
 import { Spinner } from "@/components/ui/spinner";
+import {
+  AMOUNT,
+  DESCRIPTION_LENGTH,
+  ENTRY,
+  NAME_LENGTH,
+  lengthFault,
+  numberFault,
+  tooMuch,
+} from "@/lib/faults";
 import { MACROS, rowsFrom, scaleOf, totals, type Row } from "@/lib/portion";
 import { changeAndHandOn } from "@/lib/return-focus";
 import { liftForKeyboard } from "@/lib/sheet";
@@ -344,6 +353,7 @@ function QtyStep({
   // Null, never undefined: a half-typed quantity has no preview, and the
   // difference between "not yet known" and "zero" has to survive into the UI.
   const preview = Number.isFinite(n) && n > 0 ? scale(food, scaleQty) : null;
+  const fault = numberFault(qty, AMOUNT) ?? (preview && tooMuch(preview));
 
   const grams = (v: number | undefined) => (v === undefined ? null : `${show(v)} g`);
   const previewRows: { label: string; value: string | null }[] = [
@@ -362,7 +372,7 @@ function QtyStep({
   }, []);
 
   function save() {
-    if (!preview || pending) return;
+    if (!preview || fault || pending) return;
     startTransition(async () => {
       // Write the catalog row first: the entry's food_id references it, so a
       // never-before-seen scan would otherwise fail the foreign key. Saving is
@@ -459,9 +469,11 @@ function QtyStep({
               </ToggleGroup>
             )}
           </div>
-          <Input
+          <CheckedInput
             ref={inputRef}
             id="qty"
+            fault={fault}
+            required="Enter an amount"
             type="text"
             inputMode="decimal"
             enterKeyHint="done"
@@ -503,7 +515,7 @@ function QtyStep({
         <Button
           className="h-11 w-full text-base"
           onClick={save}
-          disabled={preview === null || pending}
+          disabled={preview === null || fault !== null || pending}
         >
           {pending ? "Adding" : "Add"}
         </Button>
@@ -584,7 +596,24 @@ function CustomStep({
   const [assumptions, setAssumptions] = useState<string | null>(null);
   const num = (v: string) => (v === "" ? 0 : Number(v));
 
-  const fields: [keyof typeof f, string][] = [
+  /** Why the last estimate gave no numbers. Vague is about the words typed, so it marks their field. */
+  const [noEstimate, setNoEstimate] = useState<{ message: string; vague: boolean } | null>(null);
+  const messageId = useId();
+
+  const stored = [description.trim(), assumptions].filter(Boolean).join(" — ");
+  const nameFault = lengthFault(f.name, "Name", NAME_LENGTH);
+  const descriptionFault = lengthFault(stored, "Description", DESCRIPTION_LENGTH);
+  const gramsFault = (row: Row) =>
+    row.base.grams === null ? null : numberFault(row.grams, { name: "Weight" });
+  const ready =
+    f.name.trim() !== "" &&
+    f.kcal.trim() !== "" &&
+    !nameFault &&
+    !descriptionFault &&
+    MACROS.every((key) => !numberFault(f[key], ENTRY[key])) &&
+    !rows.some(gramsFault);
+
+  const fields: [(typeof MACROS)[number], string][] = [
     ["kcal", "Calories"],
     ["protein_g", "Protein (g)"],
     ["carb_g", "Carbs (g)"],
@@ -620,6 +649,7 @@ function CustomStep({
 
   async function attach(file: File) {
     setPhotoError(null);
+    setNoEstimate(null);
     discardInFlight();
     try {
       setPhoto(await downscaleToDataUrl(file));
@@ -661,6 +691,7 @@ function CustomStep({
   function estimate() {
     const id = (attempt.current += 1);
     setEstimating(true);
+    setNoEstimate(null);
     // The name stands in when nothing has been described yet: somebody who
     // types "korean army stew" into the title and asks for an estimate has
     // said enough, and the estimate writes the sentence back into description.
@@ -679,14 +710,8 @@ function CustomStep({
       if (res === null || attempt.current !== id) return;
       inFlight.current = null;
       setEstimating(false);
-      if (res.status === "error") {
-        toast.error(res.message);
-        return;
-      }
-      // Not an error: saying more about the food is the useful next step, and
-      // the fields stay empty so nothing has to be undone first.
-      if (res.status === "vague") {
-        toast.warning(res.message);
+      if (res.status !== "ok") {
+        setNoEstimate({ message: res.message, vague: res.status === "vague" });
         return;
       }
 
@@ -719,8 +744,7 @@ function CustomStep({
         meal,
         food_id: null,
         name: f.name,
-        description:
-          [description.trim(), assumptions].filter(Boolean).join(" — ") || null,
+        description: stored || null,
         qty: 1,
         unit: "serving",
         estimate: true,
@@ -778,11 +802,16 @@ function CustomStep({
           <FieldLabel htmlFor="entry_name" className="text-xs font-normal text-muted-foreground">
             Name
           </FieldLabel>
-          <Input
+          <CheckedInput
             id="entry_name"
             placeholder="Chicken adobo"
+            fault={nameFault}
+            required="Enter a name"
             value={f.name}
-            onChange={(e) => setF({ ...f, name: e.target.value })}
+            onChange={(e) => {
+              setNoEstimate(null);
+              setF({ ...f, name: e.target.value });
+            }}
             className="h-11 text-base"
           />
         </Field>
@@ -794,11 +823,16 @@ function CustomStep({
           >
             Description
           </FieldLabel>
-          <Input
+          <CheckedInput
             id="entry_description"
             placeholder="What you ate, and roughly how much"
+            {...refused(`${messageId}-estimate`, noEstimate?.vague ? noEstimate.message : null)}
+            fault={descriptionFault}
             value={description}
-            onChange={(e) => setDescription(e.target.value)}
+            onChange={(e) => {
+              setNoEstimate(null);
+              setDescription(e.target.value);
+            }}
             className="h-11 text-base"
           />
         </Field>
@@ -903,6 +937,9 @@ function CustomStep({
           {estimating ? <Spinner /> : <Sparkles className="size-4" />}
           {estimating ? "Stop" : rows.length > 0 ? "Estimate again" : "Estimate"}
         </Button>
+        <FieldError id={`${messageId}-estimate`} className="mt-2">
+          {noEstimate?.message}
+        </FieldError>
 
         {/* Announced rather than only drawn, so the state of a call that can
             last ten seconds is not carried by a spinner alone. */}
@@ -956,6 +993,7 @@ function CustomStep({
                           onFocus={(e) => e.currentTarget.select()}
                           aria-label={`Grams of ${row.base.item}`}
                           className="tabular-nums"
+                          {...refused(`${messageId}-${index}`, gramsFault(row))}
                         />
                         <InputGroupAddon align="inline-end">
                           <InputGroupText>g</InputGroupText>
@@ -963,6 +1001,9 @@ function CustomStep({
                       </InputGroup>
                     )}
                   </ItemActions>
+                  <FieldError id={`${messageId}-${index}`} className="basis-full">
+                    {gramsFault(row)}
+                  </FieldError>
                 </Item>
               ))}
             </ItemGroup>
@@ -975,8 +1016,10 @@ function CustomStep({
               <FieldLabel htmlFor={key} className="text-xs font-normal text-muted-foreground">
                 {label}
               </FieldLabel>
-              <Input
+              <CheckedInput
                 id={key}
+                fault={numberFault(f[key], ENTRY[key])}
+                required={key === "kcal" ? "Enter the calories" : undefined}
                 type="text"
                 inputMode="decimal"
                 value={f[key]}
@@ -1002,7 +1045,7 @@ function CustomStep({
           <Button
             className="h-11 w-full text-base"
             onClick={save}
-            disabled={saving || f.name.trim() === "" || f.kcal === ""}
+            disabled={saving || !ready}
           >
             {saving ? "Adding" : "Add"}
           </Button>

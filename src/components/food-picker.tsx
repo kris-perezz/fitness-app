@@ -33,6 +33,7 @@ import {
 import { post, reach } from "@/lib/reach";
 import { CNF_ATTRIBUTION, CNF_LICENCE_URL, type CnfHit } from "@/lib/cnf";
 import type { OffHit } from "@/lib/off";
+import { numberFault } from "@/lib/faults";
 import { downscaleToDataUrl } from "@/lib/image";
 import type { LabelDraft, LabelResult, PrintedServing } from "@/lib/label";
 import { BarcodeScanner } from "@/components/barcode-scanner";
@@ -41,7 +42,7 @@ import { OffNotice } from "@/components/off-notice";
 import { StepBack } from "@/components/step-back";
 import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
-import { Input } from "@/components/ui/input";
+import { CheckedInput } from "@/components/checked-input";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 import { Item, ItemContent, ItemDescription, ItemTitle } from "@/components/ui/item";
@@ -766,6 +767,12 @@ function LabelStep({
     ["fiber_g", "Fibre (g)"],
     ["sodium_mg", "Sodium (mg)"],
   ];
+  const moreFields: [string, string][] = [["sugar_g", "Sugars (g)"], ...MICRO_FIELDS];
+  const [moreOpen, setMoreOpen] = useState(false);
+
+  const faultIn = (key: string, label: string) =>
+    numberFault(form[key] ?? "", { name: label.replace(/ \(.*/, "") });
+  const isWrong = ([key, label]: [string, string]) => faultIn(key, label) !== null;
 
   // The Back button as a gesture -- until there is a read label on screen,
   // which a stray sideways drag would otherwise throw away.
@@ -855,9 +862,10 @@ function LabelStep({
               <FieldLabel htmlFor="label_name" className="text-xs font-normal text-muted-foreground">
                 Name
               </FieldLabel>
-              <Input
+              <CheckedInput
                 ref={nameRef}
                 id="label_name"
+                required="Enter a name"
                 value={form.name ?? ""}
                 onChange={(e) => setForm({ ...form, name: e.target.value })}
                 className="h-11 text-base"
@@ -878,8 +886,9 @@ function LabelStep({
                   >
                     {label}
                   </FieldLabel>
-                  <Input
+                  <CheckedInput
                     id={`label_${key}`}
+                    fault={faultIn(key, label)}
                     type="text"
                     inputMode="decimal"
                     value={form[key] ?? ""}
@@ -895,7 +904,12 @@ function LabelStep({
                 the macros are what the user came to confirm, and six more
                 fields open would push Save below the fold (learning 6). The
                 values are still saved whether or not it is ever opened. */}
-            <Collapsible className="mt-4">
+            <Collapsible
+              className="mt-4"
+              // Closed over a wrong value, it would leave Save off with no reason in sight.
+              open={moreOpen || moreFields.some(isWrong)}
+              onOpenChange={setMoreOpen}
+            >
               <CollapsibleTrigger asChild>
                 <Button
                   variant="ghost"
@@ -912,7 +926,7 @@ function LabelStep({
                   blank rather than entering 0.
                 </p>
                 <FieldGroup className="mt-3 grid grid-cols-2 gap-3">
-                  {[["sugar_g", "Sugars (g)"] as [string, string], ...MICRO_FIELDS].map(
+                  {moreFields.map(
                     ([key, label]) => (
                       <Field key={key}>
                         <FieldLabel
@@ -921,8 +935,9 @@ function LabelStep({
                         >
                           {label}
                         </FieldLabel>
-                        <Input
+                        <CheckedInput
                           id={`label_${key}`}
+                          fault={faultIn(key, label)}
                           type="text"
                           inputMode="decimal"
                           value={form[key] ?? ""}
@@ -968,7 +983,9 @@ function LabelStep({
           <Button
             className="h-11 w-full text-base"
             onClick={save}
-            disabled={pending || (form.name ?? "").trim() === ""}
+            disabled={
+              pending || (form.name ?? "").trim() === "" || [...macroFields, ...moreFields].some(isWrong)
+            }
           >
             {pending ? "Saving" : "Save food"}
           </Button>

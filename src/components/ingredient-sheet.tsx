@@ -17,8 +17,9 @@ import {
 } from "@/components/ui/drawer";
 import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
-import { Input } from "@/components/ui/input";
+import { CheckedInput } from "@/components/checked-input";
 import { Field, FieldLabel } from "@/components/ui/field";
+import { AMOUNT, numberFault } from "@/lib/faults";
 import { liftForKeyboard } from "@/lib/sheet";
 import { toast } from "sonner";
 import { useSwipe } from "@/lib/swipe";
@@ -212,9 +213,11 @@ function IngredientQtyStep({
           >
             {food.basis === "per_100g" ? `Amount (${qtyLabel(food)})` : `Amount (${amountLabel(2, food.unit).slice(2)})`}
           </FieldLabel>
-          <Input
+          <CheckedInput
             ref={inputRef}
             id="ingredient_qty"
+            fault={numberFault(qty, AMOUNT)}
+            required="Enter an amount"
             type="text"
             inputMode="decimal"
             enterKeyHint="done"

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useId, useState, useTransition } from "react";
 import Link from "next/link";
 import { deleteMyAccount, exportMyData, saveGoals, signOut } from "@/app/actions";
 import { ConfirmAction } from "@/components/confirm-action";
@@ -9,7 +9,16 @@ import { dropAllDrafts } from "@/lib/set-draft";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Field, FieldDescription, FieldGroup, FieldLabel, FieldTitle } from "@/components/ui/field";
+import {
+  Field,
+  FieldDescription,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+  FieldTitle,
+} from "@/components/ui/field";
+import { CheckedInput, refused } from "@/components/checked-input";
+import { GOAL, GOAL_WEIGHT_LB, numberFault } from "@/lib/faults";
 import {
   Popover,
   PopoverContent,
@@ -165,6 +174,7 @@ export function GoalsForm({
       goal_weight_lb: showGoal(goals?.goal_weight_lb, startUnit),
     };
   });
+  const [savedForm, setSavedForm] = useState(form);
   const [pending, startTransition] = useTransition();
   const [accountPending, startAccount] = useTransition();
 
@@ -240,18 +250,40 @@ export function GoalsForm({
    */
   function switchUnit(next: DisplayUnit) {
     if (next === unit) return;
-    const convert = (text: string) => {
-      const n = parseGoal(text);
-      return n === null ? "" : String(Math.round(toDisplay(fromDisplay(n, unit), next) * 10) / 10);
+    const convert = <T extends { goal_weight_lb: string }>(values: T): T => {
+      const n = parseGoal(values.goal_weight_lb);
+      if (n === null) return values;
+      return { ...values, goal_weight_lb: String(Math.round(toDisplay(fromDisplay(n, unit), next) * 10) / 10) };
     };
-    setForm({
-      ...form,
-      goal_weight_lb: convert(form.goal_weight_lb),
-    });
+    setForm(convert(form));
+    setSavedForm(convert(savedForm));
     setUnit(next);
   }
 
   const current = numbers();
+
+  // Rounded inwards, so the limits named in kg are themselves accepted.
+  const weightRange = {
+    name: "Goal weight",
+    min: Math.ceil(toDisplay(GOAL_WEIGHT_LB.min, unit)),
+    max: Math.floor(toDisplay(GOAL_WEIGHT_LB.max, unit)),
+    unit: ` ${unit}`,
+  };
+  const faultIn = (key: keyof typeof form) =>
+    numberFault(form[key], key === "goal_weight_lb" ? weightRange : GOAL[key]);
+  const fields = Object.keys(form) as (keyof typeof form)[];
+  const errorId = useId();
+
+  /** Turned off, the goals are hidden, and a wrong one would leave Save off with no reason in sight. */
+  function switchStrict(on: boolean) {
+    setStrict(on);
+    if (!on) {
+      setForm((now) => {
+        const wrong = fields.filter((key) => faultIn(key));
+        return { ...now, ...Object.fromEntries(wrong.map((key) => [key, savedForm[key]])) };
+      });
+    }
+  }
 
   const weightLb = expenditure.estimate?.weightLb ?? null;
   const burnBlock = (() => {
@@ -360,6 +392,8 @@ export function GoalsForm({
    */
   function reconcile(edited: FieldName) {
     const values = numbers();
+    // A wrong number would drag the other goals along with it.
+    if (faultIn(edited) || faultIn("calorie_goal")) return values;
     const fixed =
       edited === "calorie_goal"
         ? balance(values.calorie_goal, values)
@@ -387,6 +421,13 @@ export function GoalsForm({
         return;
       }
       setSavedSnapshot(snapshot(values));
+      setSavedForm({
+        calorie_goal: String(values.calorie_goal),
+        protein_goal_g: String(values.protein_goal_g),
+        carb_goal_g: String(values.carb_goal_g),
+        fat_goal_g: String(values.fat_goal_g),
+        goal_weight_lb: form.goal_weight_lb,
+      });
       toast.success("Goals saved");
     });
   }
@@ -421,7 +462,7 @@ export function GoalsForm({
                 this off.
               </FieldHint>
             </div>
-            <Switch id="strict_mode" checked={strict} onCheckedChange={setStrict} />
+            <Switch id="strict_mode" checked={strict} onCheckedChange={switchStrict} />
           </Field>
           <FieldDescription>Shows targets and marks days over or short.</FieldDescription>
           {strict && (
@@ -456,8 +497,9 @@ export function GoalsForm({
               >
                 Daily calories
               </FieldLabel>
-              <Input
+              <CheckedInput
                 id="calorie_goal"
+                fault={faultIn("calorie_goal")}
                 type="text"
                 inputMode="decimal"
                 value={form.calorie_goal}
@@ -474,7 +516,7 @@ export function GoalsForm({
                 own, and the running total rides on it: it describes the macros
                 as a whole, which is why it sits here and not on any one field.
 
-                Still not a FieldError. A split that disagrees with the calorie
+                The total is not a FieldError. A split that disagrees with the calorie
                 goal is a transient state mid-type that `reconcile` fixes on
                 blur, not something the user has to correct. */}
             <FieldGroup className="gap-2">
@@ -504,10 +546,17 @@ export function GoalsForm({
                       onChange={(e) => setForm({ ...form, [key]: e.target.value })}
                       onBlur={() => reconcile(key)}
                       className="h-12 px-2 text-base tabular-nums"
+                      {...refused(`${errorId}-${key}`, faultIn(key))}
                     />
                   </Field>
                 ))}
               </div>
+              {/* Below the row, because a sentence does not fit under a field this narrow. */}
+              {MACRO_KEYS.map((key) => (
+                <FieldError key={key} id={`${errorId}-${key}`}>
+                  {faultIn(key)}
+                </FieldError>
+              ))}
             </FieldGroup>
           </>
         )}
@@ -530,8 +579,9 @@ export function GoalsForm({
               >
                 Goal weight ({unit})
               </FieldLabel>
-              <Input
+              <CheckedInput
                 id="goal_weight_lb"
+                fault={faultIn("goal_weight_lb")}
                 type="text"
                 inputMode="decimal"
                 value={form.goal_weight_lb}
@@ -581,7 +631,11 @@ export function GoalsForm({
           </div>
         </FieldGroup>
 
-        <Button className="h-11 w-full text-base" onClick={save} disabled={pending || snapshot() === savedSnapshot}>
+        <Button
+          className="h-11 w-full text-base"
+          onClick={save}
+          disabled={pending || snapshot() === savedSnapshot || fields.some((key) => faultIn(key))}
+        >
           {pending ? "Saving" : "Save"}
         </Button>
       </Card>

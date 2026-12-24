@@ -16,7 +16,7 @@ import {
 } from "@/components/ui/drawer";
 import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
-import { Input } from "@/components/ui/input";
+import { CheckedInput } from "@/components/checked-input";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 import { Item, ItemContent, ItemDescription, ItemTitle } from "@/components/ui/item";
@@ -295,8 +295,9 @@ function CreateStep({
           <FieldLabel htmlFor="exercise_name" className="text-xs font-normal text-muted-foreground">
             Name
           </FieldLabel>
-          <Input
+          <CheckedInput
             id="exercise_name"
+            required="Enter a name"
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="Pendulum squat"

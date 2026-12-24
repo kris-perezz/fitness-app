@@ -18,6 +18,16 @@ import {
   type Meal,
 } from "@/lib/food";
 import { scaleMicros, toMicros, type Micros } from "@/lib/micros";
+import {
+  DESCRIPTION_LENGTH,
+  ENTRY,
+  GOAL,
+  GOAL_WEIGHT_LB,
+  NAME_LENGTH,
+  NUTRIENTS,
+  lengthFault,
+  refusal,
+} from "@/lib/faults";
 import { toDayGoal, type DayGoal } from "@/lib/goals";
 import { serverToday } from "@/lib/server-time";
 
@@ -100,23 +110,23 @@ function inRange(n: unknown, min: number, max: number, nullable = false): boolea
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 async function validateEntry(entry: NewEntry): Promise<string | null> {
-  if (typeof entry.name !== "string" || !entry.name.trim() || entry.name.length > 200) {
-    return "Enter a name";
-  }
+  if (typeof entry.name !== "string" || !entry.name.trim()) return "Enter a name";
+  const nameFault = lengthFault(entry.name, "Name", NAME_LENGTH);
+  if (nameFault) return nameFault;
   if (!MEALS.includes(entry.meal)) return "Pick a meal";
   if (typeof entry.log_date !== "string" || !DATE.test(entry.log_date)) return "Pick a day";
   if (entry.log_date > (await serverToday())) return "That day hasn't happened yet";
   if (!inRange(entry.qty, 0.001, 100_000)) return "Enter an amount";
   if (typeof entry.unit !== "string" || !entry.unit || entry.unit.length > 40) return "Pick a unit";
   if (entry.food_id !== null && typeof entry.food_id !== "string") return "Unknown food";
-  if (entry.description != null && (typeof entry.description !== "string" || entry.description.length > 2000)) {
-    return "Description is too long";
+  if (entry.description != null) {
+    if (typeof entry.description !== "string") return "Enter a description";
+    const descriptionFault = lengthFault(entry.description, "Description", DESCRIPTION_LENGTH);
+    if (descriptionFault) return descriptionFault;
   }
-  if (!inRange(entry.kcal, 0, 20_000)) return "Calories must be 0 to 20,000";
-  for (const n of [entry.protein_g, entry.fat_g, entry.carb_g, entry.fiber_g]) {
-    if (!inRange(n, 0, 5_000)) return "Macros must be 0 to 5,000 g";
+  for (const key of NUTRIENTS) {
+    if (!inRange(entry[key], 0, ENTRY[key].max, key === "sodium_mg")) return refusal(ENTRY[key]);
   }
-  if (!inRange(entry.sodium_mg, 0, 100_000, true)) return "Sodium is out of range";
   if (!inRange(entry.sugar_g, 0, 5_000, true)) return "Sugar is out of range";
   return null;
 }
@@ -409,11 +419,12 @@ export async function saveGoals(goals: Goals) {
   const user = await authUser(supabase);
   if (!user) return { error: "Not signed in" };
 
-  if (!inRange(goals.calorie_goal, 0, 20_000)) return { error: "Calories must be 0 to 20,000" };
-  for (const n of [goals.protein_goal_g, goals.carb_goal_g, goals.fat_goal_g]) {
-    if (!inRange(n, 0, 2_000)) return { error: "Macros must be 0 to 2,000 g" };
+  for (const key of ["calorie_goal", "protein_goal_g", "carb_goal_g", "fat_goal_g"] as const) {
+    if (!inRange(goals[key], 0, GOAL[key].max)) return { error: refusal(GOAL[key]) };
   }
-  if (!inRange(goals.goal_weight_lb, 40, 1_500, true)) return { error: "Goal weight is out of range" };
+  if (!inRange(goals.goal_weight_lb, GOAL_WEIGHT_LB.min, GOAL_WEIGHT_LB.max, true)) {
+    return { error: "Goal weight is out of range" };
+  }
   const pct = goals.goal_rate_pct;
   if (!inRange(pct, -1, 1, true) || (pct !== null && pct !== 0 && Math.abs(pct) < 0.25)) {
     return { error: "Rate must be 0.25% to 1% a week" };

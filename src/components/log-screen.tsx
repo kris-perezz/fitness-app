@@ -40,7 +40,9 @@ import { dayTitle, shortDate } from "@/lib/training";
 import { deleteWithUndo } from "@/lib/undo";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Field, FieldLabel } from "@/components/ui/field";
+import { Field, FieldError, FieldLabel } from "@/components/ui/field";
+import { refused, useChecked } from "@/components/checked-input";
+import { AMOUNT, numberFault } from "@/lib/faults";
 import { Card } from "@/components/ui/card";
 import { ButtonGroup } from "@/components/ui/button-group";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
@@ -541,10 +543,18 @@ function EntryDetail({
   // the entry so opening a second one never inherits the first one's edit.
   const [amount, setAmount] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [dayFault, setDayFault] = useState<string | null>(null);
+  const check = useChecked({
+    value: amount ?? "",
+    fault: numberFault(amount ?? "", AMOUNT),
+    required: "Enter an amount",
+  });
   if (entry && entry.id !== editingId) {
     setEditingId(entry.id);
     setAmount(null);
+    check.reset();
   }
+  if (!entry && dayFault) setDayFault(null);
 
   const typed = Number(amount);
   // What the row would become. Scaling the entry rather than re-reading the
@@ -596,20 +606,30 @@ function EntryDetail({
                   amount, not the food: two cups where one was logged. Changing
                   it scales this entry alone and leaves the catalog untouched. */}
               {amount !== null && (
-                <div className="mt-4 flex items-center gap-2">
+                <div className="mt-4 flex flex-wrap items-center gap-2">
                   <Input
+                    {...check.aria}
                     autoFocus
                     type="text"
                     inputMode="decimal"
                     enterKeyHint="done"
                     aria-label={`Amount in ${entry.unit}`}
                     value={amount}
-                    onChange={(e) => setAmount(e.target.value)}
+                    onChange={(e) => {
+                      check.typed(e.target.value);
+                      setAmount(e.target.value);
+                    }}
+                    onBlur={check.left}
                     onFocus={(e) => e.currentTarget.select()}
-                    onKeyDown={(e) => e.key === "Enter" && save()}
+                    onKeyDown={(e) => {
+                      if (e.key !== "Enter") return;
+                      check.sent();
+                      save();
+                    }}
                     className="h-11 w-28 text-base tabular-nums"
                   />
                   <span className="text-sm text-muted-foreground">{entry.unit}</span>
+                  {check.message && <div className="basis-full">{check.error}</div>}
                 </div>
               )}
 
@@ -653,6 +673,8 @@ function EntryDetail({
                   disabled={pending}
                   onChange={(e) => {
                     const date = e.target.value;
+                    setDayFault(date > todayDate() ? "Pick a day up to today" : null);
+                    if (date > todayDate()) return;
                     // Typing a year fires once per digit, passing through year 0002.
                     if (date < "2000-01-01" || date === entry.log_date) return;
                     startSave(async () => {
@@ -667,7 +689,9 @@ function EntryDetail({
                     });
                   }}
                   className="h-11 text-base"
+                  {...refused("entry_date_error", dayFault)}
                 />
+                <FieldError id="entry_date_error">{dayFault}</FieldError>
               </Field>
 
               {/* S100. The longer sentence the name was titled from, kept out

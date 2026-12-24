@@ -33,7 +33,9 @@ import {
 } from "@/lib/weight";
 import type { PinnedLift } from "@/components/lift-chart";
 import { deleteWeighIn, loadWeighInWindow, saveWeighIn } from "@/app/progress-actions";
+import { numberFault } from "@/lib/faults";
 import { reach } from "@/lib/reach";
+import { useChecked } from "@/components/checked-input";
 import { useStretch, type Stretch } from "@/lib/stretch";
 import { deleteWithUndo } from "@/lib/undo";
 import { NotLoaded } from "@/components/not-loaded";
@@ -595,6 +597,8 @@ function WeighInSheet({
   const [saving, startSave] = useTransition();
   const [confirming, setConfirming] = useState(false);
   const pending = saving;
+  const fault = numberFault(value, { name: "Weight", above: 0 });
+  const check = useChecked({ value, fault, required: "Enter a weight" });
 
   // Reset on every OPEN, and on opening a different day. Adjusted during render
   // rather than in an effect, the same call add-sheet.tsx made and for the same
@@ -604,6 +608,7 @@ function WeighInSheet({
   if (date !== null && date !== openedFor) {
     setOpenedFor(date);
     setConfirming(false);
+    check.reset();
     // Shown in the display unit, and rounded only here -- the stored pound
     // value keeps its precision so a kg round trip lands on what was typed.
     setValue(
@@ -618,12 +623,8 @@ function WeighInSheet({
   }
 
   function save() {
-    if (date === null) return;
+    if (date === null || fault || value.trim() === "") return;
     const typed = Number(value);
-    if (!Number.isFinite(typed) || typed <= 0) {
-      toast.error("Enter a weight");
-      return;
-    }
     // Straight back to pounds, UNROUNDED. Storage is always lb (S69); rounding
     // here would make 82 kg read back as 81.99 the next time the sheet opened.
     const lb = fromDisplay(typed, unit);
@@ -671,9 +672,13 @@ function WeighInSheet({
               className="h-12 text-base tabular-nums"
               value={value}
               onChange={(e) => {
+                check.typed(e.target.value);
                 setValue(e.target.value);
                 setConfirming(false);
               }}
+              onBlur={check.left}
+              onKeyDown={(e) => e.key === "Enter" && check.sent()}
+              {...check.aria}
               // Selected on focus so the first digit replaces the suggestion
               // rather than appending to it, the same fix the load field got.
               onFocus={(e) => e.currentTarget.select()}
@@ -684,6 +689,7 @@ function WeighInSheet({
               <InputGroupText>{unit}</InputGroupText>
             </InputGroupAddon>
           </InputGroup>
+          {check.message && <div className="mt-2">{check.error}</div>}
           {confirming && (
             <p role="alert" className="mt-2 text-sm text-warning">
               Check this weight. Tap again to save.
@@ -703,7 +709,7 @@ function WeighInSheet({
               <Trash2 className="size-4" />
             </Button>
           )}
-          <Button className="h-11 flex-1 text-base" onClick={save} disabled={pending || !value}>
+          <Button className="h-11 flex-1 text-base" onClick={save} disabled={pending || fault !== null || value.trim() === ""}>
             {saving ? "Saving" : confirming ? "Save anyway" : existing ? "Save" : "Weigh in"}
           </Button>
         </div>
