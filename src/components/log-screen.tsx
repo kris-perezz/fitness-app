@@ -34,6 +34,7 @@ import {
   updateEntryQty,
 } from "@/app/actions";
 import { reach } from "@/lib/reach";
+import { changeAndHandOn } from "@/lib/return-focus";
 import { dayTitle, shortDate } from "@/lib/training";
 import { deleteWithUndo } from "@/lib/undo";
 import { Button } from "@/components/ui/button";
@@ -256,7 +257,11 @@ export function LogScreen({
 
           <div className="flex items-center gap-0.5">
             {date < today && (
-              <Button variant="ghost" className="h-11 px-2 text-sm" onClick={() => setDate(today)}>
+              <Button
+                variant="ghost"
+                className="h-11 px-2 text-sm"
+                onClick={(e) => changeAndHandOn(e.currentTarget, () => setDate(today))}
+              >
                 Today
               </Button>
             )}

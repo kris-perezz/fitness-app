@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useEffect, useLayoutEffect, useRef, type MouseEvent } from "react";
+import { flushSync } from "react-dom";
 
 /** Hands the close handler from an overlay's root to its content. */
 export const ReturnFocusContext = createContext<((event: Event) => void) | undefined>(undefined);
@@ -66,6 +67,13 @@ export function useReturnFocusInline(open: boolean): (event: MouseEvent) => void
   return useCallback((event) => {
     path.current = pathFrom(event.currentTarget);
   }, []);
+}
+
+/** Runs the change a button makes when that change removes the button, and focuses what was nearest to it. */
+export function changeAndHandOn(button: Element, change: () => void) {
+  const path = pathFrom(button);
+  flushSync(change);
+  focusNearest(path);
 }
 
 /** Moves the focus to the sheet when a change of step hides the control that had it. */
