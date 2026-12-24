@@ -1,0 +1,43 @@
+F-202, red proof. Run on 2026-12-24 on the code before the fix (src/ as of ba15059). Shortened by hand: code
+excerpts, call logs and repeats left out.
+Command: node scripts/fix/shots.mjs F-202 before focus show-more train -g F-202
+All 20 tests failed; only signing in passed.
+
+  x  e2e/focus.spec.ts F-202 the focus stays in addsheet on the way to Label and back, phone width
+  x  ... addsheet and Describe, foodsave and Label, addingredient and Label; the same four at desktop width
+    Error: focus is inside after Label
+      Expected: true
+      Received: false
+    Error: focus is inside one Tab after Label
+      Expected: true
+      Received: false
+
+  x  e2e/focus.spec.ts F-202 Cancel gives the focus back to Add set, phone width
+  x  ... Edit set 1, Edit set 2; the same three at desktop width
+    Error: expect(locator).toBeFocused() failed
+
+  x  e2e/show-more.spec.ts F-202 the last Show more on foods hands the focus to the first new row
+  x  ... recipes, progress, train
+    Error: row with the focus
+      Expected: 10
+      Received: -1
+  x  ... exercise
+    Error: row with the focus
+      Expected: 20
+      Received: -1
+
+  The check that the first new row is on screen was added while the fix was being made. It failed with the
+  first version of the fix, on exercise:
+    Error: first new row ends on screen
+      Expected: <= 0
+      Received:    640.25
+
+  x  e2e/train.spec.ts F-202 the focus stays close by when a set is saved or deleted and when a lift is removed
+    Error: after adding a set
+    Error: after saving a set
+    Error: after deleting the only set
+    Error: the next lift after removing the first
+    Error: after removing the last lift
+      each: expect(locator).toBeFocused() failed
+      Expected: focused
+      Received: inactive

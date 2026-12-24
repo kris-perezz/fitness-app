@@ -238,6 +238,47 @@ test("F-020 the focus moves to a neighbour when the button that opened a sheet i
   }
 });
 
+const FOOD_STEPS = [["addsheet", "Label"], ["addsheet", "Describe"], ["foodsave", "Label"], ["addingredient", "Label"]] as const;
+
+for (const [size, width] of [["phone", 390], ["desktop", 1280]] as const) {
+  for (const [view, step] of FOOD_STEPS) {
+    test(`F-202 the focus stays in ${view} on the way to ${step} and back, ${size} width`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 844 });
+      const { area } = await openByKeyboard(page, view);
+      // It takes the focus a moment after the sheet opens.
+      await expect(area.getByPlaceholder("Search for a food")).toBeFocused();
+
+      for (const name of [step, "Back"]) {
+        const button = area.getByRole("button", { name, exact: true });
+        await button.press("Enter");
+        await expect(button).toBeHidden();
+        // Some steps focus a field late.
+        await page.waitForTimeout(700);
+        await shot(page, `${view}-${step}-${name}-${size}`);
+        expect.soft(await holdsFocus(area)(), `focus is inside after ${name}`).toBe(true);
+        await page.keyboard.press("Tab");
+        expect.soft(await holdsFocus(area)(), `focus is inside one Tab after ${name}`).toBe(true);
+      }
+    });
+  }
+
+  for (const name of ["Add set", "Edit set 1", "Edit set 2"]) {
+    test(`F-202 Cancel gives the focus back to ${name}, ${size} width`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 844 });
+      await page.goto(SCREENS.workout, { waitUntil: "networkidle" });
+      await page.locator("main:not([aria-busy])").waitFor();
+      const opener = page.getByRole("button", { name, exact: true }).first();
+      await opener.press("Enter");
+      const form = page.locator("main form");
+      await expect(form.getByLabel(/^Load/)).toBeFocused();
+      await form.getByRole("button", { name: "Cancel" }).press("Enter");
+      await expect(form).toBeHidden();
+      await shot(page, `${name.replaceAll(" ", "-")}-cancelled-${size}`);
+      await expect(opener).toBeFocused();
+    });
+  }
+}
+
 for (const [view, list] of Object.entries(LISTS)) {
   test(`F-003 the arrow keys show the current item of ${view} at 3:1`, async ({ page }) => {
     await page.goto(SCREENS[list.on as keyof typeof SCREENS], { waitUntil: "networkidle" });

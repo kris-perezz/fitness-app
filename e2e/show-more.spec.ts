@@ -113,4 +113,32 @@ for (const view of VIEWS) {
     const { ring, seen } = await more.evaluate(sidesOf);
     expect(seen, "sides with keyboard focus").toEqual(["top", "right", "bottom", "left"].map((side) => `${side} ${ring}`));
   });
+
+  test(`F-202 the last Show more on ${view} hands the focus to the first new row`, async ({ page }) => {
+    await page.goto(SCREENS[view], { waitUntil: "networkidle" });
+    await page.locator("main:not([aria-busy])").waitFor();
+    const more = page.getByRole("button", { name: /^Show \d+ more$/ });
+    await expect(more).toBeVisible();
+    // Kept as an element, because the button it is found from goes away.
+    const list = await more.evaluateHandle((button) => button.previousElementSibling!);
+    const rows = () => list.evaluate((el) => el.children.length);
+
+    let shown = 0;
+    while (await more.isVisible()) {
+      shown = await rows();
+      await more.press("Enter");
+      await expect.poll(rows).toBeGreaterThan(shown);
+    }
+    await shot(page, `${view}-last-press`);
+    const focused = await list.evaluate((el) =>
+      [...el.children].findIndex((row) => row.contains(document.activeElement)),
+    );
+    expect.soft(focused, "row with the focus").toBe(shown);
+    const [top, bottom] = await list.evaluate((el, n) => {
+      const box = el.children[n].getBoundingClientRect();
+      return [box.top, box.bottom - innerHeight];
+    }, shown);
+    expect.soft(top, "first new row starts on screen").toBeGreaterThanOrEqual(0);
+    expect.soft(bottom, "first new row ends on screen").toBeLessThanOrEqual(0);
+  });
 }
