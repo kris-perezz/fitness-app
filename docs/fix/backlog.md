@@ -95,6 +95,7 @@ The first number in `before → after` is how many review rows failed for this c
 | F-198 | In the steps of the add sheet, Back and Vitamins and minerals are 28 px tall and the grams field 32 | critic A-3 | INT-01 | S2 | addsheet | C |  |  | open |  |  |  |
 | F-047 | Load and reps of one set sit far apart on wide screens | review | VIS-02, VIS-08 | S3 | workout | C |  |  | open |  | 2 → |  |
 | F-049 | Picker dialogs keep full height on desktop and stay partly empty | review | VIS-04 | S3 | addsheet, foodsave, addingredient, exercisepicker | C |  |  | open |  | 4 → |  |
+| F-227 | A browser test taps beside the rate slider on a slow machine, because it reads its place while the text still grows (tests only) | ci 07a324a |  | S3 |  | C | e2e/targets.spec.ts "F-227 every control is where it stays once the text has been made larger" |  | fixed |  | 1 failing test → 0 | 01364cc |
 | F-124 | Recipe delete shows no progress and can be confirmed again while it runs | review | INT-03, INT-07 | S1 | recipes | D |  |  | open |  | 2 → |  |
 | F-169 | The repo has no LICENSE file (Kristian must choose the licence) | review | LIC-01 | S1 | terms | D |  |  | open |  | 1 → |  |
 | F-050 | The current theme is marked only by a slightly bolder word | review | SHP-08, TYP-05, USA-01 | S2 | thememenu | D |  |  | open |  | 3 → |  |

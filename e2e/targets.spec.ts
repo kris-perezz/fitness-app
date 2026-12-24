@@ -101,8 +101,16 @@ for (const [view, where] of Object.entries(FIELDS)) {
   });
 }
 
+// Controls grow with a transition and push down what is below them, so a place read too early is wrong.
 const resize = (page: Page, text: number) =>
-  page.evaluate((size) => void (document.documentElement.style.fontSize = `${size}%`), text);
+  page.evaluate(async (size) => {
+    document.documentElement.style.fontSize = `${size}%`;
+    const growing = () => document.getAnimations().filter((animation) => animation instanceof CSSTransition);
+    while (growing().length) {
+      await Promise.allSettled(growing().map((transition) => transition.finished));
+      await new Promise(requestAnimationFrame);
+    }
+  }, text);
 
 test("F-227 every control is where it stays once the text has been made larger", async ({ page }) => {
   const main = await open(page, { on: "goals", press: [], area: (page) => page.locator("main") });

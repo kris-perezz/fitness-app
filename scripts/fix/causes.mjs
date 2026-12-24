@@ -93,6 +93,7 @@ export const CAUSES = [
   { id: "F-041", phase: "C", title: "Profile's slider handle, switches, unit buttons and footer links are too small to tap", fail: { "INT-01": "goals" } },
   { id: "F-042", phase: "C", title: "Set form buttons are 40 px and exercise name links 18 px tall", fail: { "INT-01": "workout", "GYM-03": "workout" } },
   { id: "F-043", phase: "C", title: "Buttons in confirmations and on the 404 page are 32 px tall", fail: { "INT-01": "deleterecipeconfirm notfound" } },
+  { id: "F-227", phase: "C", source: "ci 07a324a", sev: "S3", title: "A browser test taps beside the rate slider on a slow machine, because it reads its place while the text still grows (tests only)", rules: "", test: 'e2e/targets.spec.ts "F-227 every control is where it stays once the text has been made larger"' },
   { id: "F-044", phase: "C", title: "Meal buttons in the entry drawer are 40 px tall", fail: { "INT-01": "entrydrawer" } },
   { id: "F-045", phase: "C", title: "Dropdown menu items are 28 px tall and touch each other", fail: { "INT-01": "thememenu", "INT-02": "thememenu" } },
 
