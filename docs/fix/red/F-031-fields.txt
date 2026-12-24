@@ -1,0 +1,17 @@
+F-031, red proof for the cooked weight (H8 of critic round B-1). Run on 2026-12-24 on the app as of 1922ea9.
+Shortened by hand: the code excerpt and the trace hints are left out.
+Command: node scripts/fix/shots.mjs F-031 before large-text -g "F-031 the servings"
+
+  ok 1 [setup] > e2e\auth.setup.ts:3:6 > sign in and set targets (1.2s)
+  x  2 [phone] > e2e\large-text.spec.ts:442:5 > F-031 the servings and cooked weight of a recipe fit their fields at 200% text (5.1s)
+
+    Error: px of the cooked weight out of sight, 200% text at 360 px
+
+    expect(received).toBeLessThanOrEqual(expected)
+
+    Expected: <= 0
+    Received:    10
+
+  1 failed
+    [phone] > e2e\large-text.spec.ts:442:5 > F-031 the servings and cooked weight of a recipe fit their fields at 200% text
+  1 passed (16.9s)

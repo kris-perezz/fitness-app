@@ -112,7 +112,7 @@ export const CAUSES = [
 
   // Phase D: large text
   { id: "F-074", phase: "D", title: "The Food page's three tool buttons overflow at 200% text, and on a past day Today and Next day lie off screen", fail: { "A11Y-06": "log", "CNT-08": "log" } },
-  { id: "F-075", phase: "D", title: "Profile's switches, unit buttons and Delete my account are cut off at 200% text", fail: { "A11Y-06": "goals" } },
+  { id: "F-075", phase: "D", title: "Profile's switches, unit buttons, macro figures and Delete my account are cut off at 200% text", fail: { "A11Y-06": "goals" } },
   { id: "F-076", phase: "D", title: "Progress hides calendar columns and the last range button at 200% text", fail: { "A11Y-06": "progress" } },
   { id: "F-077", phase: "D", title: "The add sheet's buttons run off screen at 200% text, Upload in the label and describe steps included", fail: { "A11Y-06": "addsheet" } },
   { id: "F-078", phase: "D", title: "The entry drawer's Delete runs off screen at 200% text", fail: { "A11Y-06": "entrydrawer" } },

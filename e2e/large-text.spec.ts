@@ -439,6 +439,26 @@ test("F-031 a recipe shows its whole title and its totals stay apart at 200% tex
   }
 });
 
+test("F-031 the servings and cooked weight of a recipe fit their fields at 200% text", async ({ page }) => {
+  await open(page, "recipe");
+  const servings = page.getByLabel("Servings", { exact: true });
+  const cooked = page.getByLabel("Cooked weight (g)", { exact: true });
+  await expect(cooked, "a weight of four digits").toHaveValue(/^\d{4}$/);
+  for (const percent of [100, 200]) {
+    await textSize(page, percent);
+    for (const width of [390, 360]) {
+      const state = `${percent}% text at ${width} px`;
+      await page.setViewportSize({ width, height: 844 });
+      await page.waitForTimeout(300);
+      for (const [name, field] of [["servings", servings], ["cooked weight", cooked]] as const) {
+        const hidden = await field.evaluate((el) => el.scrollWidth - el.clientWidth);
+        expect.soft(hidden, `px of the ${name} out of sight, ${state}`).toBeLessThanOrEqual(0);
+      }
+      await shot(page, `recipe-fields-${percent}-${width}`, cooked);
+    }
+  }
+});
+
 test("F-017 the form for changing a set shows its figures inside the card at 200% text", async ({ page }) => {
   await open(page, "workout");
   await textSize(page, 200);
