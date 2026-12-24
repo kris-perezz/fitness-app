@@ -411,8 +411,7 @@ for (const name of ["whichday", "addsheet", "exercisepicker", "entrydrawer", "we
         await page.waitForTimeout(700);
 
         const hidden = new Set<string>();
-        // Shift+Tab gets no further than the meals in the entry sheet, so there is no way round to judge.
-        for (const key of name === "entrydrawer" ? ["Tab"] : ["Tab", "Shift+Tab"]) {
+        for (const key of ["Tab", "Shift+Tab"]) {
           const next = async () => {
             const before = (await sheet.evaluate(focusInView)).index;
             // A date field keeps the focus for its month, day, year and button.

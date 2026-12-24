@@ -1,0 +1,38 @@
+node scripts/fix/shots.mjs F-212 before focus -g F-212 --workers=4 --fully-parallel --reporter=list
+
+Run on the app of 623942d, before the fix. Shortened by hand: code frames and trace paths are left out.
+The screen cut the middle of the output, so the messages for "Which day?" are not shown.
+That run also held newrecipe at both widths. It failed because the sheet has only one control, which is no
+fault, so it was taken out of the test before the commit. No assertion changed.
+
+ok F-212 Shift+Tab goes around addsheet, foodsave, addingredient, deleterecipeconfirm, weighin and exercisepicker
+   from the moment it opens, phone width and desktop width
+ok F-212 Shift+Tab goes around whichday from the moment it opens, desktop width
+x  F-212 Shift+Tab goes around whichday from the moment it opens, phone width
+
+x  F-212 Shift+Tab goes around entrydrawer from the moment it opens, phone width
+    Error: Shift+Tab comes round
+    Expected: true
+    Received: false
+    Error: Shift+Tab stays on the controls
+    Expected value: not -1
+    Received array:     [-1]
+    Error: only Tab reaches
+    + "Breakfast", "entry_date", "Edit amount", "Delete"
+
+x  F-212 Shift+Tab goes around entrydrawer from the moment it opens, desktop width
+    Error: Shift+Tab comes round
+    Expected: true
+    Received: false
+    Error: only Tab reaches
+    + "entry_date", "Edit amount", "Delete"
+
+node scripts/fix/with-local-db.mjs test:e2e large-text -g F-211 --workers=4 --fully-parallel --reporter=dot
+
+The F-211 test without its exception for the entry sheet, on the same app. 1 failed, 5 passed.
+
+x  F-211 Tab goes around entrydrawer on a phone on its side and every control it reaches is in view
+    Error: 100% text at 667 × 375: controls Shift+Tab reaches
+    Expected: > 1
+    Received:   1
+    (the same at 200% text, and at 740 × 360 and 844 × 390)

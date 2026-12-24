@@ -211,6 +211,53 @@ for (const [size, width] of [["phone", 390], ["desktop", 1280]] as const) {
   }
 }
 
+/** What has the focus: its place in the overlay (-1 for the overlay itself or anything outside), and a name to report. */
+function focusAt(overlay: Element) {
+  const el = document.activeElement!;
+  return {
+    index: [...overlay.querySelectorAll("*")].indexOf(el),
+    name: el.getAttribute("aria-label") ?? el.getAttribute("placeholder") ?? (el.id || el.textContent!.slice(0, 40)),
+  };
+}
+
+/** Every control the key reaches until it is back at the first one, or gets no further. */
+async function goAround(page: Page, area: Locator, key: "Tab" | "Shift+Tab") {
+  const reached = new Map<number, string>();
+  let first: number | undefined;
+  let last = -2;
+  // A date field keeps the focus for its month, day, year and button.
+  for (let same = 0, presses = 0; same < 5 && presses < 200; presses++) {
+    await page.keyboard.press(key);
+    const now = await area.evaluate(focusAt);
+    same = now.index === last ? same + 1 : 0;
+    if (same === 0 && now.index === first) return { reached, round: true };
+    first ??= now.index;
+    last = now.index;
+    reached.set(now.index, now.name);
+  }
+  return { reached, round: false };
+}
+
+for (const [size, width] of [["phone", 390], ["desktop", 1280]] as const) {
+  // A new recipe has one control until it has a name, so there is no way round.
+  for (const view of SHEETS.filter((sheet) => sheet !== "newrecipe")) {
+    test(`F-212 Shift+Tab goes around ${view} from the moment it opens, ${size} width`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 844 });
+      const { area } = await openByKeyboard(page, view);
+      // Some sheets focus a field late.
+      await page.waitForTimeout(700);
+      const back = await goAround(page, area, "Shift+Tab");
+      if (view === "entrydrawer") await shot(page, `${view}-${size}`);
+      const forward = await goAround(page, area, "Tab");
+      expect.soft(forward.round, "Tab comes round").toBe(true);
+      expect.soft(back.round, "Shift+Tab comes round").toBe(true);
+      expect.soft([...back.reached.keys()], "Shift+Tab stays on the controls").not.toContain(-1);
+      const missed = [...forward.reached].filter(([index]) => !back.reached.has(index)).map(([, name]) => name);
+      expect.soft(missed, "only Tab reaches").toEqual([]);
+    });
+  }
+}
+
 test("F-020 the close button and the phone's Back give the focus back too", async ({ page }) => {
   const first = await openByKeyboard(page, "addsheet");
   await first.area.getByRole("button", { name: "Close" }).click();
