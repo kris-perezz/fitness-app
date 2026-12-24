@@ -911,6 +911,18 @@ Protection of main (2026-12-22): Kristian confirmed that GitHub requires a pull 
   - For scratch tests: `-g` with a `|` in it gave no output at all through `with-local-db.mjs`; a pattern such as `-g "F-0[123][0-9]"` works. Several short scratch tests with `--workers=5 --fully-parallel` finish in about a minute.
   - No app code changed, so the normal browser suite and `measure` were not run. `npm test` 252 pass, `check:ui` clean, lint 0 errors and the same 27 warnings, coverage passes. The test users were seeded again at the end, and the scratch spec is empty.
 
+- CI on ba15059 (2026-12-24, run 51537463036): fully green, `ci` included.
+
+- F-202, the lost keyboard focus, H1 to H4 of critic round B-1 (2026-12-24): a button that closes, hides or removes itself now hands the focus on (test 9d2bfe5, fix d12aa9d). The shared code is in `src/lib/return-focus.ts`.
+  - H1, food sheets: when Label, Describe or Back hides the control in use, the focus goes to the sheet itself. `FoodPicker` does it, so all three sheets have it. Radix does this only for a control that is removed, not for one that is hidden. Scan uses the same code but was not tested, because it needs a camera.
+  - H2, set form: Cancel, saving and deleting give the focus back to the button that opened the form, or to its neighbour when that is gone.
+  - H3, `ShowMore`: the last press moves the focus to the first new row, and scrolls to it if it is off screen. A press that leaves the button in place does not move the focus or the page, so the button can end up below the screen, as before. Rows on a lift's page hold no link, so the row itself takes the focus there, with the browser's thin outline. A critic may judge that.
+  - H4, confirmations with a trigger of their own now go through `useReturnFocus` too. When the opener is gone, its neighbours are tried first, so after removing a lift the next one has the focus. This also applies to overlays opened by state, such as a deleted food entry.
+  - Red proof in `docs/fix/red/F-202.txt`: all 20 tests failed. The check that the new row is on screen was added during the fix, and failed against its first version. The test that removes lifts uses a session of its own and deletes it.
+  - `measure` does not count A11Y-02; the tests are the proof. Pictures in `docs/fix/shots/F-202/`; five after the fix were looked at. On a desktop the sheet shows a ring around its edge when it has the focus.
+  - Not covered: a real phone, a screen reader and Safari.
+  - Browser suite green in its two parts (182 and 101, sign-in counted in both). The scrolling in `ShowMore` was added after the first part ran; the second part, which holds its tests, ran after it. `measure` gave "baseline: ok, 0 lower". `npm test` 252 pass, type check and `check:ui` clean, lint 0 errors and the same 27 warnings, coverage and guard pass.
+
 ## Gate lines
 
 GATE 0: AWAITING KRISTIAN 2026-12-22 Not every suite is green: four browser tests fail on two real app faults (question 5), and on GitHub a fifth failed by 0.1 ms (question 7). Everything else passed: coverage 825/825 mapped; baseline committed and matched on this PC and on GitHub; both scratch commits refused and reverted (docs/fix/red/gate0-guard.txt); guard, unit tests, lint, types and check:ui green on this PC and in CI run 51154902763 on 393cf8d. Kristian must confirm: (1) the backlog grouping, question 3; (2) how the four known failures count, question 5; (3) how to treat the frame-time test, question 7; (4) in GitHub settings, that main requires a pull request and blocks force pushes and deletion, leaving `ci` not required until it is green.
@@ -946,13 +958,13 @@ Run `node scripts/fix/coverage.mjs`. Stage the files, then run `node scripts/fix
 
 Gates 0, L and A have passed. Phase B is next. What Kristian decided for Gate A is in question 13.
 
-1. First read the CI result of the newest pushed commit (steps below). The last fully green one is ed84674. CI skips the frame-time test from a9f7b63 on, so any red there is new.
+1. First read the CI result of the newest pushed commit (steps below). The last fully green one is ba15059. CI skips the frame-time test from a9f7b63 on, so any red there is new.
 2. **Now: the phase B critic rounds.**
    - F-017 to F-024 and F-026 to F-032 are fixed. F-025 is not a fault of the app and waits for question 14: skip it, and do not look for a fix.
    - Done: critic round 1, in `docs/fix/critic/B-1.md`.
    - **Next is the grader for round 1.** Read sections C and F of `B-1.md` first. Fix one cause per run, test first, in this order, and note here which are done:
-     1. H1 to H4, the lost keyboard focus: one new row in `scripts/fix/causes.mjs` with `critic B-1` as its source, then rerun `backlog.mjs`. Reuse `src/lib/return-focus.ts`. The tests go into `e2e/focus.spec.ts`; the one that removes a lift writes, so it belongs in a spec of the second part of the suite and must put the lift back.
-     2. H5 and H6, "Which day?" (F-029) and the Muscle group list (F-024) with 200% text on a phone on its side, 667 × 375 and 740 × 360.
+     1. Done: H1 to H4, the lost keyboard focus (F-202).
+     2. **Now:** H5, then H6 in a run of its own. They have different causes, so each gets a new row in `scripts/fix/causes.mjs` (next free id F-203) with `critic B-1` as its source; then rerun `backlog.mjs`. H5 is in the `PickDay` sheet in `src/components/train-home.tsx`, H6 in `src/components/ui/select.tsx`. The tests fit in `e2e/large-text.spec.ts`. They are: "Which day?" (F-029) and the Muscle group list (F-024) with 200% text on a phone on its side, 667 × 375 and 740 × 360.
      3. H7, Trends with fewer than five logged days (F-018).
      4. H8, the cooked weight on a recipe at 360 px and 200% text (F-031). Name Profile's cut macro fields in the title of F-075, which is phase D.
    - Then critic round 2, written to `docs/fix/critic/B-2.md`, with `B-1.md` as the model. The critic judges only: no change in `src/` or to a committed test. It must list at least five missed problems with proof, or say that none were found, which ends the rounds early. At most four rounds. After the rounds comes the Gate B line. It needs Kristian's answers to question 14 (F-025) and question 15 (the repros on the Vercel preview). Do not write FAIL only because those answers are missing.
@@ -1000,10 +1012,10 @@ Only `measure --save` writes `docs/fix/baseline.json`; never edit it by hand. Te
 
 ```
 Phase: B (gates 0, L and A passed)
-Rows: 43 fixed / 0 red / 158 open / 0 wontfix (of 201), grouping approved and frozen
-This run: critic round 1 of phase B, eight missed problems (docs/fix/critic/B-1.md); nothing fixed
-Baseline: no count changed (measure not run, no app code changed)
-CI: ed84674 fully green; not run yet on this run's commit
-Next: the grader for round 1, starting with H1 to H4 (the lost keyboard focus)
+Rows: 44 fixed / 0 red / 158 open / 0 wontfix (of 202), grouping approved and frozen
+This run: F-202 fixed (the lost keyboard focus, H1 to H4 of critic round B-1; 20 failing tests → 0)
+Baseline: no count changed
+CI: ba15059 fully green; not run yet on this run's commits
+Next: the grader for round 1 goes on with H5 ("Which day?" with 200% text on a phone on its side), then H6, H7 and H8
 Blocked: Gate B, until Kristian answers questions 14 (F-025) and 15 (the repros on the Vercel preview). The critic rounds can go on
 ```
