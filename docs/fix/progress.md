@@ -975,6 +975,16 @@ Protection of main (2026-12-22): Kristian confirmed that GitHub requires a pull 
   - Browser suite green in its two parts (188 and 104, sign-in counted in both), run on the final code. `measure` gave "baseline: ok, 0 lower". `npm test` 252 pass, type check and `check:ui` clean, lint 0 errors and the same 27 warnings, coverage and guard pass.
 
 - CI on 1922ea9 (2026-12-24, run 51552718573, the first with F-206): `checks` and `measure` green; `test:e2e` was still running when this was written, so whether F-204 is green on GitHub has to be read again.
+  - Read again in the next run: fully green, `ci` included, so F-204 passes on GitHub since F-206.
+
+- Critic round 2 for phase B (2026-12-24): written to `docs/fix/critic/B-2.md`. Nothing was fixed.
+  - The red proofs are real: with `src/` from ba15059, 28 of the 29 tests of F-202 to F-206 and F-031 failed; the other one is a guard. F-206 also failed on the code just before its fix. No test was weakened.
+  - Seven missed problems, J1 to J7. J1: buttons that switch themselves off or go away lose the keyboard focus (Next day, Today, next month, Pin, two Save buttons). J2 and J3: with 200% text on a phone on its side, the add sheet shows no food at all, other sheets show slivers, and Save in the weigh-in sheet is cut. J4: a lift's page explains a dashed line that is not drawn. J5: small text in rows is cut at 200%. J6: Tab lands on a hidden arrow in "Which day?". J7: an outline without its bottom line.
+  - Because problems were found, a third round follows after the grader.
+  - For scratch tests: a `|` in `-g` worked this time. A browser context a scratch test opens itself has the real clock, so Food is empty there; use the `page` that `e2e/test.ts` gives. Let the test write its findings to a file in `scripts/fix/measure/out/`, because long output is cut.
+  - No app code changed, so the normal browser suite and `measure` were not run. `npm test` 252 pass, `check:ui` clean, lint 0 errors and the same 27 warnings, coverage passes. The test users were seeded again at the end, and the scratch spec is empty.
+
+- CI on d657cfa (2026-12-24, run 51554601821, the first with the second fix of F-031): `checks` and `measure` green; `test:e2e` was still running when this was written, so its result has to be read again.
 
 ## Gate lines
 
@@ -1011,9 +1021,8 @@ Run `node scripts/fix/coverage.mjs`. Stage the files, then run `node scripts/fix
 
 Gates 0, L and A have passed. Phase B is next. What Kristian decided for Gate A is in question 13.
 
-1. **First, check CI on 1922ea9 (steps below), and on the newest pushed commit if it has finished.** 1922ea9 is the first with F-206, which should turn F-204 at 740 × 360 green on GitHub.
-   - If F-204 or F-206 is still red there, repair that before any new row (section 8 of the plan). Read the F-206 entry in the run log. To see each step of the list, log its scroll positions in a scratch spec (`e2e/zz-*.spec.ts` is gitignored) with a slowed browser (`Emulation.setCPUThrottlingRate` over CDP, rate 8). Do not raise a timeout, loosen the assertions or drop a size (R1).
-   - The last fully green commit is ff087e7. The next free row id is F-207.
+1. **First, check CI on d657cfa (steps below), and on the newest pushed commit if it has finished.** If a test is red there, repair that before any new row (section 8 of the plan). The commit after d657cfa changes only documents.
+   - The last fully green commit is 1922ea9. The next free row id is F-207.
 2. **Then the phase B critic rounds.**
    - F-017 to F-024 and F-026 to F-032 are fixed. F-025 is not a fault of the app and waits for question 14: skip it, and do not look for a fix.
    - Done: critic round 1, in `docs/fix/critic/B-1.md`.
@@ -1023,7 +1032,15 @@ Gates 0, L and A have passed. Phase B is next. What Kristian decided for Gate A 
         Done: H6, the lists in Create an exercise (F-204).
      3. Done: H7, the notes on Trends (F-205).
      4. Done: H8, the cooked weight on a recipe (F-031). Profile's part of it is phase D (F-075).
-   - **Next is critic round 2.** Judge above all the grader's work since `B-1.md`: F-202 to F-206 and the second fix of F-031, with their entries in the run log, where some points are left to a critic. Red proofs: put back the old `src/` with `git restore --source=ba15059 -- src` (the commit of round 1), run the tests of those rows, then `git restore -- src`. It is written to `docs/fix/critic/B-2.md`, with `B-1.md` as the model. The critic judges only: no change in `src/` or to a committed test. It must list at least five missed problems with proof, or say that none were found, which ends the rounds early. At most four rounds. After the rounds comes the Gate B line. It needs Kristian's answers to question 14 (F-025) and question 15 (the repros on the Vercel preview). Do not write FAIL only because those answers are missing.
+   - Done: critic round 2, in `docs/fix/critic/B-2.md`.
+   - **Next is the grader for round 2, J1 to J7.** One cause per run, test first. Read sections C and F of `B-2.md`. New rows go into `scripts/fix/causes.mjs` with the source `critic B-2`, phase B, followed by `node scripts/fix/backlog.mjs`.
+     1. **Start here:** J1, buttons that switch themselves off or go away and lose the keyboard focus (new row F-207). The shared code is `src/lib/return-focus.ts`.
+     2. J2 and J3, the food sheets, the exercise picker and the weigh-in sheet with 200% text on a phone on its side.
+     3. J4, the note about a dashed line on a lift's page.
+     4. J5, small text cut in rows on a lift's page and Trends.
+     5. J6, Tab landing on a hidden arrow in "Which day?".
+     6. J7, the outline without a bottom line on a lift's page (under F-202).
+   - Then critic round 3, in `docs/fix/critic/B-3.md`, which judges above all the grader's work since `B-2.md`. Red proofs: put back the old `src/` with `git restore --source=d657cfa -- src` (the code round 2 judged), run the tests of the new rows, then `git restore -- src`. The critic judges only: no change in `src/` or to a committed test. It must list at least five missed problems with proof, or say that none were found, which ends the rounds early. At most four rounds. After the rounds comes the Gate B line. It needs Kristian's answers to question 14 (F-025) and question 15 (the repros on the Vercel preview). Do not write FAIL only because those answers are missing.
    - For a row that already exists, `backlog.mjs` keeps the `test` column as it is: after changing `causes.mjs`, edit that column in `backlog.md` by hand.
    - If the F-006 test in `e2e/account.spec.ts` fails again, read its entry in the run log first.
 3. A good order of work: run the new test and keep its output, make the fix, run the test again, and only then commit the test and the fix, one after the other. That way a wrong assertion is found before it is committed. Settle how the test is split up before that first run. To see old code again, commit first, then use `git restore --source=<hash> -- src` and undo it with `git restore -- src`. `git stash`, `sed -i` and calling `eslint` directly are denied (`npm run lint` works).
@@ -1069,9 +1086,9 @@ Only `measure --save` writes `docs/fix/baseline.json`; never edit it by hand. Te
 ```
 Phase: B (gates 0, L and A passed)
 Rows: 48 fixed / 0 red / 158 open / 0 wontfix (of 206), grouping approved and frozen
-This run: H8 of critic round B-1 fixed under F-031 (cooked weight cut at 360 px and 200% text, 10 px out of sight → 0); no row changed status
-Baseline: no count changed
-CI: 1922ea9 (the first with F-206) has checks and measure green, test:e2e still running; not run yet on this run's commits
-Next: check that CI is green with F-206, then critic round 2 for phase B
+This run: critic round 2 for phase B, seven missed problems (J1 to J7 in docs/fix/critic/B-2.md); no row changed status
+Baseline: no count changed (not measured, no app code changed)
+CI: fully green on 1922ea9 (the first with F-206); d657cfa has checks and measure green, test:e2e still running; not run yet on this run's commit
+Next: the grader for round 2, starting with J1 as new row F-207 (buttons that switch themselves off lose the keyboard focus)
 Blocked: Gate B, until Kristian answers questions 14 (F-025) and 15 (the repros on the Vercel preview). The critic rounds can go on
 ```
