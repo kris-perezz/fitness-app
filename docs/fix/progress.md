@@ -1207,6 +1207,17 @@ Protection of main (2026-12-22): Kristian confirmed that GitHub requires a pull 
   - Nothing in `src/` or in a committed test changed, so the browser suite, `measure`, unit tests and lint were not run again. Types, coverage and guard pass. The test users were seeded again at the end, and the scratch spec `e2e/zz-critic.spec.ts` is empty.
 
 - CI on 3a4ba52 (the first with F-220), read on 2026-12-24: `checks` and `measure` are green. `test:e2e` was still running when this was written, so it has to be read again. It is also the first run that can show F-219 green on GitHub.
+  - Read again in the next run: fully green, `ci` included, so F-219 and F-220 are green on GitHub. On 813ebde (critic round 4, no app change) `checks` and `measure` are green; `test:e2e` was still running when this was written, so it has to be read again.
+
+- F-221, turning the phone with a sheet open, M1 of critic round B-4 (2026-12-24): nothing typed in a sheet is lost any more (test daa99e1, fix e6763bb).
+  - The change is in `Drawer` in `src/components/ui/drawer.tsx`, for every sheet. It chooses between sheet and modal when it opens and keeps that choice until the next opening. It is also kept while closing, so that the sheet still slides away.
+  - The test types in the seven places the critic named, opened upright and opened on its side, turns the phone and turns it back. The text and the keyboard focus stay each time.
+  - Red proof in `docs/fix/red/F-221.txt`: five of the nine tests failed, the same five sheets as the critic found. New recipe, the weigh-in and the two tests below are only guards.
+  - The F-204 test at 844 × 390 opens its sheet upright, so it now measures the sheet and no longer the modal. A new test opens the lists of Create an exercise in the modal, at 200% text. A second one checks that a sheet opened after a turn gets the shape for that side.
+  - `measure` does not turn the phone; the tests are the proof. Pictures in `docs/fix/shots/F-221/`; one before and four after the fix were looked at.
+  - Seen in a picture: in Describe, opened upright with the focus in Calories, that field is below the edge after turning. It keeps its text and the focus.
+  - Not covered: turning a real phone with its keyboard up (add it to the phone checklist for Gate C), a photo or an estimate in Describe, a label that has been read, large text while turning, themes other than the system's, and Safari. By reading: two sheets round their bottom corners from 768 px wide, which a phone's sheet that was turned now gets too.
+  - Browser suite green in its two parts (261 and 125, sign-in counted in both), run on the final code. `measure` gave "baseline: ok, 0 lower". `npm test` 252 pass, type check and `check:ui` clean, lint 0 errors and 27 warnings, coverage and guard pass.
 
 ## Gate lines
 
@@ -1244,7 +1255,7 @@ Run `node scripts/fix/coverage.mjs`. Stage the files, then run `node scripts/fix
 Gates 0, L and A have passed. Phase B is next. What Kristian decided for Gate A is in question 13.
 
 1. **First, check CI on the newest pushed commit; steps below.** If a test is red there, repair that before any new row (section 8 of the plan).
-   - The last fully green commit is f9acd47. 66d3af2 is red only because the database could not start there; see the run log. The next free row id is F-221.
+   - The last fully green commit is 3a4ba52. 66d3af2 is red only because the database could not start there; see the run log. The next free row id is F-222.
 2. **Then the phase B critic rounds.**
    - F-017 to F-024 and F-026 to F-032 are fixed. F-025 is not a fault of the app and is closed as `wontfix` (question 14).
    - Done: critic round 1, in `docs/fix/critic/B-1.md`.
@@ -1274,9 +1285,9 @@ Gates 0, L and A have passed. Phase B is next. What Kristian decided for Gate A 
      6. Done: K6, the sheet for editing a food on a phone on its side (F-219).
      7. Done: K7, the three macros on Food (F-220).
    - Done: critic round 4, the last one, in `docs/fix/critic/B-4.md`.
-   - **Start here: the grader for round 4, M1 to M6.** One cause per run, test first. Section F of `B-4.md` says how to fix and test each one. New rows go into `scripts/fix/causes.mjs` with the source `critic B-4`, phase B, from F-221 on, followed by `node scripts/fix/backlog.mjs`.
-     1. **Next: M1, turning the phone wipes what was typed in a sheet (F-221).** `Drawer` in `src/components/ui/drawer.tsx` changes from a sheet to a modal at 48rem while it is open, which builds its content anew. Let it keep the kind it opened with until it closes. The test types in the seven sheets that `B-4.md` names, turns 390 × 844 to 844 × 390 and back, and expects the same text and step. Afterwards look at the tests in `e2e/large-text.spec.ts` that change the size with a sheet open (F-204, F-206 and the F-217 tests about boxes).
-     2. M2, Food says "Nothing logged" about days it could not load.
+   - **Start here: the grader for round 4, M1 to M6.** One cause per run, test first. Section F of `B-4.md` says how to fix and test each one. New rows go into `scripts/fix/causes.mjs` with the source `critic B-4`, phase B, from F-222 on, followed by `node scripts/fix/backlog.mjs`.
+     1. Done: M1, turning the phone wipes what was typed in a sheet (F-221).
+     2. **Next: M2, Food says "Nothing logged" about days it could not load (F-222).** `src/components/log-screen.tsx` loads more days as you go back (around line 151) and ignores a failure; the false line is around line 311. `month-log.tsx` (line 78), `progress-home.tsx` (line 194) and `train-home.tsx` (line 122) load older data in the same way. Remember that a stretch failed, say so on such a day with a way to try again, and show no zeros there. Use one shared change for all four if possible, otherwise make a row for the others. The test cuts the connection with `context.setOffline(true)` (see `e2e/offline.spec.ts`), goes back about 45 days, where the critic saw the fault from 31 days back, then reconnects and tries again.
      3. M3, the name of an estimated item runs under its grams field.
      4. M4, steps in a sheet that take away the pressed button lose the keyboard focus.
      5. M5, a catalog result that cannot be added loses the focus.
@@ -1326,10 +1337,10 @@ Only `measure --save` writes `docs/fix/baseline.json`; never edit it by hand. Te
 
 ```
 Phase: B (gates 0, L and A passed)
-Rows: 62 fixed / 0 red / 157 open / 1 wontfix (of 220), grouping approved and frozen
-This run: critic round 4 for phase B, the last one: red proofs real, no test weakened, 6 missed problems (M1 to M6)
-Baseline: unchanged, no app code changed
-CI: fully green on f9acd47; on 3a4ba52 checks and measure green, test:e2e still running; not run yet on this run's commit
-Next: the grader for round 4, starting with M1 (F-221), turning the phone wipes what was typed in a sheet
+Rows: 63 fixed / 0 red / 157 open / 1 wontfix (of 221), grouping approved and frozen
+This run: F-221 fixed (turning the phone no longer wipes what was typed in a sheet; 5 failing tests → 0)
+Baseline: unchanged; no count went up
+CI: fully green on 3a4ba52; on 813ebde checks and measure green, test:e2e still running; not run yet on this run's commits
+Next: M2 of critic round B-4 (F-222), Food says "Nothing logged" about days it could not load
 Blocked: none
 ```
