@@ -9,7 +9,8 @@ const NO_CONNECTION = "No connection. Try again.";
 export function reach<T>(call: Promise<T>): Promise<T> {
   return call.catch((error: unknown) => {
     console.error(error);
-    return { error: NO_CONNECTION, source: "error" } as T;
+    // Actions name their failure in three ways, and the cast hides a missing one.
+    return { error: NO_CONNECTION, source: "error", status: "error", message: NO_CONNECTION } as T;
   });
 }
 

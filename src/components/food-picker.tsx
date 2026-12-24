@@ -302,6 +302,15 @@ function SearchStep({
   );
 }
 
+/** Always there, because a screen reader may miss an alert that arrives together with its text. */
+function SearchError({ message }: { message: string | null }) {
+  return (
+    <p role="alert" className="text-center text-sm text-muted-foreground not-empty:pt-2">
+      {message}
+    </p>
+  );
+}
+
 /**
  * S91. The Canadian Nutrient File, reached from the same search box.
  *
@@ -326,7 +335,6 @@ function CnfSection({ query, onPick }: { query: string; onPick: (food: Food) => 
       const res = await reach(searchCnfFoods(query));
       if (res.status === "error") {
         setError(res.message);
-        setHits([]);
         return;
       }
       setError(null);
@@ -356,6 +364,7 @@ function CnfSection({ query, onPick }: { query: string; onPick: (food: Food) => 
           {pending ? <Spinner /> : <Leaf className="size-4" />}
           Search Health Canada
         </Button>
+        <SearchError message={error} />
       </div>
     );
   }
@@ -382,9 +391,7 @@ function CnfSection({ query, onPick }: { query: string; onPick: (food: Food) => 
         </a>
       </p>
 
-      {error && <p className="px-5 py-3 text-sm text-muted-foreground">{error}</p>}
-
-      {!error && hits.length === 0 && (
+      {hits.length === 0 && (
         <p className="px-5 py-3 text-sm text-muted-foreground">
           Nothing in the Canadian Nutrient File matches &ldquo;{query}&rdquo;.
         </p>
@@ -449,7 +456,6 @@ function OffSection({
       const res = await reach(searchOffFoods(query));
       if (res.status === "error") {
         setError(res.message);
-        setHits([]);
         return;
       }
       setError(null);
@@ -487,6 +493,7 @@ function OffSection({
           {pending ? <Spinner /> : <Barcode className="size-4" />}
           Search Open Food Facts
         </Button>
+        <SearchError message={error} />
       </div>
     );
   }
@@ -499,9 +506,7 @@ function OffSection({
       </p>
       <OffNotice className="px-5 pt-1" />
 
-      {error && <p className="px-5 py-3 text-sm text-muted-foreground">{error}</p>}
-
-      {!error && hits.length === 0 && (
+      {hits.length === 0 && (
         <p className="px-5 py-3 text-sm text-muted-foreground">
           Nothing in Open Food Facts matches &ldquo;{query}&rdquo;.
         </p>
