@@ -928,8 +928,9 @@ function CustomStep({
             <ItemGroup className="mt-1 gap-1">
               {rows.map((row, index) => (
                 <Item key={`${row.base.item}-${index}`} size="xs" variant="muted">
-                  <ItemContent className="min-w-0">
-                    <ItemTitle className="truncate">{row.base.item}</ItemTitle>
+                  {/* A width in rem, so with large text the weight moves below the name. */}
+                  <ItemContent className="min-w-0 basis-32">
+                    <ItemTitle className="line-clamp-none wrap-anywhere">{row.base.item}</ItemTitle>
                     <ItemDescription className="tabular-nums">
                       {Math.round(row.base.kcal * scaleOf(row))} kcal
                     </ItemDescription>
