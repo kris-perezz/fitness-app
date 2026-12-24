@@ -1,0 +1,41 @@
+node scripts/fix/shots.mjs F-220 before large-text -g F-220
+
+Run on the app of 66d3af2, before the fix. Only what was found is kept; code frames and trace paths are left out.
+The screen cut the middle of the output, so four states are not listed here: the end of "own-figures, 200% text at 390 px",
+"own-figures, 200% text at 360 px", and "long-figures" at 150% text at 412 and 390 px.
+The 100% states passed.
+
+1) [phone] e2e\large-text.spec.ts F-220 the three macros on Food stay apart at large text
+    Error: own-figures, 150% text at 412 px
+      "90 / 160 g breaks over two lines"
+      "111 / 230 g breaks over two lines"
+    Error: own-figures, 150% text at 390 px
+      "90 / 160 g breaks over two lines"
+      "111 / 230 g breaks over two lines"
+    Error: own-figures, 150% text at 360 px
+      "90 / 160 g breaks over two lines"
+      "111 / 230 g breaks over two lines"
+      "25 / 70 g breaks over two lines"
+    Error: own-figures, 200% text at 412 px
+      "90 / 160 g breaks over two lines"
+      "111 / 230 g breaks over two lines"
+      "25 / 70 g breaks over two lines"
+    Error: own-figures, 200% text at 390 px
+      "Protein runs into Carbs"
+      "90 / 160 g breaks over two lines"
+      "111 / 230 g breaks over two lines"
+      "25 / 70 g breaks over two lines"
+    [cut by the screen]
+    Error: long-figures, 150% text at 360 px
+      "208 / 240 g breaks over two lines" (all three)
+    Error: long-figures, 200% text at 412 px
+      "208 / 240 g breaks over two lines" (all three)
+    Error: long-figures, 200% text at 390 px
+      "Protein runs into Carbs"
+      "208 / 240 g breaks over two lines" (all three)
+    Error: long-figures, 200% text at 360 px
+      "Protein runs into Carbs"
+      "208 / 240 g breaks over two lines" (all three)
+
+  1 failed
+  1 passed (30.9s)

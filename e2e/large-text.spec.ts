@@ -747,6 +747,67 @@ test("F-031 the ingredients of a recipe show their whole name beside their amoun
   await check("long-names");
 });
 
+/** Headings and figures of the three macros that touch, leave their card or break over two lines. */
+function faultsInMacros(main: Element) {
+  const headings = ["Protein", "Carbs", "Fat"].map(
+    (label) => [...main.querySelectorAll("[data-slot=card] div")].find((el) => el.textContent === label)!,
+  );
+  const card = headings[0].closest("[data-slot=card]")!.getBoundingClientRect();
+  const texts = headings.flatMap((heading) =>
+    [heading, heading.nextElementSibling!].map((el) => {
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      const box = range.getBoundingClientRect();
+      return { name: el.textContent, box, broken: box.height > 2 * parseFloat(getComputedStyle(el).fontSize) };
+    }),
+  );
+  const faults = texts.flatMap(({ name, box, broken }, i) => [
+    ...(box.width > 0 && box.left >= card.left && box.right <= card.right ? [] : [`${name} is past the card's edge`]),
+    ...(broken ? [`${name} breaks over two lines`] : []),
+    ...texts
+      .slice(i + 1)
+      .filter(
+        ({ box: other }) =>
+          box.left < other.right && box.right > other.left && box.top < other.bottom - 1 && box.bottom > other.top + 1,
+      )
+      .map((other) => `${name} runs into ${other.name}`),
+  ]);
+  const tops = new Set(headings.map((el) => Math.round(el.getBoundingClientRect().top)));
+  return { figures: texts.filter(({ name }) => /^\d+ \/ \d+ g$/.test(name!)).length, rows: tops.size, faults };
+}
+
+test("F-220 the three macros on Food stay apart at large text", async ({ page }) => {
+  await open(page, "log");
+  const main = page.locator("main");
+  const check = async (kind: string) => {
+    for (const percent of [100, 150, 200]) {
+      await textSize(page, percent);
+      for (const width of [412, 390, 360]) {
+        const state = `${kind}, ${percent}% text at ${width} px`;
+        await page.setViewportSize({ width, height: 844 });
+        await page.waitForTimeout(300);
+        const { figures, rows, faults } = await main.evaluate(faultsInMacros);
+        expect.soft(figures, `figures with a goal, ${state}`).toBe(3);
+        expect.soft(faults, state).toEqual([]);
+        if (percent === 100) expect.soft(rows, `rows, ${state}`).toBe(1);
+        await shot(page, `log-${kind}-${percent}-${width}`, main.getByText("Carbs", { exact: true }));
+      }
+    }
+  };
+
+  await check("own-figures");
+  // Every figure at three digits, which the test data has not got.
+  await main.evaluate((el) => {
+    for (const label of ["Protein", "Carbs", "Fat"]) {
+      const heading = [...el.querySelectorAll("[data-slot=card] div")].find((div) => div.textContent === label)!;
+      const [value, ...rest] = heading.nextElementSibling!.childNodes;
+      value.textContent = "208";
+      rest.at(-1)!.textContent = " / 240 g";
+    }
+  });
+  await check("long-figures");
+});
+
 /** Totals that run into each other or leave the card, and a title that hides part of the name. */
 function faultsInSummary(main: Element) {
   const title = main.querySelector("h1")!;
