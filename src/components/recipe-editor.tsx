@@ -192,43 +192,46 @@ export function RecipeEditor({
             />
           </Field>
 
-          <div className="mt-4 grid grid-cols-2 gap-3">
-            <Field>
-              <FieldLabel
-                htmlFor="recipe_servings"
-                className="text-xs font-normal text-muted-foreground"
-              >
-                Servings
-              </FieldLabel>
-              <Input
-                id="recipe_servings"
-                type="text"
-                inputMode="decimal"
-                value={servings}
-                onChange={(e) => setServings(e.target.value)}
-                className="h-11 text-base tabular-nums"
-              />
-            </Field>
+          <div className="@container mt-4">
+            {/* The container is measured in rem, so large text puts the fields below each other. */}
+            <div className="grid gap-3 @3xs:grid-cols-2">
+              <Field>
+                <FieldLabel
+                  htmlFor="recipe_servings"
+                  className="text-xs font-normal text-muted-foreground"
+                >
+                  Servings
+                </FieldLabel>
+                <Input
+                  id="recipe_servings"
+                  type="text"
+                  inputMode="decimal"
+                  value={servings}
+                  onChange={(e) => setServings(e.target.value)}
+                  className="h-11 text-base tabular-nums"
+                />
+              </Field>
 
-            <Field>
-              <FieldLabel
-                htmlFor="recipe_cooked"
-                className="text-xs font-normal text-muted-foreground"
-              >
-                Cooked weight (g)
-              </FieldLabel>
-              <Input
-                id="recipe_cooked"
-                type="text"
-                inputMode="decimal"
-                value={cooked}
-                onChange={(e) => setCooked(e.target.value)}
-                // S17 is explicitly optional, so the placeholder says so rather
-                // than showing a 0 that would read as a weighed answer.
-                placeholder="Optional"
-                className="h-11 text-base tabular-nums"
-              />
-            </Field>
+              <Field>
+                <FieldLabel
+                  htmlFor="recipe_cooked"
+                  className="text-xs font-normal text-muted-foreground"
+                >
+                  Cooked weight (g)
+                </FieldLabel>
+                <Input
+                  id="recipe_cooked"
+                  type="text"
+                  inputMode="decimal"
+                  value={cooked}
+                  onChange={(e) => setCooked(e.target.value)}
+                  // S17 is explicitly optional, so the placeholder says so rather
+                  // than showing a 0 that would read as a weighed answer.
+                  placeholder="Optional"
+                  className="h-11 text-base tabular-nums"
+                />
+              </Field>
+            </div>
           </div>
 
           <p className="mt-2 text-xs text-muted-foreground">
