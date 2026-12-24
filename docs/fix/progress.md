@@ -1023,6 +1023,20 @@ Protection of main (2026-12-22): Kristian confirmed that GitHub requires a pull 
   - Not covered: themes other than the system's, widths other than phone, and a single session with several long sets, where the dot is the best of them.
   - Browser suite green in its two parts (200 and 110, sign-in counted in both), run on the final code. `measure` gave "baseline: ok, 0 lower". `npm test` 252 pass, type check and `check:ui` clean, lint 0 errors and the same 27 warnings, coverage and guard pass.
 
+- CI on 3cfb078, read again (2026-12-24): fully green, `ci` included, so F-208 passes on GitHub. On a166437 (the first with F-209) `checks` and `measure` are green; `test:e2e` was still running when this was written, so its result has to be read again.
+
+- F-210, small text cut in rows, J5 of critic round B-2 (2026-12-24): at 200% text the second line of a row now takes as many lines as it needs (test 1a93195, fix a510bd2).
+  - The two-line limit is gone from `ItemDescription` in `src/components/ui/item.tsx`, for every list, because most rows lead nowhere that shows the rest. The exercise picker's rows can therefore grow past two lines too; none did in the views tested.
+  - Train's rows are still cut on one line on purpose. They bring their own `truncate`, and the test leaves them out.
+  - My foods had the same fault, which the critic did not name: at 360 px the Open Food Facts badge was cut and the calories stood in a column one word wide. The badge now goes to a line of its own when there is no room beside the figures (`food-shelf.tsx`, and the same row in `food-picker.tsx`).
+  - Red proof in `docs/fix/red/F-210.txt`: the lift's page failed at 390 and 360 px, Trends and My foods at 360 px. The other six tests passed before too, so they are only guards. At 100% text nothing was cut before or after.
+  - Difference from the critic: Trends was cut at 360 px only here, not at 390.
+  - Counts: A11Y-06 on `exercise` fell from 6 to 1. The 1 left is the lift's title, which is F-080. None up.
+  - Pictures in `docs/fix/shots/F-210/`; five after the fix and three before were looked at.
+  - Not covered: themes other than the system's, a real phone, online search results, and the ingredients found by Describe. The last two use the same shared component.
+  - Browser suite green in its two parts (209 and 110, sign-in counted in both), run on the final code. `npm test` 252 pass, type check and `check:ui` clean, lint 0 errors and the same 27 warnings, coverage and guard pass.
+  - A test's name may not hold `"` or `||`: both break the backlog table and coverage.
+
 ## Gate lines
 
 GATE 0: AWAITING KRISTIAN 2026-12-22 Not every suite is green: four browser tests fail on two real app faults (question 5), and on GitHub a fifth failed by 0.1 ms (question 7). Everything else passed: coverage 825/825 mapped; baseline committed and matched on this PC and on GitHub; both scratch commits refused and reverted (docs/fix/red/gate0-guard.txt); guard, unit tests, lint, types and check:ui green on this PC and in CI run 51154902763 on 393cf8d. Kristian must confirm: (1) the backlog grouping, question 3; (2) how the four known failures count, question 5; (3) how to treat the frame-time test, question 7; (4) in GitHub settings, that main requires a pull request and blocks force pushes and deletion, leaving `ci` not required until it is green.
@@ -1058,8 +1072,8 @@ Run `node scripts/fix/coverage.mjs`. Stage the files, then run `node scripts/fix
 
 Gates 0, L and A have passed. Phase B is next. What Kristian decided for Gate A is in question 13.
 
-1. **First, check CI on 3cfb078 (the first with F-208) and on the newest pushed commit (the first with F-209); steps below.** If a test is red there, repair that before any new row (section 8 of the plan).
-   - The last fully green commit is d8a22c3. On 3cfb078 only `test:e2e` was still running. The next free row id is F-210.
+1. **First, check CI on a166437 (the first with F-209) and on the newest pushed commit (the first with F-210); steps below.** If a test is red there, repair that before any new row (section 8 of the plan).
+   - The last fully green commit is 3cfb078. On a166437 only `test:e2e` was still running. The next free row id is F-211.
 2. **Then the phase B critic rounds.**
    - F-017 to F-024 and F-026 to F-032 are fixed. F-025 is not a fault of the app and waits for question 14: skip it, and do not look for a fix.
    - Done: critic round 1, in `docs/fix/critic/B-1.md`.
@@ -1075,8 +1089,8 @@ Gates 0, L and A have passed. Phase B is next. What Kristian decided for Gate A 
      2. Done: J2 and J3, the food sheets, the exercise picker and the weigh-in sheet (F-208).
         Still to do, after J7: the sheet for editing a food, as a new row. Measure it first with `neverInFull` in `e2e/large-text.spec.ts`; the F-208 entry in the run log says what is known.
      3. Done: J4, the note about a dashed line on a lift's page (F-209).
-     4. **Start here:** J5 (new row F-210), small text cut in rows at 200% text on a lift's page (the end of the last set) and on Trends ("each" in "608 cal each"). The cause is `line-clamp-2` in `ItemDescription` in `src/components/ui/item.tsx`, which 11 places use; `grep` for `<ItemDescription`. The two rows are in `exercise-screen.tsx` and `trends-screen.tsx`, and `line-clamp-none` there may be enough. Look at the other lists before changing the shared component: Train's row is cut on one line on purpose. Test at 390 px and 200% text in `e2e/large-text.spec.ts`, by comparing `scrollHeight` with `clientHeight` for every row. A11Y-06 on `exercise` is 6 in the baseline and should fall; save the lower count with `measure --save`.
-     5. J6, Tab landing on a hidden arrow in "Which day?".
+     4. Done: J5, small text cut in rows (F-210).
+     5. **Start here:** J6 (new row F-211, rule LAY-09). In "Which day?" on a phone on its side, Tab after the button at the bottom goes back to the previous-month arrow, which is scrolled out of sight and stays there, at normal text size too. The critic saw it at 740 × 360, 667 × 375 and 844 × 390. The likely cause, from the critic's report and not checked: Radix keeps the focus inside the sheet by focusing the first control without scrolling. `PickDay` in `src/components/train-home.tsx` has the box that scrolls (line 433) and the button pinned to its bottom. The repair probably belongs in `src/components/ui/drawer.tsx`, so that every sheet brings a focused control into view; check that the control is not left under the pinned button, and that opening a sheet still does not scroll it. Test with real Tab and Shift+Tab presses around the whole sheet, asking that each focused control is fully in view, for "Which day?" and for the other sheets that scroll as one box (add sheet, exercise picker, weigh-in; see `SnappedBody` and F-208). `e2e/focus.spec.ts` or `e2e/large-text.spec.ts` is the place; both are in the first part of the suite.
      6. J7, the outline without a bottom line on a lift's page (under F-202).
    - Then critic round 3, in `docs/fix/critic/B-3.md`, which judges above all the grader's work since `B-2.md`. Red proofs: put back the old `src/` with `git restore --source=d657cfa -- src` (the code round 2 judged), run the tests of the new rows, then `git restore -- src`. The critic judges only: no change in `src/` or to a committed test. It must list at least five missed problems with proof, or say that none were found, which ends the rounds early. At most four rounds. After the rounds comes the Gate B line. It needs Kristian's answers to question 14 (F-025) and question 15 (the repros on the Vercel preview). Do not write FAIL only because those answers are missing.
    - For a row that already exists, `backlog.mjs` keeps the `test` column as it is: after changing `causes.mjs`, edit that column in `backlog.md` by hand.
@@ -1123,10 +1137,10 @@ Only `measure --save` writes `docs/fix/baseline.json`; never edit it by hand. Te
 
 ```
 Phase: B (gates 0, L and A passed)
-Rows: 51 fixed / 0 red / 158 open / 0 wontfix (of 209), grouping approved and frozen
-This run: F-209 fixed (J4: a lift's page explained a dashed line that was not drawn; 1 failing test → 0)
-Baseline: no count changed
-CI: fully green on d8a22c3; on 3cfb078 checks and measure green, test:e2e still running; not run yet on this run's commits
-Next: J5 as new row F-210 (small text in rows is cut at 200% text on a lift's page and on Trends)
+Rows: 52 fixed / 0 red / 158 open / 0 wontfix (of 210), grouping approved and frozen
+This run: F-210 fixed (J5: small text in rows was cut at 200% text; 3 failing tests → 0)
+Baseline: A11Y-06 on exercise 6 → 1; no count went up
+CI: fully green on 3cfb078; on a166437 checks and measure green, test:e2e still running; not run yet on this run's commits
+Next: J6 as new row F-211 (Tab lands on a hidden arrow in "Which day?" on a phone on its side)
 Blocked: Gate B, until Kristian answers questions 14 (F-025) and 15 (the repros on the Vercel preview). The critic rounds can go on
 ```
