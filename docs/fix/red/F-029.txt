@@ -1,0 +1,16 @@
+F-029 on the old code (src/ as of 3dac9a2), 2026-12-23
+node scripts/fix/shots.mjs F-029 before calendar -g F-029
+
+Shortened by hand: the code excerpts, call logs and trace paths are left out.
+
+  x  [phone] e2e\calendar.spec.ts:206:7 F-029 Which day? on a phone on its side shows its button and scrolls to every day
+
+  Error: the button that opens the day
+       expect(locator).toBeInViewport() failed    unexpected value "viewport ratio 0"
+  Error: the calendar scrolls inside the sheet
+       Expected: true    Received: false
+  Error: the last day
+       expect(locator).toBeInViewport() failed    unexpected value "viewport ratio 0.08522727340459824"
+
+  1 failed
+  1 passed (35.1s)

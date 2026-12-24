@@ -72,6 +72,43 @@ test("F-017 the columns of a set table stay apart at 100% and 200% text", async 
   await shot(page, "workout-200-long", page.getByRole("table").first());
 });
 
+/** Buttons, weekdays and days that no scrolling brings on screen, and those cut by their own box. */
+function outOfReach(area: Element) {
+  const width = document.documentElement.clientWidth;
+  return [...area.querySelectorAll("button, th, td")]
+    .filter((el) => {
+      const box = el.getBoundingClientRect();
+      const cut = el.matches("button") && el.scrollWidth > el.clientWidth + 1;
+      return box.width > 0 && (box.left < 0 || box.right > width || cut);
+    })
+    .map((el) => el.getAttribute("aria-label") ?? el.getAttribute("data-day") ?? el.textContent);
+}
+
+test("F-028 Train and its Which day? sheet stay on screen at 200% text", async ({ page }) => {
+  await open(page, "train");
+  await textSize(page, 200);
+  const main = page.locator("main");
+  for (const width of [390, 360]) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.waitForTimeout(600);
+    expect.soft(await page.evaluate(() => innerWidth), `width of the page at ${width} px`).toBe(width);
+    expect.soft(await main.evaluate(outOfReach), `Train at ${width} px`).toEqual([]);
+  }
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await shot(page, "train-200");
+  await shot(page, "train-200-calendar", main.locator("[data-slot=calendar]"));
+  // Not a click: on a page wider than the phone it never settles, and the sheet has to be judged too.
+  await page.getByRole("button", { name: "Past day" }).dispatchEvent("click");
+  const sheet = page.getByRole("dialog", { name: "Which day?" });
+  await sheet.waitFor();
+  // The sheet slides in.
+  await page.waitForTimeout(600);
+  await shot(page, "whichday-200");
+  expect.soft(await sheet.evaluate(outOfReach), "Which day?").toEqual([]);
+  await expect.soft(sheet.getByRole("button", { name: /^Log / }), "the button that opens the day").toBeInViewport({ ratio: 1 });
+});
+
 test("F-017 the form for changing a set shows its figures inside the card at 200% text", async ({ page }) => {
   await open(page, "workout");
   await textSize(page, 200);

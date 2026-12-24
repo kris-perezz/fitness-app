@@ -1,0 +1,20 @@
+F-028 on the old code (src/ as of 3dac9a2), 2026-12-23
+node scripts/fix/shots.mjs F-028 before large-text -g F-028
+
+Shortened by hand: the code excerpts and trace paths are left out, and the days of each list are summed up.
+
+  x  [phone] e2e\large-text.spec.ts:87:5 F-028 Train and its Which day? sheet stay on screen at 200% text
+
+  Error: width of the page at 390 px          Expected: 390    Received: 667
+  Error: Train at 390 px                      Expected: []     Received: 58 lines:
+       "Start today's workout", " Past day", both month arrows,
+       and every Sunday, Monday, Friday and Saturday with its heading
+  Error: width of the page at 360 px          Expected: 360    Received: 665
+  Error: Train at 360 px                      Expected: []     Received: the same 58 lines
+  Error: Which day?                           Expected: []     Received: 43 lines:
+       "Go to the Next Month", every Thursday, Friday and Saturday with its heading, "Log Mon, Dec 21"
+  Error: the button that opens the day
+       expect(locator).toBeInViewport() failed    unexpected value "viewport ratio 0"
+
+  1 failed
+  1 passed (27.5s)

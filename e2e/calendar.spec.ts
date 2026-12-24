@@ -148,6 +148,85 @@ for (const view of ["train", "progress", "whichday"] as const) {
   });
 }
 
+test.describe(() => {
+  // As on a phone, where no scrollbar takes room from the page.
+  test.use({ isMobile: true, hasTouch: true });
+
+  for (const [view, { on, press }] of Object.entries(CALENDARS)) {
+    test(`F-021 every day of ${view} fits on a small phone`, async ({ page }) => {
+      await page.setViewportSize({ width: 360, height: 844 });
+      await page.goto(SCREENS[on as keyof typeof SCREENS], { waitUntil: "networkidle" });
+      await page.locator("main:not([aria-busy])").waitFor();
+      for (const target of press) await target(page).click();
+      const box = press.length
+        ? page.getByRole("dialog")
+        : page.locator("main [data-slot=card]", { has: page.locator("[data-slot=calendar]") });
+      const calendar = box.locator("[data-slot=calendar]");
+      await calendar.waitFor();
+
+      for (const width of [390, 360, 320]) {
+        await page.setViewportSize({ width, height: 844 });
+        // The sheet slides in.
+        await page.waitForTimeout(600);
+        await shot(page, `${view}-${width}`, calendar);
+        const seen = await calendar.evaluate((el, edge) => {
+          const around = edge!.getBoundingClientRect();
+          const left = Math.max(0, around.left);
+          const right = Math.min(document.documentElement.clientWidth, around.right);
+          const parts = [...el.querySelectorAll("button, th, td, td svg")].map((part) => ({
+            name: part.getAttribute("aria-label") ?? part.getAttribute("data-day") ?? part.tagName,
+            box: part.getBoundingClientRect(),
+          }));
+          const days = [...el.querySelectorAll("td[data-day]")];
+          return {
+            days: days.length,
+            past: parts.filter((part) => part.box.left < left || part.box.right > right).map((part) => part.name),
+            // Rounded, because a seventh of the room is rarely a whole pixel.
+            narrowest: Math.round(Math.min(...days.map((day) => day.getBoundingClientRect().width))),
+            wideMarks: days.filter((day) => {
+              const mark = day.querySelector("svg");
+              return mark && mark.getBoundingClientRect().width > day.getBoundingClientRect().width;
+            }).length,
+          };
+        }, await box.elementHandle());
+        const at = `${view} at ${width} px`;
+        expect.soft(seen.days, `${at}: days`).toBe(42);
+        expect.soft(seen.past, `${at}: past the edge`).toEqual([]);
+        expect.soft(seen.wideMarks, `${at}: rings wider than their day`).toBe(0);
+        // Seven full touch targets fit from 360 px up.
+        expect.soft(seen.narrowest, `${at}: width of a day`).toBeGreaterThanOrEqual(width >= 360 ? 44 : 40);
+      }
+    });
+  }
+});
+
+test.describe(() => {
+  test.use({ isMobile: true, hasTouch: true, viewport: { width: 844, height: 390 } });
+
+  test("F-029 Which day? on a phone on its side shows its button and scrolls to every day", async ({ page }) => {
+    await page.goto(SCREENS.train, { waitUntil: "networkidle" });
+    await page.locator("main:not([aria-busy])").waitFor();
+    await page.getByRole("button", { name: "Past day" }).click();
+    const sheet = page.getByRole("dialog", { name: "Which day?" });
+    await sheet.waitFor();
+    await page.waitForTimeout(600);
+    await shot(page, "whichday-landscape");
+    await expect.soft(sheet.getByRole("button", { name: /^Log / }), "the button that opens the day").toBeInViewport({ ratio: 1 });
+
+    // A finger or a wheel scrolls only a box that offers it, which scrollIntoView would not notice.
+    const scrolls = await sheet.locator("[data-slot=calendar]").evaluate((el) => {
+      let box = el.parentElement;
+      while (box && !(/auto|scroll/.test(getComputedStyle(box).overflowY) && box.scrollHeight > box.clientHeight)) box = box.parentElement;
+      if (!box?.closest("[role=dialog]")) return false;
+      box.scrollTop = box.scrollHeight;
+      return true;
+    });
+    expect.soft(scrolls, "the calendar scrolls inside the sheet").toBe(true);
+    await expect.soft(sheet.locator("td[data-day]").last(), "the last day").toBeInViewport({ ratio: 1 });
+    await shot(page, "whichday-landscape-end");
+  });
+});
+
 for (const [view, { on, press }] of Object.entries(CALENDARS)) {
   test(`F-005 the digits of ${view} can be read outside the month and on disabled days`, async ({ page }) => {
     await page.goto(SCREENS[on as keyof typeof SCREENS], { waitUntil: "networkidle" });

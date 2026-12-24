@@ -1,0 +1,30 @@
+F-021 on the old code (src/ as of 3dac9a2), 2026-12-23
+node scripts/fix/shots.mjs F-021 before calendar -g F-021
+
+Shortened by hand: the code excerpts and trace paths are left out, and the days of each list are summed up.
+390 and 360 px passed on all four calendars. Phase A had already repaired 360 px, so only 320 px is red.
+
+Running 5 tests using 1 worker
+
+  ok 1 [setup] e2e\auth.setup.ts:3:6 sign in and set targets
+  x  2 [phone] e2e\calendar.spec.ts:156:9 F-021 every day of logmonth fits on a small phone
+  x  3 [phone] e2e\calendar.spec.ts:156:9 F-021 every day of train fits on a small phone
+  x  4 [phone] e2e\calendar.spec.ts:156:9 F-021 every day of progress fits on a small phone
+  x  5 [phone] e2e\calendar.spec.ts:156:9 F-021 every day of whichday fits on a small phone
+
+  1) Error: logmonth at 320 px: past the edge
+     expect(received).toEqual(expected)    Expected: []    Received: 37 lines
+       "Go to the Previous Month", "Go to the Next Month", "Sunday", "Saturday",
+       and all Sundays and Saturdays from "2026-11-29" to "2027-01-09", with their rings ("svg")
+
+  2) Error: train at 320 px: past the edge
+     Received: 30 lines, the same arrows, weekdays and days
+
+  3) Error: progress at 320 px: past the edge
+     Received: 30 lines, the same arrows, weekdays and days
+
+  4) Error: whichday at 320 px: past the edge
+     Received: 16 lines: "Go to the Next Month", "Saturday" and all six Saturdays
+
+  4 failed
+  1 passed (34.8s)
