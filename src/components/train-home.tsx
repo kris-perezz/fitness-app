@@ -298,6 +298,7 @@ export function TrainHome({
             // this screen is built around, and the cost is one row of greyed
             // next-month days in the months that do not need it.
             fixedWeeks
+            today={toDate(today)}
             disabled={{ after: toDate(today) }}
             modifiers={{ trained: trainedDays }}
             modifiersClassNames={{
@@ -443,6 +444,7 @@ function PickDay({
             onSelect={setPicked}
             month={month}
             onMonthChange={setMonth}
+            today={toDate(today)}
             // Not merely rejected on submit -- a day you have not lived through
             // is not offered in the first place.
             disabled={{ after: toDate(today) }}

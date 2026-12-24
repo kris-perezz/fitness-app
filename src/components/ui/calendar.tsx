@@ -24,6 +24,8 @@ function Calendar({
   ...props
 }: React.ComponentProps<typeof DayPicker> & {
   buttonVariant?: React.ComponentProps<typeof Button>["variant"]
+  /** Required, because the picker would otherwise use the device's date, and the app's day ends at 04:00. */
+  today: Date
 }) {
   const defaultClassNames = getDefaultClassNames()
 

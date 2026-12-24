@@ -165,6 +165,7 @@ export function MonthLog({
           // Always six week rows -- see train-home.tsx's identical comment:
           // without it the grid changes height month to month.
           fixedWeeks
+          today={toDate(today)}
           // Matches the log tab's own day arrows, which stop at today for the
           // same reason: there is nothing to fetch past it.
           disabled={{ after: toDate(today) }}

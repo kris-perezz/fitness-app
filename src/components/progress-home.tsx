@@ -339,6 +339,7 @@ export function ProgressHome({
             month={toDate(`${month}-01`)}
             onMonthChange={(next) => setMonth(monthKey(next))}
             fixedWeeks
+            today={toDate(today)}
             disabled={{ after: toDate(today) }}
             modifiers={{ weighed: weighedDays }}
             modifiersClassNames={{
