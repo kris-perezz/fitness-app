@@ -662,14 +662,14 @@ function WeighInSheet({
         </DrawerHeader>
 
         <div className="px-5 pb-3">
-          <InputGroup>
+          <InputGroup className="h-12">
             <InputGroupInput
               // Decimal keypad, same treatment as the load field and the
               // quantity field -- a number entry in this app looks like a
               // number entry wherever it is.
               inputMode="decimal"
               autoFocus
-              className="h-12 text-base tabular-nums"
+              className="text-base tabular-nums"
               value={value}
               onChange={(e) => {
                 check.typed(e.target.value);

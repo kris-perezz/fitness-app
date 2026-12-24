@@ -208,10 +208,10 @@ export function AddSheet({
             {dayLabel && <span className="font-normal text-muted-foreground"> · {dayLabel}</span>}
           </DrawerTitle>
           <Button
-            size="icon"
+            size="icon-xl"
             variant="ghost"
             aria-label="Close"
-            className="-mr-2 text-muted-foreground"
+            className="-mr-4 text-muted-foreground"
             onClick={() => onOpenChange(false)}
           >
             <X className="size-4" />
