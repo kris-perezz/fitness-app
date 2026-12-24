@@ -39,7 +39,7 @@ import {
 } from "@/components/ui/empty";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
-import { CALENDAR_PAD, DAY_MARK, PAGE_SPLIT, SURFACE, SURFACE_PAD } from "@/lib/ui";
+import { CALENDAR_GRID, CALENDAR_PAD, DAY_MARK, PAGE_SPLIT, SURFACE, SURFACE_PAD } from "@/lib/ui";
 import { useSwipe } from "@/lib/swipe";
 import { leaveSheet } from "@/lib/sheet-back";
 
@@ -245,14 +245,19 @@ export function TrainHome({
               </Link>
             </Button>
           ) : (
-            <div className="flex gap-2">
-              <Button className="h-12 flex-1 text-base" disabled={starting} onClick={startToday}>
+            // Side by side while both fit. The first takes all spare room there, and each its own row otherwise.
+            <div className="flex flex-wrap gap-2">
+              <Button
+                className="h-auto min-h-12 flex-auto grow-999 text-base whitespace-normal"
+                disabled={starting}
+                onClick={startToday}
+              >
                 <Play className="size-4" />
                 {starting ? "Opening" : byDate.has(today) ? "Open today's session" : "Start today's workout"}
               </Button>
               <Button
                 variant="outline"
-                className="h-12"
+                className="h-12 grow"
                 onClick={() => setAdding(dateKey(new Date(toDate(today).getTime() - 864e5)))}
               >
                 <CalendarPlus className="size-4" /> Past day
@@ -313,7 +318,7 @@ export function TrainHome({
             }}
             onSelect={(day) => day && open(dateKey(day))}
             mode="single"
-            className="bg-transparent p-0 [--cell-size:--spacing(11)]"
+            className={CALENDAR_GRID}
           />
         </Card>
 
@@ -419,14 +424,19 @@ function PickDay({
   return (
     <Drawer open={open} onOpenChange={onOpenChange}>
       <DrawerContent>
-        <DrawerHeader className="px-5 pb-2 pt-0">
+        <DrawerHeader className="px-5 pb-1 pt-0">
           <DrawerTitle className="text-base">Which day?</DrawerTitle>
           <DrawerDescription className="sr-only">
             Pick the day you trained. Today is selected already.
           </DrawerDescription>
         </DrawerHeader>
 
-        <div className="flex justify-center px-2 pb-2 touch-pan-y" {...monthSwipe}>
+        {/* Scrolls when the sheet is short, so the button below never leaves it.
+            The space at the top keeps the arrows' focus ring from being cut. */}
+        <div
+          className="@container flex min-h-0 items-start justify-center overflow-y-auto overscroll-contain px-2 pt-1 pb-2 touch-pan-y"
+          {...monthSwipe}
+        >
           <Calendar
             mode="single"
             selected={picked}
@@ -442,7 +452,7 @@ function PickDay({
             modifiersClassNames={{
               today: "ring-2 ring-ring ring-inset",
             }}
-            className="bg-transparent p-0 [--cell-size:--spacing(11)]"
+            className={CALENDAR_GRID}
           />
         </div>
 

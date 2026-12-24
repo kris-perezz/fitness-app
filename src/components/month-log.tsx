@@ -13,7 +13,7 @@ import { Card } from "@/components/ui/card";
 import { Calendar } from "@/components/ui/calendar";
 import { DayRingsButton, RING_LEGEND, type DayRingInfo } from "@/components/day-rings";
 import { cn } from "@/lib/utils";
-import { CALENDAR_PAD, DAY_MARK, PAGE, SURFACE } from "@/lib/ui";
+import { CALENDAR_GRID, CALENDAR_PAD, DAY_MARK, PAGE, SURFACE } from "@/lib/ui";
 import { useSwipe } from "@/lib/swipe";
 import { useBack } from "@/lib/back";
 
@@ -209,9 +209,7 @@ export function MonthLog({
           // not, so tapping is a plain navigation rather than an action.
           onSelect={(day) => day && router.push(`/log?date=${dateKey(day)}`)}
           mode="single"
-          // The smallest full touch target: seven take 308px, and a 360px phone
-          // has 326px inside the page margins and this card's border.
-          className="bg-transparent p-0 [--cell-size:--spacing(11)]"
+          className={CALENDAR_GRID}
         />
       </Card>
     </main>

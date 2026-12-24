@@ -73,6 +73,12 @@ export const SURFACE_PAD = "p-4";
 
 /**
  * `SURFACE_PAD` for a month grid: seven full touch targets and the card's border come first,
- * and the sides share what a narrow phone has left.
+ * and the sides share what a narrow phone has left. A container, for `CALENDAR_GRID`.
  */
-export const CALENDAR_PAD = "px-[min(--spacing(4),(100%_-_--spacing(77.5))/2)] py-4";
+export const CALENDAR_PAD = "@container px-[min(--spacing(4),(100%_-_--spacing(77.5))/2)] py-4";
+
+/**
+ * A full touch target per day, or a seventh of the room where seven do not fit, so no weekday is
+ * cut off. Needs a `@container` around it: without one, `cqw` measures the whole screen.
+ */
+export const CALENDAR_GRID = "bg-transparent p-0 [--cell-size:min(--spacing(11),100cqw/7)]";

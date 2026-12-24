@@ -59,7 +59,7 @@ import {
 import { InputGroup, InputGroupInput, InputGroupAddon, InputGroupText } from "@/components/ui/input-group";
 import { Item, ItemActions, ItemContent, ItemTitle } from "@/components/ui/item";
 import { cn } from "@/lib/utils";
-import { CALENDAR_PAD, DAY_MARK, PAGE_SPLIT, SURFACE, SURFACE_PAD } from "@/lib/ui";
+import { CALENDAR_GRID, CALENDAR_PAD, DAY_MARK, PAGE_SPLIT, SURFACE, SURFACE_PAD } from "@/lib/ui";
 
 /**
  * S54-S59. The weight log, which is the training log with one number instead of
@@ -347,7 +347,7 @@ export function ProgressHome({
             }}
             onSelect={(day) => day && openWeighIn(dateKey(day))}
             mode="single"
-            className="bg-transparent p-0 [--cell-size:--spacing(11)]"
+            className={CALENDAR_GRID}
           />
         </Card>
         </div>

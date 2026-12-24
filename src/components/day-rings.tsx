@@ -90,8 +90,8 @@ const OVER_SHADOW = "drop-shadow(0 0 1.5px var(--macro-edge))";
 export const RING_LEGEND = RING_ORDER;
 
 /**
- * A 40px mark in a 44px-wide, 60px-tall cell -- see month-log.tsx for the
- * layout arithmetic that size comes from.
+ * A 40px mark in a 44px-wide, 60px-tall cell -- see `CALENDAR_GRID` in
+ * lib/ui.ts for the width. Where the cell gets narrower, the mark follows.
  *
  * The stroke is what four rings have to be paid for out of 20px of radius,
  * and the innermost ring is what a thick one costs: too small a hole is not a
@@ -235,7 +235,7 @@ export function DayRingsButton({
           // Start every ring at 12 o'clock, matching the calorie ring.
           // A neighbouring month's day has food on it, so its rings are drawn,
           // but behind the month being read.
-          className={cn("size-10 shrink-0 -rotate-90", modifiers.outside && "opacity-40")}
+          className={cn("size-[calc(var(--cell-size)_-_--spacing(1))] shrink-0 -rotate-90", modifiers.outside && "opacity-40")}
         >
           {RING_ORDER.map(({ key, color }, i) => {
             const { radius, circumference } = ringGeometry(
