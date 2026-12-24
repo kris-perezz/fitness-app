@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useEffect, useOptimistic, useState, useTransition } from "react";
+import { Fragment, useEffect, useId, useOptimistic, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Check, ChevronLeft, Dumbbell, Flame, Pencil, Plus, Trash2, X } from "lucide-react";
@@ -15,6 +15,7 @@ import {
   shortDate,
   prFor,
   prMessage,
+  setFaults,
   suggestFor,
   trim,
   type Exercise,
@@ -50,7 +51,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Field, FieldLabel } from "@/components/ui/field";
+import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Toggle } from "@/components/ui/toggle";
 import { Spinner } from "@/components/ui/spinner";
 import {
@@ -779,19 +780,29 @@ function SetForm({
   // Everywhere else the load has to be typed, rather than silently logging a
   // barbell lift as though it were lifted with nothing on it.
   const bodyweight = allowsBodyweight(exercise);
-  const ready = reps.trim() !== "" && Number(reps) > 0 && (bodyweight || load.trim() !== "");
+  const entry = {
+    reps: reps.trim() === "" ? null : Number(reps),
+    // Blank is bodyweight -- a real load of zero (S29), not a missing one.
+    load_lb: load === shownLoad ? initial.load_lb : load.trim() === "" ? 0 : fromDisplay(Number(load), unit),
+    // Null, not zero: blank is "not recorded", zero is "taken to failure",
+    // and collapsing them makes every unlogged set read as a max effort (S24).
+    rir: rir.trim() === "" ? null : Number(rir),
+  };
+  const faults = setFaults(entry, unit);
+  const ready =
+    entry.reps !== null &&
+    (bodyweight || load.trim() !== "") &&
+    Object.values(faults).every((fault) => fault === null);
+
+  // Not built from the title like the fields' ids: a space would split the reference in two.
+  const errorId = useId();
+  const refusal = (key: keyof typeof faults) =>
+    faults[key] ? { "aria-invalid": true, "aria-describedby": `${errorId}-${key}` } : {};
 
   function submit() {
     onSubmit(
-      {
-        reps: reps.trim() === "" ? null : Number(reps),
-        // Blank is bodyweight -- a real load of zero (S29), not a missing one.
-        load_lb: load === shownLoad ? initial.load_lb : load.trim() === "" ? 0 : fromDisplay(Number(load), unit),
-        set_type: warmup ? "warmup" : "straight",
-      },
-      // Null, not zero: blank is "not recorded", zero is "taken to failure",
-      // and collapsing them makes every unlogged set read as a max effort (S24).
-      rir.trim() === "" ? null : Number(rir),
+      { reps: entry.reps, load_lb: entry.load_lb, set_type: warmup ? "warmup" : "straight" },
+      entry.rir,
     );
   }
 
@@ -835,6 +846,7 @@ function SetForm({
             className={`h-12 text-base tabular-nums${tone("load", load)}`}
             // "BW" is an answer, so it is only offered where it is a true one.
             placeholder={bodyweight ? "BW" : "—"}
+            {...refusal("load")}
           />
         </Field>
         <Field className="min-w-15 flex-1 gap-1">
@@ -853,6 +865,7 @@ function SetForm({
             onFocus={selectSuggested("reps")}
             className={`h-12 text-base tabular-nums${tone("reps", reps)}`}
             placeholder="—"
+            {...refusal("reps")}
           />
         </Field>
         <Field className="w-20 shrink-0 gap-1">
@@ -870,8 +883,15 @@ function SetForm({
             onChange={(e) => edit("rir", setRir)(e.target.value)}
             className="h-12 text-base tabular-nums"
             placeholder="—"
+            {...refusal("rir")}
           />
         </Field>
+        {/* Below the row, because a sentence does not fit under a field this narrow. */}
+        {(["load", "reps", "rir"] as const).map((key) => (
+          <FieldError key={key} id={`${errorId}-${key}`} className="basis-full">
+            {faults[key]}
+          </FieldError>
+        ))}
       </CardContent>
 
       <CardFooter className="flex-wrap gap-2">

@@ -209,6 +209,39 @@ export function loadText(loadLb: number, unit: DisplayUnit = "lb"): string {
   return `${trim(toDisplay(loadLb, unit))} ${unit}`;
 }
 
+const LIMITS = { loadLb: 3000, reps: 200, rir: 10 };
+
+/**
+ * What is wrong with each field of a set, or null. The form and the server both
+ * ask here, so the button never offers what the server would refuse.
+ *
+ * Reps and rir are whole numbers because their columns are integers. Null is
+ * "not filled in", which is for the caller to judge; NaN is text that is not a
+ * number.
+ */
+export function setFaults(
+  set: { load_lb: number; reps: number | null; rir: number | null },
+  unit: DisplayUnit = "lb",
+): { load: string | null; reps: string | null; rir: string | null } {
+  const whole = (n: number | null, min: number, max: number) =>
+    n === null || (Number.isInteger(n) && n >= min && n <= max);
+  // Rounded down, so the limit named in kg is itself accepted.
+  const maxLoad = Math.floor(toDisplay(LIMITS.loadLb, unit)).toLocaleString("en-US");
+  return {
+    load:
+      set.load_lb >= 0 && set.load_lb <= LIMITS.loadLb
+        ? null
+        : `Load must be a number from 0 to ${maxLoad} ${unit}`,
+    reps: whole(set.reps, 1, LIMITS.reps)
+      ? null
+      : `Reps must be a whole number from 1 to ${LIMITS.reps}`,
+    // Zero is a real value: taken to failure (S24).
+    rir: whole(set.rir, 0, LIMITS.rir)
+      ? null
+      : `Reps left must be a whole number from 0 to ${LIMITS.rir}`,
+  };
+}
+
 /** S27: the same ranking the food picker uses, because it is the same function. */
 export function searchExercises(exercises: Exercise[], query: string): Exercise[] {
   return searchNamed(exercises, query);

@@ -1,11 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import * as training from "./training.ts";
+import { setFaults } from "./training.ts";
 
 type Entry = { load_lb: number; reps: number | null; rir: number | null };
-type Faults = Record<"load" | "reps" | "rir", string | null>;
-const { setFaults } = training as unknown as { setFaults(set: Entry, unit: string): Faults };
 const faults = (over: Partial<Entry>, unit: "lb" | "kg" = "lb") =>
   setFaults({ load_lb: 205, reps: 8, rir: null, ...over }, unit);
 const NONE = { load: null, reps: null, rir: null };

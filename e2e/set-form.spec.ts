@@ -52,7 +52,7 @@ for (const { opener, submit } of [
   { opener: "Add set", submit: "Add set" },
   { opener: "Edit set 1", submit: "Save" },
 ]) {
-  test(`F-019 the form behind "${opener}" refuses what the server refuses and says why`, async ({ page }) => {
+  test(`F-019 the form behind ${opener} refuses what the server refuses and says why`, async ({ page }) => {
     const form = await openForm(page, opener);
     const button = form.getByRole("button", { name: submit, exact: true });
     const errors = form.getByRole("alert");

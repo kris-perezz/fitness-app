@@ -11,7 +11,7 @@
 import { revalidatePath } from "next/cache";
 import { authUser, createClient, plain } from "@/lib/supabase/server";
 import { clearOpenWorkoutCookie, setOpenWorkoutCookie } from "@/lib/open-workout-cookie";
-import type { Exercise, SetType } from "@/lib/training";
+import { setFaults, type Exercise, type SetType } from "@/lib/training";
 import { serverToday } from "@/lib/server-time";
 
 type ServerClient = Awaited<ReturnType<typeof createClient>>;
@@ -347,17 +347,8 @@ function slug(name: string): string {
 }
 
 function validateSet(input: Omit<SetInput, "set_index">): string | null {
-  if (input.reps !== null && (!Number.isInteger(input.reps) || input.reps < 0 || input.reps > 200)) {
-    return "Reps must be 0 to 200";
-  }
-  if (!Number.isFinite(input.load_lb) || input.load_lb < 0 || input.load_lb > 3000) {
-    return "Load must be 0 to 3,000 lb";
-  }
-  // 0 is a real value -- taken to failure -- so only the absurd end is rejected.
-  if (input.rir !== null && (!Number.isFinite(input.rir) || input.rir < 0 || input.rir > 10)) {
-    return "RIR must be between 0 and 10";
-  }
-  return null;
+  const { load, reps, rir } = setFaults(input);
+  return load ?? reps ?? rir;
 }
 
 
