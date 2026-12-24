@@ -814,6 +814,7 @@ function SetForm({
   return (
     // A form, so the keyboard's Go key logs the set.
     <form
+      className="@container/form"
       onSubmit={(e) => {
         e.preventDefault();
         if (ready) submit();
@@ -931,7 +932,14 @@ function SetForm({
             <Trash2 className="size-4" />
           </Button>
         )}
-        <ButtonGroup className={onDelete ? "" : "ml-auto"}>
+        {/* Large text leaves no room side by side, so the pair comes apart into two whole buttons.
+            Important, because the group squares its corners with a stronger selector. */}
+        <ButtonGroup
+          className={cn(
+            "@max-3xs/form:w-full @max-3xs/form:flex-col @max-3xs/form:gap-2 @max-3xs/form:*:rounded-lg! @max-3xs/form:*:border-l!",
+            !onDelete && "ml-auto",
+          )}
+        >
           <Button type="button" variant="outline" className="h-10" onClick={onCancel}>
             Cancel
           </Button>
