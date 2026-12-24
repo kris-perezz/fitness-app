@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "./test";
+import { test, expect, type Locator, type Page } from "./test";
 import { OVERLAYS } from "../scripts/fix/measure/overlays.mjs";
 import { SCREENS } from "../scripts/fix/measure/screens.mjs";
 import { open, pressAndExpect } from "./press";
@@ -93,6 +93,111 @@ for (const view of ["addsheet", "foodsave", "addingredient"] as const) {
     await expect.soft(sheet.locator("li button").first(), "Tab goes on to the first result").toBeFocused();
   });
 }
+
+/** One white pixel, the smallest photo the app can open. */
+const PHOTO = {
+  name: "photo.png",
+  mimeType: "image/png",
+  buffer: Buffer.from(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8/5+hHgAHggJ/PchI7wAAAABJRU5ErkJggg==",
+    "base64",
+  ),
+};
+
+/** Opens the add sheet at one of the steps behind its three buttons. */
+async function openStep(page: Page, step: "Scan" | "Label" | "Describe") {
+  await open(page, SCREENS.log);
+  for (const target of OVERLAYS.addsheet.press) await target(page).click();
+  const sheet = OVERLAYS.addsheet.area(page);
+  // The search takes the focus shortly after the sheet opens.
+  await expect(sheet.getByPlaceholder("Search for a food")).toBeFocused();
+  await sheet.getByRole("button", { name: step, exact: true }).press("Enter");
+  return sheet;
+}
+
+async function upload(page: Page, sheet: Locator, how: "key" | "tap") {
+  const button = sheet.getByRole("button", { name: "Upload" });
+  const chooser = page.waitForEvent("filechooser");
+  await (how === "key" ? button.press("Enter") : button.click());
+  await (await chooser).setFiles(PHOTO);
+}
+
+/** Made up, because reading a real label costs money. */
+async function answerLabel(page: Page) {
+  const macros = { kcal: 200, protein_g: 10, fat_g: 8, carb_g: 22, fiber_g: 2, sodium_mg: 300, sugar_g: null };
+  const draft = {
+    ...macros,
+    name: "Made-up crackers",
+    basis: "per_100g",
+    unit: "g",
+    weight_unit: "g",
+    grams_per_unit: 50,
+    micros: {},
+    verified: true,
+  };
+  await page.route("**/api/label", (route) =>
+    route.fulfill({ json: { status: "found", draft, printed: null, warning: null } }),
+  );
+}
+
+test("F-224 a label that has been read hands the focus to its first field", async ({ page }) => {
+  await answerLabel(page);
+  const sheet = await openStep(page, "Label");
+  await upload(page, sheet, "key");
+  const name = sheet.getByLabel("Name");
+  await expect(name).toHaveValue("Made-up crackers");
+  await page.waitForTimeout(500);
+  await expect.soft(name, "the first field").toBeFocused({ timeout: 1000 });
+  await shot(page, "label-read");
+  await page.keyboard.press("Tab");
+  await expect.soft(sheet.getByLabel("Calories"), "Tab goes on to the next field").toBeFocused({ timeout: 1000 });
+});
+
+test("F-224 a label read after a tap leaves the phone's keyboard down", async ({ page }) => {
+  await answerLabel(page);
+  const sheet = await openStep(page, "Label");
+  await upload(page, sheet, "tap");
+  await expect(sheet.getByLabel("Name")).toHaveValue("Made-up crackers");
+  await page.waitForTimeout(500);
+  // A phone's keyboard would cover the numbers that have to be checked.
+  await expect(sheet.locator("input:focus"), "fields with the focus").toHaveCount(0);
+});
+
+test("F-224 Remove hands the focus to the photo button beside it", async ({ page }) => {
+  const sheet = await openStep(page, "Describe");
+  await upload(page, sheet, "key");
+  const remove = sheet.getByRole("button", { name: "Remove" });
+  await pressAndExpect(page, remove, "Upload", sheet.getByRole("button", { name: "Upload" }));
+  await expect(remove).toHaveCount(0);
+  await shot(page, "photo-removed");
+});
+
+test("F-224 a barcode that could not be looked up hands the focus to Try again", async ({ page }) => {
+  await page.addInitScript(() => {
+    // The same on every PC, with or without a camera.
+    navigator.mediaDevices.getUserMedia = () => Promise.reject(new DOMException("", "NotFoundError"));
+  });
+  const sheet = await openStep(page, "Scan");
+  await sheet.getByLabel("Barcode number").fill("00000000");
+
+  let fail = () => {};
+  await page.route("**/*", async (route) => {
+    if (route.request().method() !== "POST") return route.continue();
+    await new Promise<void>((resolve) => (fail = resolve));
+    return route.abort();
+  });
+  const again = sheet.getByRole("button", { name: "Try again" });
+  for (const button of [sheet.getByRole("button", { name: "Look up" }), again]) {
+    const pressed = await button.innerText();
+    await pressAndExpect(page, button, `while looking up, after ${pressed}`, sheet.getByText("Looking up that barcode"));
+    if (pressed === "Look up") await shot(page, "barcode-looking-up");
+    fail();
+    await expect(sheet.getByText("No connection. Try again.")).toBeVisible();
+    await page.waitForTimeout(500);
+    await expect.soft(again, `after ${pressed} has failed`).toBeFocused({ timeout: 1000 });
+  }
+  await shot(page, "barcode-failed");
+});
 
 const CATALOGS = [
   {

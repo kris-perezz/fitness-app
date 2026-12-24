@@ -1,0 +1,51 @@
+node scripts/fix/shots.mjs F-224 before pressed -g F-224
+
+Run on the app of a24e943, before the fix. Only what was found is kept; call logs and code frames are left out.
+
+Running 5 tests using 1 worker
+
+  ok 1 [setup] e2e\auth.setup.ts:3:6 sign in and set targets (1.3s)
+  x  2 [phone] e2e\pressed.spec.ts:143:5 F-224 a label that has been read hands the focus to its first field (4.9s)
+  ok 3 [phone] e2e\pressed.spec.ts:156:5 F-224 a label read after a tap leaves the phone's keyboard down (2.9s)
+  x  4 [phone] e2e\pressed.spec.ts:166:5 F-224 Remove hands the focus to the photo button beside it (3.9s)
+  x  5 [phone] e2e\pressed.spec.ts:175:5 F-224 a barcode that could not be looked up hands the focus to Try again (10.1s)
+
+  1) a label that has been read hands the focus to its first field
+
+    Error: the first field
+    expect(locator).toBeFocused() failed
+    Expected: focused
+    Received: inactive
+
+    Error: Tab goes on to the next field
+    expect(locator).toBeFocused() failed
+    Expected: focused
+    Received: inactive
+
+  2) Remove hands the focus to the photo button beside it
+
+    Error: Upload
+    expect(locator).toBeFocused() failed
+    Expected: focused
+    Received: inactive
+
+  3) a barcode that could not be looked up hands the focus to Try again
+     (the screen cut the start of this one)
+
+    Error: after Look up has failed
+    expect(locator).toBeFocused() failed
+    Expected: focused
+    Received: inactive
+
+    Error: while looking up, after Try again
+    expect(locator).toBeFocused() failed
+    Expected: focused
+    Received: inactive
+
+    Error: after Try again has failed
+    expect(locator).toBeFocused() failed
+    Expected: focused
+    Received: inactive
+
+  3 failed
+  2 passed (35.3s)
