@@ -933,6 +933,17 @@ Protection of main (2026-12-22): Kristian confirmed that GitHub requires a pull 
   - Not covered: a real phone, dragging or swiping the sheet by touch, moving through the days with the arrow keys, and themes other than the system's.
   - Browser suite green in its two parts (183 and 101, sign-in counted in both), run on the final code. `measure` gave "baseline: ok, 0 lower". `npm test` 252 pass, type check and `check:ui` clean, lint 0 errors, coverage and guard pass.
 
+- CI on ff087e7 (2026-12-24, run 51543620702, the first with F-203): fully green, `ci` included.
+
+- F-204, the lists in Create an exercise with 200% text on a phone on its side, H6 of critic round B-1 (2026-12-24): both lists now open on screen, at 667 × 375, 740 × 360 and 844 × 390, and a finger brings every option into view (test 0a84d65, fix 0439569). Before, the first option could not be reached.
+  - Cause: Radix makes such a list at least five options high, and that minimum wins over its own limit for the screen. `SelectItem` in `src/components/ui/select.tsx` now limits the minimum height of an option to 14% of the screen's height, as F-203 does for a day. On these screens an option at 200% text is 56 px high instead of 88. At normal text size it stays 44, measured at 390 × 844 and 667 × 375.
+  - `position="popper"`, which the critic suggested, was not tried. From reading the code it would leave the list only the room on one side of its field, about one option at this size.
+  - Equipment had the same fault, though the critic named only Muscle group.
+  - Red proof in `docs/fix/red/F-204.txt`: all three tests failed. `measure` looks at 390 px and does not open these lists; the tests are the proof. Pictures in `docs/fix/shots/F-204/`; three after the fix were looked at.
+  - The test swipes with real touch events, because Radix puts the list back to the option in focus when a script sets its scroll position. `swipeUp` in `e2e/large-text.spec.ts` can be used again. `Input.synthesizeScrollGesture` moved nothing here.
+  - Not covered: a real phone, themes other than the system's, text above 200%, and screens lower than 360 px.
+  - Browser suite green in its two parts (200 and 87, sign-in counted in both), run on the final code. `measure` gave "baseline: ok, 0 lower". `npm test` 252 pass, type check and `check:ui` clean, lint 0 errors and the same 27 warnings, coverage and guard pass.
+
 ## Gate lines
 
 GATE 0: AWAITING KRISTIAN 2026-12-22 Not every suite is green: four browser tests fail on two real app faults (question 5), and on GitHub a fifth failed by 0.1 ms (question 7). Everything else passed: coverage 825/825 mapped; baseline committed and matched on this PC and on GitHub; both scratch commits refused and reverted (docs/fix/red/gate0-guard.txt); guard, unit tests, lint, types and check:ui green on this PC and in CI run 51154902763 on 393cf8d. Kristian must confirm: (1) the backlog grouping, question 3; (2) how the four known failures count, question 5; (3) how to treat the frame-time test, question 7; (4) in GitHub settings, that main requires a pull request and blocks force pushes and deletion, leaving `ci` not required until it is green.
@@ -968,15 +979,15 @@ Run `node scripts/fix/coverage.mjs`. Stage the files, then run `node scripts/fix
 
 Gates 0, L and A have passed. Phase B is next. What Kristian decided for Gate A is in question 13.
 
-1. First read the CI result of the newest pushed commit (steps below). The last fully green one is 8063d37. CI skips the frame-time test from a9f7b63 on, so any red there is new.
+1. First read the CI result of the newest pushed commit (steps below). The last fully green one is ff087e7. CI skips the frame-time test from a9f7b63 on, so any red there is new.
 2. **Now: the phase B critic rounds.**
    - F-017 to F-024 and F-026 to F-032 are fixed. F-025 is not a fault of the app and waits for question 14: skip it, and do not look for a fix.
    - Done: critic round 1, in `docs/fix/critic/B-1.md`.
    - **Next is the grader for round 1.** Read sections C and F of `B-1.md` first. Fix one cause per run, test first, in this order, and note here which are done:
      1. Done: H1 to H4, the lost keyboard focus (F-202).
      2. Done: H5, "Which day?" (F-203).
-        **Now:** H6, the Muscle group list in Create an exercise that starts above the screen. Give it a new row in `scripts/fix/causes.mjs` (next free id F-204) with `critic B-1` as its source, as F-203 has, then run `backlog.mjs`. The code is in `src/components/ui/select.tsx`; section F of `B-1.md` suggests `position="popper"`. The test fits in `e2e/large-text.spec.ts`, beside F-203: 200% text at 667 × 375 and 740 × 360, asking that the open list lies on screen and that every option can be scrolled into view. `e2e/targets.spec.ts` shows how to open the list. F-024, F-003 and F-012 must still pass, because they look at the same list.
-     3. H7, Trends with fewer than five logged days (F-018).
+        Done: H6, the lists in Create an exercise (F-204).
+     3. **Now:** H7, Trends with fewer than five logged days. Its two cards say "A few more logged days and this becomes a pattern" and still explain a bar or a dashed line that is not drawn. Give it a new row in `scripts/fix/causes.mjs` (next free id F-205) with `critic B-1` as its source, as F-204 has, then run `backlog.mjs`. The code is in `src/components/trends-screen.tsx`: the notes are put together around line 249, and `enoughToPlot(values, MIN_DAYS)` at line 259 decides whether the chart is drawn, so the notes should depend on the same answer. The test must sign in as the empty test user (`TEST_EMPTY_EMAIL`, which no browser spec uses yet; `e2e/auth.setup.ts` shows how to sign in), add two logged days and delete them afterwards, also when it fails. `e2e/show-more.spec.ts` shows how a test adds rows and removes them by id. The test should also ask that the notes do show when the chart is drawn; F-018 in `e2e/colour.spec.ts` looks at the outlined bar and must still pass.
      4. H8, the cooked weight on a recipe at 360 px and 200% text (F-031). Name Profile's cut macro fields in the title of F-075, which is phase D.
    - Then critic round 2, written to `docs/fix/critic/B-2.md`, with `B-1.md` as the model. The critic judges only: no change in `src/` or to a committed test. It must list at least five missed problems with proof, or say that none were found, which ends the rounds early. At most four rounds. After the rounds comes the Gate B line. It needs Kristian's answers to question 14 (F-025) and question 15 (the repros on the Vercel preview). Do not write FAIL only because those answers are missing.
    - For a row that already exists, `backlog.mjs` keeps the `test` column as it is: after changing `causes.mjs`, edit that column in `backlog.md` by hand.
@@ -1023,10 +1034,10 @@ Only `measure --save` writes `docs/fix/baseline.json`; never edit it by hand. Te
 
 ```
 Phase: B (gates 0, L and A passed)
-Rows: 45 fixed / 0 red / 158 open / 0 wontfix (of 203), grouping approved and frozen
-This run: F-203 fixed ("Which day?" with 200% text on a phone on its side, H5 of critic round B-1; days out of reach 42 → 0)
+Rows: 46 fixed / 0 red / 158 open / 0 wontfix (of 204), grouping approved and frozen
+This run: F-204 fixed (the lists in Create an exercise with 200% text on a phone on its side, H6 of critic round B-1; failing tests 3 → 0)
 Baseline: no count changed
-CI: 8063d37 fully green; not run yet on this run's commits
-Next: the grader for round 1 goes on with H6 (the Muscle group list with 200% text on a phone on its side), then H7 and H8
+CI: ff087e7 fully green; not run yet on this run's commits
+Next: the grader for round 1 goes on with H7 (Trends explains a chart that is not drawn), then H8
 Blocked: Gate B, until Kristian answers questions 14 (F-025) and 15 (the repros on the Vercel preview). The critic rounds can go on
 ```
