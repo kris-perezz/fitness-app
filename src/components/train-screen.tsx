@@ -37,6 +37,7 @@ import {
   updateSet,
 } from "@/app/training-actions";
 import { reach } from "@/lib/reach";
+import { useReturnFocusInline } from "@/lib/return-focus";
 import { deleteWithUndo } from "@/lib/undo";
 import { ExercisePicker } from "@/components/exercise-picker";
 import { Button } from "@/components/ui/button";
@@ -431,6 +432,7 @@ function SlotSection({
   const editing = sets.find((set) => openForm === `${slot.id}:${set.id}`) ?? null;
   const setEditing = (set: WorkoutSet | null) =>
     onOpenForm(set ? `${slot.id}:${set.id}` : editing ? null : openForm);
+  const markOpener = useReturnFocusInline(adding || editing !== null);
 
   // One removal, reached from the X or from a swipe across the name strip.
   const removeLabel = `Remove ${slot.name}?`;
@@ -557,7 +559,10 @@ function SlotSection({
                     className="size-[min(--spacing(11),16cqw)] text-muted-foreground"
                     aria-label={`Edit set ${set.set_index + 1}`}
                     disabled={set.id.startsWith("pending-")}
-                    onClick={() => setEditing(set)}
+                    onClick={(e) => {
+                      markOpener(e);
+                      setEditing(set);
+                    }}
                   >
                     <Pencil className="size-4" />
                   </Button>
@@ -621,7 +626,7 @@ function SlotSection({
       >
         <div className={adding ? "hidden" : "px-5 pb-4 pt-2"}>
           <CollapsibleTrigger asChild>
-            <Button variant="outline" className="h-11 w-full">
+            <Button variant="outline" className="h-11 w-full" onClick={markOpener}>
               <Plus className="size-4" /> Add set
             </Button>
           </CollapsibleTrigger>

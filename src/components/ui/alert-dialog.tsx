@@ -10,10 +10,19 @@ import { Button } from "@/components/ui/button"
 function AlertDialog({
   ...props
 }: React.ComponentProps<typeof AlertDialogPrimitive.Root>) {
-  const returnFocus = useReturnFocus(props.open)
+  // With a trigger of its own, only Radix knows whether it is open.
+  const [opened, setOpened] = React.useState(props.defaultOpen)
+  const returnFocus = useReturnFocus(props.open ?? opened)
   return (
     <ReturnFocusContext value={returnFocus}>
-      <AlertDialogPrimitive.Root data-slot="alert-dialog" {...props} />
+      <AlertDialogPrimitive.Root
+        data-slot="alert-dialog"
+        {...props}
+        onOpenChange={(open) => {
+          setOpened(open)
+          props.onOpenChange?.(open)
+        }}
+      />
     </ReturnFocusContext>
   )
 }

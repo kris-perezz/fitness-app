@@ -50,6 +50,7 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty";
 import { toast } from "sonner";
+import { useStepFocus } from "@/lib/return-focus";
 import { useSwipe } from "@/lib/swipe";
 
 /**
@@ -95,6 +96,7 @@ export function FoodPicker({
   /** Shown before anything is typed, most recent first. */
   recent?: Food[];
 }) {
+  useStepFocus(hidden ? "hidden" : step.kind);
   return (
     <>
       {!hidden && step.kind === "scan" && (

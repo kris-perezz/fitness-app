@@ -7,7 +7,9 @@
  * instead of extending it, which loses your place.
  */
 import { useState } from "react";
+import { flushSync } from "react-dom";
 import { Button } from "@/components/ui/button";
+import { focusWithin } from "@/lib/return-focus";
 
 export const PAGE_SIZE = 10;
 
@@ -28,6 +30,7 @@ export function usePaged<T>(items: T[], resetKey?: unknown): Paged<T> {
   };
 }
 
+/** Goes right after the list it extends. */
 export function ShowMore({ paged }: { paged: Paged<unknown> }) {
   if (paged.hidden === 0) return null;
   return (
@@ -36,7 +39,20 @@ export function ShowMore({ paged }: { paged: Paged<unknown> }) {
       size="row"
       // Button has a clear border on every side, so colouring them all would draw a box.
       className="h-11 justify-center border-t-border text-muted-foreground"
-      onClick={paged.more}
+      onClick={(event) => {
+        const button = event.currentTarget;
+        const list = button.previousElementSibling;
+        // Flushed, because the last press removes the button and the focus with it.
+        flushSync(paged.more);
+        const row = list?.children[paged.visible.length];
+        if (button.isConnected || !(row instanceof HTMLElement)) return;
+        if (!focusWithin(row)) {
+          row.tabIndex = -1;
+          row.focus({ preventScroll: true });
+        }
+        // Pressed again without scrolling, the button was already far below the screen.
+        if (row.getBoundingClientRect().bottom > innerHeight) row.scrollIntoView({ block: "center" });
+      }}
     >
       Show {Math.min(paged.hidden, PAGE_SIZE)} more
     </Button>
