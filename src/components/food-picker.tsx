@@ -897,7 +897,11 @@ function LabelStep({
                 values are still saved whether or not it is ever opened. */}
             <Collapsible className="mt-4">
               <CollapsibleTrigger asChild>
-                <Button variant="ghost" size="sm" className="-ml-2 text-muted-foreground">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="-ml-2 h-auto min-h-7 py-1 text-left whitespace-normal text-muted-foreground"
+                >
                   <ChevronDown className="size-4" />
                   Vitamins and minerals
                 </Button>
