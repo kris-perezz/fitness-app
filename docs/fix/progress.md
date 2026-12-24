@@ -1254,6 +1254,19 @@ Protection of main (2026-12-22): Kristian confirmed that GitHub requires a pull 
   - Not covered: a barcode that no database has or that is found (the step changes then), a label that could not be read (by reading, its buttons stay), a label read in the recipe's sheet and on My foods (the same component), a screen reader, a real phone and Safari.
   - Browser suite green in its two parts (270 and 126, sign-in counted in both), run on the final code. `measure` gave "baseline: ok, 0 lower". `npm test` 252 pass, type check and `check:ui` clean, lint 0 errors and 27 warnings, coverage and guard pass.
 
+- CI, read on 2026-12-24: a24e943 (F-223) is fully green, `ci` included. On 09bde75 (the first with F-224) `checks` and `measure` are green; `test:e2e` was still running when this was written, so it has to be read again.
+
+- F-225, a catalog result that cannot be added, M5 of critic round B-4 (2026-12-24): the pressed result keeps the keyboard focus while it is being added and after it has failed, so Enter tries again (test 0322afb, fix e7d85a7).
+  - The code that lets `Button` keep its focus while it is off (F-207) moved to `src/lib/held.ts`: `useHeld` for the behaviour and `HELD` for the look. `Button` uses it unchanged.
+  - The results of both catalogs and of the food search are now one component, `PickRow` in `src/components/food-picker.tsx`. So the search rows keep their focus too, until the next step hides them; `useStepFocus` then moves it on.
+  - A second Enter while the first request runs sends nothing; the test counts the requests.
+  - In `e2e/pressed.spec.ts` the made-up catalog answers of the F-215 tests moved into a helper, `searchCatalog`. Their checks are the same.
+  - The allowlist of the design-scale lint shrank: `px-5` in `food-picker.tsx` from 15 to 13, 87 older uses in all.
+  - Red proof in `docs/fix/red/F-225.txt`: both tests failed. `measure` does not open these results; the tests are the proof.
+  - Pictures in `docs/fix/shots/F-225/`; one before and two after the fix were looked at.
+  - Not covered: a product without nutrition (the same path, by reading), the recipe's sheet and My foods (the same component), a result that is added successfully, a screen reader, a real phone and Safari. The exercise picker's rows still switch off, but their sheet closes at once.
+  - Browser suite green in its two parts (272 and 126, sign-in counted in both), run on the final code. `measure` gave "baseline: ok, 0 lower". `npm test` 252 pass, type check and `check:ui` clean, lint 0 errors and 27 warnings, coverage and guard pass.
+
 ## Gate lines
 
 GATE 0: AWAITING KRISTIAN 2026-12-22 Not every suite is green: four browser tests fail on two real app faults (question 5), and on GitHub a fifth failed by 0.1 ms (question 7). Everything else passed: coverage 825/825 mapped; baseline committed and matched on this PC and on GitHub; both scratch commits refused and reverted (docs/fix/red/gate0-guard.txt); guard, unit tests, lint, types and check:ui green on this PC and in CI run 51154902763 on 393cf8d. Kristian must confirm: (1) the backlog grouping, question 3; (2) how the four known failures count, question 5; (3) how to treat the frame-time test, question 7; (4) in GitHub settings, that main requires a pull request and blocks force pushes and deletion, leaving `ci` not required until it is green.
@@ -1290,7 +1303,7 @@ Run `node scripts/fix/coverage.mjs`. Stage the files, then run `node scripts/fix
 Gates 0, L and A have passed. Phase B is next. What Kristian decided for Gate A is in question 13.
 
 1. **First, check CI on the newest pushed commit; steps below.** If a test is red there, repair that before any new row (section 8 of the plan).
-   - The last fully green commit is 968cedf. Read `test:e2e` on a24e943 again too. 66d3af2 is red only because the database could not start there; see the run log. The next free row id is F-225.
+   - The last fully green commit is a24e943. Read `test:e2e` on 09bde75 again too. 66d3af2 is red only because the database could not start there; see the run log. The next free row id is F-226.
 2. **Then the phase B critic rounds.**
    - F-017 to F-024 and F-026 to F-032 are fixed. F-025 is not a fault of the app and is closed as `wontfix` (question 14).
    - Done: critic round 1, in `docs/fix/critic/B-1.md`.
@@ -1325,12 +1338,12 @@ Gates 0, L and A have passed. Phase B is next. What Kristian decided for Gate A 
      2. Done: M2, days that could not be loaded (F-222).
      3. Done: M3, the name of an estimated item (F-223).
      4. Done: M4, steps in a sheet that take away the pressed button (F-224).
-     5. **Next: M5, a catalog result that cannot be added loses the keyboard focus (F-225, rule A11Y-02, S3, screen addsheet).**
-        - The rows are the plain buttons with `disabled={picking !== null}` in `CnfSection` and `OffSection` of `src/components/food-picker.tsx`. The browser drops the focus of a button that is switched off, and Radix then gives it to the whole sheet.
-        - Let the pressed row keep its focus while it is off, as `Button` in `src/components/ui/button.tsx` does with `held` (F-207): it only says that it is off, and ignores presses. Share that code if you can. The rows of the food search itself (`disabled={picked !== null}`) are of the same kind but go on to another step at once; the exercise picker's close their sheet.
-        - A second press while the first is still running must not add the food twice.
-        - Test in `e2e/pressed.spec.ts`, beside the F-215 tests. Those already make up the results of both catalogs from `CATALOGS`; then cut the next POST and press a result with Enter. Expect the message "No connection. Try again.", the focus still on that row, and a second Enter sending a second request.
-     6. M6, "Vitamins and minerals" is cut at 320 px and 200% text. The button is in `LabelStep` of `food-picker.tsx`. The F-224 tests in `e2e/pressed.spec.ts` show how to make up a label that has been read. F-077 (phase D) is the same fault in the sheet's other buttons: if one change solves both, name both rows.
+     5. Done: M5, a catalog result that cannot be added (F-225).
+     6. **Next: M6, "Vitamins and minerals" is cut at 320 px and 200% text (F-226, rule A11Y-06, S4, screen addsheet).**
+        - The button is the `CollapsibleTrigger` in `LabelStep` of `src/components/food-picker.tsx`, a `Button` with `size="sm"`: a fixed height, and text that never wraps. The step also slides sideways by 57 px there. All is well at 390 px.
+        - Let the button wrap and grow in height, or shrink. Keep it as it is at 100% text.
+        - F-077 (phase D) is the same fault in the sheet's other buttons (Scan, Label, Describe, and Upload in the label and describe steps). If one change solves both, name both rows; if not, leave F-077 in phase D.
+        - Test in `e2e/large-text.spec.ts`, beside the F-223 test. `answerLabel`, `openStep` and `upload` in `e2e/pressed.spec.ts` show how to make up a label that has been read. Check 390, 360 and 320 px at 100% and 200% text: the whole button is in view, its text is not cut, and the step does not slide sideways.
    - After M6 comes the Gate B line. There is no fifth round. Questions 14 and 15 are answered and say on what terms it can pass.
    - For a row that already exists, `backlog.mjs` keeps the `test` column as it is: after changing `causes.mjs`, edit that column in `backlog.md` by hand.
    - If the F-006 test in `e2e/account.spec.ts` fails again, read its entry in the run log first.
@@ -1376,10 +1389,10 @@ Only `measure --save` writes `docs/fix/baseline.json`; never edit it by hand. Te
 
 ```
 Phase: B (gates 0, L and A passed)
-Rows: 66 fixed / 0 red / 157 open / 1 wontfix (of 224), grouping approved and frozen
-This run: F-224 fixed (steps in a sheet hand the keyboard focus on when the pressed button goes away; 3 failing tests → 0)
+Rows: 67 fixed / 0 red / 157 open / 1 wontfix (of 225), grouping approved and frozen
+This run: F-225 fixed (a catalog result that cannot be added keeps the keyboard focus; 2 failing tests → 0)
 Baseline: unchanged; no count went up
-CI: fully green on 968cedf; on a24e943 checks and measure green, test:e2e still running; not run yet on this run's commits
-Next: M5 of critic round B-4 (F-225), a catalog result that cannot be added loses the keyboard focus
+CI: fully green on a24e943; on 09bde75 checks and measure green, test:e2e still running; not run yet on this run's commits
+Next: M6 of critic round B-4 (F-226), "Vitamins and minerals" is cut at 320 px and 200% text
 Blocked: none
 ```
