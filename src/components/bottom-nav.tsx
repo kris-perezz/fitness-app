@@ -1,5 +1,7 @@
 "use client";
 
+// Hand-written: the registry has no bottom navigation. `Tabs` switches panels inside a page,
+// `NavigationMenu` is for menus that drop down, and `Sidebar` hides its links on a phone.
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";

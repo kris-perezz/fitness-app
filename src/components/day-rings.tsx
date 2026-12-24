@@ -1,5 +1,7 @@
 "use client";
 
+// Hand-written: the registry's only match is `Chart`, which would mount a recharts chart
+// in every day of the month to draw four plain circles.
 import * as React from "react";
 import type { DayButton } from "react-day-picker";
 import { Button } from "@/components/ui/button";

@@ -1,3 +1,5 @@
+// Hand-written: the registry's only match is `Chart`, which would load recharts, tens of
+// kilobytes, to draw one circle that needs no axes or tooltips.
 import { fillPercent, ringFigure, statusOf, toneOf, type Tone } from "@/lib/tone";
 import { cn } from "@/lib/utils";
 import type { Paint } from "@/lib/tone";
@@ -13,10 +15,6 @@ import {
 /**
  * Calories as an arc, with the number that actually gets read -- what's left --
  * in the middle.
- *
- * Hand-rolled SVG on purpose: a charting library would be tens of kilobytes to
- * draw one circle, and this needs no axes, tooltips or responsiveness beyond a
- * viewBox.
  */
 /** The arc, per status. `none` keeps primary, which is what a day in progress
  * has always looked like. */
