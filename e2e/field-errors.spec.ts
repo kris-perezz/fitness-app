@@ -1,0 +1,367 @@
+import { test, expect, type Locator, type Page } from "./test";
+import { collectTexts, contrastOf, tooFaint } from "../scripts/fix/measure/contrast.mjs";
+import { OVERLAYS } from "../scripts/fix/measure/overlays.mjs";
+import * as paint from "../scripts/fix/measure/paint.mjs";
+import { SCREENS } from "../scripts/fix/measure/screens.mjs";
+import * as shown from "../scripts/fix/measure/shown.mjs";
+import { answerLabel, upload } from "./label";
+import { open } from "./press";
+import { shot } from "./shots";
+
+const THEMES = ["dark", "light", "strawberry-matcha"];
+const AMOUNT = "Amount must be a number above 0";
+
+type Opener = { on: string; press: ((page: Page) => { click: () => Promise<void> })[]; area: (page: Page) => Locator };
+type Refusal = { field: string | RegExp; values: string[]; message: string; fine: string };
+
+test.use({ isMobile: true, hasTouch: true });
+
+// Nothing here is ever saved: a write that gets through would change the data of every other test.
+test.beforeEach(async ({ page }) => {
+  for (const helper of [...Object.values(shown), ...Object.values(paint)]) {
+    await page.addInitScript(`globalThis.${helper.name} = ${helper}`);
+  }
+  await page.route("**/*", (route) => (route.request().method() === "POST" ? route.abort() : route.fallback()));
+});
+
+const inSheet = (name: string) => (page: Page) => page.getByRole("dialog").getByRole("button", { name, exact: true });
+// The ingredient sheet lists no food until something is typed.
+const searchFood = (page: Page) => ({
+  click: () => page.getByRole("dialog").getByPlaceholder("Search for a food").fill("Plain Greek yogurt"),
+});
+const firstFood = (page: Page) => page.getByRole("dialog").locator("[data-slot=item]").filter({ visible: true }).first();
+const main = (page: Page) => page.locator("main:not([aria-busy])");
+
+async function reach(page: Page, { on, press, area }: Opener) {
+  await open(page, SCREENS[on as keyof typeof SCREENS]);
+  for (const target of press) await target(page).click();
+  const place = area(page);
+  await place.waitFor();
+  // The sheet slides in, and a field takes the focus a moment later.
+  await page.waitForTimeout(700);
+  return place;
+}
+
+/** By its label, or by its id where the label depends on the food. */
+const input = (place: Locator, field: string | RegExp) =>
+  field === "#qty" ? place.locator(field) : place.getByLabel(field, { exact: true });
+
+async function expectRefused(place: Locator, field: string | RegExp, message: string, when: string) {
+  await expect.soft(place.getByRole("alert"), when).toHaveText([message], { timeout: 1000 });
+  await expect.soft(input(place, field), when).toHaveAttribute("aria-invalid", "true", { timeout: 1000 });
+  await expect.soft(input(place, field), when).toHaveAccessibleDescription(message, { timeout: 1000 });
+}
+
+const FORMS: Record<string, Opener & { button: string | RegExp; refused: Refusal[]; blank: [string | RegExp, string][] }> = {
+  "the amount of an entry": {
+    ...OVERLAYS.entrydrawer,
+    press: [...OVERLAYS.entrydrawer.press, inSheet("Edit amount")],
+    button: "Save",
+    refused: [{ field: /^Amount in/, values: ["0", "-1", "abc"], message: AMOUNT, fine: "2" }],
+    blank: [[/^Amount in/, "Enter an amount"]],
+  },
+  "the amount of a food": {
+    ...OVERLAYS.addsheet,
+    press: [...OVERLAYS.addsheet.press, firstFood],
+    button: "Add",
+    refused: [{ field: "#qty", values: ["0", "-1", "abc"], message: AMOUNT, fine: "2" }],
+    blank: [["#qty", "Enter an amount"]],
+  },
+  "the amount of a new ingredient": {
+    ...OVERLAYS.addingredient,
+    press: [...OVERLAYS.addingredient.press, searchFood, firstFood],
+    button: "Add ingredient",
+    refused: [{ field: /^Amount/, values: ["0", "-1", "abc"], message: AMOUNT, fine: "2" }],
+    blank: [[/^Amount/, "Enter an amount"]],
+  },
+  "a recipe": {
+    on: "recipe",
+    press: [],
+    area: main,
+    button: "Save changes",
+    refused: [
+      { field: "Servings", values: ["0", "-2", "abc"], message: "Servings must be a number above 0", fine: "77" },
+      { field: "Cooked weight (g)", values: ["0", "-2", "abc"], message: "Cooked weight must be a number above 0", fine: "" },
+    ],
+    blank: [
+      ["Name", "Enter a name"],
+      ["Servings", "Enter the servings"],
+    ],
+  },
+  "a new recipe": {
+    ...OVERLAYS.newrecipe,
+    button: "Create",
+    refused: [],
+    blank: [["What is the dish called?", "Enter a name"]],
+  },
+  "a weigh-in": {
+    ...OVERLAYS.weighin,
+    button: "Save",
+    refused: [{ field: /^Weight in/, values: ["0", "-1", "abc"], message: "Weight must be a number above 0", fine: "150" }],
+    blank: [[/^Weight in/, "Enter a weight"]],
+  },
+  "a described food": {
+    ...OVERLAYS.addsheet,
+    press: [...OVERLAYS.addsheet.press, inSheet("Describe")],
+    button: "Add",
+    refused: [
+      { field: "Calories", values: ["-1", "abc", "20001"], message: "Calories must be a number from 0 to 20,000", fine: "300" },
+      { field: "Protein (g)", values: ["-1", "abc", "5001"], message: "Protein must be a number from 0 to 5,000 g", fine: "" },
+      { field: "Sodium (mg)", values: ["-1", "100001"], message: "Sodium must be a number from 0 to 100,000 mg", fine: "" },
+      { field: "Name", values: ["n".repeat(201)], message: "Name must be 200 characters or fewer", fine: "Stew" },
+    ],
+    blank: [
+      ["Name", "Enter a name"],
+      ["Calories", "Enter the calories"],
+    ],
+  },
+  "a food that is corrected": {
+    on: "foods",
+    press: [(page) => page.getByRole("button", { name: "Corner cafe grilled" })],
+    area: (page) => page.getByRole("dialog"),
+    button: "Save changes",
+    refused: [
+      { field: /^How much one/, values: ["0", "-1", "abc"], message: "This must be a number above 0", fine: "" },
+      { field: "Calories", values: ["-1", "abc"], message: "Calories must be a number, 0 or more", fine: "300" },
+      { field: "Fat (g)", values: ["-1", "abc"], message: "Fat must be a number, 0 or more", fine: "" },
+    ],
+    blank: [["Name", "Enter a name"]],
+  },
+  "the goals": {
+    on: "goals",
+    press: [],
+    area: main,
+    button: "Save",
+    refused: [],
+    blank: [],
+  },
+};
+
+for (const [name, { button, refused, blank, ...opener }] of Object.entries(FORMS)) {
+  if (refused.length + blank.length === 0) continue;
+  test(`F-036 ${name} says beside the field what is wrong with it`, async ({ page }) => {
+    const place = await reach(page, opener);
+    const save = place.getByRole("button", { name: button, exact: true });
+    await expect.soft(place.getByRole("alert"), "nothing is wrong before anything was typed").toHaveCount(0);
+
+    // What every other field needs before the button can go on.
+    for (const { field, fine } of refused) await input(place, field).fill(fine);
+    for (const [field] of blank) {
+      if (!refused.some((r) => String(r.field) === String(field))) await input(place, field).fill("Something");
+    }
+    // A described food shows its button only while no field has the focus.
+    const leave = () => page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    await leave();
+    await expect.soft(save, "with everything filled in").toBeEnabled();
+    await expect.soft(place.getByRole("alert"), "with everything filled in").toHaveCount(0);
+
+    for (const { field, values, message, fine } of refused) {
+      for (const value of values) {
+        await input(place, field).fill(value);
+        await expectRefused(place, field, message, `${field}: ${value.slice(0, 10)}`);
+        await leave();
+        await expect.soft(save,`${field}: ${value.slice(0, 10)}`).toBeDisabled({ timeout: 1000 });
+      }
+      await shot(page, `${name.replaceAll(" ", "-")}-${String(field).replace(/\W+/g, "").slice(0, 12)}`, input(place, field));
+      await input(place, field).fill(fine);
+      await expect.soft(place.getByRole("alert"), `${field}: repaired`).toHaveCount(0);
+    }
+
+    for (const [field, message] of blank) {
+      const was = await input(place, field).inputValue();
+      await input(place, field).fill("");
+      await expect.soft(place.getByRole("alert"), `${field}: emptied to type again`).toHaveCount(0);
+      await input(place, field).blur();
+      await expectRefused(place, field, message, `${field}: left blank`);
+      await input(place, field).fill(was);
+      await expect.soft(place.getByRole("alert"), `${field}: filled in again`).toHaveCount(0);
+    }
+  });
+}
+
+test("F-036 Enter in an empty New recipe says what is missing", async ({ page }) => {
+  const sheet = await reach(page, OVERLAYS.newrecipe);
+  await sheet.getByRole("textbox").press("Enter");
+  await expectRefused(sheet, "What is the dish called?", "Enter a name", "Enter");
+});
+
+test("F-036 an ingredient keeps a wrong amount on screen and says why it is not saved", async ({ page }) => {
+  await open(page, SCREENS.recipe);
+  let sent = 0;
+  page.on("request", (request) => {
+    if (request.method() === "POST") sent++;
+  });
+  const amount = page.getByLabel(/^Amount of /).first();
+  const row = page.locator("main li").filter({ has: page.getByLabel(/^Amount of /) }).first();
+  const was = await amount.inputValue();
+  for (const [value, message] of [["", "Enter an amount"], ["abc", AMOUNT], ["0", AMOUNT], ["-5", AMOUNT]]) {
+    await amount.fill(value);
+    await amount.blur();
+    await expect.soft(amount, `"${value}" stays`).toHaveValue(value, { timeout: 1000 });
+    await expectRefused(row, /^Amount of /, message, `"${value}"`);
+  }
+  await shot(page, "ingredient-amount", amount);
+  await amount.fill(was);
+  await amount.blur();
+  await expect.soft(row.getByRole("alert")).toHaveCount(0);
+  expect(sent, "requests").toBe(0);
+});
+
+test("F-036 an amount too large for one entry is refused beside the field", async ({ page }) => {
+  const sheet = await reach(page, { ...OVERLAYS.addsheet, press: [...OVERLAYS.addsheet.press, firstFood] });
+  await sheet.locator("#qty").fill("99999");
+  await expect.soft(sheet.getByRole("alert")).toHaveText([/^Too much for one entry, which holds up to /], { timeout: 1000 });
+  await expect.soft(sheet.getByRole("button", { name: "Add", exact: true })).toBeDisabled({ timeout: 1000 });
+});
+
+test("F-036 a day that has not happened is refused beside the field", async ({ page }) => {
+  const sheet = await reach(page, OVERLAYS.entrydrawer);
+  await sheet.getByLabel("Day").fill("2030-01-01");
+  await expectRefused(sheet, "Day", "Pick a day up to today", "a day in the future");
+});
+
+test("F-036 what the estimator answers stays beside the description", async ({ page }) => {
+  const sheet = await reach(page, { ...OVERLAYS.addsheet, press: [...OVERLAYS.addsheet.press, inSheet("Describe")] });
+  const answer = async (json: object) => {
+    await page.route("**/api/estimate", (route) => route.fulfill({ json }));
+    await sheet.getByRole("button", { name: "Estimate", exact: true }).click();
+  };
+  await sheet.getByLabel("Description").fill("food");
+  const vague = "Too vague to estimate. Add a size, a weight, or how it was cooked.";
+  await answer({ status: "vague", message: vague });
+  await expectRefused(sheet, "Description", vague, "too vague");
+  // A pop-up would be gone by now.
+  await page.waitForTimeout(6000);
+  await expect.soft(sheet.getByRole("alert"), "later").toHaveText([vague]);
+  await shot(page, "estimate-vague", sheet.getByLabel("Description"));
+  await sheet.getByLabel("Description").fill("a bowl of stew");
+  await expect.soft(sheet.getByRole("alert"), "described again").toHaveCount(0);
+
+  const failed = "Estimating took too long.";
+  await answer({ status: "error", message: failed });
+  await expect.soft(sheet.getByRole("alert"), "failed").toHaveText([failed], { timeout: 1000 });
+  await expect.soft(page.locator("[data-sonner-toast]"), "pop-ups").toHaveCount(0);
+
+  const macros = { kcal: 200, protein_g: 5, fat_g: 5, carb_g: 30, fiber_g: 2, sodium_mg: 300 };
+  const components = [{ item: "Rice", grams: 180, ...macros }];
+  await answer({ status: "ok", estimate: { title: "Rice", assumptions: "", components, ...macros } });
+  const grams = sheet.getByLabel("Grams of Rice");
+  await grams.waitFor();
+  await expect.soft(sheet.getByRole("alert"), "answered").toHaveCount(0);
+  await grams.fill("abc");
+  await expectRefused(sheet, "Grams of Rice", "Weight must be a number, 0 or more", "grams");
+  await shot(page, "estimate-grams", grams);
+});
+
+test("F-036 a label that has been read says beside the field what is wrong with it", async ({ page }) => {
+  await answerLabel(page);
+  const sheet = await reach(page, OVERLAYS.foodsave);
+  await sheet.getByRole("button", { name: "Label", exact: true }).click();
+  await upload(page, sheet, "tap");
+  const save = sheet.getByRole("button", { name: "Save food" });
+  await expect(save).toBeEnabled();
+  await input(sheet, "Calories").fill("abc");
+  await expectRefused(sheet, "Calories", "Calories must be a number, 0 or more", "calories");
+  await expect.soft(save).toBeDisabled({ timeout: 1000 });
+  await input(sheet, "Calories").fill("200");
+
+  const more = sheet.getByRole("button", { name: "Vitamins and minerals" });
+  await more.click();
+  await input(sheet, "Iron (mg)").fill("-2");
+  await expectRefused(sheet, "Iron (mg)", "Iron must be a number, 0 or more", "iron");
+  await shot(page, "label-iron", input(sheet, "Iron (mg)"));
+  // Closed, it would leave the button off without a reason in sight.
+  await more.click();
+  await expect.soft(input(sheet, "Iron (mg)"), "stays open while something in it is wrong").toBeVisible();
+  await input(sheet, "Iron (mg)").fill("2");
+  await expect.soft(save).toBeEnabled();
+
+  await input(sheet, "Name").fill("");
+  await input(sheet, "Name").blur();
+  await expectRefused(sheet, "Name", "Enter a name", "name");
+});
+
+test("F-037 the goals refuse what the server refuses and say why", async ({ page }) => {
+  const place = await reach(page, FORMS["the goals"]);
+  const save = place.getByRole("button", { name: "Save", exact: true });
+  const macros = ["Protein (g)", "Carbs (g)", "Fat (g)"];
+  const values = () => Promise.all(macros.map((field) => input(place, field).inputValue()));
+  const before = await values();
+
+  for (const [field, message, wrong] of [
+    ["Daily calories", "Daily calories must be a number from 0 to 20,000", ["99999", "-1", "abc"]],
+    ["Protein (g)", "Protein must be a number from 0 to 2,000 g", ["2001", "-1", "abc"]],
+    ["Fat (g)", "Fat must be a number from 0 to 2,000 g", ["2001", "-1", "abc"]],
+    ["Goal weight (lb)", "Goal weight must be a number from 40 to 1,500 lb", ["39", "1501", "-1", "abc"]],
+  ] as const) {
+    const was = await input(place, field).inputValue();
+    for (const value of wrong) {
+      await input(place, field).fill(value);
+      await input(place, field).blur();
+      await expect.soft(input(place, field), `${field}: ${value} stays`).toHaveValue(value, { timeout: 1000 });
+      await expectRefused(place, field, message, `${field}: ${value}`);
+      await expect.soft(save, `${field}: ${value}`).toBeDisabled({ timeout: 1000 });
+    }
+    await shot(page, `goals-${field.replace(/\W+/g, "-")}`, input(place, field));
+    await input(place, field).fill(was);
+    await input(place, field).blur();
+    await expect.soft(place.getByRole("alert"), `${field}: repaired`).toHaveCount(0);
+  }
+  expect.soft(await values(), "the other goals after a wrong one").toEqual(before);
+
+  // Hidden goals cannot be repaired, so a wrong one may not hold up the rest of the form.
+  await input(place, "Daily calories").fill("99999");
+  await place.getByRole("switch", { name: "Strict mode" }).click();
+  await expect.soft(save, "with the goals hidden").toBeEnabled();
+  await place.getByRole("switch", { name: "Strict mode" }).click();
+  await expect.soft(place.getByRole("alert"), "shown again").toHaveCount(0);
+});
+
+test("F-036 the messages can be read in every theme and fit at 200% text", async ({ page }) => {
+  for (const [name, wrong] of [
+    ["the goals", [["Daily calories", "99999"], ["Protein (g)", "2001"], ["Goal weight (lb)", "abc"]]],
+    ["a described food", [["Name", "n".repeat(201)], ["Calories", "20001"], ["Protein (g)", "-1"], ["Sodium (mg)", "abc"]]],
+    ["a recipe", [["Servings", "0"], ["Cooked weight (g)", "abc"], [/^Amount of /, "abc"]]],
+    ["a weigh-in", [[/^Weight in/, "abc"]]],
+  ] as [string, [string | RegExp, string][]][]) {
+    const place = await reach(page, FORMS[name]);
+    await page.addStyleTag({ content: "*{transition:none!important}" });
+    for (const [field, value] of wrong) await input(place, field).first().fill(value);
+    await expect.soft(place.getByRole("alert"), name).toHaveCount(wrong.length, { timeout: 1000 });
+
+    const area = await place.elementHandle();
+    for (const theme of THEMES) {
+      await page.evaluate(
+        ([all, wanted]) => {
+          document.documentElement.classList.remove(...all);
+          document.documentElement.classList.add(wanted as string);
+        },
+        [THEMES, theme] as const,
+      );
+      await shot(page, `all-${name.replaceAll(" ", "-")}-${theme}`, place.getByRole("alert").first());
+      type Text = { text: string; color: number[]; layers: number[][] };
+      const texts: Text[] = (await page.evaluate(collectTexts, area)).filter(({ text }: Text) => /must be/.test(text));
+      expect.soft(texts.length, `${name}, ${theme}: messages`).toBeGreaterThanOrEqual(wrong.length);
+      const faint = (tooFaint(texts) as Text[]).map((t) => `"${t.text}" ${contrastOf(t).toFixed(2)}`);
+      expect.soft(faint, `${name}, ${theme}: texts`).toEqual([]);
+    }
+
+    await page.evaluate(() => (document.documentElement.style.fontSize = "200%"));
+    for (const width of [390, 360]) {
+      await page.setViewportSize({ width, height: 844 });
+      await page.waitForTimeout(300);
+      const past = await place.getByRole("alert").evaluateAll((all) =>
+        all.flatMap((el) => {
+          const range = document.createRange();
+          range.selectNodeContents(el);
+          const box = range.getBoundingClientRect();
+          const cell = el.parentElement!.getBoundingClientRect();
+          return box.left < cell.left - 1 || box.right > cell.right + 1 || box.right > innerWidth ? [el.textContent] : [];
+        }),
+      );
+      expect.soft(past, `${name}: messages past their edge at 200% text, ${width} px`).toEqual([]);
+    }
+    await shot(page, `all-${name.replaceAll(" ", "-")}-200-360`, place.getByRole("alert").first());
+    await page.setViewportSize({ width: 390, height: 844 });
+  }
+});

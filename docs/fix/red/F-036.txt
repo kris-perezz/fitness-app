@@ -1,0 +1,44 @@
+F-036 and F-037 red proof, 2026-12-24, run on the app code of 79904c7.
+
+Both rows share one cause (no field checks what is typed), one spec and this file.
+
+The browser run had the new src/lib/faults.ts in the folder, but nothing in the app used it yet.
+It used the tests as first written. Two of them were corrected before they were committed:
+- "an ingredient keeps a wrong amount": the row was picked in a way that matched all four rows.
+- "a described food": that step hides its Add button while a field has the focus, on purpose, so
+  the test now leaves the field before it looks at the button.
+Both tests also failed on the old code because no message was there. The corrected tests were not
+run on the old code. The output is shortened: the console cut the middle of it.
+
+> node --test src/lib/faults.test.mts        (before src/lib/faults.ts existed)
+
+  Error [ERR_MODULE_NOT_FOUND]: Cannot find module src\lib\faults.ts
+  1 failed
+
+> playwright test --project=phone field-errors --workers=4 --fully-parallel
+
+  ok  [setup] sign in and set targets
+  x   F-036 the amount of an entry says beside the field what is wrong with it (16.7s)
+  x   F-036 the amount of a food says beside the field what is wrong with it (16.7s)
+  x   F-036 the amount of a new ingredient says beside the field what is wrong with it (16.7s)
+  x   F-036 a recipe says beside the field what is wrong with it (34.6s)
+  x   F-036 a new recipe says beside the field what is wrong with it (5.4s)
+  x   F-036 a weigh-in says beside the field what is wrong with it (18.5s)
+  x   F-036 a described food says beside the field what is wrong with it (59s)
+  x   F-036 a food that is corrected says beside the field what is wrong with it (35.8s)
+  x   F-036 Enter in an empty New recipe says what is missing (5.1s)
+  x   F-036 an ingredient keeps a wrong amount on screen and says why it is not saved (10.2s)
+  x   F-036 an amount too large for one entry is refused beside the field (5.1s)
+  x   F-036 a day that has not happened is refused beside the field (5.3s)
+  x   F-036 what the estimator answers stays beside the description (31.2s)
+  x   F-036 a label that has been read says beside the field what is wrong with it (1.0m)
+  x   F-037 the goals refuse what the server refuses and say why (1.0m)
+  x   F-036 the messages can be read in every theme and fit at 200% text (25.7s)
+
+  What the failures said:
+    getByRole('alert') toHaveText: expected "Amount must be a number above 0", received nothing
+    aria-invalid: expected "true", received "" or no attribute
+    accessible description: expected the message, received ""
+
+  16 failed
+  1 passed
