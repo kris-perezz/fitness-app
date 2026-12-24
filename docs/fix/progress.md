@@ -848,6 +848,21 @@ Protection of main (2026-12-22): Kristian confirmed that GitHub requires a pull 
   - Gate B still has to run the repro of B-15 on the Vercel preview.
   - Browser suite all green in its two parts (178 and 76, sign-in counted in both). `npm test` 249 pass, type check and `check:ui` clean, lint 0 errors and the same 27 warnings, coverage and guard pass.
 
+- CI on 35b24a1 (2026-12-24, run 51525610577, the first with F-031): fully green, `ci` included.
+
+- F-024, the lists in Create an exercise (2026-12-24): Muscle group and Equipment are now 44 px high instead of 32, and every option in them 44 instead of 28 (test 46833a5, fix b366c57). Bug B-08.
+  - Cause: `SelectTrigger` in `src/components/ui/select.tsx` set its height through an attribute class, which outranks a plain `h-11`. The heights are plain classes there now, so a caller's height wins. The small size still gets 28 px by the code, but no screen uses it and it was not measured.
+  - The options belong to this row because B-08 names them and no other row does; F-045 is about the theme menu, another component. `min-h-11` is in `SelectItem`, so every select list gets it.
+  - All 17 muscle groups no longer fit on a 390 × 844 screen at once, so that list now scrolls. An arrow at the bottom shows it, and the test checks that the End key brings the last option fully into view.
+  - "25 → 0" is 2 lists and 23 options, counted by the test. `measure` does not open this form. Red proof in `docs/fix/red/F-024.txt`. The new `e2e/targets.spec.ts` runs at phone width and never submits; the phase C rows about small targets can use it too.
+  - Pictures in `docs/fix/shots/F-024/`; four after the fix were looked at. Not covered: 200% text, landscape, desktop width, and how the taller list looks in themes other than the system's.
+  - Gate B still has to run the repro of B-08 on the Vercel preview.
+
+- F-003, the measuring helper (2026-12-24): the scrolling list made the F-003 test fail for "Calves", "Adductors" and "Core" in all three themes. The helper was at fault, not the app. It is repaired (test a67caa6, fix d8aa452), and F-003 stays `fixed`.
+  - Cause: `isCut` in `scripts/fix/measure/paint.mjs` knew that a scrolling box can bring an item into sight, but then compared the item's place before scrolling with the boxes further out, and called it cut there. It now carries on from where scrolling brings the item.
+  - The picture `docs/fix/shots/F-024/after/muscle-group-last.png` shows "Core" with its whole ring. The new test in `e2e/focus.spec.ts` checks both directions: a ring cut by the list, or a list cut by what is around it, still does not count. No existing assertion changed. Red proof in `docs/fix/red/F-003-scroll.txt`. A critic round should judge the repair.
+  - Checks for both: browser suite all green in its two parts (180 and 76, sign-in counted in both). `measure` gave "baseline: ok, 0 lower". `npm test` 249 pass, type check and `check:ui` clean, lint 0 errors and the same 27 warnings, coverage and guard pass.
+
 ## Gate lines
 
 GATE 0: AWAITING KRISTIAN 2026-12-22 Not every suite is green: four browser tests fail on two real app faults (question 5), and on GitHub a fifth failed by 0.1 ms (question 7). Everything else passed: coverage 825/825 mapped; baseline committed and matched on this PC and on GitHub; both scratch commits refused and reverted (docs/fix/red/gate0-guard.txt); guard, unit tests, lint, types and check:ui green on this PC and in CI run 51154902763 on 393cf8d. Kristian must confirm: (1) the backlog grouping, question 3; (2) how the four known failures count, question 5; (3) how to treat the frame-time test, question 7; (4) in GitHub settings, that main requires a pull request and blocks force pushes and deletion, leaving `ci` not required until it is green.
@@ -883,13 +898,13 @@ Run `node scripts/fix/coverage.mjs`. Stage the files, then run `node scripts/fix
 
 Gates 0, L and A have passed. Phase B is next. What Kristian decided for Gate A is in question 13.
 
-1. First read the CI result of the newest pushed commit (steps below). The last fully green one is c1aae06. CI skips the frame-time test from a9f7b63 on, so any red there is new.
+1. First read the CI result of the newest pushed commit (steps below). The last fully green one is 35b24a1. CI skips the frame-time test from a9f7b63 on, so any red there is new.
 2. **Now: phase B, one row per run.**
-   - F-017 to F-023 and F-027 to F-031 are fixed. **Next is F-024 (bug B-08): the lists Muscle group and Equipment in "Create an exercise" are 32 px high, although `src/components/exercise-picker.tsx` asks for 44 with `h-11`.** Cause: `SelectTrigger` in `src/components/ui/select.tsx` sets `data-[size=default]:h-8`, and that attribute class outranks a plain `h-11`. Repair it in `select.tsx`, not in the caller, so that a height given by any caller wins; check that `data-[size=sm]` still works.
-   - To open the form: start or open a session, press "Add exercise", search for something that does not exist, then press "Create an exercise". `focus.spec.ts` and `contrast.spec.ts` already do this for F-002, F-003 and F-200, so copy their steps. The test should ask for 44 px on both lists at phone width.
-   - The review also says the options in the open list are 28 px high. The title of F-024 does not name them. Check whether a phase C row about small targets does before touching them; if none does, 44 px options belong in this row.
-   - `measure` does not open this form, so the test and the pictures are the proof.
-   - After that, in the order of `backlog.md`: F-025, F-026 and F-032. Then Gate B, which also needs each repro run on the Vercel preview, and then the phase B critic rounds.
+   - F-017 to F-024 and F-027 to F-031 are fixed. **Next is F-025 (bug B-09): going back from a lift to Progress loses the scroll position.** The review's repro, at 390 px: open `/progress`, scroll to the bottom (y = 948 there), tap the last pinned lift, which opens `/exercise/...` at the top, then press the browser's Back. Progress came back at y = 357 instead of 948.
+   - A guess from reading the code, not tested: `src/app/progress/loading.tsx` shows a loading screen shorter than the page, so the browser can scroll no further than that screen's end, and nothing scrolls on once the real page is there. Find out first whether the loading screen shows on Back, and how high it is. Nothing in `src/` touches scrolling today, and `next.config.ts` sets no client cache times.
+   - Read the guides in `node_modules/next/dist/docs/` on scroll restoration, `loading` and the client cache before changing anything (AGENTS.md). Repair it where every screen gains, if the cause is shared: check whether other lists, such as Foods, Recipes and Train, lose their place too. `tabs.spec.ts` and the L1 tests in `rules.spec.ts` must stay green.
+   - The test must compare the place after Back with the place before the tap, on the production build, and reach a lift by tapping its link. `measure` does not count NAV-08, so the test is the proof.
+   - After that, in the order of `backlog.md`: F-026 and F-032. Then Gate B, which also needs each repro run on the Vercel preview, and then the phase B critic rounds.
    - For a row that already exists, `backlog.mjs` keeps the `test` column as it is: after changing `causes.mjs`, edit that column in `backlog.md` by hand.
    - If the F-006 test in `e2e/account.spec.ts` fails again, read its entry in the run log first.
 3. A good order of work: run the new test and keep its output, make the fix, run the test again, and only then commit the test and the fix, one after the other. That way a wrong assertion is found before it is committed. Settle how the test is split up before that first run. To see old code again, commit first, then use `git restore --source=<hash> -- src` and undo it with `git restore -- src`. `git stash`, `sed -i` and calling `eslint` directly are denied (`npm run lint` works).
@@ -905,7 +920,7 @@ Gates 0, L and A have passed. Phase B is next. What Kristian decided for Gate A 
    - Done: critic round 4, the last one, in `docs/fix/critic/A-4.md`.
    - Done: the grader for round 4, the "after" pictures again, and the Gate A line.
 6. Run `git add`, the guard and `git commit` as separate plain commands, and wait for the guard's answer before committing. One line that joined them with a shell variable was denied, and so was one that piped a test run through `sed` and `tee`.
-7. To save time, run the checks that do not depend on each other at the same time (unit tests, types, lint, `check:ui`, coverage, reading CI). The browser suite and the measurement each still run alone, because they share a port, a build folder and an account. The suite is faster in two parts, one after the other: first `test:e2e --workers=3 account badge calendar clock colour contrast field focus goals large-text licence set-form shadow shape size spacing toast type routes`, which leave the data as it is, then `test:e2e a11y food perf rules sheets tabs today train weigh`, which write or measure time and need the PC to themselves. Add each new spec to one of the two lists. `--workers=4 --fully-parallel` splits long files too and brings the first part to under two minutes, but `routes` breaks under it (its workers open the same workout), so move `routes` to the second part then. Never give the second part more than one worker. For a row's pictures, add `-g F-NNN` to `shots.mjs` both times, so before and after hold the same set.
+7. To save time, run the checks that do not depend on each other at the same time (unit tests, types, lint, `check:ui`, coverage, reading CI). The browser suite and the measurement each still run alone, because they share a port, a build folder and an account. The suite is faster in two parts, one after the other: first `test:e2e --workers=3 account badge calendar clock colour contrast field focus goals large-text licence set-form shadow shape size spacing targets toast type routes`, which leave the data as it is, then `test:e2e a11y food perf rules sheets tabs today train weigh`, which write or measure time and need the PC to themselves. Add each new spec to one of the two lists. `--workers=4 --fully-parallel` splits long files too and brings the first part to under two minutes, but `routes` breaks under it (its workers open the same workout), so move `routes` to the second part then. Never give the second part more than one worker. For a row's pictures, add `-g F-NNN` to `shots.mjs` both times, so before and after hold the same set.
 
 How to read a CI result:
 
@@ -934,10 +949,10 @@ Only `measure --save` writes `docs/fix/baseline.json`; never edit it by hand. Te
 
 ```
 Phase: B (gates 0, L and A passed)
-Rows: 40 fixed / 0 red / 161 open / 0 wontfix (of 201), grouping approved and frozen
-This run: F-031 fixed (A11Y-06 on the recipe screen 5 → 1)
-Baseline: 1 count lower, none higher
-CI: c1aae06 fully green; not run yet on this run's commits
-Next: F-024, the 32 px high lists in Create an exercise
+Rows: 41 fixed / 0 red / 160 open / 0 wontfix (of 201), grouping approved and frozen
+This run: F-024 fixed (targets under 44 px in Create an exercise 25 → 0); measuring helper for F-003 repaired
+Baseline: no count changed
+CI: 35b24a1 fully green; not run yet on this run's commits
+Next: F-025, the lost scroll position on the way back to Progress
 Blocked: nothing
 ```
