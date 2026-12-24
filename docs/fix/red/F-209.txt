@@ -1,0 +1,19 @@
+node scripts/fix/shots.mjs F-209 before exercise -g F-209
+
+Run on the app of 3cfb078, before the fix. 1 failed, 3 passed (the sign-in and two guards).
+
+ok F-209 a lift with no long set explains the dashed line only if it is drawn
+ok F-209 a lift with two long sets apart explains the dashed line only if it is drawn
+x  F-209 a lift with one long set explains the dashed line only if it is drawn
+
+    Error: dashed line explained
+    expect(received).toBe(expected) // Object.is equality
+    Expected: false
+    Received: true
+    > 67 |     expect.soft(text.includes("The dashed line is sets of 11 to 20 reps"), "dashed line explained").toBe(drawn);
+
+    Error: separate dot explained
+    expect(received).toBe(expected) // Object.is equality
+    Expected: true
+    Received: false
+    > 68 |     expect.soft(text.includes("The separate dot is a set of 11 to 20 reps"), "separate dot explained").toBe(dots === 1);
