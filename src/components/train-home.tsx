@@ -273,7 +273,7 @@ export function TrainHome({
             get more useful by getting wider, and the session list belongs
             beside it rather than under the chart, so both fit one screen's
             height without a scroll on most months. */}
-        <div className="space-y-6">
+        <div className="space-y-3">
         <Card className={cn(SURFACE, CALENDAR_PAD, "items-center touch-pan-y")} {...monthSwipe}>
           <Calendar
             month={toDate(`${month}-01`)}

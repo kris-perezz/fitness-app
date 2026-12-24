@@ -25,18 +25,18 @@ export const PAGE_MARGIN = "px-[min(--spacing(4),5vw)] md:px-6";
  * enough that a single-column screen like Profile is not a sentence stretched
  * across a monitor.
  *
- * Blocks sit further apart than the padding inside them, or two cards read as
- * one. The title bar is the exception: it belongs to what follows it.
+ * The title bar sits closer than the blocks do to each other: it belongs to
+ * what follows it.
  */
 export const PAGE =
-  `${PAGE_MARGIN} mx-auto w-full max-w-md flex-1 space-y-6 pb-[calc(6rem+env(safe-area-inset-bottom))] pt-1 [&>header]:mb-2 md:max-w-3xl md:pb-10 md:pt-8`;
+  `${PAGE_MARGIN} mx-auto w-full max-w-md flex-1 space-y-3 pb-[calc(6rem+env(safe-area-inset-bottom))] pt-1 [&>header]:mb-2 md:max-w-3xl md:pb-10 md:pt-8`;
 
 /**
  * `PAGE`, but as a two-column grid from `lg` up: a wide chart or calendar on
  * the left, the list it summarizes on the right, instead of the phone's
  * stacked order stretched to the same width. Below `lg` it is `PAGE`, except
  * that its header holds the main button and so is a block of its own --
- * `space-y-6` still runs the phone's single column, `grid` only takes over
+ * `space-y-3` still runs the phone's single column, `grid` only takes over
  * once there is room for two.
  *
  * Wider than `PAGE` at `lg`, and Profile is not the reason to hold it back --
@@ -52,7 +52,7 @@ export const PAGE =
  * row; `content-start` is what stops the rows being handed the slack.
  */
 export const PAGE_SPLIT =
-  `${PAGE_MARGIN} mx-auto w-full max-w-md flex-1 space-y-6 pb-[calc(6rem+env(safe-area-inset-bottom))] pt-1 md:max-w-3xl md:pb-10 md:pt-8 lg:grid lg:max-w-6xl lg:grid-cols-[minmax(0,1fr)_22rem] lg:content-start lg:items-start lg:gap-6 lg:space-y-0`;
+  `${PAGE_MARGIN} mx-auto w-full max-w-md flex-1 space-y-3 pb-[calc(6rem+env(safe-area-inset-bottom))] pt-1 md:max-w-3xl md:pb-10 md:pt-8 lg:grid lg:max-w-6xl lg:grid-cols-[minmax(0,1fr)_22rem] lg:content-start lg:items-start lg:gap-3 lg:space-y-0`;
 
 /**
  * The clipped border keeps marked days in a row from fusing into what reads as a selected range.
