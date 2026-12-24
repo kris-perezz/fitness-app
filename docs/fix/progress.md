@@ -986,6 +986,19 @@ Protection of main (2026-12-22): Kristian confirmed that GitHub requires a pull 
 
 - CI on d657cfa (2026-12-24, run 51554601821, the first with the second fix of F-031): `checks` and `measure` green; `test:e2e` was still running when this was written, so its result has to be read again.
 
+  - Read again in the next run: fully green, `ci` included. So is 7e850a9 (run 51557014149, critic round 2).
+
+- F-207, buttons that lose the keyboard focus, J1 of critic round B-2 (2026-12-24): fixed in shared code (test ad40129, fix aa01f0d).
+  - `Button` in `src/components/ui/button.tsx`: a browser drops the focus of a button that is switched off. While such a button has the focus it now only says it is off (`aria-disabled`, `data-held`) and ignores presses. It is really disabled once the focus moves on, so there is no extra Tab stop. This covers every `Button`, not only the ones the critic named.
+  - While held, its focus mark is an outline in the text colour with a small gap, because the ordinary ring would be too faint at 60% strength and merge with the button.
+  - `Calendar` in `src/components/ui/calendar.tsx`: every month arrow lost the focus on every press, not only on reaching this month. The parts of the calendar were made anew each time it was drawn, so React rebuilt the whole grid. They now stand outside the component. Keep them there. "Which day?" keeps the focus on its arrows too, where it used to go to the sheet.
+  - Today on Food goes away when pressed, so it hands the focus to the date beside it, through `changeAndHandOn` in `src/lib/return-focus.ts`. Use that for any other button that removes itself.
+  - Red proof in `docs/fix/red/F-207.txt`: all 10 tests failed. The read-only ones are in `e2e/pressed.spec.ts` (first part of the suite), the ones that save in `e2e/saved.spec.ts` (second part). Those save a changed value and then put the old one back.
+  - A slip on the way: an edit glued two class names together, and `npm test` caught it. Run it right after changing a class list.
+  - `measure` does not count A11Y-02; the tests are the proof. Six of the "after" pictures in `docs/fix/shots/F-207/` were looked at: Next day, Today, and the save buttons in dark, light and strawberry. The pictures of the calendars show the top of the page or the sheet, so they prove little.
+  - Not covered: rows that are plain `<button>` elements and switch off when pressed (`food-picker.tsx`, `exercise-picker.tsx`), and the amount field of an ingredient, which is off while it saves. If such a request fails, the focus is probably lost; read from the code, not tested. Also not covered: an outline on the `row` size (such as Export my data), widths other than phone, a real phone, a screen reader and Safari.
+  - Browser suite green in its two parts (195 and 107, sign-in counted in both), run on the final code. `measure` gave "baseline: ok, 0 lower". `npm test` 252 pass, type check and `check:ui` clean, lint 0 errors, coverage and guard pass.
+
 ## Gate lines
 
 GATE 0: AWAITING KRISTIAN 2026-12-22 Not every suite is green: four browser tests fail on two real app faults (question 5), and on GitHub a fifth failed by 0.1 ms (question 7). Everything else passed: coverage 825/825 mapped; baseline committed and matched on this PC and on GitHub; both scratch commits refused and reverted (docs/fix/red/gate0-guard.txt); guard, unit tests, lint, types and check:ui green on this PC and in CI run 51154902763 on 393cf8d. Kristian must confirm: (1) the backlog grouping, question 3; (2) how the four known failures count, question 5; (3) how to treat the frame-time test, question 7; (4) in GitHub settings, that main requires a pull request and blocks force pushes and deletion, leaving `ci` not required until it is green.
@@ -1021,8 +1034,8 @@ Run `node scripts/fix/coverage.mjs`. Stage the files, then run `node scripts/fix
 
 Gates 0, L and A have passed. Phase B is next. What Kristian decided for Gate A is in question 13.
 
-1. **First, check CI on d657cfa (steps below), and on the newest pushed commit if it has finished.** If a test is red there, repair that before any new row (section 8 of the plan). The commit after d657cfa changes only documents.
-   - The last fully green commit is 1922ea9. The next free row id is F-207.
+1. **First, check CI on the newest pushed commit (steps below); it is the first with F-207.** If a test is red there, repair that before any new row (section 8 of the plan).
+   - The last fully green commit is 7e850a9. The next free row id is F-208.
 2. **Then the phase B critic rounds.**
    - F-017 to F-024 and F-026 to F-032 are fixed. F-025 is not a fault of the app and waits for question 14: skip it, and do not look for a fix.
    - Done: critic round 1, in `docs/fix/critic/B-1.md`.
@@ -1034,8 +1047,8 @@ Gates 0, L and A have passed. Phase B is next. What Kristian decided for Gate A 
      4. Done: H8, the cooked weight on a recipe (F-031). Profile's part of it is phase D (F-075).
    - Done: critic round 2, in `docs/fix/critic/B-2.md`.
    - **Next is the grader for round 2, J1 to J7.** One cause per run, test first. Read sections C and F of `B-2.md`. New rows go into `scripts/fix/causes.mjs` with the source `critic B-2`, phase B, followed by `node scripts/fix/backlog.mjs`.
-     1. **Start here:** J1, buttons that switch themselves off or go away and lose the keyboard focus (new row F-207). The shared code is `src/lib/return-focus.ts`.
-     2. J2 and J3, the food sheets, the exercise picker and the weigh-in sheet with 200% text on a phone on its side.
+     1. Done: J1, buttons that switch themselves off or go away and lose the keyboard focus (F-207).
+     2. **Start here:** J2 and J3 (new row F-208), the food sheets, the exercise picker and the weigh-in sheet with 200% text on a phone on its side. Follow `PickDay` in `src/components/train-home.tsx` (F-203): one box that scrolls and holds the fixed parts too. Test at 667 × 375, 740 × 360 and 844 × 390 at 200%, and at 844 × 390 at 150%, in `e2e/large-text.spec.ts`. Read the titles of F-038 and F-077 first.
      3. J4, the note about a dashed line on a lift's page.
      4. J5, small text cut in rows on a lift's page and Trends.
      5. J6, Tab landing on a hidden arrow in "Which day?".
@@ -1056,7 +1069,7 @@ Gates 0, L and A have passed. Phase B is next. What Kristian decided for Gate A 
    - Done: critic round 4, the last one, in `docs/fix/critic/A-4.md`.
    - Done: the grader for round 4, the "after" pictures again, and the Gate A line.
 6. Run `git add`, the guard and `git commit` as separate plain commands, and wait for the guard's answer before committing. One line that joined them with a shell variable was denied, and so was one that piped a test run through `sed` and `tee`.
-7. To save time, run the checks that do not depend on each other at the same time (unit tests, types, lint, `check:ui`, coverage, reading CI). The browser suite and the measurement each still run alone, because they share a port, a build folder and an account. The suite is faster in two parts, one after the other, after a `seed`: first `test:e2e --workers=4 --fully-parallel account badge calendar clock colour contrast field focus goals large-text licence scroll set-form shadow shape size spacing targets toast type`, which leave the seeded account's data as it is (about 2 minutes; the quick checks can run beside it), then `test:e2e a11y food perf routes rules sheets show-more tabs today train trends weigh`, which write or measure time and need the PC to themselves (about 3 minutes). Add each new spec to one of the two lists. `routes` breaks when split over workers (they open the same workout), and `trends` shares the empty test user, so both stay in the second part. Never give the second part more than one worker. Runs may not delete files with `rm`, so settle a picture's name before the first `shots.mjs` run, and name only the row's own tests in it. For a row's pictures, add `-g F-NNN` to `shots.mjs` both times, so before and after hold the same set.
+7. To save time, run the checks that do not depend on each other at the same time (unit tests, types, lint, `check:ui`, coverage, reading CI). The browser suite and the measurement each still run alone, because they share a port, a build folder and an account. The suite is faster in two parts, one after the other, after a `seed`: first `test:e2e --workers=4 --fully-parallel account badge calendar clock colour contrast field focus goals large-text licence pressed scroll set-form shadow shape size spacing targets toast type`, which leave the seeded account's data as it is (about 2 minutes; the quick checks can run beside it), then `test:e2e a11y food perf routes rules saved sheets show-more tabs today train trends weigh`, which write or measure time and need the PC to themselves (about 3 minutes). Add each new spec to one of the two lists. `routes` breaks when split over workers (they open the same workout), and `trends` shares the empty test user, so both stay in the second part. Never give the second part more than one worker. Runs may not delete files with `rm`, so settle a picture's name before the first `shots.mjs` run, and name only the row's own tests in it. For a row's pictures, add `-g F-NNN` to `shots.mjs` both times, so before and after hold the same set.
 
 How to read a CI result:
 
@@ -1085,10 +1098,10 @@ Only `measure --save` writes `docs/fix/baseline.json`; never edit it by hand. Te
 
 ```
 Phase: B (gates 0, L and A passed)
-Rows: 48 fixed / 0 red / 158 open / 0 wontfix (of 206), grouping approved and frozen
-This run: critic round 2 for phase B, seven missed problems (J1 to J7 in docs/fix/critic/B-2.md); no row changed status
-Baseline: no count changed (not measured, no app code changed)
-CI: fully green on 1922ea9 (the first with F-206); d657cfa has checks and measure green, test:e2e still running; not run yet on this run's commit
-Next: the grader for round 2, starting with J1 as new row F-207 (buttons that switch themselves off lose the keyboard focus)
+Rows: 49 fixed / 0 red / 158 open / 0 wontfix (of 207), grouping approved and frozen
+This run: F-207 fixed (J1: buttons that switch themselves off, and every month arrow, lost the keyboard focus; 10 failing tests → 0)
+Baseline: no count changed
+CI: fully green on d657cfa and 7e850a9; not run yet on this run's commits
+Next: J2 and J3 as new row F-208 (sheets with 200% text on a phone on its side)
 Blocked: Gate B, until Kristian answers questions 14 (F-025) and 15 (the repros on the Vercel preview). The critic rounds can go on
 ```
