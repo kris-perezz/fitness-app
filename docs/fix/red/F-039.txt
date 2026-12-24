@@ -1,0 +1,45 @@
+F-039 red proof, 2026-12-24, run on the app code of 60f5ca1.
+
+Both tests failed. A filled day has a border of 2 px on its cell, and its button filled only the room
+inside that border: 40 by 40 px in a cell of 44. Days without a fill were 44 px already. The output is
+shortened: every filled day was listed, two are kept here for each check.
+
+> playwright test --project=phone calendar -g F-039
+
+  ok  [setup] sign in and set targets
+  x   F-039 a filled day of train can be tapped over its whole cell (4.4s)
+  x   F-039 a filled day of progress can be tapped over its whole cell (4.6s)
+
+    Error: train at 390 px and 100% text: under 44 px
+    +   "2026-12-05 40x40",
+    +   "2026-12-19 40x40",
+    Error: train at 390 px and 100% text: edges that are not the day's
+    +   "2026-12-05 left,right,top,bottom",
+    +   "2026-12-19 left,right,top,bottom",
+    Error: train at 360 px and 100% text: under 44 px
+    +   "2026-12-05 40x40",
+    +   "2026-12-19 40x40",
+    Error: train at 360 px and 100% text: edges that are not the day's
+    +   "2026-12-05 left,right,top,bottom",
+    +   "2026-12-19 left,right,top,bottom",
+    Error: train at 390 px and 200% text: edges that are not the day's
+    +   "2026-12-05 left,right,top,bottom",
+    +   "2026-12-19 left,right,top,bottom",
+    Error: progress at 390 px and 100% text: under 44 px
+    +   "2026-12-05 40x40",
+    +   "2026-12-19 40x40",
+    Error: progress at 390 px and 100% text: edges that are not the day's
+    +   "2026-12-05 left,right,top,bottom",
+    +   "2026-12-19 left,right,top,bottom",
+    Error: progress at 360 px and 100% text: under 44 px
+    +   "2026-12-05 40x40",
+    +   "2026-12-19 40x40",
+    Error: progress at 360 px and 100% text: edges that are not the day's
+    +   "2026-12-05 left,right,top,bottom",
+    +   "2026-12-19 left,right,top,bottom",
+    Error: progress at 390 px and 200% text: edges that are not the day's
+    +   "2026-12-05 left,right,top,bottom",
+    +   "2026-12-19 left,right,top,bottom",
+
+  2 failed
+  1 passed (23.7s)

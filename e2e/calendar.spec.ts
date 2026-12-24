@@ -201,6 +201,55 @@ test.describe(() => {
 });
 
 test.describe(() => {
+  test.use({ isMobile: true, hasTouch: true });
+
+  for (const view of ["train", "progress"] as const) {
+    test(`F-039 a filled day of ${view} can be tapped over its whole cell`, async ({ page }) => {
+      await page.goto(SCREENS[view], { waitUntil: "networkidle" });
+      await page.locator("main:not([aria-busy])").waitFor();
+      const calendar = page.locator("main [data-slot=calendar]");
+
+      for (const [width, text] of [[390, 100], [360, 100], [390, 200]]) {
+        await page.setViewportSize({ width, height: 844 });
+        await page.evaluate((size) => void (document.documentElement.style.fontSize = `${size}%`), text);
+        await calendar.evaluate((el) => el.scrollIntoView({ block: "center" }));
+        await page.waitForTimeout(300);
+        await shot(page, `${view}-${width}-${text}`, calendar);
+        const days = await calendar.locator("td[data-day]").evaluateAll((cells) => {
+          const { fillOf } = globalThis as unknown as { fillOf: (el: Element) => unknown[] };
+          return cells.map((cell) => {
+            const button = cell.querySelector("button")!;
+            const { left, right, top, bottom } = cell.getBoundingClientRect();
+            const [x, y] = [(left + right) / 2, (top + bottom) / 2];
+            const edges = { left: [left + 1, y], right: [right - 1, y], top: [x, top + 1], bottom: [x, bottom - 1] };
+            const size = button.getBoundingClientRect();
+            return {
+              day: cell.getAttribute("data-day"),
+              filled: fillOf(cell).length > 0 && !cell.hasAttribute("data-today"),
+              // Rounded to tenths, because layout works in fractions of a pixel.
+              width: Math.round(size.width * 10) / 10,
+              height: Math.round(size.height * 10) / 10,
+              strays: Math.max(left - size.left, size.right - right, top - size.top, size.bottom - bottom) > 0.5,
+              // A day still to come takes no taps at all.
+              missed: Object.entries(edges)
+                .filter(([, [atX, atY]]) => !button.disabled && !button.contains(document.elementFromPoint(atX, atY)))
+                .map(([edge]) => edge),
+            };
+          });
+        });
+        const at = `${view} at ${width} px and ${text}% text`;
+        expect.soft(days.filter((day) => day.filled).length, `${at}: filled days`).toBeGreaterThan(0);
+        expect.soft(days.filter((day) => day.strays).map((day) => day.day), `${at}: past the cell`).toEqual([]);
+        const small = days.filter((day) => day.width < 44 || day.height < 44);
+        expect.soft(small.map((day) => `${day.day} ${day.width}x${day.height}`), `${at}: under 44 px`).toEqual([]);
+        const missed = days.filter((day) => day.missed.length > 0);
+        expect.soft(missed.map((day) => `${day.day} ${day.missed}`), `${at}: edges that are not the day's`).toEqual([]);
+      }
+    });
+  }
+});
+
+test.describe(() => {
   test.use({ isMobile: true, hasTouch: true, viewport: { width: 844, height: 390 } });
 
   test("F-029 Which day? on a phone on its side shows its button and scrolls to every day", async ({ page }) => {
