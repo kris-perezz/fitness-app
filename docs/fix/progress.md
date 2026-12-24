@@ -835,6 +835,18 @@ Protection of main (2026-12-22): Kristian confirmed that GitHub requires a pull 
   - Browser suite all green in its two parts (176 and 76, sign-in counted in both). `npm test` 249 pass, type check and `check:ui` clean, lint 0 errors and the same 27 warnings, coverage and guard pass.
 
 - CI on d4ed5bf (2026-12-24, run 51521312412, the first with F-027): `checks` and `measure` green; `test:e2e` was still running when this was written, so its result has to be read again.
+  - Read again in the next run: all three jobs green. c1aae06 (the first with F-030) is fully green, `ci` included.
+
+- F-031, a recipe at 200% text (2026-12-24): ingredient names no longer cover their amounts and are never cut, the title shows in full, and the four totals no longer run into each other (test bec5805, fix a150a81). Bug B-15.
+  - The names covering the amounts were already repaired by F-007 (d151992). Three faults were left on the same screen, and no other row named them for it: names longer than two lines were cut, at normal text size too; the title was cut; and at 200% the totals drew over each other. The guess in the last run that only the bottom bar covered the totals was wrong.
+  - The change is in `src/components/recipe-editor.tsx` only. Names and title wrap to as many lines as they need. The totals stand two by two when their card is narrower than 18rem, which large text causes; from 360 px up at normal size they keep one row.
+  - Red proof in `docs/fix/red/F-031.txt`: both new tests in `e2e/large-text.spec.ts` failed on the code before the fix, and the first also on the code before F-007, for the fault the review saw.
+  - Counts: A11Y-06 on `recipe` fell from 5 to 1. None up. The 1 left is the recipe's name in its own field, which scrolls; the title above it shows the whole name.
+  - Pictures in `docs/fix/shots/F-031/`, at 390 and 360 px, 100% and 200%. In `before/`, the `own-names` and `long-names` pictures show the app before F-007, and `top` and `totals` the app just before this fix. Eight were looked at.
+  - Left over, seen in `after/recipe-top-200-360.png`: at 360 px and 200% the last digit of "1320" in the field for the cooked weight is partly cut. `measure` looks at 390 px only. No row names it; the phase B critic round should judge it.
+  - Not covered: one word longer than the whole row, the page at 320 px (the totals should then stand two by two at normal size, by calculation), and themes other than the system's.
+  - Gate B still has to run the repro of B-15 on the Vercel preview.
+  - Browser suite all green in its two parts (178 and 76, sign-in counted in both). `npm test` 249 pass, type check and `check:ui` clean, lint 0 errors and the same 27 warnings, coverage and guard pass.
 
 ## Gate lines
 
@@ -871,11 +883,13 @@ Run `node scripts/fix/coverage.mjs`. Stage the files, then run `node scripts/fix
 
 Gates 0, L and A have passed. Phase B is next. What Kristian decided for Gate A is in question 13.
 
-1. First read the CI result of the newest pushed commit (steps below). The last fully green one is d56735c. CI skips the frame-time test from a9f7b63 on, so any red there is new.
+1. First read the CI result of the newest pushed commit (steps below). The last fully green one is c1aae06. CI skips the frame-time test from a9f7b63 on, so any red there is new.
 2. **Now: phase B, one row per run.**
-   - F-017 to F-023 and F-027 to F-030 are fixed. **Next is F-031 (bug B-15): at 200% text the ingredient names on a recipe cover their amount fields.** The F-007 fix (d151992) probably repaired it already: in `src/components/recipe-editor.tsx` the amount now moves below the name when the text is large, and `measure` no longer names any ingredient on `recipe`. No test guards it yet. Add one to `e2e/large-text.spec.ts` on the screen `recipe`, at 390 and 360 px: no name shares space with its amount field or is cut, and every control stays inside the card. Try a long name too. For the red proof, commit or finish everything else first, put the old code back with `git restore --source=d151992~1 -- src`, run the test, and undo it with `git restore -- src`. If the test passes on today's code, no app change is needed; the row still needs a `fix:` hash, and that is d151992.
-   - What `measure` still counts under A11Y-06 on `recipe` (5) is something else: the recipe's title is cut, in the heading and in its name field, and three figures of the totals are covered. Check whether the covered figures are only the bottom bar over them, and which phase D row names the title (F-074 to F-080), before touching either.
-   - After that, in the order of `backlog.md`: F-024, F-025, F-026 and F-032. Then Gate B, which also needs each repro run on the Vercel preview.
+   - F-017 to F-023 and F-027 to F-031 are fixed. **Next is F-024 (bug B-08): the lists Muscle group and Equipment in "Create an exercise" are 32 px high, although `src/components/exercise-picker.tsx` asks for 44 with `h-11`.** Cause: `SelectTrigger` in `src/components/ui/select.tsx` sets `data-[size=default]:h-8`, and that attribute class outranks a plain `h-11`. Repair it in `select.tsx`, not in the caller, so that a height given by any caller wins; check that `data-[size=sm]` still works.
+   - To open the form: start or open a session, press "Add exercise", search for something that does not exist, then press "Create an exercise". `focus.spec.ts` and `contrast.spec.ts` already do this for F-002, F-003 and F-200, so copy their steps. The test should ask for 44 px on both lists at phone width.
+   - The review also says the options in the open list are 28 px high. The title of F-024 does not name them. Check whether a phase C row about small targets does before touching them; if none does, 44 px options belong in this row.
+   - `measure` does not open this form, so the test and the pictures are the proof.
+   - After that, in the order of `backlog.md`: F-025, F-026 and F-032. Then Gate B, which also needs each repro run on the Vercel preview, and then the phase B critic rounds.
    - For a row that already exists, `backlog.mjs` keeps the `test` column as it is: after changing `causes.mjs`, edit that column in `backlog.md` by hand.
    - If the F-006 test in `e2e/account.spec.ts` fails again, read its entry in the run log first.
 3. A good order of work: run the new test and keep its output, make the fix, run the test again, and only then commit the test and the fix, one after the other. That way a wrong assertion is found before it is committed. Settle how the test is split up before that first run. To see old code again, commit first, then use `git restore --source=<hash> -- src` and undo it with `git restore -- src`. `git stash`, `sed -i` and calling `eslint` directly are denied (`npm run lint` works).
@@ -920,10 +934,10 @@ Only `measure --save` writes `docs/fix/baseline.json`; never edit it by hand. Te
 
 ```
 Phase: B (gates 0, L and A passed)
-Rows: 39 fixed / 0 red / 162 open / 0 wontfix (of 201), grouping approved and frozen
-This run: F-030 fixed (A11Y-06 on the month screen 1 → 0)
+Rows: 40 fixed / 0 red / 161 open / 0 wontfix (of 201), grouping approved and frozen
+This run: F-031 fixed (A11Y-06 on the recipe screen 5 → 1)
 Baseline: 1 count lower, none higher
-CI: d56735c fully green; on d4ed5bf checks and measure green, test:e2e still running; not run yet on this run's commits
-Next: F-031, ingredient names over their amount fields at 200% text
+CI: c1aae06 fully green; not run yet on this run's commits
+Next: F-024, the 32 px high lists in Create an exercise
 Blocked: nothing
 ```
