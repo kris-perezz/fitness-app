@@ -81,3 +81,57 @@ for (const { view, field, button, done } of SAVES) {
     expect.soft(sent, "nothing is sent while it is switched off").toBe(before);
   });
 }
+
+for (const online of [true, false]) {
+  const state = online ? "that is saved" : "that cannot be saved";
+  test(`F-215 the amount of an ingredient ${state} leaves the keyboard focus alone`, async ({ page }) => {
+    await open(page, SCREENS.recipe);
+    const amount = page.getByLabel(/^Amount of /).first();
+    const remove = page.locator("main").getByRole("button", { name: /^Remove / }).first();
+    const was = await amount.inputValue();
+    const other = String(Number(was) + 1);
+    let sent = 0;
+    await page.route("**/*", async (route) => {
+      if (route.request().method() !== "POST") return route.continue();
+      sent++;
+      // Slow enough for the next key to come while it is still saving.
+      await new Promise((done) => setTimeout(done, 400));
+      return online ? route.continue() : route.abort();
+    });
+
+    await amount.fill(other);
+    await page.keyboard.press("Tab");
+    await expect.soft(remove, "Tab after a change").toBeFocused({ timeout: 300 });
+    await page.waitForTimeout(1500);
+    await expect.soft(remove, "Tab after a change, once it is answered").toBeFocused();
+    expect(sent, "one request").toBe(1);
+    await expect(amount).toHaveValue(online ? other : was);
+
+    await amount.focus();
+    await page.keyboard.press("Enter");
+    await page.waitForTimeout(500);
+    await expect.soft(amount, "Enter without a change").toBeFocused();
+    expect(sent, "nothing new to save").toBe(1);
+
+    await amount.fill(online ? was : other);
+    await page.keyboard.press("Enter");
+    await page.waitForTimeout(1500);
+    await expect.soft(amount, "Enter after a change").toBeFocused();
+    expect(sent, "two requests").toBe(2);
+    await expect(amount).toHaveValue(was);
+    await shot(page, `amount-${online ? "saved" : "failed"}`, amount);
+
+    if (online) {
+      // Changed back before the first answer: the last amount typed is the one that counts.
+      await amount.fill(other);
+      await page.keyboard.press("Enter");
+      await amount.fill(was);
+      await page.keyboard.press("Tab");
+      await page.waitForTimeout(2500);
+      expect(sent, "four requests").toBe(4);
+    }
+    await page.unrouteAll();
+    await page.reload({ waitUntil: "networkidle" });
+    await expect(amount, "what is stored").toHaveValue(was);
+  });
+}

@@ -1,0 +1,42 @@
+node scripts/fix/shots.mjs F-215 before pressed saved -g F-215 --reporter=line
+
+Run on the app of 3179462, before the fix. Shortened by hand: code frames, call logs and trace paths are left out.
+The end of the output was cut off, so test 9 comes from a second run on the same code:
+node scripts/fix/with-local-db.mjs test:e2e --project=phone saved -g "cannot be saved" --reporter=line
+Tests 3 to 7 failed too, but their messages were in the part that was cut off.
+
+1) [phone] e2e\pressed.spec.ts:85:7 F-215 Enter in the food search of addsheet moves the focus to the results
+    Error: the results
+    expect(locator).toBeFocused() failed
+    Locator: getByRole('dialog', { name: /^Add to/ }).getByRole('region', { name: 'Results' })
+    Expected: focused
+    Error: element(s) not found
+
+    Error: Tab goes on to the first result
+    expect(locator).toBeFocused() failed
+    Expected: focused
+    Received: inactive
+
+2) [phone] e2e\pressed.spec.ts:85:7 F-215 Enter in the food search of foodsave moves the focus to the results
+    Error: the results
+    expect(locator).toBeFocused() failed
+    Locator: getByRole('dialog', { name: 'Save a food' }).getByRole('region', { name: 'Results' })
+    Expected: focused
+    Error: element(s) not found
+
+8) [phone] e2e\saved.spec.ts:87:7 F-215 the amount of an ingredient that is saved leaves the keyboard focus alone
+    Error: Tab after a change
+    Error: Tab after a change, once it is answered
+    Error: Enter without a change
+    expect(locator).toBeFocused() failed, each time
+    Expected: focused
+    Received: inactive
+
+9) [phone] e2e\saved.spec.ts:87:7 F-215 the amount of an ingredient that cannot be saved leaves the keyboard focus alone
+    Error: Tab after a change
+    Error: Tab after a change, once it is answered
+    Error: Enter without a change
+    Error: Enter after a change
+    expect(locator).toBeFocused() failed, each time
+    Expected: focused
+    Received: inactive

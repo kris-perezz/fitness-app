@@ -1,8 +1,21 @@
-import { test, expect } from "./test";
+import { test, expect, type Page } from "./test";
 import { OVERLAYS } from "../scripts/fix/measure/overlays.mjs";
 import { SCREENS } from "../scripts/fix/measure/screens.mjs";
 import { open, pressAndExpect } from "./press";
 import { shot } from "./shots";
+
+/** Opens a food sheet and searches it for chicken. */
+async function openSearch(page: Page, view: "addsheet" | "foodsave" | "addingredient") {
+  const { on, press, area } = OVERLAYS[view];
+  await open(page, SCREENS[on as keyof typeof SCREENS]);
+  for (const target of press) await target(page).click();
+  const sheet = area(page);
+  const field = sheet.getByPlaceholder("Search for a food");
+  // The field takes the focus shortly after the sheet opens, which would undo a quicker press.
+  await expect(field).toBeFocused();
+  await field.fill("chicken");
+  return { sheet, field };
+}
 
 for (const view of ["progress", "train", "logmonth", "whichday"] as const) {
   test(`F-207 the month arrows of ${view} keep the focus`, async ({ page }) => {
@@ -67,3 +80,64 @@ test("F-207 the button of a form keeps the focus when the answer is an error", a
   await expect(page.getByText(/different from the old/)).toBeVisible();
   expect(sent).toBe(1);
 });
+
+for (const view of ["addsheet", "foodsave", "addingredient"] as const) {
+  test(`F-215 Enter in the food search of ${view} moves the focus to the results`, async ({ page }) => {
+    const { sheet, field } = await openSearch(page, view);
+    await field.press("Enter");
+    await page.waitForTimeout(500);
+    // A phone's keyboard shows for as long as the field has the focus.
+    await expect.soft(sheet.getByRole("region", { name: "Results" }), "the results").toBeFocused();
+    await shot(page, `${view}-enter`);
+    await page.keyboard.press("Tab");
+    await expect.soft(sheet.locator("li button").first(), "Tab goes on to the first result").toBeFocused();
+  });
+}
+
+const CATALOGS = [
+  {
+    catalog: "Health Canada",
+    hits: [
+      { code: 1, description: "Made-up food one" },
+      { code: 2, description: "Made-up food two" },
+    ],
+  },
+  {
+    catalog: "Open Food Facts",
+    hits: [
+      { barcode: "1", name: "Made-up food one", kcal: 100, unit: "g" },
+      { barcode: "2", name: "Made-up food two", kcal: 200, unit: "g" },
+    ],
+  },
+];
+
+for (const { catalog, hits } of CATALOGS) {
+  for (const found of ["results", "nothing"]) {
+    test(`F-215 Search ${catalog} that finds ${found} hands the focus to its answer`, async ({ page }) => {
+      const { sheet } = await openSearch(page, "addsheet");
+      await page.route("**/*", async (route) => {
+        if (route.request().method() !== "POST") return route.continue();
+        // One letter is answered with an empty list, without asking the catalog over the internet.
+        const response = await route.fetch({ postData: '["c"]' });
+        const body = await response.text();
+        expect(body, "the answer to one letter").toContain('"hits":[]');
+        const headers = response.headers();
+        delete headers["content-length"];
+        delete headers["content-encoding"];
+        const list = JSON.stringify(found === "results" ? hits : []);
+        return route.fulfill({ status: response.status(), headers, body: body.replace('"hits":[]', `"hits":${list}`) });
+      });
+      await sheet.getByRole("button", { name: `Search ${catalog}` }).press("Enter");
+      const text = found === "results" ? "Made-up food one" : "Nothing in ";
+      const answer = sheet.getByText(text);
+      await expect(answer).toBeVisible();
+      await page.waitForTimeout(500);
+      await expect.soft(sheet.locator(":focus"), "what has the focus").toContainText(text, { timeout: 1000 });
+      await expect.soft(answer, "the answer").toBeInViewport({ ratio: 1 });
+      await shot(page, `${catalog.split(" ")[0].toLowerCase()}-${found}`);
+      if (found === "nothing") return;
+      await page.keyboard.press("Tab");
+      await expect.soft(sheet.getByRole("button", { name: "Made-up food two" }), "Tab goes on to the next result").toBeFocused();
+    });
+  }
+}
