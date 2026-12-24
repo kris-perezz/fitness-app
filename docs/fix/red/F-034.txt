@@ -1,0 +1,64 @@
+F-034, output of the new tests on the app without its offline page (2026-12-24). Shortened: tests 2 to 12 fail for the same reason.
+All 13 tests failed.
+
+> playwright test --project=phone offline-page
+
+Running 14 tests using 1 worker
+
+  ok  1 [setup] › e2e\auth.setup.ts:3:6 › sign in and set targets (1.4s)
+  x   2 F-034 reloading log offline shows a page of the app, which gives way when the connection is back (7.3s)
+  x   3 F-034 reloading progress offline shows a page of the app, which gives way when the connection is back (7.5s)
+  x   4 F-034 reloading train offline shows a page of the app, which gives way when the connection is back (7.4s)
+  x   5 F-034 reloading workout offline shows a page of the app, which gives way when the connection is back (7.4s)
+  x   6 F-034 reloading recipe offline shows a page of the app, which gives way when the connection is back (7.3s)
+  x   7 F-034 reloading privacy offline shows a page of the app, which gives way when the connection is back (7.2s)
+  x   8 F-034 a workout pressed offline that was never loaded shows a page of the app (19.7s)
+  x   9 F-034 Try again works when the browser does not say that the connection is back (7.5s)
+  x  10 F-034 the offline page has the colours of dark, a full-size button and room for large text (7.4s)
+  x  11 F-034 the offline page has the colours of light, a full-size button and room for large text (7.6s)
+  x  12 F-034 the offline page has the colours of strawberry-matcha, a full-size button and room for large text (7.4s)
+  x  13 F-034 the browser keeps no page or answer of the app for offline use (8.3s)
+  x  14 F-034 a visitor who is not signed in gets the worker too, and not the sign-in page (462ms)
+
+  1) F-034 reloading log offline shows a page of the app, which gives way when the connection is back
+
+    Error: the app's own page
+    expect(locator).toBeVisible() failed
+
+    Locator: getByRole('heading', { name: 'Couldn\'t load this page' })
+    Expected: visible
+    Timeout: 3000ms
+    Error: element(s) not found
+
+      23 |     await reload(page);
+      24 |     await shot(page, view);
+    > 25 |     await expect(failed(page), "the app's own page").toBeVisible({ timeout: 3000 });
+         |                                                      ^
+
+  12) F-034 the browser keeps no page or answer of the app for offline use
+
+    Error: the worker is in charge
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: true
+    Received: false
+
+      110 |   await openReady(page, "/log");
+      111 |   await openReady(page, "/train");
+    > 112 |   expect(await page.evaluate(() => navigator.serviceWorker.controller !== null), "the worker is in charge").toBe(true);
+          |                                                                                                             ^
+
+  13) F-034 a visitor who is not signed in gets the worker too, and not the sign-in page
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: 200
+    Received: 307
+
+      117 |   await context.clearCookies();
+      118 |   const answer = await page.request.get("/sw.js", { maxRedirects: 0 });
+    > 119 |   expect(answer.status()).toBe(200);
+          |                           ^
+
+  13 failed
+  1 passed (2.1m)
