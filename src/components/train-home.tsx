@@ -18,6 +18,8 @@ import dynamic from "next/dynamic";
 import { countDomain } from "@/lib/chart";
 import { closeStaleWorkouts, loadTrainingWindow, openWorkoutOn } from "@/app/training-actions";
 import { reach } from "@/lib/reach";
+import { useStretch } from "@/lib/stretch";
+import { NotLoaded } from "@/components/not-loaded";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ShowMore, usePaged } from "@/components/show-more";
@@ -98,7 +100,9 @@ export function TrainHome({
   const [sessions, setSessions] = useState(initialSessions);
   const [volume, setVolume] = useState(initialVolume);
   const [from, setFrom] = useState(loadedFrom);
-  const loading = useRef(false);
+  const stretch = useStretch();
+  const { load, attempt } = stretch;
+  const held = month >= from;
 
   /**
    * Extend BEFORE the edge is reached, not when it is hit.
@@ -109,25 +113,18 @@ export function TrainHome({
    * is the thing this whole approach exists to avoid.
    */
   useEffect(() => {
-    if (loading.current) return;
     if (month > shiftMonth(from, WINDOW_BUFFER_MONTHS)) return;
 
-    loading.current = true;
     const nextFrom = shiftMonth(from, -WINDOW_MONTHS);
-    void reach(loadTrainingWindow(nextFrom, shiftMonth(from, -1)))
-      .then((res) => {
-        if (res.error) return; // Silent: nothing is broken, there is just less history on screen.
+    load(
+      () => loadTrainingWindow(nextFrom, shiftMonth(from, -1)),
+      (res) => {
         setSessions((prev) => [...prev, ...res.sessions]);
         setVolume((prev) => [...prev, ...res.volume]);
         setFrom(nextFrom);
-      })
-      // In `finally` so a rejected call releases the guard too. Clearing it
-      // only on success latches it for the session and every later extension
-      // is skipped.
-      .finally(() => {
-        loading.current = false;
-      });
-  }, [month, from]);
+      },
+    );
+  }, [month, from, load, attempt]);
 
   const monthSessions = useMemo(
     () => sessions.filter((s) => s.date.startsWith(month)),
@@ -270,7 +267,13 @@ export function TrainHome({
             chart is the one block on this screen that actually uses extra
             width, the same role the trend chart plays on the progress tab. */}
         <div>
-        <MonthVolume volume={monthVolume} month={month} today={today} scale={volumeScale} />
+        {held ? (
+          <MonthVolume volume={monthVolume} month={month} today={today} scale={volumeScale} />
+        ) : (
+          <Card className={SURFACE}>
+            <NotLoaded what="this month" stretch={stretch} className="py-8" />
+          </Card>
+        )}
         </div>
 
         {/* THE CALENDAR COLUMN. Fixed-width on desktop (PAGE_SPLIT's 22rem),
@@ -323,7 +326,7 @@ export function TrainHome({
           />
         </Card>
 
-        {monthSessions.length === 0 && (
+        {held && monthSessions.length === 0 && (
           <Empty className="py-12">
             <EmptyHeader>
               <EmptyMedia variant="icon">

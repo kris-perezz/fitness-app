@@ -1,17 +1,19 @@
 "use client";
 
 import { isMonth, useUrlParam } from "@/lib/url-state";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ChevronLeft } from "lucide-react";
 import { WINDOW_BUFFER_MONTHS, WINDOW_MONTHS, shiftMonth } from "@/lib/training";
 import { loadIntakeDaysWindow, type DayLog } from "@/app/actions";
-import { reach } from "@/lib/reach";
+import { shiftDate } from "@/lib/food";
+import { useStretch } from "@/lib/stretch";
 import type { DayGoal } from "@/lib/goals";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Calendar } from "@/components/ui/calendar";
 import { DayRingsButton, RING_LEGEND, type DayRingInfo } from "@/components/day-rings";
+import { NotLoaded } from "@/components/not-loaded";
 import { cn } from "@/lib/utils";
 import { CALENDAR_GRID, CALENDAR_PAD, DAY_MARK, PAGE, SURFACE } from "@/lib/ui";
 import { useSwipe } from "@/lib/swipe";
@@ -58,29 +60,27 @@ export function MonthLog({
   const [days, setDays] = useState(initialDays);
   const [dayGoals, setDayGoals] = useState(initialDayGoals);
   const [from, setFrom] = useState(loadedFrom);
-  const loading = useRef(false);
+  const stretch = useStretch();
+  const { load, attempt } = stretch;
 
   /**
    * Extend BEFORE the edge is reached, not when it is hit -- see
    * train-home.tsx's identical effect for why.
    */
   useEffect(() => {
-    if (loading.current) return;
     if (month > shiftMonth(from, WINDOW_BUFFER_MONTHS)) return;
 
-    loading.current = true;
-    const nextFrom = shiftMonth(from, -WINDOW_MONTHS);
-    void reach(loadIntakeDaysWindow(nextFrom, shiftMonth(from, -1), strictMode))
-      .then((res) => {
-        if (res.error) return; // Silent: nothing is broken, there is just less history on screen.
+    // Whole days, unlike the other two calendars: the action refuses a bare month.
+    const nextFrom = `${shiftMonth(from, -WINDOW_MONTHS)}-01`;
+    load(
+      () => loadIntakeDaysWindow(nextFrom, shiftDate(from, -1), strictMode),
+      (res) => {
         setDays((prev) => [...prev, ...res.days]);
         setDayGoals((prev) => [...prev, ...res.dayGoals]);
         setFrom(nextFrom);
-      })
-      .finally(() => {
-        loading.current = false;
-      });
-  }, [month, from, strictMode]);
+      },
+    );
+  }, [month, from, strictMode, load, attempt]);
 
   // Filled = a row exists with something in it. `item_count` is checked
   // rather than merely the row's presence, so a day whose entries were all
@@ -213,6 +213,8 @@ export function MonthLog({
           className={CALENDAR_GRID}
         />
       </Card>
+
+      {month < from.slice(0, 7) && <NotLoaded what="this month" stretch={stretch} />}
     </main>
   );
 }

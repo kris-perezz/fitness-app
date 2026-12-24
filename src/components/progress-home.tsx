@@ -34,7 +34,9 @@ import {
 import type { PinnedLift } from "@/components/lift-chart";
 import { deleteWeighIn, loadWeighInWindow, saveWeighIn } from "@/app/progress-actions";
 import { reach } from "@/lib/reach";
+import { useStretch, type Stretch } from "@/lib/stretch";
 import { deleteWithUndo } from "@/lib/undo";
+import { NotLoaded } from "@/components/not-loaded";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ShowMore, usePaged } from "@/components/show-more";
@@ -122,7 +124,8 @@ export function ProgressHome({
   );
   const windowKey = windowParam as ChartWindowKey;
   const [editing, setEditing] = useState<string | null>(null);
-  const loading = useRef(false);
+  const stretch = useStretch();
+  const { load, attempt } = stretch;
 
   /**
    * The chart's window (S62), as a day. Clamped to the first weigh-in, so
@@ -155,9 +158,10 @@ export function ProgressHome({
    */
   const chartUnderCovered = chartFrom.slice(0, 7) < from;
 
-  useEffect(() => {
-    if (loading.current) return;
+  // Before the first weigh-in there is nothing to load, so an empty month there is known to be empty.
+  const olderMissing = earliest !== null && earliest.slice(0, 7) < from;
 
+  useEffect(() => {
     // Extend before the edge, exactly as train-home does. See the comment there
     // for why it is before rather than at.
     const calendarNeed =
@@ -186,14 +190,15 @@ export function ProgressHome({
       .filter((m): m is string => m !== null)
       .reduce((a, b) => (a < b ? a : b));
 
-    loading.current = true;
-    void reach(loadWeighInWindow(nextFrom, shiftMonth(from, -1))).then((res) => {
-      loading.current = false;
-      if (res.error) return; // Silent: there is just less history on screen.
-      setEntries((prev) => [...prev, ...res.entries]);
-      setFrom(nextFrom);
-    });
-  }, [month, from, chartFrom, chartUnderCovered, earliest]);
+    load(
+      () => loadWeighInWindow(nextFrom, shiftMonth(from, -1)),
+      (res) => {
+        // A weigh-in saved on a day that was not held yet is already here.
+        setEntries((prev) => [...prev, ...res.entries.filter((e) => !prev.some((p) => p.date === e.date))]);
+        setFrom(nextFrom);
+      },
+    );
+  }, [month, from, chartFrom, chartUnderCovered, earliest, load, attempt]);
 
   /**
    * The headline is computed over the WHOLE window, not the month on screen.
@@ -277,7 +282,9 @@ export function ProgressHome({
             empty room. One sentence and the action above it is the honest
             version of this screen -- and the action is already at the top, so
             the Empty does not need to repeat it. */}
-        {entries.length === 0 ? (
+        {entries.length === 0 && olderMissing ? (
+          <NotLoaded what="your weigh-ins" stretch={stretch} className="py-8 lg:order-2 lg:col-span-2" />
+        ) : entries.length === 0 ? (
           <Empty className="py-14 lg:order-2 lg:col-span-2">
             <EmptyHeader>
               <EmptyMedia variant="icon">
@@ -315,6 +322,7 @@ export function ProgressHome({
           windowKey={windowKey}
           onWindowChange={setWindowKey}
           extending={chartUnderCovered}
+          stretch={stretch}
           goal={goal}
           today={today}
         />
@@ -357,7 +365,9 @@ export function ProgressHome({
             block here with a row per day, so it is the one that runs out of
             vertical room first. */}
         <div className="lg:order-5">
-        {monthEntries.length === 0 ? (
+        {olderMissing && month < from ? (
+          <NotLoaded what="this month" stretch={stretch} className="py-8" />
+        ) : monthEntries.length === 0 ? (
           <Empty className="py-12">
             <EmptyHeader>
               <EmptyMedia variant="icon">
@@ -757,6 +767,7 @@ function WeightChart({
   windowKey,
   onWindowChange,
   extending,
+  stretch,
   goal,
   today,
 }: {
@@ -766,6 +777,7 @@ function WeightChart({
   windowKey: ChartWindowKey;
   onWindowChange: (key: ChartWindowKey) => void;
   extending: boolean;
+  stretch: Stretch;
   /** S60. Only the weight half draws anything here -- the rate has no line,
    * and S60 rules out projecting a date from it. */
   goal: WeightGoal;
@@ -855,6 +867,8 @@ function WeightChart({
 
       <WeightLines points={points} domain={domain} goalWeight={goalWeight} unit={unit} />
       </div>
+      {/* Only once it failed: a first load is short, and the card would jump. */}
+      {extending && stretch.error && <NotLoaded what="older weigh-ins" stretch={stretch} />}
     </Card>
   );
 }

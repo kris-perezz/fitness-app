@@ -1,7 +1,7 @@
 "use client";
 
 import { isDay, useUrlParam } from "@/lib/url-state";
-import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { useEffect, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
@@ -35,6 +35,7 @@ import {
 } from "@/app/actions";
 import { reach } from "@/lib/reach";
 import { changeAndHandOn } from "@/lib/return-focus";
+import { useStretch } from "@/lib/stretch";
 import { dayTitle, shortDate } from "@/lib/training";
 import { deleteWithUndo } from "@/lib/undo";
 import { Button } from "@/components/ui/button";
@@ -61,6 +62,7 @@ import { cn } from "@/lib/utils";
 import { statusOf, toneOf, type Metric, type Paint, type Tone } from "@/lib/tone";
 import { AddSheet } from "@/components/add-sheet";
 import { FoodSourceBadge } from "@/components/food-source-badge";
+import { NotLoaded } from "@/components/not-loaded";
 import { OffNotice } from "@/components/off-notice";
 import { CalorieRing } from "@/components/calorie-ring";
 import { toast } from "sonner";
@@ -117,7 +119,9 @@ export function LogScreen({
   const [dayGoals, setDayGoals] = useState(initialDayGoals);
   const [from, setFrom] = useState(loadedFrom);
   const [to, setTo] = useState(loadedTo);
-  const loading = useRef(false);
+  const stretch = useStretch();
+  const { load, attempt } = stretch;
+  const held = date >= from && date <= to;
 
   /**
    * Extend BEFORE the edge is reached, not when it is hit -- the same contract
@@ -127,8 +131,6 @@ export function LogScreen({
    * Forward stops at today: there is nothing after it to hold.
    */
   useEffect(() => {
-    if (loading.current) return;
-
     const back = date < shiftDate(from, LOG_BUFFER_DAYS);
     const forward = to < today && date > shiftDate(to, -LOG_BUFFER_DAYS);
     if (!back && !forward) return;
@@ -142,22 +144,17 @@ export function LogScreen({
     const fetchFrom = back ? nextFrom : shiftDate(to, 1);
     const fetchTo = back ? shiftDate(from, -1) : nextTo;
 
-    loading.current = true;
-    void reach(loadIntakeWindow(fetchFrom, fetchTo))
-      .then((res) => {
-        if (res.error) return; // Silent: nothing is broken, there is just less history on screen.
-        setEntries((prev) => [...prev, ...res.entries]);
+    load(
+      () => loadIntakeWindow(fetchFrom, fetchTo),
+      (res) => {
+        // An entry moved to a day that was not held yet is already here.
+        setEntries((prev) => [...prev, ...res.entries.filter((e) => !prev.some((p) => p.id === e.id))]);
         setDayGoals((prev) => [...prev, ...res.dayGoals]);
         setFrom(nextFrom);
         setTo(nextTo);
-      })
-      // In `finally` so a rejected call releases the guard too. Clearing it
-      // only on success latches it for the session and every later extension
-      // is skipped.
-      .finally(() => {
-        loading.current = false;
-      });
-  }, [date, from, to, today]);
+      },
+    );
+  }, [date, from, to, today, load, attempt]);
 
   const dayEntries = useMemo(() => entries.filter((e) => e.log_date === date), [entries, date]);
 
@@ -305,6 +302,13 @@ export function LogScreen({
           </Card>
         )}
 
+        {!held && (
+          <Card className={SURFACE}>
+            <NotLoaded what="this day" stretch={stretch} className="py-8" />
+          </Card>
+        )}
+
+        {held && (
         <Card className={cn(SURFACE, SURFACE_PAD)}>
           <CalorieRing consumed={totals.kcal} goal={calorieGoal} finished={finished} tone={tone} />
           {finished && dayEntries.length === 0 && (
@@ -341,8 +345,9 @@ export function LogScreen({
             </div>
           </div>
         </Card>
+        )}
 
-        {MEALS.map((meal) => {
+        {held && MEALS.map((meal) => {
           const items = dayEntries.filter((e) => e.meal === meal);
           const mealKcal = items.reduce((sum, e) => sum + e.kcal, 0);
 
