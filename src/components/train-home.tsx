@@ -425,57 +425,75 @@ function PickDay({
   return (
     <Drawer open={open} onOpenChange={onOpenChange}>
       <DrawerContent>
-        <DrawerHeader className="px-5 pb-1 pt-0">
-          <DrawerTitle className="text-base">Which day?</DrawerTitle>
-          <DrawerDescription className="sr-only">
-            Pick the day you trained. Today is selected already.
-          </DrawerDescription>
-        </DrawerHeader>
-
-        {/* Scrolls when the sheet is short, so the button below never leaves it.
-            The space at the top keeps the arrows' focus ring from being cut. */}
+        {/* The title scrolls away with the days: a short sheet with large text has no room for both.
+            The scroll padding keeps a focused day out from under the button. */}
         <div
-          className="@container flex min-h-0 items-start justify-center overflow-y-auto overscroll-contain px-2 pt-1 pb-2 touch-pan-y"
-          {...monthSwipe}
+          ref={showPicked}
+          // Rounded where the sheet is a modal, or the button's background would square its corners.
+          className="min-h-0 scroll-pb-20 overflow-y-auto overscroll-contain md:rounded-b-xl"
         >
-          <Calendar
-            mode="single"
-            selected={picked}
-            onSelect={setPicked}
-            month={month}
-            onMonthChange={setMonth}
-            today={toDate(today)}
-            // Not merely rejected on submit -- a day you have not lived through
-            // is not offered in the first place.
-            disabled={{ after: toDate(today) }}
-            // Six rows whatever the month needs, so paging does not resize the
-            // sheet under the thumb that is paging it.
-            fixedWeeks
-            modifiersClassNames={{
-              today: "ring-2 ring-ring ring-inset",
-            }}
-            className={CALENDAR_GRID}
-          />
-        </div>
+          <DrawerHeader className="px-5 pb-1 pt-0">
+            <DrawerTitle className="text-base">Which day?</DrawerTitle>
+            <DrawerDescription className="sr-only">
+              Pick the day you trained. Today is selected already.
+            </DrawerDescription>
+          </DrawerHeader>
 
-        <div className="shrink-0 border-t border-border px-5 pt-3 pb-safe">
-          <Button
-            className="h-11 w-full text-base"
-            onClick={go}
-            disabled={pending || !picked}
+          <div
+            className="@container flex items-start justify-center px-2 pt-1 pb-2 touch-pan-y"
+            {...monthSwipe}
           >
-            {pending
-              ? "Opening"
-              : !picked
-                ? "Pick a day"
-                : dateKey(picked) === today
-                  ? "Train today"
-                  : `Log ${shortDate(dateKey(picked))}`}
-          </Button>
+            <Calendar
+              mode="single"
+              selected={picked}
+              onSelect={setPicked}
+              month={month}
+              onMonthChange={setMonth}
+              today={toDate(today)}
+              // Not merely rejected on submit -- a day you have not lived through
+              // is not offered in the first place.
+              disabled={{ after: toDate(today) }}
+              // Six rows whatever the month needs, so paging does not resize the
+              // sheet under the thumb that is paging it.
+              fixedWeeks
+              modifiersClassNames={{
+                today: "ring-2 ring-ring ring-inset",
+              }}
+              // Days grow with the text only as far as two weeks still fit on a phone on its side.
+              className={cn(CALENDAR_GRID, "[--cell-size:min(--spacing(11),100cqw/7,14dvh)]")}
+            />
+          </div>
+
+          {/* Above the days, which carry a z-index of their own. */}
+          <div className="sticky bottom-0 z-20 border-t border-border bg-popover px-5 pt-3 pb-safe">
+            <Button
+              className="h-[min(--spacing(11),14dvh)] w-full text-base"
+              onClick={go}
+              disabled={pending || !picked}
+            >
+              {pending
+                ? "Opening"
+                : !picked
+                  ? "Pick a day"
+                  : dateKey(picked) === today
+                    ? "Train today"
+                    : `Log ${shortDate(dateKey(picked))}`}
+            </Button>
+          </div>
         </div>
       </DrawerContent>
     </Drawer>
   );
+}
+
+/** Opens a sheet too short for its month at the picked day. Not `scrollIntoView`, which may move the page as well. */
+function showPicked(box: HTMLDivElement | null) {
+  const day = box?.querySelector("[data-selected=true]");
+  const footer = box?.lastElementChild;
+  if (!box || !day || !footer) return;
+  const hidden = day.getBoundingClientRect().bottom - footer.getBoundingClientRect().top;
+  // Part of the next week shows too, as a sign that the days go on.
+  if (hidden > 0) box.scrollTop += hidden + day.clientHeight / 3;
 }
 
 /**
