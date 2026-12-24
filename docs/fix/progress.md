@@ -735,6 +735,19 @@ Protection of main (2026-12-22): Kristian confirmed that GitHub requires a pull 
 
 - CI on 2ca94c1 (run 51352578603, read again) and on 5e85362 (run 51355049533, the first with the square chart bars), 2026-12-23: `checks` and `measure` green, `test:e2e` red only on the desktop frame-time test (question 10 has the numbers). GitHub had no run for 9e3edd6 when this was written.
 
+- F-017, set table at 200% text (2026-12-23): load and reps no longer draw over each other, and Edit set stays on screen (test bdc3832, fix 0fed084). Bug B-01, the first row of phase B.
+  - The change is in `src/components/train-screen.tsx` only. When a card is narrower than 20rem, which large text causes, the columns take the room their content needs instead of fixed widths. At normal text size the picture looks the same as before.
+  - At 200% on a phone a load such as "120 lb" wraps onto two lines, the warm-up mark is plain text without its grey pill, and the table starts 8 px from the card's edge, further left than the lift's name. There was no room for more.
+  - The first version made the Load field of the form for changing a set even narrower than it was. The fields of that form, and of Add set, now wrap onto a second row at large text.
+  - Red proof in `docs/fix/red/F-017.txt`: both tests in the new `e2e/large-text.spec.ts` failed on the old code. They run at phone width, at 390 and 360 px for the table and 390 px for the form. The next rows about 200% text (F-028, F-030, F-031) can go in the same file.
+  - Counts: A11Y-06 fell from 27 to 1 on `workout` and from 7 to 1 on `setform`. None up. `measure` does not count CNT-08; the test is its proof, with a "1002.5 lb" load and a "Load / side" heading.
+  - What is left: the session's title is cut (F-080), and Add set in the set form runs off screen at 200%. No row named the second, so it is now in the title of F-042 (phase C).
+  - Not covered: a "1002.5 lb" load at 360 px, text sizes between 100% and 200%, and themes other than the system's. If a table does not fit, it scrolls sideways.
+  - Gate B still has to run the repro of B-01 on the Vercel preview.
+  - Browser suite all green in its two parts (141 and 72, sign-in counted in both). `npm test` 246 pass, type check and `check:ui` clean, lint 0 errors and the same 27 warnings, coverage and guard pass.
+
+- CI (2026-12-23): the newest result is still b66e431 (run 51491047799), fully green. GitHub had no run for a01086c when this was written.
+
 ## Gate lines
 
 GATE 0: AWAITING KRISTIAN 2026-12-22 Not every suite is green: four browser tests fail on two real app faults (question 5), and on GitHub a fifth failed by 0.1 ms (question 7). Everything else passed: coverage 825/825 mapped; baseline committed and matched on this PC and on GitHub; both scratch commits refused and reverted (docs/fix/red/gate0-guard.txt); guard, unit tests, lint, types and check:ui green on this PC and in CI run 51154902763 on 393cf8d. Kristian must confirm: (1) the backlog grouping, question 3; (2) how the four known failures count, question 5; (3) how to treat the frame-time test, question 7; (4) in GitHub settings, that main requires a pull request and blocks force pushes and deletion, leaving `ci` not required until it is green.
@@ -772,7 +785,7 @@ Gates 0, L and A have passed. Phase B is next. What Kristian decided for Gate A 
 
 1. First read the CI result of the newest pushed commit (steps below). It was fully green on b66e431. The frame-time test of question 10 may be red.
 2. **Now: phase B, one row per run.**
-   - Phase B starts with F-017 (bug B-01): on a workout, the load and the reps overlap at 200% text. The repro is in `docs/strict-review/bugs.md`. Follow the order of `backlog.md`. F-023 is already fixed. Gate B also needs each repro run on the Vercel preview.
+   - F-017 and F-023 are fixed. **Next is F-018 (bug B-02):** the caption under two charts on Trends says "Lighter bar is today so far", but in dark today's bar is the darkest. The bar is drawn in `src/components/day-bars.tsx` and the caption in `src/components/trends-screen.tsx`. The repro is in `docs/strict-review/bugs.md`. After that follow the order of `backlog.md`: F-019, F-020 and so on. Gate B also needs each repro run on the Vercel preview.
    - For a row that already exists, `backlog.mjs` keeps the `test` column as it is: after changing `causes.mjs`, edit that column in `backlog.md` by hand.
    - If the F-006 test in `e2e/account.spec.ts` fails again, read its entry in the run log first.
 3. A good order of work: run the new test and keep its output, make the fix, run the test again, and only then commit the test and the fix, one after the other. That way a wrong assertion is found before it is committed. Settle how the test is split up before that first run. To see old code again, commit first, then use `git restore --source=<hash> -- src` and undo it with `git restore -- src`. `git stash`, `sed -i` and calling `eslint` directly are denied (`npm run lint` works).
@@ -788,7 +801,7 @@ Gates 0, L and A have passed. Phase B is next. What Kristian decided for Gate A 
    - Done: critic round 4, the last one, in `docs/fix/critic/A-4.md`.
    - Done: the grader for round 4, the "after" pictures again, and the Gate A line.
 6. Run `git add`, the guard and `git commit` as separate plain commands, and wait for the guard's answer before committing. One line that joined them with a shell variable was denied, and so was one that piped a test run through `sed` and `tee`.
-7. To save time, run the checks that do not depend on each other at the same time (unit tests, types, lint, `check:ui`, coverage, reading CI). The browser suite and the measurement each still run alone, because they share a port, a build folder and an account. The suite is faster in two parts, one after the other: first `test:e2e --workers=3 account badge calendar clock colour contrast field focus goals licence shadow shape size spacing toast type routes`, which leave the data as it is, then `test:e2e a11y food perf rules sheets tabs today train weigh`, which write or measure time and need the PC to themselves. Add each new spec to one of the two lists. For a row's pictures, add `-g F-NNN` to `shots.mjs` both times, so before and after hold the same set.
+7. To save time, run the checks that do not depend on each other at the same time (unit tests, types, lint, `check:ui`, coverage, reading CI). The browser suite and the measurement each still run alone, because they share a port, a build folder and an account. The suite is faster in two parts, one after the other: first `test:e2e --workers=3 account badge calendar clock colour contrast field focus goals large-text licence shadow shape size spacing toast type routes`, which leave the data as it is, then `test:e2e a11y food perf rules sheets tabs today train weigh`, which write or measure time and need the PC to themselves. Add each new spec to one of the two lists. For a row's pictures, add `-g F-NNN` to `shots.mjs` both times, so before and after hold the same set.
 
 How to read a CI result:
 
@@ -817,10 +830,10 @@ Only `measure --save` writes `docs/fix/baseline.json`; never edit it by hand. Te
 
 ```
 Phase: B (gates 0, L and A passed)
-Rows: 28 fixed / 0 red / 173 open / 0 wontfix (of 201), grouping approved and frozen
-This run: Gate A approved by Kristian and recorded
-Baseline: no count changed
-CI: fully green on b66e431
-Next: phase B from F-017
+Rows: 29 fixed / 0 red / 172 open / 0 wontfix (of 201), grouping approved and frozen
+This run: F-017 fixed (A11Y-06 on workout 27 → 1, on the set form 7 → 1)
+Baseline: 2 counts lower, none higher
+CI: fully green on b66e431; not run yet on this run's commits
+Next: F-018, the caption about today's bar on Trends
 Blocked: F-191 on question 10
 ```

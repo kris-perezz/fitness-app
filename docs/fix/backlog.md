@@ -34,7 +34,7 @@ The first number in `before → after` is how many review rows failed for this c
 | F-016 | Fixed sizes are set through inline styles | review | COD-09 | S4 | log, workout | A | e2e/size.spec.ts "F-016 no inline style sets a size"; e2e/size.spec.ts "F-016 the blocks of every loading screen grow with the text" |  | fixed |  | 2 → 0 | b81b9fc, 4c01c31 |
 | F-191 | The frame-time test fails on 0.1 ms of timing noise | gate 0 | PRF-10 | S4 |  | A | e2e/rules.spec.ts "P1-P3: opening the sheet on ${sheet.page} is smooth and fast" |  | open | kristian: allow 1 ms for timing noise, limit 50 to 51 ms (2026-12-22) |  | 52df7ba |
 | F-195 | In the strawberry theme, a secondary button's text gets too faint under a mouse | critic A-2 | COL-01 | S4 | log | A | src/lib/theme-contrast.test.mts "F-195 text on a secondary button can be read at rest and under a mouse"; e2e/contrast.spec.ts "F-195 a secondary button can be read under a mouse in every theme" |  | fixed |  | 2 failing tests → 0 | 5d4b8bf, 791b36c |
-| F-017 | Workout load and reps overlap at 200% text | bug B-01 | A11Y-06, CNT-08 | S2 | workout | B |  |  | open |  | 2 → |  |
+| F-017 | Workout load and reps overlap at 200% text | bug B-01 | A11Y-06, CNT-08 | S2 | workout | B | e2e/large-text.spec.ts "F-017 the columns of a set table stay apart at 100% and 200% text"; e2e/large-text.spec.ts "F-017 the form for changing a set shows its figures inside the card at 200% text" |  | fixed |  | 2 → 0 | bdc3832, 0fed084 |
 | F-018 | Trends says the lighter bar is today, which is false in dark theme | bug B-02 | CNT-07, COL-03 | S2 | trends | B |  |  | open |  | 2 → |  |
 | F-019 | The set form allows values the server rejects, and the server message is wrong | bug B-03 | FRM-05, USA-05 | S2 | workout | B |  |  | open |  | 2 → |  |
 | F-020 | Overlays lose keyboard focus when closed, and two drawers never take it when opened | bug B-04 | A11Y-02, A11Y-03, COL-02, INT-08 | S2 | addsheet, entrydrawer, foodsave, newrecipe, addingredient, deleterecipeconfirm, whichday, weighin, exercisepicker | B |  |  | open |  | 13 → |  |
@@ -59,7 +59,7 @@ The first number in `before → after` is how many review rows failed for this c
 | F-039 | Calendar days are 40 px and closer than 8 px | review | GYM-03, INT-01, INT-02 | S2 | progress, train | C |  |  | open |  | 4 → |  |
 | F-040 | Weigh-in rows look tappable but only the small number responds; pinned lift links are 20 px tall | review | INT-01, INT-03, VIS-03 | S2 | progress | C |  |  | open |  | 3 → |  |
 | F-041 | Profile's slider handle, switches, unit buttons and footer links are too small to tap | review | INT-01 | S2 | goals | C |  |  | open |  | 1 → |  |
-| F-042 | Set form buttons are 40 px and exercise name links 18 px tall | review | GYM-03, INT-01 | S2 | workout | C |  |  | open |  | 2 → |  |
+| F-042 | Set form buttons are 40 px and exercise name links 18 px tall, and Add set runs off screen at 200% text | review | GYM-03, INT-01 | S2 | workout | C |  |  | open |  | 2 → |  |
 | F-043 | Buttons in confirmations and on the 404 page are 32 px tall | review | INT-01 | S2 | notfound, deleterecipeconfirm | C |  |  | open |  | 2 → |  |
 | F-044 | Meal buttons in the entry drawer are 40 px tall | review | INT-01 | S2 | entrydrawer | C |  |  | open |  | 1 → |  |
 | F-045 | Dropdown menu items are 28 px tall and touch each other | review | INT-01, INT-02 | S2 | thememenu | C |  |  | open |  | 2 → |  |
