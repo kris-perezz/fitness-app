@@ -1,0 +1,50 @@
+node scripts/fix/shots.mjs F-222 before offline weigh -g F-222
+
+Run on the app of f1222f7, before the fix. Only what was found is kept; call logs and code frames are left out.
+The screen cut the middle of the output, so the messages of the tests 3 to 5 are not listed here.
+
+Running 6 tests using 1 worker
+
+  ok 1 [setup] e2e\auth.setup.ts sign in and set targets (1.3s)
+  x  2 [phone] e2e\offline.spec.ts F-222 Food says which day it could not load, and Try again brings its food back (12.1s)
+  x  3 [phone] e2e\offline.spec.ts F-222 Food does not call a day empty while it is still loading (7.3s)
+  x  4 [phone] e2e\offline.spec.ts F-222 logmonth says which month it could not load, and Try again loads it (8.2s)
+  x  5 [phone] e2e\offline.spec.ts F-222 train says which month it could not load, and Try again loads it (9.5s)
+  x  6 [phone] e2e\weigh.spec.ts F-222 Progress says that it could not load older weigh-ins, and Try again brings them back (21.6s)
+
+  1) F-222 Food says which day it could not load, and Try again brings its food back
+    Error: the message
+      Locator: getByText('Couldn\'t load this day')
+      Expected: visible
+      Error: element(s) not found
+    Error: a false claim
+      Locator:  getByText('Nothing logged this day')
+      Expected: 0
+      Received: 1
+    Error: figures
+      Locator:  getByText('Protein', { exact: true })
+      Expected: 0
+      Received: 1
+    TimeoutError: locator.press: Timeout 3000ms exceeded.
+      waiting for getByRole('button', { name: 'Try again' })
+
+  [cut by the screen]
+
+  5) F-222 Progress says that it could not load older weigh-ins, and Try again brings them back
+    Error: the message
+      Locator: getByText('Couldn\'t load this month')
+      Expected: visible
+      Error: element(s) not found
+    Error: the message at the chart
+      Locator: getByText('Couldn\'t load older weigh-ins')
+      Expected: visible
+      Error: element(s) not found
+    Error: a false claim
+      Locator:  getByText('Nothing logged this month')
+      Expected: 0
+      Received: 1
+    TimeoutError: locator.press: Timeout 3000ms exceeded.
+      waiting for getByRole('button', { name: 'Try again' }).last()
+
+  5 failed
+  1 passed (1.2m)
