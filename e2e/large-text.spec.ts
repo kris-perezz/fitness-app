@@ -378,6 +378,71 @@ test("F-208 a finger moves the add sheet at 200% text on a phone on its side, an
   await expect.soft(sheet.getByRole("button", { name: /^Add to/ }), "the top of the next step").toBeInViewport();
 });
 
+/** The control that has the focus, and whether all of it shows, not under anything else. */
+function focusInView(sheet: Element) {
+  const el = document.activeElement!;
+  const { left, right, top, bottom } = el.getBoundingClientRect();
+  const [x, y] = [(left + right) / 2, (top + bottom) / 2];
+  return {
+    name: el.getAttribute("aria-label") ?? el.getAttribute("placeholder") ?? (el.id || el.textContent!.slice(0, 40)),
+    index: [...sheet.querySelectorAll("*")].indexOf(el),
+    shows: [[x, top + 2], [x, bottom - 2], [left + 2, y], [right - 2, y]].every(([px, py]) =>
+      // The touch area around the sheet's handle reaches over the content but paints nothing.
+      el.contains(document.elementsFromPoint(px, py).find((hit) => !hit.matches("[data-vaul-handle-hitarea]")) ?? null),
+    ),
+  };
+}
+
+// Nothing here is ever saved, so the test data stays as it is.
+for (const name of ["whichday", "addsheet", "exercisepicker", "entrydrawer", "weighin"] as const) {
+  test(`F-211 Tab goes around ${name} on a phone on its side and every control it reaches is in view`, async ({ page }) => {
+    test.slow();
+    const { on, press, area } = OVERLAYS[name];
+    for (const [width, height] of [[667, 375], [740, 360], [844, 390]]) {
+      for (const percent of [100, 200]) {
+        const state = `${percent}% text at ${width} × ${height}`;
+        await page.setViewportSize({ width, height });
+        await open(page, on as keyof typeof SCREENS);
+        await textSize(page, percent);
+        for (const target of press) await target(page).click();
+        const sheet = area(page);
+        await sheet.waitFor();
+        // The sheet slides in, and a field takes the focus a moment later.
+        await page.waitForTimeout(700);
+
+        const hidden = new Set<string>();
+        // Shift+Tab gets no further than the meals in the entry sheet, so there is no way round to judge.
+        for (const key of name === "entrydrawer" ? ["Tab"] : ["Tab", "Shift+Tab"]) {
+          const next = async () => {
+            const before = (await sheet.evaluate(focusInView)).index;
+            // A date field keeps the focus for its month, day, year and button.
+            for (let presses = 0; presses < 5; presses++) {
+              await page.keyboard.press(key);
+              const now = await sheet.evaluate(focusInView);
+              if (now.index !== before) return now;
+            }
+            return sheet.evaluate(focusInView);
+          };
+          const first = await next();
+          expect.soft(first.index, `${state}: ${key} stays in the sheet`).toBeGreaterThanOrEqual(0);
+          let now = first;
+          let steps = 0;
+          do {
+            if (!now.shows) hidden.add(`${key}: ${now.name}`);
+            now = await next();
+            steps++;
+          } while (now.index !== first.index && steps < 150);
+          expect.soft(steps, `${state}: controls ${key} reaches`).toBeGreaterThan(1);
+          expect.soft(now.index, `${state}: ${key} comes round again`).toBe(first.index);
+          if (!now.shows) hidden.add(`${key}, round again: ${now.name}`);
+          if (key === "Tab" && width === 740) await shot(page, `${name}-${percent}-round-again`);
+        }
+        expect.soft([...hidden], `${state}: focused but not in full view`).toEqual([]);
+      }
+    }
+  });
+}
+
 /** Legend entries past the screen, columns past the card, and rings drawn over a date. */
 function faultsInMonth(main: Element) {
   const width = document.documentElement.clientWidth;

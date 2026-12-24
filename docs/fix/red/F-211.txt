@@ -1,0 +1,41 @@
+node scripts/fix/shots.mjs F-211 before large-text -g F-211 --workers=4 --fully-parallel --reporter=dot
+
+Run on the app of 0357301, before the fix. 3 failed, 3 passed (the sign-in and two guards).
+Shortened by hand: code frames and trace paths are left out, and rows of food are not named.
+The screen cut the middle of the output, so for the add sheet only the last size is shown here.
+
+ok F-211 Tab goes around entrydrawer on a phone on its side and every control it reaches is in view
+ok F-211 Tab goes around weighin on a phone on its side and every control it reaches is in view
+
+x  F-211 Tab goes around whichday on a phone on its side and every control it reaches is in view
+
+    Error: 100% text at 667 × 375: focused but not in full view
+    + "Tab, round again: Go to the Previous Month"
+    Error: 200% text at 667 × 375: focused but not in full view
+    + "Tab, round again: Go to the Previous Month"
+    Error: 100% text at 740 × 360: focused but not in full view
+    + "Tab, round again: Go to the Previous Month"
+    Error: 200% text at 740 × 360: focused but not in full view
+    + "Tab, round again: Go to the Previous Month"
+    Error: 100% text at 844 × 390: focused but not in full view
+    + "Tab: Go to the Previous Month"
+    Error: 200% text at 844 × 390: focused but not in full view
+    + "Tab: Go to the Previous Month"
+
+x  F-211 Tab goes around addsheet on a phone on its side and every control it reaches is in view
+
+    Error: 200% text at 844 × 390: focused but not in full view
+    + "Tab: radix-_r_6_"            (the meal button in the title)
+    + "Shift+Tab: <the last food in the list>"
+
+x  F-211 Tab goes around exercisepicker on a phone on its side and every control it reaches is in view
+
+    Error: 200% text at 667 × 375: focused but not in full view
+    + "Tab: Search exercises"
+    + "Shift+Tab: Barbell back squat" (the last row of the list)
+    Error: 200% text at 740 × 360: focused but not in full view
+    + "Tab: Search exercises"
+    + "Shift+Tab: Barbell back squat"
+    Error: 200% text at 844 × 390: focused but not in full view
+    + "Tab: Search exercises"
+    + "Shift+Tab: Barbell back squat"
