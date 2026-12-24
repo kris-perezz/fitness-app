@@ -18,3 +18,17 @@ The test with 4 logged days failed. The one with 5 passed: there the chart is dr
     Error: Daily protein: explains the bar
       Expected: false
       Received: true
+
+Second part, same day. The picture with 5 logged days showed the note about the goal line and no line, because
+only today had a goal. The two tests above now store goals and also measure the line; both passed.
+Command: node scripts/fix/shots.mjs F-205 before trends -g "no two days"
+Run with the first half of the fix in place (notes only with a chart), which does not touch this case.
+
+  x  e2e/trends.spec.ts F-205 Trends does not explain a goal line when no two days in a row have a goal
+
+    Error: Daily calories
+      Expected substring: not "Dashed line is your goal"
+      Received string: "Daily average 600 cal · Dashed line is your goal · Outlined bar is today so far"
+    Error: Daily protein
+      Expected substring: not "Dashed line is your goal"
+      Received string: "Daily average 40 g · Dashed line is your goal · Outlined bar is today so far"
