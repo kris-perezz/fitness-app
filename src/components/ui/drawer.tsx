@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils"
 import { useMediaQuery } from "@/lib/media-query"
 import { ReturnFocusContext, useReturnFocus } from "@/lib/return-focus"
 import { useSheetBack } from "@/lib/sheet-back"
+import { showFocused } from "@/lib/show-focused"
 
 /**
  * Set when the drawer renders as a centered modal. Title, Description, Close and
@@ -117,31 +118,6 @@ function FittedBody({ children }: { children: React.ReactNode }) {
       {children}
     </div>
   )
-}
-
-/** Radix takes Tab from the last control round to the first without scrolling to it.
- * Not `scrollIntoView`, which may move the page as well while the sheet slides in. */
-function showFocused(event: React.FocusEvent<HTMLElement>) {
-  const sheet = event.currentTarget
-  const target = event.target
-  // A sheet that opens has its own place to start, such as the picked day.
-  if (!sheet.contains(event.relatedTarget)) return
-  // A pointer is already on what it presses, which must not move from under it.
-  if (target === sheet || !sheet.contains(target) || !target.matches(":focus-visible")) return
-  let box = target.parentElement
-  while (box && box !== sheet && !(box.scrollHeight > box.clientHeight && /auto|scroll/.test(getComputedStyle(box).overflowY))) {
-    box = box.parentElement
-  }
-  if (!box || box === sheet) return
-  // Room for the focus ring, and for a button pinned over the end of the box.
-  const ring = 4
-  const pinned = parseFloat(getComputedStyle(box).scrollPaddingBottom) || 0
-  const view = box.getBoundingClientRect()
-  const at = target.getBoundingClientRect()
-  const above = view.top + ring - at.top
-  const below = at.bottom - (view.bottom - pinned - ring)
-  if (above > 0) box.scrollTop -= above
-  else if (below > 0) box.scrollTop += Math.min(below, -above)
 }
 
 /** Radix takes Shift+Tab from the first control round to the last, but not from the sheet itself or
