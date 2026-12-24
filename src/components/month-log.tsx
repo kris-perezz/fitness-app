@@ -148,7 +148,7 @@ export function MonthLog({
           verdict: the same token appears here whether the month ran over or
           under, exactly as it does on every one of the month's days. */}
       {strictMode && (
-        <div className="mb-2 flex items-center justify-center gap-3 text-xs text-muted-foreground">
+        <div className="mb-2 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
           {RING_LEGEND.map(({ key, label, dot }) => (
             <span key={key} className="flex items-center gap-1">
               <span aria-hidden className={cn("size-1.5 rounded-full", dot)} />
