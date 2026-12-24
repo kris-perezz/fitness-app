@@ -1,0 +1,34 @@
+node scripts/fix/shots.mjs F-216 before large-text -g F-216 --reporter=line
+
+Run on the app of 65720fd, before the fix. Only the message and what was found are kept; code frames and trace paths are left out.
+100% text at 390 and 360 px and 150% text at 390 px passed for both forms.
+
+1) [phone] e2e\large-text.spec.ts F-216 the form behind Add set shows all its buttons in full at large text
+    Error: 150% text at 360 px: buttons that do not show in full
+    +   "Add set",
+    Error: 150% text at 360 px: boxes that slide sideways
+    +   "card by 11 px",
+    Error: 200% text at 412 px: buttons that do not show in full
+    +   "Add set",
+    Error: 200% text at 412 px: boxes that slide sideways
+    +   "card by 74 px",
+    Error: 200% text at 390 px: buttons that do not show in full
+    +   "Add set",
+    Error: 200% text at 390 px: boxes that slide sideways
+    +   "card by 94 px",
+    Error: 200% text at 360 px: buttons that do not show in full
+    +   "Add set",
+    Error: 200% text at 360 px: boxes that slide sideways
+    +   "card by 121 px",
+
+2) [phone] e2e\large-text.spec.ts F-216 the form behind Edit set 2 shows all its buttons in full at large text
+    Error: 200% text at 390 px: boxes that slide sideways
+    +   "table-container by 18 px",
+    Error: 200% text at 360 px: buttons that do not show in full
+    +   "Delete this set",
+    +   "Save",
+    Error: 200% text at 360 px: boxes that slide sideways
+    +   "table-container by 45 px",
+
+  2 failed
+  1 passed (24.1s)

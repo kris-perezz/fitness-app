@@ -752,3 +752,57 @@ test("F-017 the form for changing a set shows its figures inside the card at 200
     .evaluateAll((all) => all.filter((el) => el.scrollWidth > el.clientWidth).map((el) => el.id));
   expect.soft(cut, "fields too narrow for their figure").toEqual([]);
 });
+
+/** Buttons of the form that do not show in full once scrolled to, and boxes that can slide sideways. */
+function faultsInForm(form: Element) {
+  const name = (el: Element) => el.getAttribute("aria-label") ?? el.textContent!.trim();
+  const buttons = [...form.querySelectorAll("button")];
+  const boxes = [form, ...form.querySelectorAll("*:not(input, .sr-only)")];
+  for (let box = form.parentElement!; !box.matches("main"); box = box.parentElement!) boxes.push(box);
+  const cut = buttons.filter((button) => {
+    button.scrollIntoView({ block: "center", inline: "nearest" });
+    // A form pushed aside to show the button hides its other half.
+    for (const el of boxes) el.scrollLeft = 0;
+    const box = button.getBoundingClientRect();
+    const [x0, y0] = [box.left + box.width / 2, box.top + box.height / 2];
+    // The middle of each edge, because the corners are round and grow with the text.
+    return ![
+      [box.left + 2, y0],
+      [box.right - 2, y0],
+      [x0, box.top + 2],
+      [x0, box.bottom - 2],
+    ].every(([x, y]) => button.contains(document.elementFromPoint(x, y)));
+  });
+  const slides = boxes.filter(
+    (el) => el.clientWidth > 0 && getComputedStyle(el).overflowX !== "visible" && el.scrollWidth > el.clientWidth + 1,
+  );
+  return {
+    buttons: buttons.length,
+    cut: cut.map(name),
+    slides: slides.map((el) => `${el.getAttribute("data-slot")} by ${el.scrollWidth - el.clientWidth} px`),
+  };
+}
+
+for (const { opener, buttons } of [
+  { opener: "Add set", buttons: 3 },
+  { opener: "Edit set 2", buttons: 4 },
+]) {
+  test(`F-216 the form behind ${opener} shows all its buttons in full at large text`, async ({ page }) => {
+    await open(page, "workout");
+    await page.getByRole("button", { name: opener }).first().click();
+    const form = page.locator("main form");
+    await form.waitFor();
+    for (const [percent, width] of [[100, 390], [100, 360], [150, 390], [150, 360], [200, 412], [200, 390], [200, 360]]) {
+      const at = `${percent}% text at ${width} px`;
+      await textSize(page, percent);
+      await page.setViewportSize({ width, height: 844 });
+      const seen = await form.evaluate(faultsInForm);
+      // Taller for the picture only, so that the navigation does not cover the form.
+      await page.setViewportSize({ width, height: 1600 });
+      await shot(page, `${opener.toLowerCase().replaceAll(" ", "-")}-${percent}-${width}`, form);
+      expect.soft(seen.buttons, `${at}: buttons`).toBe(buttons);
+      expect.soft(seen.cut, `${at}: buttons that do not show in full`).toEqual([]);
+      expect.soft(seen.slides, `${at}: boxes that slide sideways`).toEqual([]);
+    }
+  });
+}
