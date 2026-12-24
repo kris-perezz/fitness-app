@@ -923,6 +923,16 @@ Protection of main (2026-12-22): Kristian confirmed that GitHub requires a pull 
   - Not covered: a real phone, a screen reader and Safari.
   - Browser suite green in its two parts (182 and 101, sign-in counted in both). The scrolling in `ShowMore` was added after the first part ran; the second part, which holds its tests, ran after it. `measure` gave "baseline: ok, 0 lower". `npm test` 252 pass, type check and `check:ui` clean, lint 0 errors and the same 27 warnings, coverage and guard pass.
 
+- CI on 8063d37 (2026-12-24, run 51540605441, the first with F-202): fully green, `ci` included.
+
+- F-203, "Which day?" with 200% text on a phone on its side, H5 of critic round B-1 (2026-12-24): the sheet now opens with the picked day in view and shows two whole weeks at once, at 667 × 375, 740 × 360 and 844 × 390 (test 24eb76b, fix 8bd0512).
+  - The change is in `PickDay` in `src/components/train-home.tsx`. Title, calendar and button share one box that scrolls, with the button pinned to its bottom. A day and the button are at most 14% of the screen's height, so they stop growing with the text where the screen is short. Upright at 390 × 844 and at normal text size their size is unchanged.
+  - When the sheet is too short for its month it opens scrolled to the picked day, also at normal text size on a phone on its side. The title and the month's name are then above the visible part; the button names the date. A critic may judge that.
+  - Red proof in `docs/fix/red/F-203.txt`. "42 → 0" is the days that no scrolling brought fully into view, counted by the test; `measure` looks at 390 px only and does not see this. The test's first version wrongly counted cut days as shown and was repaired before it was committed.
+  - Pictures in `docs/fix/shots/F-203/`; four after the fix were looked at. One showed the pinned button squaring the round corners of the wider modal, which no test had seen. It is repaired, but no test checks it.
+  - Not covered: a real phone, dragging or swiping the sheet by touch, moving through the days with the arrow keys, and themes other than the system's.
+  - Browser suite green in its two parts (183 and 101, sign-in counted in both), run on the final code. `measure` gave "baseline: ok, 0 lower". `npm test` 252 pass, type check and `check:ui` clean, lint 0 errors, coverage and guard pass.
+
 ## Gate lines
 
 GATE 0: AWAITING KRISTIAN 2026-12-22 Not every suite is green: four browser tests fail on two real app faults (question 5), and on GitHub a fifth failed by 0.1 ms (question 7). Everything else passed: coverage 825/825 mapped; baseline committed and matched on this PC and on GitHub; both scratch commits refused and reverted (docs/fix/red/gate0-guard.txt); guard, unit tests, lint, types and check:ui green on this PC and in CI run 51154902763 on 393cf8d. Kristian must confirm: (1) the backlog grouping, question 3; (2) how the four known failures count, question 5; (3) how to treat the frame-time test, question 7; (4) in GitHub settings, that main requires a pull request and blocks force pushes and deletion, leaving `ci` not required until it is green.
@@ -958,13 +968,14 @@ Run `node scripts/fix/coverage.mjs`. Stage the files, then run `node scripts/fix
 
 Gates 0, L and A have passed. Phase B is next. What Kristian decided for Gate A is in question 13.
 
-1. First read the CI result of the newest pushed commit (steps below). The last fully green one is ba15059. CI skips the frame-time test from a9f7b63 on, so any red there is new.
+1. First read the CI result of the newest pushed commit (steps below). The last fully green one is 8063d37. CI skips the frame-time test from a9f7b63 on, so any red there is new.
 2. **Now: the phase B critic rounds.**
    - F-017 to F-024 and F-026 to F-032 are fixed. F-025 is not a fault of the app and waits for question 14: skip it, and do not look for a fix.
    - Done: critic round 1, in `docs/fix/critic/B-1.md`.
    - **Next is the grader for round 1.** Read sections C and F of `B-1.md` first. Fix one cause per run, test first, in this order, and note here which are done:
      1. Done: H1 to H4, the lost keyboard focus (F-202).
-     2. **Now:** H5, then H6 in a run of its own. They have different causes, so each gets a new row in `scripts/fix/causes.mjs` (next free id F-203) with `critic B-1` as its source; then rerun `backlog.mjs`. H5 is in the `PickDay` sheet in `src/components/train-home.tsx`, H6 in `src/components/ui/select.tsx`. The tests fit in `e2e/large-text.spec.ts`. They are: "Which day?" (F-029) and the Muscle group list (F-024) with 200% text on a phone on its side, 667 × 375 and 740 × 360.
+     2. Done: H5, "Which day?" (F-203).
+        **Now:** H6, the Muscle group list in Create an exercise that starts above the screen. Give it a new row in `scripts/fix/causes.mjs` (next free id F-204) with `critic B-1` as its source, as F-203 has, then run `backlog.mjs`. The code is in `src/components/ui/select.tsx`; section F of `B-1.md` suggests `position="popper"`. The test fits in `e2e/large-text.spec.ts`, beside F-203: 200% text at 667 × 375 and 740 × 360, asking that the open list lies on screen and that every option can be scrolled into view. `e2e/targets.spec.ts` shows how to open the list. F-024, F-003 and F-012 must still pass, because they look at the same list.
      3. H7, Trends with fewer than five logged days (F-018).
      4. H8, the cooked weight on a recipe at 360 px and 200% text (F-031). Name Profile's cut macro fields in the title of F-075, which is phase D.
    - Then critic round 2, written to `docs/fix/critic/B-2.md`, with `B-1.md` as the model. The critic judges only: no change in `src/` or to a committed test. It must list at least five missed problems with proof, or say that none were found, which ends the rounds early. At most four rounds. After the rounds comes the Gate B line. It needs Kristian's answers to question 14 (F-025) and question 15 (the repros on the Vercel preview). Do not write FAIL only because those answers are missing.
@@ -1012,10 +1023,10 @@ Only `measure --save` writes `docs/fix/baseline.json`; never edit it by hand. Te
 
 ```
 Phase: B (gates 0, L and A passed)
-Rows: 44 fixed / 0 red / 158 open / 0 wontfix (of 202), grouping approved and frozen
-This run: F-202 fixed (the lost keyboard focus, H1 to H4 of critic round B-1; 20 failing tests → 0)
+Rows: 45 fixed / 0 red / 158 open / 0 wontfix (of 203), grouping approved and frozen
+This run: F-203 fixed ("Which day?" with 200% text on a phone on its side, H5 of critic round B-1; days out of reach 42 → 0)
 Baseline: no count changed
-CI: ba15059 fully green; not run yet on this run's commits
-Next: the grader for round 1 goes on with H5 ("Which day?" with 200% text on a phone on its side), then H6, H7 and H8
+CI: 8063d37 fully green; not run yet on this run's commits
+Next: the grader for round 1 goes on with H6 (the Muscle group list with 200% text on a phone on its side), then H7 and H8
 Blocked: Gate B, until Kristian answers questions 14 (F-025) and 15 (the repros on the Vercel preview). The critic rounds can go on
 ```
