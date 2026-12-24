@@ -41,3 +41,16 @@ All 20 tests failed; only signing in passed.
       each: expect(locator).toBeFocused() failed
       Expected: focused
       Received: inactive
+
+Added for J7 of critic round B-2. Run on 2026-12-24 on the code before that fix (src/ as of 51b1d1f).
+Command: node scripts/fix/shots.mjs F-202 before show-more -g "outline around"
+2 of the 5 tests failed; foods, progress and train passed.
+
+  x  e2e/show-more.spec.ts F-202 the outline around the row that gets the focus on recipes has no gap
+    Error: dark (and light, and strawberry-matcha): where the inside of the row reaches the outside
+      expect(received).toBeNull()
+      Received: {"height": 73, "width": 349, "x": 174, "y": 72}
+  x  e2e/show-more.spec.ts F-202 the outline around the row that gets the focus on exercise has no gap
+    Error: dark (and light, and strawberry-matcha): where the inside of the row reaches the outside
+      expect(received).toBeNull()
+      Received: {"height": 89, "width": 349, "x": 334, "y": 88}

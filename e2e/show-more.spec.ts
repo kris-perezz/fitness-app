@@ -86,6 +86,45 @@ function sidesOf(button: Element) {
   return { ...colours, seen };
 }
 
+/**
+ * Spreads from the middle of a picture over every pixel that is not the focus colour, and returns
+ * where it reaches the edge. Pixels see round corners, which the boxes of the elements do not.
+ */
+async function leakFrom(png: string) {
+  const image = new Image();
+  image.src = `data:image/png;base64,${png}`;
+  await image.decode();
+  const { width, height } = image;
+  const canvas = Object.assign(document.createElement("canvas"), { width, height });
+  const paint = canvas.getContext("2d", { willReadFrequently: true })!;
+  const probe = document.body.appendChild(document.createElement("div"));
+  const pixel = (token: string) => {
+    probe.style.color = `var(${token})`;
+    paint.fillStyle = getComputedStyle(probe).color;
+    paint.fillRect(0, 0, 1, 1);
+    return paint.getImageData(0, 0, 1, 1).data;
+  };
+  const [ring, card] = [pixel("--ring"), pixel("--card")];
+  probe.remove();
+  paint.drawImage(image, 0, 0);
+  const { data } = paint.getImageData(0, 0, width, height);
+  const far = (at: number, colour: Uint8ClampedArray) =>
+    Math.hypot(...[0, 1, 2].map((channel) => data[at + channel] - colour[channel]));
+
+  const seen = new Uint8Array(width * height);
+  const next = [Math.floor(height / 2) * width + Math.floor(width / 2)];
+  while (next.length > 0) {
+    const at = next.pop()!;
+    // Nearer to the focus colour than to the card, because the edge of a curve is a mix of both.
+    if (seen[at] || far(at * 4, ring) < far(at * 4, card)) continue;
+    seen[at] = 1;
+    const [x, y] = [at % width, Math.floor(at / width)];
+    if (x === 0 || y === 0 || x === width - 1 || y === height - 1) return { x, y, width, height };
+    next.push(at - 1, at + 1, at - width, at + width);
+  }
+  return null;
+}
+
 for (const view of VIEWS) {
   test(`F-032 Show more on ${view} has a line above it and none on its other sides`, async ({ page }) => {
     await page.goto(SCREENS[view], { waitUntil: "networkidle" });
@@ -140,5 +179,33 @@ for (const view of VIEWS) {
     }, shown);
     expect.soft(top, "first new row starts on screen").toBeGreaterThanOrEqual(0);
     expect.soft(bottom, "first new row ends on screen").toBeLessThanOrEqual(0);
+  });
+
+  test(`F-202 the outline around the row that gets the focus on ${view} has no gap`, async ({ page }) => {
+    await page.goto(SCREENS[view], { waitUntil: "networkidle" });
+    await page.locator("main:not([aria-busy])").waitFor();
+    await page.addStyleTag({ content: "*{transition:none!important}" });
+    const more = page.getByRole("button", { name: /^Show \d+ more$/ });
+    await expect(more).toBeVisible();
+    while (await more.isVisible()) await more.press("Enter");
+
+    const focused = page.locator("main :focus");
+    await expect(focused).toHaveCount(1);
+    for (const theme of THEMES) {
+      await page.evaluate(
+        ([all, name]) => {
+          document.documentElement.classList.remove(...all);
+          document.documentElement.classList.add(name as string);
+        },
+        [THEMES, theme] as const,
+      );
+      await shot(page, `${view}-outline-${theme}`);
+      const box = (await focused.boundingBox())!;
+      const picture = await page.screenshot({
+        clip: { x: box.x - 4, y: box.y - 4, width: box.width + 8, height: box.height + 8 },
+      });
+      const gap = await page.evaluate(leakFrom, picture.toString("base64"));
+      expect.soft(gap, `${theme}: where the inside of the row reaches the outside`).toBeNull();
+    }
   });
 }
