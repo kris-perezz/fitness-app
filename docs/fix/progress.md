@@ -812,6 +812,17 @@ Protection of main (2026-12-22): Kristian confirmed that GitHub requires a pull 
   - Gate B still has to run the repro of B-06 on the Vercel preview.
   - Browser suite all green in its two parts (175 and 72, sign-in counted in both). `npm test` 249 pass, type check and `check:ui` clean, lint 0 errors and the same 27 warnings, coverage and guard pass.
 
+- F-027, today after midnight (2026-12-23): from 00:00 to 04:00 all four calendars now mark the app's day as today, not the device's date (test a810141, fix 3775e24). Bug B-11.
+  - `Calendar` in `src/components/ui/calendar.tsx` now requires `today`, so a new calendar without it fails the type check. All four calendars pass the same day they already used to switch off later days.
+  - Red proof in `docs/fix/red/F-027.txt`: all four tests failed on the old code. They are in `e2e/today.spec.ts` and run in the zone `Asia/Dhaka`, where the frozen moment is 02:00 on 23 December. They ask that exactly one day is marked, ringed and read out as today, that it is 22 December, and that it can be pressed.
+  - On the old code the three calendars that are part of a page looked right just after loading and only went wrong after paging a month away and back. The likely reason: the page keeps the marks the server drew, and here the server's date was still the 22nd. So the test looks before and after paging. Keep this in mind for any test of something that depends on the browser's clock or zone.
+  - `measure` does not count CNT-03; the tests and the pictures in `docs/fix/shots/F-027/` are the proof. Train after the fix, and Which day? before and after, were looked at.
+  - Not covered: widths other than phone, themes other than the system's, and a calendar left open while the clock passes 04:00.
+  - Gate B still has to run the repro of B-11 on the Vercel preview.
+  - Browser suite all green in its two parts (175 and 76, sign-in counted in both). `measure` gave "baseline: ok, 0 lower". `npm test` 249 pass, type check and `check:ui` clean, lint 0 errors and the same 27 warnings, coverage and guard pass.
+
+- CI on d56735c (2026-12-23, run 51519674338, the first with F-022 and with the frame-time test skipped): `checks` and `measure` green; `test:e2e` was still running when this was written, so its result has to be read again.
+
 ## Gate lines
 
 GATE 0: AWAITING KRISTIAN 2026-12-22 Not every suite is green: four browser tests fail on two real app faults (question 5), and on GitHub a fifth failed by 0.1 ms (question 7). Everything else passed: coverage 825/825 mapped; baseline committed and matched on this PC and on GitHub; both scratch commits refused and reverted (docs/fix/red/gate0-guard.txt); guard, unit tests, lint, types and check:ui green on this PC and in CI run 51154902763 on 393cf8d. Kristian must confirm: (1) the backlog grouping, question 3; (2) how the four known failures count, question 5; (3) how to treat the frame-time test, question 7; (4) in GitHub settings, that main requires a pull request and blocks force pushes and deletion, leaving `ci` not required until it is green.
@@ -849,9 +860,8 @@ Gates 0, L and A have passed. Phase B is next. What Kristian decided for Gate A 
 
 1. First read the CI result of the newest pushed commit (steps below). The last fully green one is 1477507. CI skips the frame-time test from a9f7b63 on, so any red there is new.
 2. **Now: phase B, one row per run.**
-   - F-017 to F-023, F-028 and F-029 are fixed. **Next is F-027 (bug B-11):** from 00:00 to 04:00 the app still counts the day before as today, but the calendars put today's ring on the browser's date, which is a disabled day, and the real app day has no mark. Cause: no `<Calendar>` gets a `today`, so the calendar library uses the browser's clock. There are four: one in `month-log.tsx`, one in `progress-home.tsx` and two in `train-home.tsx` (the month calendar and "Which day?"). Each already has the app day as `today`, used in `disabled={{ after: toDate(today) }}`, so `today={toDate(today)}` beside it is the likely fix; not tried yet. Consider making the prop required in `src/components/ui/calendar.tsx`, so a new calendar cannot forget it.
-   - The test for F-027: set `timezoneId` to `Asia/Dhaka`, where the suite's frozen moment is 02:00, and load the page twice, because the server learns the zone from a cookie (not tried yet, see F-197). Ask on all four calendars that the one day marked as today is the app day, can be pressed and has the ring. `today.spec.ts` and `calendar.spec.ts` hold related tests. `measure` does not count CNT-03, so the test and pictures are the proof.
-   - After that: **F-030, which is mostly done already.** The F-021 fix brought all seven weekdays back at 200% text. What is left of bug B-14 is the ring legend above the month calendar, which does not wrap ("Fat" is cut, the 1 left under A11Y-06 on `logmonth`). Take its red proof from the legend and the width of the page, and check that the rings do not cover the numbers below them. Then follow the order of `backlog.md`. Gate B also needs each repro run on the Vercel preview.
+   - F-017 to F-023 and F-027 to F-029 are fixed. **Next is F-030 (bug B-14), which is mostly done already.** The F-021 fix brought all seven weekdays back at 200% text. What is left is the ring legend above the month calendar in `src/components/month-log.tsx` (the `strictMode` block with `RING_LEGEND`), which does not wrap: "Fat" is cut, the 1 left under A11Y-06 on `logmonth`. `flex-wrap` on that row is the likely fix; not tried yet. Take its red proof from the legend and the width of the page, in `e2e/large-text.spec.ts`, and check that the rings do not cover the numbers below them.
+   - After that, in the order of `backlog.md`: F-031, F-024, F-025, F-026 and F-032. Then Gate B, which also needs each repro run on the Vercel preview.
    - For a row that already exists, `backlog.mjs` keeps the `test` column as it is: after changing `causes.mjs`, edit that column in `backlog.md` by hand.
    - If the F-006 test in `e2e/account.spec.ts` fails again, read its entry in the run log first.
 3. A good order of work: run the new test and keep its output, make the fix, run the test again, and only then commit the test and the fix, one after the other. That way a wrong assertion is found before it is committed. Settle how the test is split up before that first run. To see old code again, commit first, then use `git restore --source=<hash> -- src` and undo it with `git restore -- src`. `git stash`, `sed -i` and calling `eslint` directly are denied (`npm run lint` works).
@@ -896,10 +906,10 @@ Only `measure --save` writes `docs/fix/baseline.json`; never edit it by hand. Te
 
 ```
 Phase: B (gates 0, L and A passed)
-Rows: 37 fixed / 0 red / 164 open / 0 wontfix (of 201), grouping approved and frozen
-This run: F-022 fixed (chart labels can be read in the dark theme)
-Baseline: COL-01 in dark down by 56 on four views, now 0 everywhere; no count went up
-CI: on 2096621 red only on the frame-time test; not run yet on 2270b7f or this run's commits
-Next: F-027, today's ring in the calendars from 00:00 to 04:00
+Rows: 38 fixed / 0 red / 163 open / 0 wontfix (of 201), grouping approved and frozen
+This run: F-027 fixed (after midnight, today's ring stays on the day the app logs to)
+Baseline: no count changed; measure does not count CNT-03
+CI: on d56735c checks and measure green, test:e2e still running; not run yet on this run's commits
+Next: F-030, the ring legend above the month calendar at 200% text
 Blocked: nothing
 ```
