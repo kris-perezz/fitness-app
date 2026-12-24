@@ -1,8 +1,111 @@
-import { test, expect } from "./test";
-import { OVERLAYS } from "../scripts/fix/measure/overlays.mjs";
+import { test, expect, type Locator, type Page } from "./test";
+import { MESSAGES, OVERLAYS } from "../scripts/fix/measure/overlays.mjs";
 import { SCREENS } from "../scripts/fix/measure/screens.mjs";
 import { open } from "./press";
 import { shot } from "./shots";
+
+const OFFLINE = "You're offline. Changes won't save.";
+const notice = (within: Page | Locator) => within.getByRole("status").filter({ hasText: OFFLINE });
+
+/** Whole, on screen and with nothing drawn over it. */
+async function expectShown(shown: Locator) {
+  await expect(shown, "the notice").toBeInViewport({ ratio: 1, timeout: 3000 });
+  const covered = () =>
+    shown.evaluate((el) => {
+      const { x, y, width, height } = el.getBoundingClientRect();
+      return !el.contains(document.elementFromPoint(x + width / 2, y + height / 2));
+    });
+  await expect.poll(covered, { message: "covered" }).toBe(false);
+}
+
+for (const view of Object.keys(SCREENS) as (keyof typeof SCREENS)[]) {
+  test(`F-033 ${view} says that the app is offline until the connection is back`, async ({ page, context }) => {
+    await open(page, SCREENS[view]);
+    await expect(notice(page), "while online").toHaveCount(0);
+    // A screen reader announces only what changes inside a region that was already there.
+    await expect.soft(page.locator("[role=status]:empty").first(), "the empty region").toBeAttached({ timeout: 1000 });
+
+    await context.setOffline(true);
+    await shot(page, view);
+    await expectShown(notice(page));
+    const box = (await notice(page).boundingBox())!;
+    const content = (await page.locator("main").boundingBox())!;
+    expect(box.y + box.height, "clear of the page's content").toBeLessThanOrEqual(content.y);
+
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    await expectShown(notice(page));
+    await context.setOffline(false);
+    await expect(notice(page), "back online").toHaveCount(0);
+  });
+}
+
+const SHEETS = [
+  "addsheet",
+  "entrydrawer",
+  "foodsave",
+  "newrecipe",
+  "addingredient",
+  "deleterecipeconfirm",
+  "whichday",
+  "weighin",
+  "exercisepicker",
+] as const;
+
+for (const view of SHEETS) {
+  test(`F-033 ${view} says inside the sheet that the app is offline, and keeps what was typed`, async ({ page, context }) => {
+    const { on, press, area } = OVERLAYS[view];
+    await open(page, SCREENS[on as keyof typeof SCREENS]);
+    for (const target of press) await target(page).click();
+    const sheet: Locator = area(page);
+    await expect(sheet).toBeVisible();
+    const field = sheet.locator("input:not([type=file], [type=date]):visible").first();
+    const typed = (await field.count()) > 0;
+    if (typed) await field.fill("12");
+
+    await context.setOffline(true);
+    await shot(page, view);
+    await expectShown(notice(sheet));
+    if (typed) await expect(field, "what was typed").toHaveValue("12");
+
+    await context.setOffline(false);
+    await expect(notice(sheet), "back online").toHaveCount(0);
+    if (typed) await expect(field, "what was typed").toHaveValue("12");
+  });
+}
+
+test("F-033 the offline notice shows in full at 200% text on a narrow phone", async ({ page, context }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  for (const view of ["addsheet", "deleterecipeconfirm"] as const) {
+    const { on, press, area } = OVERLAYS[view];
+    await open(page, SCREENS[on as keyof typeof SCREENS]);
+    await page.evaluate(() => void (document.documentElement.style.fontSize = "200%"));
+    await context.setOffline(true);
+    await expectShown(notice(page));
+    await shot(page, `${on}-200`);
+    for (const target of press) await target(page).click();
+    await expectShown(notice(area(page)));
+    await shot(page, `${view}-200`);
+    await context.setOffline(false);
+  }
+});
+
+test("F-033 a pop-up message does not hide the offline notice", async ({ page, context }) => {
+  const { on, press, area, undo } = MESSAGES.toast;
+  await open(page, SCREENS[on as keyof typeof SCREENS]);
+  for (const target of press) await target(page).click();
+  try {
+    await context.setOffline(true);
+    await expectShown(notice(page));
+    const above = (await notice(page).boundingBox())!;
+    const bottom = above.y + above.height;
+    await expect.poll(async () => (await area(page).boundingBox())!.y, { message: "top of the message" }).toBeGreaterThanOrEqual(bottom);
+    await shot(page, "toast");
+  } finally {
+    // The delete is sent when the page closes, and the weigh-in must survive.
+    await undo(page).click();
+    await expect(area(page)).toBeHidden();
+  }
+});
 
 for (const view of ["addsheet", "foodsave", "addingredient"] as const) {
   for (const catalog of ["Health Canada", "Open Food Facts"]) {

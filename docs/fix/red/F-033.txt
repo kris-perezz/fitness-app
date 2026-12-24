@@ -1,0 +1,60 @@
+F-033, output of the new tests on the app without the notice (2026-12-24). Shortened: every test fails for the same reason.
+All 25 tests failed. The last check of the 14 screen tests, that the notice is clear of the page's content, was reworded
+after this run (it compared with a heading that some screens do not have); no test got that far here.
+
+> playwright test --project=phone offline -g F-033
+
+Running 26 tests using 1 worker
+
+  ok  1 [setup] › e2e\auth.setup.ts:3:6 › sign in and set targets (1.4s)
+  x   2 F-033 log says that the app is offline until the connection is back (5.9s)
+  x   3 F-033 logmonth says that the app is offline until the connection is back (5.9s)
+  x   4 F-033 foods says that the app is offline until the connection is back (5.9s)
+  x   5 F-033 recipes says that the app is offline until the connection is back (5.9s)
+  x   6 F-033 recipe says that the app is offline until the connection is back (5.9s)
+  x   7 F-033 goals says that the app is offline until the connection is back (5.9s)
+  x   8 F-033 progress says that the app is offline until the connection is back (6.1s)
+  x   9 F-033 trends says that the app is offline until the connection is back (5.9s)
+  x  10 F-033 train says that the app is offline until the connection is back (6.1s)
+  x  11 F-033 workout says that the app is offline until the connection is back (6.0s)
+  x  12 F-033 exercise says that the app is offline until the connection is back (6.0s)
+  x  13 F-033 privacy says that the app is offline until the connection is back (5.9s)
+  x  14 F-033 terms says that the app is offline until the connection is back (5.9s)
+  x  15 F-033 notfound says that the app is offline until the connection is back (5.9s)
+  x  16 F-033 addsheet says inside the sheet that the app is offline, and keeps what was typed (4.9s)
+  x  17 F-033 entrydrawer says inside the sheet that the app is offline, and keeps what was typed (5.0s, run again on its own
+        because its first run stopped at a date field that the test could not fill)
+  x  18 F-033 foodsave says inside the sheet that the app is offline, and keeps what was typed (5.0s)
+  x  19 F-033 newrecipe says inside the sheet that the app is offline, and keeps what was typed (5.1s)
+  x  20 F-033 addingredient says inside the sheet that the app is offline, and keeps what was typed (5.0s)
+  x  21 F-033 deleterecipeconfirm says inside the sheet that the app is offline, and keeps what was typed (5.0s)
+  x  22 F-033 whichday says inside the sheet that the app is offline, and keeps what was typed (5.2s)
+  x  23 F-033 weighin says inside the sheet that the app is offline, and keeps what was typed (5.2s)
+  x  24 F-033 exercisepicker says inside the sheet that the app is offline, and keeps what was typed (5.0s)
+  x  25 F-033 the offline notice shows in full at 200% text on a narrow phone (4.2s)
+  x  26 F-033 a pop-up message does not hide the offline notice (6.7s)
+
+  1) F-033 log says that the app is offline until the connection is back
+
+    Error: the empty region
+    expect(locator).toBeAttached() failed
+    Locator: locator('[role=status]:empty').first()
+    Expected: attached
+    Timeout: 1000ms
+    Error: element(s) not found
+
+    Error: the notice
+    expect(locator).toBeInViewport() failed
+    Locator: getByRole('status').filter({ hasText: 'You\'re offline. Changes won\'t save.' })
+    Expected: in viewport
+    Timeout: 3000ms
+    Error: element(s) not found
+
+  F-033 entrydrawer says inside the sheet that the app is offline, and keeps what was typed
+
+    Error: the notice
+    expect(locator).toBeInViewport() failed
+    Locator: getByRole('dialog').filter({ has: getByLabel('Day') }).getByRole('status').filter({ hasText: 'You\'re offline. Changes won\'t save.' })
+    Expected: in viewport
+    Timeout: 3000ms
+    Error: element(s) not found
