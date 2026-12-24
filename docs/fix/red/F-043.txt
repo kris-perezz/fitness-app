@@ -1,0 +1,31 @@
+F-043, the final tests on the old code (src/ as of 1dce9e2). Shortened: only the messages and values.
+The other test in the count is the sign-in. The three tests at 200% text pass on the old code, because the buttons
+grow with the text (32 px becomes 64). They only guard that size and prove nothing about the fix.
+
+Command: node scripts/fix/shots.mjs F-043 before targets -g F-043 --workers=6 --fully-parallel --reporter=list
+
+  ok 1 [setup] e2e\auth.setup.ts:3:6 sign in and set targets (1.3s)
+  ok 7 [phone] e2e\targets.spec.ts:420:7 F-043 the button on the 404 page is 44 px at 200% text (4.1s)
+  ok 5 [phone] e2e\targets.spec.ts:390:9 F-043 the buttons of the confirmation behind Delete recipe are 44 px at 200% text (4.5s)
+  ok 6 [phone] e2e\targets.spec.ts:390:9 F-043 the buttons of the confirmation behind Remove an exercise are 44 px at 200% text (4.6s)
+  x  4 [phone] e2e\targets.spec.ts:420:7 F-043 the button on the 404 page is 44 px at 100% text (4.6s)
+  x  2 [phone] e2e\targets.spec.ts:390:9 F-043 the buttons of the confirmation behind Delete recipe are 44 px at 100% text (4.8s)
+  x  3 [phone] e2e\targets.spec.ts:390:9 F-043 the buttons of the confirmation behind Remove an exercise are 44 px at 100% text (4.8s)
+
+F-043 the buttons of the confirmation behind Delete recipe are 44 px at 100% text
+    Error: height of Cancel    Expected: >= 44  Received: 32
+    Error: around Cancel       Expected: []     Received: -21,-21  -21,21  0,-21  0,21  21,-21  21,21
+    Error: height of Delete    Expected: >= 44  Received: 32
+    Error: around Delete       Expected: []     Received: the same six points
+
+F-043 the buttons of the confirmation behind Remove an exercise are 44 px at 100% text
+    (the messages about Cancel are missing: the kept output is cut there)
+    Error: height of Remove    Expected: >= 44  Received: 32
+    Error: around Remove       Expected: []     Received: the same six points
+
+F-043 the button on the 404 page is 44 px at 100% text
+    Error: height       Expected: >= 44  Received: 32
+    Error: around it    Expected: []     Received: the same six points
+
+  3 failed
+  4 passed (17.0s)

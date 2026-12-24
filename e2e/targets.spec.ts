@@ -375,6 +375,65 @@ for (const text of [100, 200]) {
   });
 }
 
+// Only ever cancelled, so the test data stays as it is.
+const CONFIRMATIONS = {
+  "Delete recipe": OVERLAYS.deleterecipeconfirm,
+  "Remove an exercise": {
+    on: "workout",
+    press: [(page: Page) => page.getByRole("button", { name: /^Remove / }).first()],
+    area: OVERLAYS.deleterecipeconfirm.area,
+  },
+};
+
+for (const text of [100, 200]) {
+  for (const [name, where] of Object.entries(CONFIRMATIONS)) {
+    test(`F-043 the buttons of the confirmation behind ${name} are 44 px at ${text}% text`, async ({ page }) => {
+      const dialog = await open(page, where);
+      await resize(page, text);
+      await page.waitForTimeout(400);
+      const cancel = dialog.getByRole("button", { name: "Cancel", exact: true });
+      await shot(page, `${name.toLowerCase().replaceAll(" ", "-")}-${text}`);
+
+      const buttons = await dialog.getByRole("button").all();
+      expect.soft(buttons.length, "buttons").toBe(2);
+      for (const button of buttons) {
+        const label = await button.textContent();
+        const { x, width, height } = await box(button);
+        expect.soft(height, `height of ${label}`).toBeGreaterThanOrEqual(TARGET);
+        expect.soft(width, `width of ${label}`).toBeGreaterThanOrEqual(TARGET);
+        expect.soft(x, `left side of ${label}`).toBeGreaterThanOrEqual(0);
+        expect.soft(x + width, `right side of ${label}`).toBeLessThanOrEqual(page.viewportSize()!.width);
+        expect.soft(await missed(button, "button"), `around ${label}`).toEqual([]);
+      }
+      const [one, other] = await Promise.all(buttons.map(box));
+      const across = Math.max(other.x - one.x - one.width, one.x - other.x - other.width);
+      const down = Math.max(other.y - one.y - one.height, one.y - other.y - other.height);
+      expect.soft(Math.max(across, down), "room between the buttons").toBeGreaterThanOrEqual(8);
+
+      await cancel.evaluate((node) => node.scrollIntoView({ block: "center" }));
+      const { x, y, width } = await box(cancel);
+      await page.touchscreen.tap(x + width / 2, y + 2);
+      await expect(dialog).toBeHidden();
+    });
+  }
+
+  test(`F-043 the button on the 404 page is 44 px at ${text}% text`, async ({ page }) => {
+    const main = await open(page, { on: "notfound", press: [], area: (page) => page.locator("main") });
+    await resize(page, text);
+    await page.waitForTimeout(400);
+    const link = main.getByRole("link", { name: "Go to Food", exact: true });
+    await shot(page, `notfound-${text}`);
+    const size = await box(link);
+    expect.soft(size.height, "height").toBeGreaterThanOrEqual(TARGET);
+    expect.soft(size.width, "width").toBeGreaterThanOrEqual(TARGET);
+    expect.soft(await missed(link, "a"), "around it").toEqual([]);
+
+    const { x, y, width } = await box(link);
+    await page.touchscreen.tap(x + width / 2, y + 2);
+    await expect(page).toHaveURL(/\/log/);
+  });
+}
+
 test("F-041 the count of small targets takes in what answers around a control, and nothing else", async ({ page }) => {
   for (const helper of Object.values(shown)) await page.addInitScript(`globalThis.${helper.name} = ${helper}`);
   await page.goto("about:blank");
