@@ -50,8 +50,9 @@ export function ShowMore({ paged }: { paged: Paged<unknown> }) {
           row.tabIndex = -1;
           row.focus({ preventScroll: true });
         }
-        // Pressed again without scrolling, the button was already far below the screen.
-        if (row.getBoundingClientRect().bottom > innerHeight) row.scrollIntoView({ block: "center" });
+        // Below the screen after a second press without scrolling, or behind the bottom nav.
+        const { left, width, bottom } = row.getBoundingClientRect();
+        if (!row.contains(document.elementFromPoint(left + width / 2, bottom - 1))) row.scrollIntoView({ block: "center" });
       }}
     >
       Show {Math.min(paged.hidden, PAGE_SIZE)} more

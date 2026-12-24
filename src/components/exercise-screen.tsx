@@ -178,7 +178,12 @@ export function ExerciseScreen({
           <Card className={SURFACE}>
             <ul>
               {history.visible.map((session) => (
-                <li key={session.date}>
+                // Show more focuses a row that holds no link. The ring is inside, as on Item, or the
+                // card's round corners would cut it.
+                <li
+                  key={session.date}
+                  className="rounded-lg outline-none focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:ring-inset"
+                >
                   <Item size="sm" className="rounded-none px-4 py-3">
                     <ItemContent className="min-w-0">
                       <ItemTitle className="font-normal">{dayTitle(session.date, todayDate())}</ItemTitle>
