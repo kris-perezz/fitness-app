@@ -748,6 +748,18 @@ Protection of main (2026-12-22): Kristian confirmed that GitHub requires a pull 
 
 - CI (2026-12-23): the newest result is still b66e431 (run 51491047799), fully green. GitHub had no run for a01086c when this was written.
 
+- F-018, today's bar on Trends (2026-12-23): it is now an outline without a fill, and the caption says "Outlined bar is today so far" (test defa779, fix d4fac71). Bug B-02.
+  - The bar used to be faded. A faded bar looks lighter in light and strawberry, but darker in dark, so no word about lightness could be true everywhere. An outline also marks today by shape, as rule COL-03 asks.
+  - The change is in `src/components/day-bars.tsx`, which draws both charts, and the caption in `trends-screen.tsx`.
+  - Red proof in `docs/fix/red/F-018.txt`. The test in `e2e/colour.spec.ts` checks the caption, the hollow bar and its outline at 3:1, for both charts in all three themes, at phone width only. The check that earlier days are solid was not seen failing, so it is only a guard.
+  - Counts: COL-02 on `trends` fell from 4 to 2 in light and from 2 to 0 in strawberry, because the faded bar was under 3:1. That was part of F-105, which stays open for the rest. None up. CNT-07 and COL-03 are not counted by `measure`; the test is their proof.
+  - Pictures in `docs/fix/shots/F-018/`; dark before and after, and strawberry after, were looked at. The Gate A pictures of Trends show the older bar.
+  - Read from the code and not checked: with fewer than five logged days no chart is drawn, but the notes about the dashed line and today's bar still appear. No row was looked up for it; a phase B critic round should judge it.
+  - Gate B still has to run the repro of B-02 on the Vercel preview.
+  - Browser suite all green in its two parts (142 and 72, sign-in counted in both). `npm test` 246 pass, type check and `check:ui` clean, lint 0 errors and the same 27 warnings, coverage and guard pass.
+
+- CI on 8427a5f (2026-12-23, run 51506910948, the first with F-017): `checks` and `measure` green; `test:e2e` was still running when this was written, so its result has to be read again.
+
 ## Gate lines
 
 GATE 0: AWAITING KRISTIAN 2026-12-22 Not every suite is green: four browser tests fail on two real app faults (question 5), and on GitHub a fifth failed by 0.1 ms (question 7). Everything else passed: coverage 825/825 mapped; baseline committed and matched on this PC and on GitHub; both scratch commits refused and reverted (docs/fix/red/gate0-guard.txt); guard, unit tests, lint, types and check:ui green on this PC and in CI run 51154902763 on 393cf8d. Kristian must confirm: (1) the backlog grouping, question 3; (2) how the four known failures count, question 5; (3) how to treat the frame-time test, question 7; (4) in GitHub settings, that main requires a pull request and blocks force pushes and deletion, leaving `ci` not required until it is green.
@@ -783,9 +795,9 @@ Run `node scripts/fix/coverage.mjs`. Stage the files, then run `node scripts/fix
 
 Gates 0, L and A have passed. Phase B is next. What Kristian decided for Gate A is in question 13.
 
-1. First read the CI result of the newest pushed commit (steps below). It was fully green on b66e431. The frame-time test of question 10 may be red.
+1. First read the CI result of the newest pushed commit (steps below). On 8427a5f `test:e2e` (check run 159178723490) was still running, so read that too. The last fully green one is b66e431. The frame-time test of question 10 may be red.
 2. **Now: phase B, one row per run.**
-   - F-017 and F-023 are fixed. **Next is F-018 (bug B-02):** the caption under two charts on Trends says "Lighter bar is today so far", but in dark today's bar is the darkest. The bar is drawn in `src/components/day-bars.tsx` and the caption in `src/components/trends-screen.tsx`. The repro is in `docs/strict-review/bugs.md`. After that follow the order of `backlog.md`: F-019, F-020 and so on. Gate B also needs each repro run on the Vercel preview.
+   - F-017, F-018 and F-023 are fixed. **Next is F-019 (bug B-03):** the set form on a workout enables "Add set" for values the server refuses: 8.5 or 999 reps, "abc" as load, and "abc" or 11 as "Reps left". `ready` in `src/components/train-screen.tsx` (about line 782) checks only that reps are above 0 and that a load is filled in. The server's rules and messages are in `src/app/training-actions.ts` (about lines 349 to 361). Two messages are wrong: "Reps must be 0 to 200" for 8.5, where whole numbers are the rule, and "RIR" for the field labelled "Reps left". The repro with its table of values is in `docs/strict-review/bugs.md`. One set of rules that the form and the server both use would keep them the same; it can have a unit test beside the browser test. Check that the form for changing a set follows the same rules. After that follow the order of `backlog.md`: F-020 and so on. Gate B also needs each repro run on the Vercel preview.
    - For a row that already exists, `backlog.mjs` keeps the `test` column as it is: after changing `causes.mjs`, edit that column in `backlog.md` by hand.
    - If the F-006 test in `e2e/account.spec.ts` fails again, read its entry in the run log first.
 3. A good order of work: run the new test and keep its output, make the fix, run the test again, and only then commit the test and the fix, one after the other. That way a wrong assertion is found before it is committed. Settle how the test is split up before that first run. To see old code again, commit first, then use `git restore --source=<hash> -- src` and undo it with `git restore -- src`. `git stash`, `sed -i` and calling `eslint` directly are denied (`npm run lint` works).
@@ -830,10 +842,10 @@ Only `measure --save` writes `docs/fix/baseline.json`; never edit it by hand. Te
 
 ```
 Phase: B (gates 0, L and A passed)
-Rows: 29 fixed / 0 red / 172 open / 0 wontfix (of 201), grouping approved and frozen
-This run: F-017 fixed (A11Y-06 on workout 27 → 1, on the set form 7 → 1)
+Rows: 30 fixed / 0 red / 171 open / 0 wontfix (of 201), grouping approved and frozen
+This run: F-018 fixed (COL-02 on trends 4 → 2 in light, 2 → 0 in strawberry)
 Baseline: 2 counts lower, none higher
-CI: fully green on b66e431; not run yet on this run's commits
-Next: F-018, the caption about today's bar on Trends
+CI: checks and measure green on 8427a5f, test:e2e still running there; not run yet on this run's commits
+Next: F-019, the set form accepts values the server refuses
 Blocked: F-191 on question 10
 ```
