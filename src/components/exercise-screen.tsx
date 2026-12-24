@@ -10,7 +10,6 @@ import {
   MIN_LIFT_SESSIONS,
   PLOT_REP_LIMIT,
   REP_CAP,
-  hasRepBand,
   setSummary,
   type Exercise,
   type LiftPoint,
@@ -86,7 +85,8 @@ export function ExerciseScreen({
 
   const plottable = points.filter(hasLiftValue);
   const enough = enoughSessions(points);
-  const showRepBand = hasRepBand(points);
+  // The chart joins these across the sessions between them, so two make a line and one is only a dot.
+  const longSessions = points.filter((p) => p.repBand !== null).length;
   const byReps = repsOnly(points);
   const marks = points.map((p) => (byReps ? p.reps : p.e1rm)).filter((v): v is number => v !== null);
   const show = (v: number) => (byReps ? `${v} reps` : `${trim(toDisplay(v, unit))} ${unit}`);
@@ -166,10 +166,11 @@ export function ExerciseScreen({
               <LiftChart points={points} unit={unit} />
             )}
 
-            {showRepBand && enough && (
+            {longSessions > 0 && enough && (
               <p className="mt-2 text-xs text-muted-foreground">
-                The dashed line is sets of {REP_CAP + 1} to {PLOT_REP_LIMIT} reps, kept separate because an estimated max
-                from a long set is not comparable to one from a heavy set.
+                {longSessions === 1 ? "The separate dot is a set" : "The dashed line is sets"} of {REP_CAP + 1} to{" "}
+                {PLOT_REP_LIMIT} reps, kept separate because an estimated max from a long set is not comparable to one
+                from a heavy set.
               </p>
             )}
           </Card>
