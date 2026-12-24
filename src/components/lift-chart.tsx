@@ -6,6 +6,7 @@ import { CartesianGrid, Line, LineChart, XAxis, YAxis } from "recharts";
 import { CHART_CLASS, MEASURE_TICKS, SERIES, TOOLTIP, X_AXIS, Y_AXIS, dayStamp, dayTick, measureDomain, stampDay } from "@/lib/chart";
 import { useFinePointer } from "@/lib/pointer";
 import { MAX_PINS, MIN_LIFT_SESSIONS, hasRepBand, repsOnly, shortDate, type LiftPoint } from "@/lib/training";
+import { cn } from "@/lib/utils";
 import { daysBetween, toDisplay, type DisplayUnit } from "@/lib/weight";
 import {
   ChartContainer,
@@ -254,7 +255,8 @@ export function PinnedLiftsChart({ lifts, unit }: { lifts: PinnedLift[]; unit: D
         </p>
       )}
 
-      <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-sm">
+      {/* A margin, though the links bring room of their own: large axis labels reach below the chart. */}
+      <ul className="mt-2 flex flex-wrap gap-x-4 text-sm">
         {series.map((s) => (
           <li key={s.id} className="flex items-center gap-2">
             <span
@@ -263,11 +265,10 @@ export function PinnedLiftsChart({ lifts, unit }: { lifts: PinnedLift[]; unit: D
             />
             <Link
               href={`/exercise/${s.id}`}
-              className={
-                s.drawn
-                  ? "underline-offset-4 hover:underline"
-                  : "text-muted-foreground underline-offset-4 hover:underline"
-              }
+              className={cn(
+                "inline-flex min-h-11 min-w-11 items-center underline-offset-4 hover:underline",
+                !s.drawn && "text-muted-foreground",
+              )}
             >
               {s.name}
             </Link>

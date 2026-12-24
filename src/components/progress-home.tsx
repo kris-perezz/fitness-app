@@ -389,25 +389,26 @@ export function ProgressHome({
                 {/* The weigh-in sheet keeps the Delete button it always had;
                     this is the shortcut past it for a reading typed wrong. */}
                 <SwipeToDelete onConfirm={() => removeWeighIn(e.date)}>
-                  <Item size="sm" className="rounded-none px-4 py-3 active:bg-accent">
-                    <ItemContent className="min-w-0">
-                      <ItemTitle className="font-normal">{dayTitle(e.date, today)}</ItemTitle>
-                    </ItemContent>
-                    <ItemActions className="shrink-0 gap-3 text-right tabular-nums">
-                      <button
-                        type="button"
-                        onClick={() => openWeighIn(e.date)}
-                        className="text-left"
-                        aria-label={`Edit ${shortDate(e.date)}`}
-                      >
+                  <Item asChild size="sm" className="rounded-none px-4 py-3 active:bg-accent">
+                    <button
+                      type="button"
+                      onClick={() => openWeighIn(e.date)}
+                      className="text-left"
+                      aria-label={`Edit ${shortDate(e.date)}`}
+                    >
+                      {/* No min-w-0: the weight has to move below a day that does not fit beside it. */}
+                      <ItemContent>
+                        <ItemTitle className="font-normal">{dayTitle(e.date, today)}</ItemTitle>
+                      </ItemContent>
+                      <ItemActions className="shrink-0 items-baseline tabular-nums">
                         <span className="text-sm">
                           {toDisplay(e.weightLb, unit).toFixed(1)} {unit}
-                        </span>{" "}
+                        </span>
                         {/* The delta is why the list is worth reading rather than
                             the chart: the chart shows the shape, these are the
                             numbers that made it. Muted, never coloured -- a gain
                             is not a failure and red would say it was (S78). */}
-                        <span className="ml-1 text-xs text-muted-foreground">
+                        <span className="text-xs text-muted-foreground">
                           {/* Converted BEFORE the subtraction, not after: a
                               difference of pounds relabelled kg would be wrong by
                               the conversion factor. */}
@@ -418,8 +419,8 @@ export function ProgressHome({
                               : null,
                           ) ?? "—"}
                         </span>
-                      </button>
-                    </ItemActions>
+                      </ItemActions>
+                    </button>
                   </Item>
                 </SwipeToDelete>
               </li>
