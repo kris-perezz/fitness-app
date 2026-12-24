@@ -1,6 +1,6 @@
 # Fix progress
 
-Phase: B (the 16 proven bugs). Phases 0, L and A are done.
+Phase: C (offline, form validation, tap targets, desktop layout). Phases 0, L, A and B are done.
 
 ## Phase 0 list, in order
 
@@ -1267,6 +1267,18 @@ Protection of main (2026-12-22): Kristian confirmed that GitHub requires a pull 
   - Not covered: a product without nutrition (the same path, by reading), the recipe's sheet and My foods (the same component), a result that is added successfully, a screen reader, a real phone and Safari. The exercise picker's rows still switch off, but their sheet closes at once.
   - Browser suite green in its two parts (272 and 126, sign-in counted in both), run on the final code. `measure` gave "baseline: ok, 0 lower". `npm test` 252 pass, type check and `check:ui` clean, lint 0 errors and 27 warnings, coverage and guard pass.
 
+- CI, read on 2026-12-24: 09bde75 (F-224) is fully green, `ci` included. On 7acebd2 (the first with F-225) `checks` and `measure` are green; `test:e2e` was still running when this was written, so it has to be read again.
+
+- F-226, "Vitamins and minerals" after a label has been read, M6 of critic round B-4 (2026-12-24): the button wraps onto two lines at 200% text on 360 and 320 px, and the step no longer slides sideways (test 43d283b, fix a0ce2f7).
+  - The change is in `LabelStep` in `src/components/food-picker.tsx` only. At 100% text the button is still 28 px high (F-198, phase C, makes it larger).
+  - The made-up label answer and photo of the F-224 tests moved from `e2e/pressed.spec.ts` to `e2e/label.ts`, so both specs use them. No check changed.
+  - Red proof in `docs/fix/red/F-226.txt`: the step slid by 57 px at 320 px, as the critic measured, and by 17 px at 360 px, which the critic had not named.
+  - The test runs without the zoom of a phone. With it, the Food page behind the sheet is wider than the phone at 200% text (F-074, phase D), the phone zooms out, and that hides the fault. Without it, Chrome's scrollbar takes 15 px, so the sheet is 305 px wide where the test says 320.
+  - F-077 stays in phase D: its buttons are other ones and need their own change.
+  - Pictures in `docs/fix/shots/F-226/`; one before and three after the fix were looked at. Also seen there, and left as they were: at 200% text on the narrowest sheet, "150" in Sodium is cut at its edge and the sheet's title reaches the right side, with its arrow out of sight.
+  - `measure` does not open this step; the test is the proof. Not covered: the fields behind the button at large text, themes other than the system's, a real phone and Safari.
+  - Browser suite green in its two parts (273 and 126, sign-in counted in both), run on the final code. `measure` gave "baseline: ok, 0 lower". `npm test` 252 pass, type check and `check:ui` clean, lint 0 errors and 27 warnings, coverage and guard pass.
+
 ## Gate lines
 
 GATE 0: AWAITING KRISTIAN 2026-12-22 Not every suite is green: four browser tests fail on two real app faults (question 5), and on GitHub a fifth failed by 0.1 ms (question 7). Everything else passed: coverage 825/825 mapped; baseline committed and matched on this PC and on GitHub; both scratch commits refused and reverted (docs/fix/red/gate0-guard.txt); guard, unit tests, lint, types and check:ui green on this PC and in CI run 51154902763 on 393cf8d. Kristian must confirm: (1) the backlog grouping, question 3; (2) how the four known failures count, question 5; (3) how to treat the frame-time test, question 7; (4) in GitHub settings, that main requires a pull request and blocks force pushes and deletion, leaving `ci` not required until it is green.
@@ -1279,6 +1291,8 @@ GATE A: AWAITING KRISTIAN 2026-12-23 Everything a run can check has passed on ea
 GATE A: FAIL 2026-12-23 Kristian looked at the preview and asked for 12 px between cards where there are 24 (question 12), so F-008 is open again. Kristian keeps the orange Calories ring (question 8). Every other item in the line above is still open, and Kristian has not approved this gate.
 GATE A: AWAITING KRISTIAN 2026-12-23 The cause of the FAIL above is repaired: cards and the two columns of a wide screen are 12 px apart (F-008, a881da8). Checked again on this PC with that change: browser suite green (139 and 72 tests), 246 unit tests pass with the token contrast tests among them, measure gives no count above or below the baseline (so the counts in the first GATE A line still hold), the design-scale lint is on with the same 92 allowed uses, and lint, types, guard and coverage pass. The 42 pictures in docs/fix/shots/A/after were taken again. All four critic rounds are done. F-191 is still open (question 10). CI has not run on a881da8 yet; on 5e85362 it was red only on the frame-time test. The orange Calories ring and the 12 px gap are settled. Kristian must: (1) look at docs/fix/shots/A/before and docs/fix/shots/A/after, or the preview, and say yes to the new look; (2) choose 16 or 24 px for the sides of sheets, which are 20 px now; (3) accept the square marks on calendar days (docs/fix/shots/F-012/after); (4) accept the smaller rings on the month screen, 40 px instead of 48 (docs/fix/shots/F-009/after); (5) answer question 10, the frame-time test; (6) answer question 11, the strict mode colours; (7) accept that strawberry's green is the locked #4e6d1e, that amber text in light and strawberry is brownish (F-193), that text fields and toggles have a clearer edge (F-196), and that chart bars have square ends (F-012).
 GATE A: PASS 2026-12-23 Kristian wrote "Approve gate A" (question 13). The checks in the line above hold, and CI is fully green on b66e431 (checks, measure, test:e2e and ci). F-191 stays open on question 10 and does not hold up phase B.
+
+GATE B: PASS 2026-12-24 Of the 16 proven bugs, 15 are fixed (F-017 to F-024 and F-026 to F-032) with red proof in docs/fix/red (F-023's is in F-193.txt) and green tests; F-025 is closed as wontfix, not a fault of the app, by Kristian (question 14). The repros run as browser and unit tests on a local production build with test data, which Kristian accepted in place of the Vercel preview (question 15); the list for trying them there later is in that question, and nobody has gone through it yet. All four critic rounds are done and their findings are repaired (docs/fix/critic/B-1.md to B-4.md); no phase B row is open. Checked on a0ce2f7 on this PC: browser suite green (273 and 126 tests), 252 unit tests, types, lint, check:ui, coverage and guard pass, and no count is above the baseline. CI is fully green on 09bde75; it has not run on a0ce2f7 yet.
 
 ## Filling in the test column
 
@@ -1300,11 +1314,20 @@ Run `node scripts/fix/coverage.mjs`. Stage the files, then run `node scripts/fix
 
 ## Next
 
-Gates 0, L and A have passed. Phase B is next. What Kristian decided for Gate A is in question 13.
+Gates 0, L, A and B have passed. Phase C is next. What Kristian decided for Gate A is in question 13, and the terms for Gate C are in question 16.
 
 1. **First, check CI on the newest pushed commit; steps below.** If a test is red there, repair that before any new row (section 8 of the plan).
-   - The last fully green commit is a24e943. Read `test:e2e` on 09bde75 again too. 66d3af2 is red only because the database could not start there; see the run log. The next free row id is F-226.
-2. **Then the phase B critic rounds.**
+   - The last fully green commit is 09bde75. Read `test:e2e` on 7acebd2 again too. 66d3af2 is red only because the database could not start there; see the run log. The next free row id is F-227.
+2. **Then phase C, one row per run, in the order of `backlog.md`** (section 7 of the plan).
+   - The 20 rows: F-033 to F-049, F-171, F-172 and F-198. All are open and none has a test yet.
+   - **Start here: F-033 (rules RES-01 and USA-01, S2, 23 counts): nothing says the app is offline, and every control looks usable.** Read the RES-01 and USA-01 rows in `docs/strict-review/grades/` for what was seen, without quoting account data.
+     - Do it in one shared place, a notice in the app's layout that shows while the browser has no connection, so that every screen has it. It must not cover the bottom navigation or a sheet's buttons, and a screen reader must hear it. Search the registry first (AGENTS.md).
+     - Already there: the messages of F-214 and F-222 for searches and days that could not be loaded (`src/components/not-loaded.tsx`, `src/lib/stretch.ts`). Keep them.
+     - Test in `e2e/offline.spec.ts` with `context.setOffline(true)`: the notice shows on every screen and in an open sheet, and goes away when the connection is back. Opening a page offline is F-034, and a half-typed set F-035; both are rows of their own.
+     - If switching off every control turns out to be a separate change, split it into its own run and say so here.
+   - Phase C ends with its own critic rounds, at most four, and then the Gate C line. Write the phone checklist of section 10 as a list for Kristian (question 16), and add: turning a phone with its keyboard up in a sheet (F-221), and Enter in an ingredient's amount, which keeps the keyboard up (F-215).
+   - A question only Kristian can answer goes under "Questions for Kristian"; leave that row open and go on with the next.
+   - Phase B, for reference; all of it is done:
    - F-017 to F-024 and F-026 to F-032 are fixed. F-025 is not a fault of the app and is closed as `wontfix` (question 14).
    - Done: critic round 1, in `docs/fix/critic/B-1.md`.
    - Done: the grader for round 1, H1 to H8:
@@ -1333,18 +1356,14 @@ Gates 0, L and A have passed. Phase B is next. What Kristian decided for Gate A 
      6. Done: K6, the sheet for editing a food on a phone on its side (F-219).
      7. Done: K7, the three macros on Food (F-220).
    - Done: critic round 4, the last one, in `docs/fix/critic/B-4.md`.
-   - **Start here: the grader for round 4, M1 to M6.** One cause per run, test first. Section F of `B-4.md` says how to fix and test each one. New rows go into `scripts/fix/causes.mjs` with the source `critic B-4`, phase B, from F-223 on, followed by `node scripts/fix/backlog.mjs`.
+   - Done: the grader for round 4, M1 to M6:
      1. Done: M1, turning the phone wipes what was typed in a sheet (F-221).
      2. Done: M2, days that could not be loaded (F-222).
      3. Done: M3, the name of an estimated item (F-223).
      4. Done: M4, steps in a sheet that take away the pressed button (F-224).
      5. Done: M5, a catalog result that cannot be added (F-225).
-     6. **Next: M6, "Vitamins and minerals" is cut at 320 px and 200% text (F-226, rule A11Y-06, S4, screen addsheet).**
-        - The button is the `CollapsibleTrigger` in `LabelStep` of `src/components/food-picker.tsx`, a `Button` with `size="sm"`: a fixed height, and text that never wraps. The step also slides sideways by 57 px there. All is well at 390 px.
-        - Let the button wrap and grow in height, or shrink. Keep it as it is at 100% text.
-        - F-077 (phase D) is the same fault in the sheet's other buttons (Scan, Label, Describe, and Upload in the label and describe steps). If one change solves both, name both rows; if not, leave F-077 in phase D.
-        - Test in `e2e/large-text.spec.ts`, beside the F-223 test. `answerLabel`, `openStep` and `upload` in `e2e/pressed.spec.ts` show how to make up a label that has been read. Check 390, 360 and 320 px at 100% and 200% text: the whole button is in view, its text is not cut, and the step does not slide sideways.
-   - After M6 comes the Gate B line. There is no fifth round. Questions 14 and 15 are answered and say on what terms it can pass.
+     6. Done: M6, "Vitamins and minerals" at large text (F-226).
+   - Done: the Gate B line.
    - For a row that already exists, `backlog.mjs` keeps the `test` column as it is: after changing `causes.mjs`, edit that column in `backlog.md` by hand.
    - If the F-006 test in `e2e/account.spec.ts` fails again, read its entry in the run log first.
 3. A good order of work: run the new test and keep its output, make the fix, run the test again, and only then commit the test and the fix, one after the other. That way a wrong assertion is found before it is committed. Settle how the test is split up before that first run. To see old code again, commit first, then use `git restore --source=<hash> -- src` and undo it with `git restore -- src`. `git stash`, `sed -i` and calling `eslint` directly are denied (`npm run lint` works).
@@ -1388,11 +1407,11 @@ Only `measure --save` writes `docs/fix/baseline.json`; never edit it by hand. Te
 ## Status
 
 ```
-Phase: B (gates 0, L and A passed)
-Rows: 67 fixed / 0 red / 157 open / 1 wontfix (of 225), grouping approved and frozen
-This run: F-225 fixed (a catalog result that cannot be added keeps the keyboard focus; 2 failing tests → 0)
+Phase: C (gates 0, L, A and B passed)
+Rows: 68 fixed / 0 red / 157 open / 1 wontfix (of 226), grouping approved and frozen
+This run: F-226 fixed ("Vitamins and minerals" wraps at large text; 1 failing test → 0), and Gate B passed
 Baseline: unchanged; no count went up
-CI: fully green on a24e943; on 09bde75 checks and measure green, test:e2e still running; not run yet on this run's commits
-Next: M6 of critic round B-4 (F-226), "Vitamins and minerals" is cut at 320 px and 200% text
+CI: fully green on 09bde75; on 7acebd2 checks and measure green, test:e2e still running; not run yet on this run's commits
+Next: F-033, a notice that the app is offline
 Blocked: none
 ```
