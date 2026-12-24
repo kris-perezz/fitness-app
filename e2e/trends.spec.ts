@@ -1,0 +1,69 @@
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { test, expect } from "./test";
+import { SEED_TODAY } from "../scripts/fix/seed-data.mjs";
+import { shot } from "./shots";
+
+// The account without data, because the other one has a full month.
+test.use({ storageState: { cookies: [], origins: [] } });
+
+let db: SupabaseClient;
+let user_id: string;
+let settings: object;
+
+test.beforeAll(async () => {
+  const { NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY, TEST_EMPTY_EMAIL, TEST_PASSWORD } = process.env;
+  db = createClient(NEXT_PUBLIC_SUPABASE_URL!, NEXT_PUBLIC_SUPABASE_ANON_KEY!, { auth: { persistSession: false } });
+  const { data, error } = await db.auth.signInWithPassword({ email: TEST_EMPTY_EMAIL!, password: TEST_PASSWORD! });
+  if (error) throw error;
+  user_id = data.user.id;
+  const before = await db.from("nutrition_settings").select("*").eq("user_id", user_id).single();
+  if (before.error) throw before.error;
+  settings = before.data;
+  // Goal lines are drawn only in strict mode.
+  const strict = await db.from("nutrition_settings").update({ strict_mode: true, onboarded: true }).eq("user_id", user_id);
+  if (strict.error) throw strict.error;
+});
+
+test.afterEach(async () => {
+  for (const table of ["intake_entries", "day_goals"]) {
+    const { error } = await db.from(table).delete().eq("user_id", user_id);
+    if (error) throw new Error(`${table}: ${error.message}`);
+  }
+});
+
+test.afterAll(async () => {
+  const { error } = await db.from("nutrition_settings").update(settings).eq("user_id", user_id);
+  if (error) throw error;
+});
+
+for (const { days, drawn } of [{ days: 4, drawn: false }, { days: 5, drawn: true }]) {
+  test(`F-205 Trends with ${days} logged days explains the bar and the line only if they are drawn`, async ({ page }) => {
+    const dates = Array.from({ length: days }, (_, ago) =>
+      new Date(Date.parse(SEED_TODAY) - ago * 86_400_000).toISOString().slice(0, 10),
+    );
+    const { error } = await db.from("intake_entries").insert(dates.map((log_date) => ({
+      user_id, log_date, meal: "Lunch", name: "Test lunch", qty: 1, unit: "serving", estimate: true,
+      kcal: 600, protein_g: 40, fat_g: 20, carb_g: 60,
+    })));
+    if (error) throw error;
+
+    await page.goto("/login", { waitUntil: "networkidle" });
+    await page.getByLabel("Email").fill(process.env.TEST_EMPTY_EMAIL!);
+    await page.getByLabel("Password").fill(process.env.TEST_PASSWORD!);
+    await page.getByRole("button", { name: "Sign in", exact: true }).click();
+    await page.waitForURL("**/log");
+    await page.goto("/trends", { waitUntil: "networkidle" });
+
+    await expect(page.getByText(`${days} of the last 30 days logged`)).toBeVisible();
+    await shot(page, `${days}-days`);
+    for (const [title, average] of [["Daily calories", "600 cal"], ["Daily protein", "40 g"]]) {
+      const card = page.locator("[data-slot=card]", { has: page.getByRole("heading", { name: title }) });
+      await expect.soft(card.locator("svg.recharts-surface"), `${title}: chart`).toHaveCount(drawn ? 1 : 0);
+      const text = (await card.locator("p").allInnerTexts()).join(" · ");
+      expect.soft(text, title).toContain(`Daily average ${average}`);
+      expect.soft(text.includes("A few more logged days"), `${title}: asks for more days`).toBe(!drawn);
+      expect.soft(text.includes("Dashed line is your goal"), `${title}: explains the line`).toBe(drawn);
+      expect.soft(text.includes("Outlined bar is today so far"), `${title}: explains the bar`).toBe(drawn);
+    }
+  });
+}

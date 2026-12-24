@@ -1,0 +1,20 @@
+F-205, red proof. Run on 2026-12-24 on the code before the fix (src/ as of 0d84425). Shortened by hand: code
+excerpts and trace paths left out.
+Command: node scripts/fix/shots.mjs F-205 before trends
+The test with 4 logged days failed. The one with 5 passed: there the chart is drawn, so it is only a guard.
+
+  x  e2e/trends.spec.ts F-205 Trends with 4 logged days explains the bar and the line only if they are drawn
+  ok e2e/trends.spec.ts F-205 Trends with 5 logged days explains the bar and the line only if they are drawn
+
+    Error: Daily calories: explains the line
+      Expected: false
+      Received: true
+    Error: Daily calories: explains the bar
+      Expected: false
+      Received: true
+    Error: Daily protein: explains the line
+      Expected: false
+      Received: true
+    Error: Daily protein: explains the bar
+      Expected: false
+      Received: true
