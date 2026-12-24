@@ -1,0 +1,44 @@
+F-207, red proof. Run on 2026-12-24 on the code before the fix (src/ as of 7e850a9). Shortened by hand: code
+excerpts, call logs and repeats left out.
+Command: node scripts/fix/shots.mjs F-207 before pressed
+All 10 tests failed; only signing in passed. They were in one file then. Three of them (Pin and the two save
+buttons) moved to e2e/saved.spec.ts afterwards, so that the others can run in parallel. No assertion changed.
+
+  x  e2e/pressed.spec.ts F-207 the month arrows of progress keep the focus
+  x  ... train, logmonth, whichday
+    Error: one month back
+      expect(locator).toBeFocused() failed
+      Expected: focused
+      Received: inactive
+    Error: two months back
+    Error: one month on
+    Error: back at this month
+
+  x  F-207 Next day keeps the focus when it reaches today
+  x  F-207 Today hands the focus to the date beside it
+  x  F-207 Pin keeps the focus on a lift's page
+    (The screen cut the errors of these three.)
+
+  x  F-207 the save button of recipe keeps the focus and still shows it
+    Error: saved 5
+      expect(locator).toBeFocused() failed
+      Expected: focused
+      Received: inactive
+    Error: saved 4
+    Error: dark: focus ring
+      Expected: >= 3
+      Received:    0
+    Error: light: focus ring
+    Error: strawberry-matcha: focus ring
+  x  ... goals, the same five errors
+
+  x  F-207 the button of a form keeps the focus when the answer is an error
+    Error: after the error
+      expect(locator).toBeFocused() failed
+
+The check for a gap between the button and its ring was added while the fix was being made, because pictures of
+the first two versions showed the two as one block (the second only in dark). Against the second version it failed in all three
+themes, for both save buttons:
+    Error: dark: gap between button and ring
+      Expected: > 0
+      Received:   0
