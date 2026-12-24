@@ -1,0 +1,35 @@
+F-038 red proof, 2026-12-24, run on the app code of 88a203d.
+
+All 7 tests failed. The Close test was corrected afterwards: it tapped the corner of the button, which
+its rounded shape cuts off, so no button could have passed. The corrected test was run again on the old
+button and failed on both sizes. The taps are not what fails on the old code: Chrome moves a tap that
+just misses to the nearest control. The output is shortened.
+
+> playwright test --project=phone targets -g F-038
+
+  ok  [setup] sign in and set targets
+  x   F-038 the field on foods can be tapped over the full height of its border (2.7s)
+  x   F-038 the field on addsheet can be tapped over the full height of its border (2.7s)
+  x   F-038 the field on foodsave can be tapped over the full height of its border (2.7s)
+  x   F-038 the field on addingredient can be tapped over the full height of its border (2.7s)
+  x   F-038 the field on exercisepicker can be tapped over the full height of its border (2.7s)
+  x   F-038 the field on weighin can be tapped over the full height of its border (2.9s)
+  x   F-038 Close in the add sheet is 44 px and stays in line with the content (7.7s)
+
+  foods:
+    Error: height of the field                 Expected: >= 44   Received: 32
+    Error: field against its border            Expected: < 1     Received: 12
+    Error: top of the field against its border Expected: < 1     Received: 6
+
+  7 failed
+  1 passed
+
+> playwright test --project=phone targets -g "F-038 Close"        (the corrected test, old button)
+
+  x   F-038 Close in the add sheet is 44 px and stays in line with the content (3.0s)
+
+    Error: width     Expected: >= 44   Received: 32
+    Error: height    Expected: >= 44   Received: 32
+
+  1 failed
+  1 passed
