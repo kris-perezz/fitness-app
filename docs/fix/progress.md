@@ -1231,6 +1231,17 @@ Protection of main (2026-12-22): Kristian confirmed that GitHub requires a pull 
   - Not covered: large text, a phone on its side, themes other than the system's, a wide screen, a screen reader, a real phone and Safari. Also left as they were: on the oldest month that did load, the few days of the month before it look empty; and on Progress a day of a month that did not load can still be tapped, which opens it as a new weigh-in and would replace one that is already stored.
   - Browser suite green in its two parts (265 and 126, sign-in counted in both), run on the final code. `measure` gave "baseline: ok, 0 lower". `npm test` 252 pass, type check and `check:ui` clean, lint 0 errors and 27 warnings, coverage and guard pass.
 
+- CI, read on 2026-12-24: f1222f7 (F-221) is fully green, `ci` included. On 968cedf (the first with F-222) `checks` and `measure` are green; `test:e2e` was still running when this was written, so it has to be read again.
+
+- F-223, the names of estimated items, M3 of critic round B-4 (2026-12-24): in Describe, the name of an estimated item now wraps beside its grams field and is always shown whole. At 200% text the field moves below the name (test 2925598, fix 52af184).
+  - The change is in `src/components/add-sheet.tsx` only, done like the ingredients in `recipe-editor.tsx`: a width in rem decides when the field moves down.
+  - The test makes up the estimator's answer with four items: a short name, 28 letters, 53 letters, and one without a weight ("as served"). It checks 390, 360 and 320 px at 100% and 200% text, and 390 px at 130%: nothing covers anything else, nothing is cut, and all text stays in its row.
+  - Red proof in `docs/fix/red/F-223.txt`: the test failed at all seven sizes. With 53 letters the overlap was there at 390 px and normal text too, as the critic had calculated. `measure` does not open this step with an estimate; the test is the proof.
+  - Pictures in `docs/fix/shots/F-223/`; one before and four after the fix were looked at.
+  - Seen in the pictures, and left to its own row: the grams field is 32 px high (F-198, phase C).
+  - Not covered: one very long word (the code breaks it, by reading), a phone on its side, a wide screen, themes other than the system's, a real estimate, a real phone and Safari.
+  - Browser suite green in its two parts (266 and 126, sign-in counted in both), run on the final code. `measure` gave "baseline: ok, 0 lower". `npm test` 252 pass, type check and `check:ui` clean, lint 0 errors and 27 warnings, coverage and guard pass.
+
 ## Gate lines
 
 GATE 0: AWAITING KRISTIAN 2026-12-22 Not every suite is green: four browser tests fail on two real app faults (question 5), and on GitHub a fifth failed by 0.1 ms (question 7). Everything else passed: coverage 825/825 mapped; baseline committed and matched on this PC and on GitHub; both scratch commits refused and reverted (docs/fix/red/gate0-guard.txt); guard, unit tests, lint, types and check:ui green on this PC and in CI run 51154902763 on 393cf8d. Kristian must confirm: (1) the backlog grouping, question 3; (2) how the four known failures count, question 5; (3) how to treat the frame-time test, question 7; (4) in GitHub settings, that main requires a pull request and blocks force pushes and deletion, leaving `ci` not required until it is green.
@@ -1267,7 +1278,7 @@ Run `node scripts/fix/coverage.mjs`. Stage the files, then run `node scripts/fix
 Gates 0, L and A have passed. Phase B is next. What Kristian decided for Gate A is in question 13.
 
 1. **First, check CI on the newest pushed commit; steps below.** If a test is red there, repair that before any new row (section 8 of the plan).
-   - The last fully green commit is 813ebde. Read `test:e2e` on f1222f7 again too. 66d3af2 is red only because the database could not start there; see the run log. The next free row id is F-223.
+   - The last fully green commit is f1222f7. Read `test:e2e` on 968cedf again too. 66d3af2 is red only because the database could not start there; see the run log. The next free row id is F-224.
 2. **Then the phase B critic rounds.**
    - F-017 to F-024 and F-026 to F-032 are fixed. F-025 is not a fault of the app and is closed as `wontfix` (question 14).
    - Done: critic round 1, in `docs/fix/critic/B-1.md`.
@@ -1300,9 +1311,15 @@ Gates 0, L and A have passed. Phase B is next. What Kristian decided for Gate A 
    - **Start here: the grader for round 4, M1 to M6.** One cause per run, test first. Section F of `B-4.md` says how to fix and test each one. New rows go into `scripts/fix/causes.mjs` with the source `critic B-4`, phase B, from F-223 on, followed by `node scripts/fix/backlog.mjs`.
      1. Done: M1, turning the phone wipes what was typed in a sheet (F-221).
      2. Done: M2, days that could not be loaded (F-222).
-     3. **Next: M3, the name of an estimated item runs under its grams field (F-223).** The rows are in the Describe step of `src/components/add-sheet.tsx`, around line 938. Let the name wrap beside the field, or put the field below it when the row is narrow, as the ingredients of a recipe do (F-031, `recipe-editor.tsx`). Test in `e2e/large-text.spec.ts` with a name of 28 letters or more: 320 px at 100% text, and 390 px at 100, 130 and 200%. Make up the estimator's answer with `page.route` on `/api/estimate`, so nothing is paid for; `src/app/api/estimate/route.ts` shows its form.
-     4. M4, steps in a sheet that take away the pressed button lose the keyboard focus.
-     5. M5, a catalog result that cannot be added loses the focus.
+     3. Done: M3, the name of an estimated item (F-223).
+     4. **Next: M4, steps in a sheet that take away the pressed button lose the keyboard focus (F-224, rule A11Y-02, S3).** Four cases, with where the focus should go:
+        - a label has been read: to the first field of the result (`LabelStep` in `src/components/food-picker.tsx`, `loadDraft` and `pick`);
+        - Remove for a photo in Describe: to a photo button beside it (`CustomStep` in `src/components/add-sheet.tsx`);
+        - Look up for a typed barcode that fails: to Try again (`src/components/barcode-scanner.tsx`, around line 209);
+        - Try again after that: to what replaces it (same file, around line 187).
+
+        Use the helpers in `src/lib/return-focus.ts`; `changeAndHandOn` may suit Remove. Radix gives a lost focus to the whole sheet, so the fault shows as the focus being on the dialog and not on the body. Test in `e2e/pressed.spec.ts` with the keyboard, and look there first at how F-215 is tested. Make up the answer of `/api/label` with `page.route`; its form is `LabelResult` in `src/lib/label.ts`. The F-223 test in `e2e/large-text.spec.ts` does the same for `/api/estimate`.
+     5. M5, a catalog result that cannot be added loses the focus. The rows are the plain buttons with `disabled={picking !== null}` in the two catalog searches of `food-picker.tsx`.
      6. M6, "Vitamins and minerals" is cut at 320 px and 200% text.
    - After M6 comes the Gate B line. There is no fifth round. Questions 14 and 15 are answered and say on what terms it can pass.
    - For a row that already exists, `backlog.mjs` keeps the `test` column as it is: after changing `causes.mjs`, edit that column in `backlog.md` by hand.
@@ -1349,10 +1366,10 @@ Only `measure --save` writes `docs/fix/baseline.json`; never edit it by hand. Te
 
 ```
 Phase: B (gates 0, L and A passed)
-Rows: 64 fixed / 0 red / 157 open / 1 wontfix (of 222), grouping approved and frozen
-This run: F-222 fixed (days that could not be loaded are no longer shown as empty; 5 failing tests → 0)
+Rows: 65 fixed / 0 red / 157 open / 1 wontfix (of 223), grouping approved and frozen
+This run: F-223 fixed (the name of an estimated item no longer runs under its grams field; 1 failing test → 0)
 Baseline: unchanged; no count went up
-CI: fully green on 813ebde; on f1222f7 checks and measure green, test:e2e still running; not run yet on this run's commits
-Next: M3 of critic round B-4 (F-223), the name of an estimated item runs under its grams field
+CI: fully green on f1222f7; on 968cedf checks and measure green, test:e2e still running; not run yet on this run's commits
+Next: M4 of critic round B-4 (F-224), steps in a sheet that take away the pressed button lose the keyboard focus
 Blocked: none
 ```
