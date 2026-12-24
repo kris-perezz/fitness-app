@@ -1,0 +1,18 @@
+F-227, the new test with the old resize() in e2e/targets.spec.ts (as of ff7c66e). Shortened: the four runs are alike.
+
+Command: node scripts/fix/with-local-db.mjs test:e2e --project=phone targets -g F-227 --repeat-each=4 --workers=4 --fully-parallel --reporter=line
+
+  x  e2e/targets.spec.ts F-227 every control is where it stays once the text has been made larger    (4 of 4 runs)
+
+    Error: controls that moved afterwards
+      Expected: []
+      Received: 24 places as x, y, width, height, from "214 137 55 55" near the top to "211 2506 88 88" at the foot.
+
+  4 failed, 1 passed (signing in)
+
+What failed on GitHub, on 07a324a (F-041), at 200% text only:
+    Error: after a tap at the top      e2e/targets.spec.ts:257, the rate slider kept aria-valuenow 0.5
+
+The way the slider moves after the text is made 200%, read in a scratch test on this PC. It is 88 px tall and the
+test taps 21 px above its middle, so a place read in the first 60 ms is beside it at the end:
+    0 ms: y 378    30 ms: y 394    58 ms: y 423    64 ms: y 519    96 ms: y 539    130 ms: y 546

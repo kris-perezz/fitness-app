@@ -104,6 +104,23 @@ for (const [view, where] of Object.entries(FIELDS)) {
 const resize = (page: Page, text: number) =>
   page.evaluate((size) => void (document.documentElement.style.fontSize = `${size}%`), text);
 
+test("F-227 every control is where it stays once the text has been made larger", async ({ page }) => {
+  const main = await open(page, { on: "goals", press: [], area: (page) => page.locator("main") });
+  const places = () =>
+    main.locator("button, input, a, [data-slot=slider]").evaluateAll((nodes) =>
+      nodes.map((node) => {
+        const { x, y, width, height } = node.getBoundingClientRect();
+        return [x, y + scrollY, width, height].map(Math.round).join(" ");
+      }),
+    );
+  await resize(page, 200);
+  const early = await places();
+  await page.waitForTimeout(600);
+  const late = await places();
+  expect(early.length, "controls").toBeGreaterThan(10);
+  expect(early.filter((place, index) => place !== late[index]), "controls that moved afterwards").toEqual([]);
+});
+
 for (const text of [100, 200]) {
   test(`F-040 a weigh-in opens from anywhere on its row at ${text}% text`, async ({ page }) => {
     const main = await open(page, { on: "progress", press: [], area: (page) => page.locator("main") });
