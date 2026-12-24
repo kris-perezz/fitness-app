@@ -1,0 +1,31 @@
+F-042, the final tests on the old code (src/ as of 07a324a). Shortened: only the messages and values.
+The other test in the count is the sign-in. The two tests of the form at 200% text pass on the old code, because
+its buttons grow with the text (40 px becomes 80). They only guard that size and prove nothing about the fix.
+
+> playwright test --project=phone targets -g F-042 --workers=6 --fully-parallel
+
+  ok 1 [setup] e2e\auth.setup.ts:3:6 sign in and set targets (1.4s)
+  x  6 [phone] e2e\targets.spec.ts:356:7 F-042 the exercise names in a workout answer over 48 px at 200% text (4.2s)
+  ok 5 [phone] e2e\targets.spec.ts:305:9 F-042 the buttons of the form behind Add set answer over 48 px at 200% text (4.8s)
+  ok 7 [phone] e2e\targets.spec.ts:305:9 F-042 the buttons of the form behind Edit set 1 answer over 48 px at 200% text (4.9s)
+  x  2 [phone] e2e\targets.spec.ts:305:9 F-042 the buttons of the form behind Add set answer over 48 px at 100% text (5.0s)
+  x  3 [phone] e2e\targets.spec.ts:305:9 F-042 the buttons of the form behind Edit set 1 answer over 48 px at 100% text (5.0s)
+  x  4 [phone] e2e\targets.spec.ts:356:7 F-042 the exercise names in a workout answer over 48 px at 100% text (14.3s)
+
+F-042 the buttons of the form behind Add set answer over 48 px at 100% text
+    Error: height of Log this as a warm-up set           Expected: >= 48  Received: 40
+    Error: above and below Log this as a warm-up set     Expected: []     Received: 0,-23  0,23
+    Error: height of Cancel                              Expected: >= 48  Received: 40
+    Error: above and below Cancel                        Expected: []     Received: 0,-23  0,23
+    Error: height of Add set                             Expected: >= 48  Received: 40
+
+F-042 the exercise names in a workout answer over 48 px at 200% text
+    Error: Barbell overhead press    Expected: []  Received: 23,23
+    Error: Pull-up                   Expected: []  Received: -23,-23  -23,23  0,-23  0,23  23,-23  23,23
+    Error: Lateral raise             Expected: []  Received: the same six points
+    Error: Dumbbell curl             Expected: []  Received: -23,0  0,0  0,23  23,0  23,23
+
+The output that was kept is cut after "height of Add set", so the messages of the other two failing tests are missing.
+
+  4 failed
+  3 passed (26.4s)

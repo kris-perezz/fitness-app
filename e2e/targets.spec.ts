@@ -197,8 +197,8 @@ test("F-038 Close in the add sheet is 44 px and stays in line with the content",
 
 const PROFILE = { on: "goals", press: [], area: (page: Page) => page.locator("main") };
 
-/** The points just inside 44 px around the middle of `target` that something else answers for. */
-const missed = (target: Locator, answers: string, sides: ("x" | "y")[] = ["x", "y"]) =>
+/** The points just inside `least` px around the middle of `target` that something else answers for. */
+const missed = (target: Locator, answers: string, sides: ("x" | "y")[] = ["x", "y"], least = TARGET) =>
   target.evaluate(
     (node, { answers, sides, reach }) => {
       node.scrollIntoView({ block: "center" });
@@ -211,7 +211,7 @@ const missed = (target: Locator, answers: string, sides: ("x" | "y")[] = ["x", "
           .map((dy) => `${dx},${dy}`),
       );
     },
-    { answers, sides, reach: TARGET / 2 - 1 },
+    { answers, sides, reach: least / 2 - 1 },
   );
 
 for (const text of [100, 200]) {
@@ -291,6 +291,87 @@ for (const text of [100, 200]) {
     const terms = await box(links[1]);
     await page.touchscreen.tap(terms.x + terms.width / 2, terms.y + 2);
     await expect(page).toHaveURL(/\/terms/);
+  });
+}
+
+// Pressed between sets, with tired hands.
+const GYM_TARGET = 48;
+
+for (const text of [100, 200]) {
+  for (const { opener, submit, count } of [
+    { opener: "Add set", submit: "Add set", count: 3 },
+    { opener: "Edit set 1", submit: "Save", count: 4 },
+  ]) {
+    test(`F-042 the buttons of the form behind ${opener} answer over 48 px at ${text}% text`, async ({ page }) => {
+      const form = await open(page, {
+        on: "workout",
+        press: [(page) => page.getByRole("button", { name: opener }).first()],
+        area: OVERLAYS.setform.area,
+      });
+      await resize(page, text);
+      // A button that is switched off answers to nothing.
+      await form.getByLabel(/^Load/).fill("205");
+      await form.getByLabel("Reps", { exact: true }).fill("8");
+      await expect(form.getByRole("button", { name: submit, exact: true })).toBeEnabled();
+      const warmup = form.getByRole("button", { name: /warm-up/ });
+      const cancel = form.getByRole("button", { name: "Cancel", exact: true });
+      await page.waitForTimeout(400);
+      await shot(page, `${submit === "Save" ? "edit" : "add"}-${text}`, cancel);
+
+      const buttons = await form.getByRole("button").all();
+      expect.soft(buttons.length, "buttons").toBe(count);
+      for (const button of buttons) {
+        const name = (await button.getAttribute("aria-label")) ?? (await button.textContent());
+        const { x, width, height } = await box(button);
+        expect.soft(height, `height of ${name}`).toBeGreaterThanOrEqual(GYM_TARGET);
+        expect.soft(width, `width of ${name}`).toBeGreaterThanOrEqual(TARGET);
+        expect.soft(x + width, `right side of ${name}`).toBeLessThanOrEqual(page.viewportSize()!.width);
+        expect.soft(await missed(button, "button", ["y"], GYM_TARGET), `above and below ${name}`).toEqual([]);
+      }
+
+      for (const bin of await form.getByRole("button", { name: "Delete this set" }).all()) {
+        const own = await box(bin);
+        for (const other of await Promise.all(buttons.map(box))) {
+          if (other.x === own.x && other.y === own.y) continue;
+          const across = Math.max(other.x - own.x - own.width, own.x - other.x - other.width);
+          const down = Math.max(other.y - own.y - own.height, own.y - other.y - other.height);
+          expect.soft(Math.max(across, down), "room around Delete this set").toBeGreaterThanOrEqual(8);
+        }
+      }
+
+      await warmup.evaluate((node) => node.scrollIntoView({ block: "center" }));
+      for (const [edge, dy] of [["top", 1 - GYM_TARGET / 2], ["bottom", GYM_TARGET / 2 - 1]] as const) {
+        const before = await warmup.getAttribute("aria-pressed");
+        const { x, y, width, height } = await box(warmup);
+        await page.touchscreen.tap(x + width / 2, y + height / 2 + dy);
+        await expect.soft(warmup, `after a tap at the ${edge}`).not.toHaveAttribute("aria-pressed", before!, { timeout: 2_000 });
+      }
+      await cancel.evaluate((node) => node.scrollIntoView({ block: "center" }));
+      const { x, y, width, height } = await box(cancel);
+      await page.touchscreen.tap(x + width / 2, y + height / 2 + 1 - GYM_TARGET / 2);
+      await expect(form).toBeHidden();
+    });
+  }
+
+  test(`F-042 the exercise names in a workout answer over 48 px at ${text}% text`, async ({ page }) => {
+    const main = await open(page, { on: "workout", press: [], area: (page) => page.locator("main") });
+    await resize(page, text);
+    const links = main.locator('h2 a[href^="/exercise/"]');
+    await shot(page, `names-${text}`, links.first());
+    expect.soft(await links.count(), "links").toBeGreaterThan(1);
+    for (const link of await links.all()) {
+      const name = await link.textContent();
+      expect.soft(await missed(link, "a", ["x", "y"], GYM_TARGET), `${name}`).toEqual([]);
+      const { x, width } = await box(link);
+      const cross = await box(main.getByRole("button", { name: `Remove ${name}`, exact: true }));
+      expect.soft(cross.x - x - width, `room between ${name} and its Remove`).toBeGreaterThanOrEqual(8);
+    }
+
+    const last = links.last();
+    await last.evaluate((node) => node.scrollIntoView({ block: "center" }));
+    const { x, y, width, height } = await box(last);
+    await page.touchscreen.tap(x + width / 2, y + height / 2 + 1 - GYM_TARGET / 2);
+    await expect(page).toHaveURL(/\/exercise\//);
   });
 }
 
