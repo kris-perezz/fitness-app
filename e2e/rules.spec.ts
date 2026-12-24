@@ -46,6 +46,7 @@ const SHEETS = [
 
 for (const sheet of SHEETS) {
   test(`P1-P3: opening the sheet on ${sheet.page} is smooth and fast`, async ({ page }) => {
+    test.skip(!!process.env.CI, "shared CI machines have no graphics card, so their frame times say nothing about the app");
     await page.goto(sheet.page);
     await page.waitForLoadState("networkidle");
     await startRecording(page);
