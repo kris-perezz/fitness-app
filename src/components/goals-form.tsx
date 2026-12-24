@@ -103,6 +103,8 @@ function FieldHint({ label, children }: { label: string; children: React.ReactNo
   );
 }
 
+const FOOT_LINK = "inline-flex min-h-11 min-w-11 items-center justify-center underline-offset-4 hover:underline";
+
 const MACRO_LABELS: Record<MacroKey, string> = {
   protein_goal_g: "Protein (g)",
   carb_goal_g: "Carbs (g)",
@@ -371,7 +373,6 @@ export function GoalsForm({
             value={[pct]}
             onValueChange={([next]) => setPct(next)}
             aria-label="Rate, percent of body weight a week"
-            className="py-3"
           />
           {direction === "gain" && pct > 0.5 && (
             <FieldDescription>Faster gain is mostly fat unless you&apos;re new to lifting.</FieldDescription>
@@ -468,7 +469,7 @@ export function GoalsForm({
           {strict && (
             <>
               <Field orientation="horizontal" className="justify-between pt-2">
-                <div className="flex items-center gap-2">
+                <div className="flex min-w-0 flex-wrap items-center gap-2">
                   <FieldLabel htmlFor="expenditure_enabled">Adaptive expenditure</FieldLabel>
                   <Badge variant="secondary">Experimental</Badge>
                 </div>
@@ -591,7 +592,7 @@ export function GoalsForm({
               />
             </Field>
           )}
-          <div className="flex items-center justify-between gap-3 pt-2">
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 pt-2">
             <div className="flex items-center gap-1">
               <FieldLabel className="text-xs font-normal text-muted-foreground">
                 Show weight in
@@ -617,13 +618,13 @@ export function GoalsForm({
             >
               <ToggleGroupItem
                 value="lb"
-                className="border-0 px-3 text-xs"
+                className="h-11 min-w-11 border-0 px-3 text-xs"
               >
                 lb
               </ToggleGroupItem>
               <ToggleGroupItem
                 value="kg"
-                className="border-0 px-3 text-xs"
+                className="h-11 min-w-11 border-0 px-3 text-xs"
               >
                 kg
               </ToggleGroupItem>
@@ -691,8 +692,8 @@ export function GoalsForm({
       </Card>
 
       <p className="flex justify-center gap-4 text-xs text-muted-foreground">
-        <Link href="/privacy" className="underline-offset-4 hover:underline">Privacy</Link>
-        <Link href="/terms" className="underline-offset-4 hover:underline">Terms</Link>
+        <Link href="/privacy" className={FOOT_LINK}>Privacy</Link>
+        <Link href="/terms" className={FOOT_LINK}>Terms</Link>
       </p>
     </main>
   );

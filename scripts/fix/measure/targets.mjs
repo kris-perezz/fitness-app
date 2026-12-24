@@ -13,8 +13,17 @@ export function collectTargets(area) {
   const outer = found.filter(
     (el) => !found.some((o) => o !== el && o.contains(el) && o.matches("a[href],button,label[for],[role=button]")),
   );
+  // What answers to a press can be larger than what is drawn.
+  const sizeOf = (el) => {
+    const track = el.matches("[role=slider]") && el.closest("[data-slot=slider]");
+    const { width, height } = (track || el).getBoundingClientRect();
+    const more = getComputedStyle(el, "::after");
+    const answers = !["none", "normal"].includes(more.content) && more.position === "absolute" && more.pointerEvents !== "none";
+    if (!answers) return { width, height };
+    return { width: Math.max(width, parseFloat(more.width)), height: Math.max(height, parseFloat(more.height)) };
+  };
   return outer.map((el) => {
-    const { width, height } = el.getBoundingClientRect();
+    const { width, height } = sizeOf(el);
     const name = el.getAttribute("aria-label") || el.innerText || el.getAttribute("placeholder") || "";
     return {
       el: el.tagName.toLowerCase(),

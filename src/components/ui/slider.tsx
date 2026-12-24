@@ -31,8 +31,10 @@ function Slider({
       value={value}
       min={min}
       max={max}
+      // The whole box takes a press, so the target is this one and not the thumb:
+      // a press on the thumb moves nothing, and a larger one would swallow the steps beside it.
       className={cn(
-        "relative flex w-full touch-none items-center select-none data-disabled:opacity-50 data-vertical:h-full data-vertical:min-h-40 data-vertical:w-auto data-vertical:flex-col",
+        "relative flex w-full touch-none items-center select-none data-disabled:opacity-50 data-horizontal:min-h-11 data-vertical:h-full data-vertical:min-h-40 data-vertical:w-auto data-vertical:min-w-11 data-vertical:flex-col",
         className
       )}
       {...props}
@@ -54,7 +56,7 @@ function Slider({
           // The thumb has the slider role, so a name on the root is never read.
           aria-label={ariaLabel}
           aria-labelledby={ariaLabelledby}
-          className="relative block size-3 shrink-0 rounded-full border border-ring bg-slider-thumb ring-ring transition-[color,box-shadow] select-none after:absolute after:-inset-2 hover:ring-3 focus-visible:ring-3 focus-visible:outline-hidden active:ring-3 disabled:pointer-events-none disabled:opacity-50"
+          className="relative block size-3 shrink-0 rounded-full border border-ring bg-slider-thumb ring-ring transition-[color,box-shadow] select-none hover:ring-3 focus-visible:ring-3 focus-visible:outline-hidden active:ring-3 disabled:pointer-events-none disabled:opacity-50"
         />
       ))}
     </SliderPrimitive.Root>
