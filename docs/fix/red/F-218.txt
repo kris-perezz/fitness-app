@@ -1,0 +1,33 @@
+node scripts/fix/shots.mjs F-218 before large-text -g F-218
+
+Run on the app of b83247c, before the fix. Only the messages and what was found are kept; code frames and trace paths are left out.
+The middle of the printed output was cut, so the list for each test may not be complete.
+
+1) [phone] e2e\large-text.spec.ts F-218 the question behind Delete food shows all it holds with large text on a small phone
+    Error: 200% text at 320 × 568: the question starts in view
+    Expected value: "H2 line 1"
+    Received array: ["H2 line 3", "H2 line 4", "H2 line 5", "H2 line 6", "P line 1", "P line 2", "P line 3", "P line 4", "P line 5"]
+    Error: 200% text at 320 × 568: lines a finger never brings into view
+    +   "H2 line 1",
+    +   "H2 line 2",
+    Error: 200% text at 320 × 568: at the end of a swipe
+    Cancel: Expected: in viewport  Received: viewport ratio 0.0078125
+    Error: 200% text at 320 × 568: never in full view
+    +   "Cancel",
+    Error: 200% text at 320 × 568: Cancel shows after Tab
+    Expected: true  Received: false
+
+2) [phone] e2e\large-text.spec.ts F-218 the question behind Delete recipe shows all it holds with large text on a small phone
+    Error: 200% text at 320 × 568: at the end of a swipe
+    Cancel: Expected: in viewport  Received: viewport ratio 0.328125
+    Error: 200% text at 320 × 568: never in full view
+    +   "Cancel",
+    Error: 200% text at 320 × 568: Cancel shows after Tab
+    Expected: true  Received: false
+    Error: 200% text at 360 × 640: at the end of a swipe
+    Cancel: Expected: in viewport  Received: viewport ratio 0.9921875
+
+Passed before too, so only guards: Delete session and Delete my account.
+
+  2 failed
+  3 passed (2.3m)

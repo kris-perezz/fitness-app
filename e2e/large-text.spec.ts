@@ -551,6 +551,74 @@ test("F-213 the sheet for editing a food keeps Save changes in view on an uprigh
   }
 });
 
+/** The lines of a question that show in full where it is scrolled to now, and those that do not. */
+function linesOfQuestion(dialog: Element) {
+  const lines = { shown: [] as string[], hidden: [] as string[] };
+  for (const part of dialog.querySelectorAll("[data-slot=alert-dialog-title], [data-slot=alert-dialog-description]")) {
+    const range = document.createRange();
+    range.selectNodeContents(part);
+    const tops = [...new Set([...range.getClientRects()].map((box) => Math.round(box.top)))];
+    tops.forEach((top, index) => {
+      const box = [...range.getClientRects()].find((rect) => Math.round(rect.top) === top)!;
+      const x = (box.left + box.right) / 2;
+      const shows = [box.top + 2, box.bottom - 2].every((y) => part.contains(document.elementFromPoint(x, y)));
+      lines[shows ? "shown" : "hidden"].push(`${part.tagName} line ${index + 1}`);
+    });
+  }
+  return lines;
+}
+
+// The red button is never pressed, so the test data stays as it is.
+for (const [name, screen, trigger] of [
+  ["Delete food", "foods", "Delete food"],
+  ["Delete recipe", "recipe", "Delete recipe"],
+  ["Delete session", "workout", "Delete session"],
+  ["Delete my account", "goals", "Delete my account"],
+] as const) {
+  test(`F-218 the question behind ${name} shows all it holds with large text on a small phone`, async ({ page }) => {
+    test.slow();
+    // A swipe can start on the red button. Should it ever count as a press, nothing may be sent.
+    await page.route("**/*", (route) => (route.request().method() === "GET" ? route.fallback() : route.abort()));
+    for (const [width, height, percent] of [[320, 568, 200], [360, 640, 200], [667, 375, 200], [740, 360, 200], [844, 390, 200], [390, 844, 100]]) {
+      const state = `${percent}% text at ${width} × ${height}`;
+      await page.setViewportSize({ width, height });
+      await open(page, screen);
+      await textSize(page, percent);
+      if (screen === "foods") await editFood(page, "Corner cafe grilled");
+      await page.getByRole("button", { name: trigger }).first().click();
+      const dialog = page.getByRole("alertdialog");
+      await dialog.waitFor();
+      await page.waitForTimeout(400);
+      await shot(page, `${screen}-${percent}-${width}`);
+
+      const { shown, hidden } = await dialog.evaluate(linesOfQuestion);
+      expect.soft(shown, `${state}: the question starts in view`).toContain("H2 line 1");
+      const cancel = dialog.getByRole("button", { name: "Cancel" });
+      await expect.soft(cancel, `${state}: where the focus starts`).toBeFocused();
+
+      const unseen = new Set(hidden);
+      const scrolled = () => dialog.evaluate((el) => el.scrollTop);
+      for (let before = -1; before !== (await scrolled()); ) {
+        before = await scrolled();
+        await swipeUp(page, 60);
+        for (const line of (await dialog.evaluate(linesOfQuestion)).shown) unseen.delete(line);
+      }
+      expect.soft([...unseen], `${state}: lines a finger never brings into view`).toEqual([]);
+      await expect.soft(cancel, `${state}: at the end of a swipe`).toBeInViewport({ ratio: 1 });
+      await shot(page, `${screen}-${percent}-${width}-end`);
+
+      const { controls, missed } = await dialog.evaluate(neverInFull);
+      expect.soft(controls, `${state}: controls`).toBe(2);
+      expect.soft(missed, `${state}: never in full view`).toEqual([]);
+      for (const key of ["Tab", "Tab", "Shift+Tab"]) {
+        await page.keyboard.press(key);
+        const now = await dialog.evaluate(focusInView);
+        expect.soft(now.shows, `${state}: ${now.name} shows after ${key}`).toBe(true);
+      }
+    }
+  });
+}
+
 /** Legend entries past the screen, columns past the card, and rings drawn over a date. */
 function faultsInMonth(main: Element) {
   const width = document.documentElement.clientWidth;
