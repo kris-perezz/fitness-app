@@ -498,6 +498,19 @@
   padding-bottom: max(1rem, env(safe-area-inset-bottom));
 }
 
+/* Pinned to the end of a scrolling sheet, except on a screen under 20rem high, where two buttons would leave
+   the fields no room. A sheet as tall as its content cannot ask that in a container query. */
+@utility sheet-actions {
+  position: sticky;
+  bottom: min(0px, calc((100dvh - 20rem) * 999));
+  z-index: 10;
+}
+
+/* Keeps a focused field out from under those buttons. */
+@utility sheet-scroll {
+  scroll-padding-bottom: clamp(0px, calc((100dvh - 20rem) * 999), 8rem);
+}
+
 @layer base {
   * {
     @apply border-border outline-ring;

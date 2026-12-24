@@ -158,8 +158,9 @@ function EditForm({
   }
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-4">
+    // Rounded where the sheet is a modal, or the buttons' background would square its corners.
+    <div className="sheet-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain md:rounded-b-xl">
+      <div className="px-5 pb-4">
         <div className="flex items-center gap-2">
           <h2 className="text-base font-semibold leading-tight">{food.name}</h2>
           <FoodSourceBadge source={food.source} />
@@ -251,7 +252,7 @@ function EditForm({
         </FieldGroup>
       </div>
 
-      <div className="shrink-0 border-t border-border px-5 pt-3 pb-safe">
+      <div className="sheet-actions border-t border-border bg-popover px-5 pt-3 pb-safe">
         <Button
           className="h-11 w-full text-base"
           onClick={save}
