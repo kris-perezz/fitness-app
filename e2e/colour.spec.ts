@@ -191,6 +191,55 @@ test("F-190 the Calories ring is orange, apart from the red of deleting and ever
   }
 });
 
+/** Runs in the page with paint.mjs. How each bar of a chart is painted, from the first day to the last. */
+function readBars(chart: Element) {
+  const { rgba, behind } = globalThis as unknown as {
+    rgba: (css: string) => number[];
+    behind: (el: Element) => { layers: number[][]; opacity: number };
+  };
+  return [...chart.querySelectorAll(".recharts-bar-rectangle path")].map((bar) => {
+    const cs = getComputedStyle(bar);
+    const { layers } = behind(chart);
+    const paint = (css: string, alpha: string) => {
+      if (css === "none") return { color: [0, 0, 0, 0], layers };
+      const [r, g, b, a] = rgba(css);
+      return { color: [r, g, b, a * +alpha * behind(bar).opacity], layers };
+    };
+    return { fill: paint(cs.fill, cs.fillOpacity), edge: paint(cs.stroke, cs.strokeOpacity) };
+  });
+}
+
+test("F-018 today's bar on Trends is outlined, as its caption says, in every theme", async ({ page }) => {
+  for (const helper of Object.values(paint)) await page.addInitScript(`globalThis.${helper.name} = ${helper}`);
+  await open(page, "trends");
+  for (const theme of THEMES) {
+    await page.evaluate(
+      ([all, wanted]) => {
+        document.documentElement.classList.remove(...all);
+        document.documentElement.classList.add(wanted as string);
+      },
+      [THEMES, theme] as const,
+    );
+    await shot(page, `trends-${theme}`);
+    for (const title of ["Daily calories", "Daily protein"]) {
+      const what = `${theme}: ${title}`;
+      const card = page.locator("[data-slot=card]", { has: page.getByRole("heading", { name: title }) });
+      const notes = (await card.locator("p").allInnerTexts()).join(" · ");
+      expect.soft(notes, what).toContain("Outlined bar is today so far");
+      // The bars are light in one theme and dark in another.
+      expect.soft(notes, what).not.toMatch(/light|dark|fade/i);
+
+      const bars = await card.locator("[data-slot=chart]").evaluate(readBars);
+      expect.soft(bars.length, `${what}: bars`).toBeGreaterThan(5);
+      const today = bars[bars.length - 1];
+      expect.soft(today.fill.color[3], `${what}: today is hollow`).toBe(0);
+      expect.soft(contrastOf(today.edge), `${what}: today's outline against the card`).toBeGreaterThanOrEqual(3);
+      const past = bars.slice(0, -1).filter(({ fill, edge }) => edge.color[3] > 0 || contrastOf(fill) < 3);
+      expect.soft(past.length, `${what}: earlier days that are not solid`).toBe(0);
+    }
+  }
+});
+
 test("F-014 no component names a colour outside the theme", () => {
   const files = readdirSync("src", { recursive: true, encoding: "utf8" }).filter((file) => /\.tsx?$/.test(file));
   const sources = Object.fromEntries(

@@ -1,0 +1,31 @@
+F-018, the test on the code from before the fix (src/ as of 8427a5f), 2026-12-23
+Command: node scripts/fix/shots.mjs F-018 before colour -g F-018
+Repeated lines are shortened; the screen cut the middle of the output, which holds the light theme.
+
+  x  [phone] e2e/colour.spec.ts:212:5
+     F-018 today's bar on Trends is outlined, as its caption says, in every theme (4.4s)
+
+    Error: dark: Daily calories
+    Expected substring: "Outlined bar is today so far"
+    Received string:    "Daily average 1,949 cal · Dashed line is your goal · Lighter bar is today so far · You burn about 2,375 cal a day"
+
+    Error: dark: Daily calories
+    Expected pattern: not /light|dark|fade/i
+    Received string:      the same caption
+
+    Error: dark: Daily calories: today is hollow
+    Expected: 0
+    Received: 0.45
+
+    Error: dark: Daily calories: today's outline against the card
+    Expected: >= 3
+    Received:    1
+
+    The same four errors for:
+      dark: Daily protein
+      strawberry-matcha: Daily calories (the last two were seen, the first two were cut)
+      strawberry-matcha: Daily protein
+
+    Not among the errors that were seen, so only a guard: earlier days are solid bars at 3:1.
+
+  1 failed, 1 passed (sign-in)
