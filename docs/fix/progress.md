@@ -902,6 +902,15 @@ Protection of main (2026-12-22): Kristian confirmed that GitHub requires a pull 
   - Gate B still has to run the repro of B-16 on the Vercel preview (question 15).
   - Browser suite all green in its two parts (182 and 81, sign-in counted in both). `measure` gave "baseline: ok, 0 lower". `npm test` 252 pass, type check and `check:ui` clean, lint 0 errors and the same 27 warnings, coverage and guard pass.
 
+- CI on d3c7980 was not read again. CI on ed84674 (2026-12-24, run 51535162041, the first with F-032): fully green, `ci` included.
+
+- Critic round 1 for phase B (2026-12-24): written to `docs/fix/critic/B-1.md`. Nothing was fixed.
+  - The red proofs are real: with `src/` from b66e431, all 49 phase B browser tests that ran failed, and so did the unit tests of F-026 and F-019. No test was weakened, and the repaired `isCut` helper is accepted.
+  - Eight missed problems, H1 to H8. In H1 to H4 a control that disappears takes the keyboard focus with it: the add sheet's steps, Cancel in the set form, the last "Show more" and removing a lift. H5 and H6 are about 200% text on a phone on its side: "Which day?" hides its calendar, and the Muscle group list starts above the screen (a side effect of F-024). H7: Trends explains a bar when no chart is drawn. H8: figures cut in fields on Profile and the recipe.
+  - Because problems were found, a second round follows after the grader.
+  - For scratch tests: `-g` with a `|` in it gave no output at all through `with-local-db.mjs`; a pattern such as `-g "F-0[123][0-9]"` works. Several short scratch tests with `--workers=5 --fully-parallel` finish in about a minute.
+  - No app code changed, so the normal browser suite and `measure` were not run. `npm test` 252 pass, `check:ui` clean, lint 0 errors and the same 27 warnings, coverage passes. The test users were seeded again at the end, and the scratch spec is empty.
+
 ## Gate lines
 
 GATE 0: AWAITING KRISTIAN 2026-12-22 Not every suite is green: four browser tests fail on two real app faults (question 5), and on GitHub a fifth failed by 0.1 ms (question 7). Everything else passed: coverage 825/825 mapped; baseline committed and matched on this PC and on GitHub; both scratch commits refused and reverted (docs/fix/red/gate0-guard.txt); guard, unit tests, lint, types and check:ui green on this PC and in CI run 51154902763 on 393cf8d. Kristian must confirm: (1) the backlog grouping, question 3; (2) how the four known failures count, question 5; (3) how to treat the frame-time test, question 7; (4) in GitHub settings, that main requires a pull request and blocks force pushes and deletion, leaving `ci` not required until it is green.
@@ -937,13 +946,16 @@ Run `node scripts/fix/coverage.mjs`. Stage the files, then run `node scripts/fix
 
 Gates 0, L and A have passed. Phase B is next. What Kristian decided for Gate A is in question 13.
 
-1. First read the CI result of the newest pushed commit (steps below). The last fully green one is d13b5c2. CI skips the frame-time test from a9f7b63 on, so any red there is new.
+1. First read the CI result of the newest pushed commit (steps below). The last fully green one is ed84674. CI skips the frame-time test from a9f7b63 on, so any red there is new.
 2. **Now: the phase B critic rounds.**
    - F-017 to F-024 and F-026 to F-032 are fixed. F-025 is not a fault of the app and waits for question 14: skip it, and do not look for a fix.
-   - **Next is critic round 1 of phase B, written to `docs/fix/critic/B-1.md`.** Take `docs/fix/critic/A-1.md` as the model. The critic judges only and fixes nothing: no change in `src/` or to a committed test. Judge the phase B commits, from bdc3832 (F-017) to fc3e2ab (F-032), plus F-023 (5d4b8bf, 791b36c).
-   - What it checks: that at least five red proofs are real (put old code back with `git restore --source=<hash> -- src`, run the row's test, undo it with `git restore -- src`), that no test was weakened, that the pictures match the claims, and that each fix sits in the shared place. It must list at least five missed problems with proof, or say that none were found, which ends the rounds early.
-   - Points the run log leaves to this critic: the last digit of "1320" cut at 360 px and 200% text (F-031), whether the files with a plain `<button>` give their reason (F-026), and the repaired `isCut` helper (F-003, d8aa452). Also read each phase B entry's "Not covered" line.
-   - Then one grader run fixes what was raised, and so on, for at most four rounds. After the rounds comes the Gate B line. It needs Kristian's answers to question 14 (F-025) and question 15 (the repros on the Vercel preview). Do not write FAIL only because those answers are missing.
+   - Done: critic round 1, in `docs/fix/critic/B-1.md`.
+   - **Next is the grader for round 1.** Read sections C and F of `B-1.md` first. Fix one cause per run, test first, in this order, and note here which are done:
+     1. H1 to H4, the lost keyboard focus: one new row in `scripts/fix/causes.mjs` with `critic B-1` as its source, then rerun `backlog.mjs`. Reuse `src/lib/return-focus.ts`. The tests go into `e2e/focus.spec.ts`; the one that removes a lift writes, so it belongs in a spec of the second part of the suite and must put the lift back.
+     2. H5 and H6, "Which day?" (F-029) and the Muscle group list (F-024) with 200% text on a phone on its side, 667 × 375 and 740 × 360.
+     3. H7, Trends with fewer than five logged days (F-018).
+     4. H8, the cooked weight on a recipe at 360 px and 200% text (F-031). Name Profile's cut macro fields in the title of F-075, which is phase D.
+   - Then critic round 2, written to `docs/fix/critic/B-2.md`, with `B-1.md` as the model. The critic judges only: no change in `src/` or to a committed test. It must list at least five missed problems with proof, or say that none were found, which ends the rounds early. At most four rounds. After the rounds comes the Gate B line. It needs Kristian's answers to question 14 (F-025) and question 15 (the repros on the Vercel preview). Do not write FAIL only because those answers are missing.
    - For a row that already exists, `backlog.mjs` keeps the `test` column as it is: after changing `causes.mjs`, edit that column in `backlog.md` by hand.
    - If the F-006 test in `e2e/account.spec.ts` fails again, read its entry in the run log first.
 3. A good order of work: run the new test and keep its output, make the fix, run the test again, and only then commit the test and the fix, one after the other. That way a wrong assertion is found before it is committed. Settle how the test is split up before that first run. To see old code again, commit first, then use `git restore --source=<hash> -- src` and undo it with `git restore -- src`. `git stash`, `sed -i` and calling `eslint` directly are denied (`npm run lint` works).
@@ -989,9 +1001,9 @@ Only `measure --save` writes `docs/fix/baseline.json`; never edit it by hand. Te
 ```
 Phase: B (gates 0, L and A passed)
 Rows: 43 fixed / 0 red / 158 open / 0 wontfix (of 201), grouping approved and frozen
-This run: F-032 fixed ("Show more" has one line above it instead of a box, VIS-08 4 → 0)
-Baseline: no count changed
-CI: d13b5c2 fully green; d3c7980 green so far, browser tests still running; not run yet on this run's commits
-Next: critic round 1 of phase B
+This run: critic round 1 of phase B, eight missed problems (docs/fix/critic/B-1.md); nothing fixed
+Baseline: no count changed (measure not run, no app code changed)
+CI: ed84674 fully green; not run yet on this run's commit
+Next: the grader for round 1, starting with H1 to H4 (the lost keyboard focus)
 Blocked: Gate B, until Kristian answers questions 14 (F-025) and 15 (the repros on the Vercel preview). The critic rounds can go on
 ```
