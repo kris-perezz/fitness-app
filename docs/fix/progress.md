@@ -71,9 +71,32 @@ Phase: B (the 16 proven bugs). Phases 0, L and A are done.
    - Why a run cannot close it: `fixed` needs a test that failed first (R3), and no test of the real behaviour fails. `wontfix` needs your reason in the row's `approved` column. Until then the row stays `open`, and Gate B asks for all 16 bug rows to be `fixed`.
    - Suggestion: yes, with the reason "not a fault: the review's tool scrolled the page before it tapped". Gate B then passes with 15 rows fixed and this one closed.
    - To see it yourself on a phone: open Progress, scroll until the pinned lifts are in the middle of the screen, tap one, and go back. Progress should be where you left it. If it is not, say on which phone and how you went back.
+   - **Answered by Kristian, 2026-12-24:** "Close the scroll as not a bug and ill open it as a bug if i see it myself when i test stuff later." To do in the next docs commit, not in a `fix:` commit: set the F-025 row to `wontfix` and its `approved` column to: kristian: not a fault, the review's tool scrolled the page before it tapped; Kristian reopens it if it shows up in later testing (2026-12-24)
 
 15. (Needed at Gate B) Who runs the phase B repros on the Vercel preview? Gate B asks for each repro to be run there. Runs may only sign in to the local test database, so they cannot open the signed-in screens of the preview.
    - Suggestion: after the critic rounds you check the preview yourself, with a short list that the last grader run writes here. The alternative is to accept the local proof: the same repros as browser tests, on a production build with test data.
+   - **Answered by Kristian, 2026-12-24:** "Accept as proof but give me list to test so i can test later but ill pass gate B if tests pass". So the local browser tests stand in for the preview, and Gate B does not wait for Kristian to go through the list below. The tests still have to pass when the gate line is written.
+   - Said again the same day: "Like if the proof passes not my test. If the automated or whatever tests pass." With question 14 answered too, Gate B can get its PASS line as soon as the critic rounds are done and every check passes.
+   - List for Kristian to try later. The preview uses the real database, so do not save anything while testing. "Large text" is 200% text size.
+     1. F-017: workout, large text. Load and reps do not overlap.
+     2. F-018: Trends, all themes. Today's bar is an outline and the caption says so.
+     3. F-019: workout, Add set, type 8.5 reps. The button stays off and a message says why.
+     4. F-020: with a keyboard, open a sheet with Enter and close it with Esc. The focus is back on the button.
+     5. F-021: month calendar on a small phone. All seven days show.
+     6. F-022: Trends and Progress, dark theme. The chart labels are easy to read.
+     7. F-023: strawberry theme. Text on green buttons is easy to read.
+     8. F-024: add exercise, Create an exercise. The two lists are as tall as other fields.
+     9. F-027: between 00:00 and 04:00, the calendar on Train rings the day the app logs to.
+     10. F-028: Train, large text. Past day stays on screen.
+     11. F-029: Train, Past day, phone on its side. The Log button can be reached.
+     12. F-030: month calendar, large text. All weekdays and the whole legend show.
+     13. F-031: a recipe, large text. Names do not cover the amounts.
+     14. F-032: My foods, Show more. One line above the button and no box.
+
+16. (Needed at Gate C) Does Gate C wait for Kristian to go through the manual checklist on a phone?
+   - **Answered by Kristian, 2026-12-24:** "Ill handcheck the gates changes and improvements when theyre all done" and "Please get it to keep working and doing the run thing until all gates and list items are done". So Gate C does not wait for Kristian. The runner notes name C as approved for this reason.
+   - The approval has a condition: write PASS for Gate C only when its rows are `fixed`, the critic rounds are done and every automated check passes. Say in the gate line that the phone checklist has not been done yet, and write that checklist here as a list for Kristian to go through at the end.
+   - It covers no other choice. A new colour or size, a looser test, a `wontfix`, a database change or a licence is still for Kristian: write it here as a question, leave that row `open` and go on with the next row. Gate D cannot pass while such a row is open.
 
 Protection of main (2026-12-22): Kristian confirmed that GitHub requires a pull request and blocks force pushes and deletion. `ci` stays not required until it is green.
 
@@ -1062,6 +1085,18 @@ Protection of main (2026-12-22): Kristian confirmed that GitHub requires a pull 
   - Not covered: widths other than phone, 200% text, a real phone and Safari.
   - Browser suite green in its two parts (214 and 115, sign-in counted in both), run on the final code. `measure` gave "baseline: ok, 0 lower". `npm test` 252 pass, type check and `check:ui` clean, lint 0 errors and 27 warnings, coverage and guard pass.
 
+- CI on 51b1d1f, read again (2026-12-24): fully green, `ci` included. On 623942d (the first with J7) `checks` and `measure` are green; `test:e2e` was still running when this was written, so it has to be read again.
+
+- F-212, Shift+Tab in sheets (2026-12-24): Shift+Tab now goes around every sheet, from the moment it opens (test 80622a9, fix ef9b6ca).
+  - Two faults with one cause: Radix takes Shift+Tab round to the last control only when it recognises the first one. In the entry sheet the first one is the group of meals, not the button in it that has the focus, at any width. And on a phone a sheet holds the focus itself when it opens, so Shift+Tab was stuck there in the entry sheet and in "Which day?". The second fault is new; the last run had seen only the first.
+  - `goRoundBackwards` in `src/components/ui/drawer.tsx` covers every sheet, on phones and from 768 px. `ToggleGroup` did not change. Pages with a `ToggleGroup` (Profile, Progress) hold no focus back, so they should not have this fault; that was read from the code, not tested.
+  - The new test opens eight overlays at 390 and 1280 px and asks that Shift+Tab reaches every control Tab reaches. A new recipe is left out, because it has one control until it has a name. The F-211 test now presses Shift+Tab in the entry sheet too.
+  - Red proof in `docs/fix/red/F-212.txt`: three of the 16 tests failed, and F-211 for the entry sheet. The other 13 passed before too, so they are only guards. `measure` does not count A11Y-02; the tests are the proof. In `docs/fix/shots/F-212/`, the entry sheet at phone width was looked at before and after: no control had the focus before, now Delete has it.
+  - Not covered: the sheet for editing a food, the later steps of the sheets, themes other than the system's, a real phone, a screen reader and Safari.
+  - Browser suite green in its two parts (230 and 115, sign-in counted in both), run on the final code. `measure` gave "baseline: ok, 0 lower". `npm test` 252 pass, type check and `check:ui` clean, lint passes, coverage and guard pass.
+
+- Answers from Kristian (2026-12-24): the answers under questions 14 and 15, and question 16, were added to this file by someone else while this run was working. The run did not write them and committed them unchanged. F-025 is `wontfix` as the answer asks. The notes this run got named only gates 0 and A as approved, so check the runner notes for C before relying on question 16.
+
 ## Gate lines
 
 GATE 0: AWAITING KRISTIAN 2026-12-22 Not every suite is green: four browser tests fail on two real app faults (question 5), and on GitHub a fifth failed by 0.1 ms (question 7). Everything else passed: coverage 825/825 mapped; baseline committed and matched on this PC and on GitHub; both scratch commits refused and reverted (docs/fix/red/gate0-guard.txt); guard, unit tests, lint, types and check:ui green on this PC and in CI run 51154902763 on 393cf8d. Kristian must confirm: (1) the backlog grouping, question 3; (2) how the four known failures count, question 5; (3) how to treat the frame-time test, question 7; (4) in GitHub settings, that main requires a pull request and blocks force pushes and deletion, leaving `ci` not required until it is green.
@@ -1097,10 +1132,10 @@ Run `node scripts/fix/coverage.mjs`. Stage the files, then run `node scripts/fix
 
 Gates 0, L and A have passed. Phase B is next. What Kristian decided for Gate A is in question 13.
 
-1. **First, check CI on the newest pushed commit (the first with J7, under F-202) and read `test:e2e` on 51b1d1f again; steps below.** If a test is red there, repair that before any new row (section 8 of the plan).
-   - The last fully green commit is 0357301. The next free row id is F-212.
+1. **First, check CI on the newest pushed commit (the first with F-212) and read `test:e2e` on 623942d again; steps below.** If a test is red there, repair that before any new row (section 8 of the plan).
+   - The last fully green commit is 51b1d1f. The next free row id is F-213.
 2. **Then the phase B critic rounds.**
-   - F-017 to F-024 and F-026 to F-032 are fixed. F-025 is not a fault of the app and waits for question 14: skip it, and do not look for a fix.
+   - F-017 to F-024 and F-026 to F-032 are fixed. F-025 is not a fault of the app and is closed as `wontfix` (question 14).
    - Done: critic round 1, in `docs/fix/critic/B-1.md`.
    - Done: the grader for round 1, H1 to H8:
      1. Done: H1 to H4, the lost keyboard focus (F-202).
@@ -1112,14 +1147,14 @@ Gates 0, L and A have passed. Phase B is next. What Kristian decided for Gate A 
    - **Next is the grader for round 2, J1 to J7.** One cause per run, test first. Read sections C and F of `B-2.md`. New rows go into `scripts/fix/causes.mjs` with the source `critic B-2`, phase B, followed by `node scripts/fix/backlog.mjs`.
      1. Done: J1, buttons that switch themselves off or go away and lose the keyboard focus (F-207).
      2. Done: J2 and J3, the food sheets, the exercise picker and the weigh-in sheet (F-208).
-        Still to do, after F-212: the sheet for editing a food, as a new row. Measure it first with `neverInFull` in `e2e/large-text.spec.ts`; the F-208 entry in the run log says what is known.
+        Still to do, see point 8: the sheet for editing a food, as the new row F-213 (source `run F-208`). Measure it first with `neverInFull` in `e2e/large-text.spec.ts`; the F-208 entry in the run log says what is known.
      3. Done: J4, the note about a dashed line on a lift's page (F-209).
      4. Done: J5, small text cut in rows (F-210).
      5. Done: J6, Tab lands on a hidden control in a sheet (F-211).
      6. Done: J7, the cut outline after the last "Show more" (F-202).
-     7. **Start here:** the new row F-212 (rule A11Y-02, source `run F-211`): in the entry sheet on Food, Shift+Tab gets stuck on the meals. Likely cause, not checked: Radix's group of toggles has a Tab stop of its own around the buttons. While Shift+Tab is held it takes that stop away, the focus leaves the sheet, and the sheet pulls it back to the same button. Radix's sheet takes the group, not the button, for its first control, so it never goes round. A repair in `src/components/ui/toggle-group.tsx` or `drawer.tsx` would cover every sheet; look for other sheets and pages with a `ToggleGroup`. Afterwards let the F-211 test press Shift+Tab in `entrydrawer` too, by removing the exception in `e2e/large-text.spec.ts`.
-     8. Then the sheet for editing a food; see point 2.
-   - Then critic round 3, in `docs/fix/critic/B-3.md`, which judges above all the grader's work since `B-2.md`. Red proofs: put back the old `src/` with `git restore --source=d657cfa -- src` (the code round 2 judged), run the tests of the new rows, then `git restore -- src`. The critic judges only: no change in `src/` or to a committed test. It must list at least five missed problems with proof, or say that none were found, which ends the rounds early. At most four rounds. After the rounds comes the Gate B line. It needs Kristian's answers to question 14 (F-025) and question 15 (the repros on the Vercel preview). Do not write FAIL only because those answers are missing.
+     7. Done: Shift+Tab stuck in the entry sheet and in "Which day?" (F-212).
+     8. **Start here:** the sheet for editing a food (`edit-food-sheet.tsx`, opened from My foods), row F-213; see point 2. If the measurement finds no fault, say so in the run log and go on.
+   - Then critic round 3, in `docs/fix/critic/B-3.md`, which judges above all the grader's work since `B-2.md`. Red proofs: put back the old `src/` with `git restore --source=d657cfa -- src` (the code round 2 judged), run the tests of the new rows, then `git restore -- src`. The critic judges only: no change in `src/` or to a committed test. It must list at least five missed problems with proof, or say that none were found, which ends the rounds early. At most four rounds. After the rounds comes the Gate B line. Questions 14 and 15 are answered and say on what terms it can pass.
    - For a row that already exists, `backlog.mjs` keeps the `test` column as it is: after changing `causes.mjs`, edit that column in `backlog.md` by hand.
    - If the F-006 test in `e2e/account.spec.ts` fails again, read its entry in the run log first.
 3. A good order of work: run the new test and keep its output, make the fix, run the test again, and only then commit the test and the fix, one after the other. That way a wrong assertion is found before it is committed. Settle how the test is split up before that first run. To see old code again, commit first, then use `git restore --source=<hash> -- src` and undo it with `git restore -- src`. `git stash`, `sed -i` and calling `eslint` directly are denied (`npm run lint` works).
@@ -1164,10 +1199,10 @@ Only `measure --save` writes `docs/fix/baseline.json`; never edit it by hand. Te
 
 ```
 Phase: B (gates 0, L and A passed)
-Rows: 53 fixed / 0 red / 158 open / 0 wontfix (of 211), grouping approved and frozen
-This run: J7 fixed under F-202 (the focused row's outline was cut on a lift's page and hidden on Recipes; 2 failing tests → 0)
+Rows: 54 fixed / 0 red / 157 open / 1 wontfix (of 212), grouping approved and frozen
+This run: F-212 fixed (Shift+Tab was stuck in the entry sheet and in "Which day?"; 4 failing tests → 0); F-025 closed as wontfix on Kristian's answer
 Baseline: no count changed
-CI: fully green on 0357301; on 51b1d1f checks and measure green, test:e2e still running; not run yet on this run's commits
-Next: F-212 (Shift+Tab stuck in the entry sheet, a new row), then the sheet for editing a food, then critic round 3
-Blocked: Gate B, until Kristian answers questions 14 (F-025) and 15 (the repros on the Vercel preview). The critic rounds can go on
+CI: fully green on 51b1d1f; on 623942d checks and measure green, test:e2e still running; not run yet on this run's commits
+Next: F-213 (the sheet for editing a food with large text on a phone on its side; measure first), then critic round 3
+Blocked: none
 ```
