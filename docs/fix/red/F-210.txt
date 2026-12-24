@@ -1,0 +1,72 @@
+node scripts/fix/shots.mjs F-210 before large-text -g F-210 --workers=4 --fully-parallel
+
+Run on the app of a166437, before the fix. 3 failed, 7 passed (the sign-in and six guards).
+Shortened by hand: code frames and trace paths are left out.
+
+ok F-210 rows on log show all their small text at 200% text
+ok F-210 rows on recipes show all their small text at 200% text
+ok F-210 rows on recipe show all their small text at 200% text
+ok F-210 rows in addsheet at first show all their small text at 200% text
+ok F-210 rows in addsheet after a search show all their small text at 200% text
+ok F-210 rows in exercisepicker at first show all their small text at 200% text
+(These three had other names in this run; only the names changed afterwards.)
+
+x  F-210 rows on exercise show all their small text at 200% text
+
+    Error: 200% text at 390 px: cut
+    expect(received).toEqual(expected) // deep equality
+    - Array []
+    + Array [
+    +   "175 lb × 6 · 2 RIR · 175 lb × 6 · 1 RIR · 175 lb × 5 · to failure",
+    +   "165 lb × 6 · 2 RIR · 165 lb × 6 · 1 RIR · 165 lb × 5 · to failure",
+    +   "155 lb × 6 · 2 RIR · 155 lb × 6 · 1 RIR · 155 lb × 5 · to failure",
+    +   "155 lb × 6 · 2 RIR · 155 lb × 6 · 1 RIR · 155 lb × 5 · to failure",
+    +   "145 lb × 6 · 2 RIR · 145 lb × 6 · 1 RIR · 145 lb × 5 · to failure",
+    + ]
+
+    Error: 200% text at 360 px: cut
+    expect(received).toEqual(expected) // deep equality
+    - Array []
+    + Array [
+    +   "180 lb × 6 · 2 RIR · 180 lb × 6 · 1 RIR · 180 lb × 5",
+    +   "175 lb × 6 · 2 RIR · 175 lb × 6 · 1 RIR · 175 lb × 5 · to failure",
+    +   "170 lb × 6 · 2 RIR · 170 lb × 6 · 1 RIR · 170 lb × 5",
+    +   "165 lb × 6 · 2 RIR · 165 lb × 6 · 1 RIR · 165 lb × 5 · to failure",
+    +   "160 lb × 6 · 2 RIR · 160 lb × 6 · 1 RIR · 160 lb × 5",
+    +   "155 lb × 6 · 2 RIR · 155 lb × 6 · 1 RIR · 155 lb × 5 · to failure",
+    +   "160 lb × 6 · 2 RIR · 160 lb × 6 · 1 RIR · 160 lb × 5",
+    +   "155 lb × 6 · 2 RIR · 155 lb × 6 · 1 RIR · 155 lb × 5 · to failure",
+    +   "150 lb × 6 · 2 RIR · 150 lb × 6 · 1 RIR · 150 lb × 5",
+    +   "145 lb × 6 · 2 RIR · 145 lb × 6 · 1 RIR · 145 lb × 5 · to failure",
+    + ]
+
+x  F-210 rows on trends show all their small text at 200% text
+
+    Error: 200% text at 360 px: cut
+    expect(received).toEqual(expected) // deep equality
+    - Array []
+    + Array [
+    +   "12 entries · 608 cal each",
+    +   "25 entries · 278 cal each",
+    +   "7 entries · 610 cal each",
+    +   "5 entries · 708 cal each",
+    +   "15 entries · 190 cal each",
+    +   "18 entries · 153 cal each",
+    +   "6 entries · 430 cal each",
+    +   "8 entries · 297 cal each",
+    +   "6 entries · 370 cal each",
+    +   "19 entries · 105 cal each",
+    + ]
+
+x  F-210 rows on foods show all their small text at 200% text
+
+    Error: 200% text at 360 px: cut
+    expect(received).toEqual(expected) // deep equality
+    - Array []
+    + Array [
+    +   "452 cal per 100 gOpen Food Facts",
+    +   "18 cal per 100 mlOpen Food Facts",
+    + ]
+
+  3 failed
+  7 passed (26.7s)

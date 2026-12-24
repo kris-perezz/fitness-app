@@ -553,6 +553,66 @@ test("F-031 the servings and cooked weight of a recipe fit their fields at 200% 
   }
 });
 
+/** The small text of each row, and which of it is cut off. */
+function smallText(area: Element) {
+  const texts = [...area.querySelectorAll<HTMLElement>("[data-slot=item-description]")].filter((el) => el.clientWidth > 0);
+  return {
+    all: texts.length,
+    cut: texts
+      .filter((el) => el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1)
+      .map((el) => el.textContent),
+  };
+}
+
+// Not Train, whose rows only hint at what a session held; the session itself has the rest.
+for (const screen of ["exercise", "trends", "log", "foods", "recipes", "recipe"] as const) {
+  test(`F-210 rows on ${screen} show all their small text at 200% text`, async ({ page }) => {
+    await open(page, screen);
+    const main = page.locator("main");
+    for (const percent of [100, 200]) {
+      await textSize(page, percent);
+      for (const width of [390, 360]) {
+        await page.setViewportSize({ width, height: 844 });
+        await page.waitForTimeout(300);
+        const { all, cut } = await main.evaluate(smallText);
+        expect.soft(all, `${percent}% text at ${width} px: rows`).toBeGreaterThan(0);
+        expect.soft(cut, `${percent}% text at ${width} px: cut`).toEqual([]);
+        await shot(page, `${screen}-${percent}-${width}`, main.locator("[data-slot=item-description]").first());
+      }
+    }
+  });
+}
+
+// The search finds a food with the longest source badge, which the list of recent foods has not got.
+for (const [name, state, search] of [
+  ["addsheet", "at first", ""],
+  ["addsheet", "after a search", "Northfield"],
+  ["exercisepicker", "at first", ""],
+]) {
+  test(`F-210 rows in ${name} ${state} show all their small text at 200% text`, async ({ page }) => {
+    const { on, press, area } = OVERLAYS[name as keyof typeof OVERLAYS];
+    await open(page, on as keyof typeof SCREENS);
+    for (const target of press) await target(page).click();
+    const sheet = area(page);
+    await sheet.waitFor();
+    if (search) {
+      await sheet.getByPlaceholder("Search for a food").fill(search);
+      await sheet.getByText("Open Food Facts", { exact: true }).first().waitFor();
+    }
+    for (const percent of [100, 200]) {
+      await textSize(page, percent);
+      for (const width of [390, 360]) {
+        await page.setViewportSize({ width, height: 844 });
+        await page.waitForTimeout(600);
+        const { all, cut } = await sheet.evaluate(smallText);
+        expect.soft(all, `${percent}% text at ${width} px: rows`).toBeGreaterThan(0);
+        expect.soft(cut, `${percent}% text at ${width} px: cut`).toEqual([]);
+        await shot(page, `${name}${search && "-search"}-${percent}-${width}`);
+      }
+    }
+  });
+}
+
 test("F-017 the form for changing a set shows its figures inside the card at 200% text", async ({ page }) => {
   await open(page, "workout");
   await textSize(page, 200);
