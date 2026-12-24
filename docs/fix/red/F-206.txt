@@ -1,0 +1,26 @@
+F-206, red proof. Run on 2026-12-24 on the code before the fix (src/ as of 0e484c1). Shortened by hand: code
+excerpts and trace paths left out. The test ran twice in one go and failed both times.
+Command: node scripts/fix/shots.mjs F-206 before large-text -g F-206 --workers=2 --fully-parallel --repeat-each=2
+
+  x  e2e/large-text.spec.ts F-206 the Muscle group list follows the finger at 200% text on a phone on its side
+  x  e2e/large-text.spec.ts F-206 the Muscle group list follows the finger at 200% text on a phone on its side
+
+  First run:
+
+    Error: places the list sprang back to
+      Expected: []
+      Received: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1]
+    Error: how far the list moved
+      Expected: > 50
+      Received:   21
+
+  Second run:
+
+    Error: places the list sprang back to
+      Expected: []
+      Received: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    Error: how far the list moved
+      Expected: > 50
+      Received:   0
+
+  2 failed, 1 passed (signing in)

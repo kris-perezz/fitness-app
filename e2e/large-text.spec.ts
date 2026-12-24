@@ -244,6 +244,46 @@ for (const [width, height] of [[667, 375], [740, 360], [844, 390]]) {
   });
 }
 
+test("F-206 the Muscle group list follows the finger at 200% text on a phone on its side", async ({ page }) => {
+  await open(page, "workout");
+  await page.getByRole("button", { name: "Add exercise" }).click();
+  await page.getByRole("button", { name: "Create an exercise" }).click();
+  const field = page.getByRole("combobox").first();
+  await field.waitFor();
+  await textSize(page, 200);
+  await page.setViewportSize({ width: 740, height: 360 });
+  // The sheet takes its new size.
+  await page.waitForTimeout(600);
+  await field.tap();
+  const list = page.getByRole("listbox");
+  await list.waitFor();
+  // The list grows as it opens.
+  await page.waitForTimeout(300);
+
+  const view = list.locator("[data-radix-select-viewport]");
+  await view.evaluate((el) => {
+    el.dataset.path = "0";
+    el.addEventListener("scroll", () => (el.dataset.path += ` ${Math.round(el.scrollTop)}`));
+  });
+  await swipeUp(page, 200);
+  await shot(page, "muscle-group-200-swiped");
+  const path = (await view.getAttribute("data-path"))!.split(" ").map(Number);
+  expect.soft(path.filter((at, i) => at < path[i - 1]), "places the list sprang back to").toEqual([]);
+  expect.soft(path.at(-1), "how far the list moved").toBeGreaterThan(50);
+
+  const { shown } = await list.evaluate(optionsInView);
+  await list.getByRole("option", { name: shown[1], exact: true }).tap();
+  await expect.soft(field, "the option tapped after the swipe").toHaveText(shown[1]);
+
+  // The arrow keys still work in a list that a finger has moved.
+  await field.tap();
+  await list.waitFor();
+  await page.waitForTimeout(300);
+  await swipeUp(page, 100);
+  await page.keyboard.press("ArrowDown");
+  await expect.soft(list.getByRole("option").and(page.locator(":focus")), "the option the arrow key reaches").toHaveCount(1);
+});
+
 /** Legend entries past the screen, columns past the card, and rings drawn over a date. */
 function faultsInMonth(main: Element) {
   const width = document.documentElement.clientWidth;
