@@ -1,6 +1,6 @@
 # Fix progress
 
-Phase: A (design tokens), waiting for Kristian at Gate A. Phases 0 and L are done.
+Phase: B (the 16 proven bugs). Phases 0, L and A are done.
 
 ## Phase 0 list, in order
 
@@ -60,6 +60,11 @@ Phase: A (design tokens), waiting for Kristian at Gate A. Phases 0 and L are don
    - Done on 2026-12-23 (a881da8); see the run log.
    - **Test change approved by Kristian, 2026-12-23:** "Shouldnt we change the test to what I said it to be? I put a specific number now." The F-008 test asks for 12 px, and its rule that the gap is larger than the card's padding goes. The approval is in the F-008 row.
    - **Wide screens, Kristian, 2026-12-23:** "just keep it consistent for now", so the gap between the two columns (`lg:gap-6`) becomes 12 px too. This may change later. The page margin from 768 px stays 24.
+
+13. (Gate A) What did Kristian decide about the rest of the list?
+   - **Kristian, 2026-12-23:** "Approve gate A".
+   - Passed on by another Claude session the same evening as Kristian's answers: the sides of sheets stay 20 px for now, the square calendar marks and the smaller month rings are good, and strict mode keeps red and amber as an exception to the scale (question 11). None of these changes the app.
+   - The same session says Kristian agreed to run the frame-time tests only on this PC (question 10). That switches a test off in CI, so do not do it until Kristian confirms it here. The approval now in the F-191 row covers only the 51 ms limit.
 
 Protection of main (2026-12-22): Kristian confirmed that GitHub requires a pull request and blocks force pushes and deletion. `ci` stays not required until it is green.
 
@@ -741,6 +746,7 @@ GATE L: PASS 2026-12-22 F-001 is fixed. Red proof docs/fix/red/F-001.txt (6 of 7
 GATE A: AWAITING KRISTIAN 2026-12-23 Everything a run can check has passed on ea6870e on this PC. Token contrast tests pass (src/lib/theme-contrast.test.mts, part of the 246 passing unit tests). The design-scale lint is on in check:ui; its allowlist has held 92 uses, all spacing, since it was added, and has never grown (it has not shrunk yet either). Counts, first baseline to now, summed over all views and themes: COL-01 119 to 56, COL-02 944 to 167, COL-07 331 to 0, LAY-01 634 to 0, TYP-01 232 to 0, TYP-02 196 to 0, SHP-01 505 to 0, COD-01 13 to 0, COD-02 14 to 0, COD-03 18 to 0, COD-06 16 to 0, COD-09 2 to 0; no count is above the baseline. Pictures of 14 screens in 3 themes are in docs/fix/shots/A/before and docs/fix/shots/A/after. The browser suite is green (139 and 72 tests), guard and coverage pass, and all four critic rounds are done and their findings repaired, except the strict mode colours (question 11). One phase A row is still open: F-191, the frame-time test on GitHub (question 10). CI has not run on ea6870e yet. Kristian must: (1) look at the before and after pictures and say yes to the new look; (2) keep the orange Calories ring or choose another colour, looking at docs/fix/shots/F-190/after/logmonth-strawberry-matcha.png; against the empty part of the ring it has only 2.64 in light and 2.19 in strawberry; (3) choose 16 or 24 px for the sides of sheets, which are 20 px now; (4) accept the square marks on calendar days (docs/fix/shots/F-012/after); (5) accept the smaller rings on the month screen, 40 px instead of 48 (docs/fix/shots/F-009/after); (6) answer question 10, the frame-time test; (7) answer question 11, the strict mode colours; (8) know and accept that strawberry's green is now the locked #4e6d1e, that amber text in light and strawberry is now brownish (F-193), that text fields and toggles have a much clearer edge (F-196), and that chart bars have square ends (F-012).
 GATE A: FAIL 2026-12-23 Kristian looked at the preview and asked for 12 px between cards where there are 24 (question 12), so F-008 is open again. Kristian keeps the orange Calories ring (question 8). Every other item in the line above is still open, and Kristian has not approved this gate.
 GATE A: AWAITING KRISTIAN 2026-12-23 The cause of the FAIL above is repaired: cards and the two columns of a wide screen are 12 px apart (F-008, a881da8). Checked again on this PC with that change: browser suite green (139 and 72 tests), 246 unit tests pass with the token contrast tests among them, measure gives no count above or below the baseline (so the counts in the first GATE A line still hold), the design-scale lint is on with the same 92 allowed uses, and lint, types, guard and coverage pass. The 42 pictures in docs/fix/shots/A/after were taken again. All four critic rounds are done. F-191 is still open (question 10). CI has not run on a881da8 yet; on 5e85362 it was red only on the frame-time test. The orange Calories ring and the 12 px gap are settled. Kristian must: (1) look at docs/fix/shots/A/before and docs/fix/shots/A/after, or the preview, and say yes to the new look; (2) choose 16 or 24 px for the sides of sheets, which are 20 px now; (3) accept the square marks on calendar days (docs/fix/shots/F-012/after); (4) accept the smaller rings on the month screen, 40 px instead of 48 (docs/fix/shots/F-009/after); (5) answer question 10, the frame-time test; (6) answer question 11, the strict mode colours; (7) accept that strawberry's green is the locked #4e6d1e, that amber text in light and strawberry is brownish (F-193), that text fields and toggles have a clearer edge (F-196), and that chart bars have square ends (F-012).
+GATE A: PASS 2026-12-23 Kristian wrote "Approve gate A" (question 13). The checks in the line above hold, and CI is fully green on b66e431 (checks, measure, test:e2e and ci). F-191 stays open on question 10 and does not hold up phase B.
 
 ## Filling in the test column
 
@@ -762,13 +768,11 @@ Run `node scripts/fix/coverage.mjs`. Stage the files, then run `node scripts/fix
 
 ## Next
 
-Gates 0 and L have passed. The work of phase A is done, and Gate A waits for Kristian: the list of what to confirm is at the end of the last GATE A line above.
+Gates 0, L and A have passed. Phase B is next. What Kristian decided for Gate A is in question 13.
 
-1. First read the CI result of the newest pushed commit (steps below); it is the first with 12 px between cards. The frame-time test of question 10 may be red.
-2. **Now: wait for Kristian.** The last GATE A line lists what is still open. Do not start phase B before the runner notes name A as an approved gate.
-   - When Kristian has answered, write the answers into questions 10 and 11 and next to the decisions of the gate line. Carry out any change Kristian asks for first, one per run, test first: 16 or 24 px at the sides of sheets (then lower `docs/fix/off-scale.json` with it), the strict mode colours, the frame-time test in CI (F-191). If one changes how the app looks, take the "after" pictures again (step 5).
-   - Once the runner notes name A as approved, append the gate line with PASS.
-   - Then phase B starts with F-017 (bug B-01): on a workout, the load and the reps overlap at 200% text. The repro is in `docs/strict-review/bugs.md`. Follow the order of `backlog.md`. F-023 is already fixed. Gate B also needs each repro run on the Vercel preview.
+1. First read the CI result of the newest pushed commit (steps below). It was fully green on b66e431. The frame-time test of question 10 may be red.
+2. **Now: phase B, one row per run.**
+   - Phase B starts with F-017 (bug B-01): on a workout, the load and the reps overlap at 200% text. The repro is in `docs/strict-review/bugs.md`. Follow the order of `backlog.md`. F-023 is already fixed. Gate B also needs each repro run on the Vercel preview.
    - For a row that already exists, `backlog.mjs` keeps the `test` column as it is: after changing `causes.mjs`, edit that column in `backlog.md` by hand.
    - If the F-006 test in `e2e/account.spec.ts` fails again, read its entry in the run log first.
 3. A good order of work: run the new test and keep its output, make the fix, run the test again, and only then commit the test and the fix, one after the other. That way a wrong assertion is found before it is committed. Settle how the test is split up before that first run. To see old code again, commit first, then use `git restore --source=<hash> -- src` and undo it with `git restore -- src`. `git stash`, `sed -i` and calling `eslint` directly are denied (`npm run lint` works).
@@ -812,11 +816,11 @@ Only `measure --save` writes `docs/fix/baseline.json`; never edit it by hand. Te
 ## Status
 
 ```
-Phase: A (GATE A waits for Kristian; gates 0 and L passed)
+Phase: B (gates 0, L and A passed)
 Rows: 28 fixed / 0 red / 173 open / 0 wontfix (of 201), grouping approved and frozen
-This run: F-008 fixed (12 px between cards and columns); new "after" pictures; new Gate A line written
+This run: Gate A approved by Kristian and recorded
 Baseline: no count changed
-CI: on 5e85362 checks and measure green, test:e2e red only on the frame-time test; has not run on a881da8 yet
-Next: Kristian's answers to the Gate A list, then phase B from F-017
-Blocked: Gate A on Kristian; F-191 on question 10; D4 of critic round 2 on question 11
+CI: fully green on b66e431
+Next: phase B from F-017
+Blocked: F-191 on question 10
 ```
