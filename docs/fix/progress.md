@@ -42,6 +42,7 @@ Phase: A (design tokens), waiting for Kristian at Gate A. Phases 0 and L are don
    - The alternative is to leave the frame-time tests out of CI and run them only on this PC.
 8. (Needed in phase A, for F-190 only) Which colour should the Calories ring get instead of red? The choice is Kristian's.
    - **Answered by Kristian, 2026-12-23:** try orange. This is a trial and may change at Gate A. F-190 is no longer blocked.
+   - **Confirmed by Kristian, 2026-12-23, after seeing it:** "Keep orange calorie rings." This settles item 2 of the Gate A line.
    - Pick an orange that is redder than the warning and Fat ambers (hues 62 to 85) and still not the red of `--destructive`. Change only the Calories colour, in the theme file, in all three themes.
    - In the strawberry theme Carbs is already orange (hue 58). Do not change Carbs. Record how far apart the two are, and save month-view pictures of all three themes in `docs/fix/shots/F-190/`.
    - List the orange, and the strawberry pictures, as a decision for Kristian in the Gate A summary.
@@ -53,6 +54,12 @@ Phase: A (design tokens), waiting for Kristian at Gate A. Phases 0 and L are don
 11. (Needed at Gate A) Which colours should strict mode use? On a finished day it shows "over" in red and "short" in amber, for calories and all three macros. The locked scale in plan 4.4 keeps red for deleting and errors, and amber for Fat. Critic round 2 found this (D4 in `docs/fix/critic/A-2.md`).
    - Suggestion: keep both colours and record strict mode as an exception to the scale. The words "over" and "short" stand beside the macro figures, and strict mode is something the user switches on.
    - The alternative is to show these figures in the normal text colour and let the words say it.
+
+12. (Gate A decision, spacing) How far apart should cards sit?
+   - **Answered by Kristian, 2026-12-23:** "Keeps side 16" and "Gaps 12". The page margin on phones stays 16 px, and the gap between cards goes from 24 to 12 px. This does not approve Gate A.
+   - Not done yet. F-008 is `open` again, because its test wants at least 24 px and a gap larger than the card's own padding of 16 px. The gap in plan 4.4 changes to 12 with it.
+   - **Test change approved by Kristian, 2026-12-23:** "Shouldnt we change the test to what I said it to be? I put a specific number now." The F-008 test asks for 12 px, and its rule that the gap is larger than the card's padding goes. The approval is in the F-008 row.
+   - **Wide screens, Kristian, 2026-12-23:** "just keep it consistent for now", so the gap between the two columns (`lg:gap-6`) becomes 12 px too. This may change later. The page margin from 768 px stays 24.
 
 Protection of main (2026-12-22): Kristian confirmed that GitHub requires a pull request and blocks force pushes and deletion. `ci` stays not required until it is green.
 
@@ -720,6 +727,7 @@ GATE 0: PASS 2026-12-22 Approved by Kristian (questions 3, 5 and 7, and the prot
 GATE L: PASS 2026-12-22 F-001 is fixed. Red proof docs/fix/red/F-001.txt (6 of 7 tests failed at 575bc94); green at b7b6253, all 7 pass in the full browser suite on this PC, which failed only on the four known failures (F-004, F-129). Screenshots in docs/fix/shots/F-001/after: Foods (foods.png), the add sheet (addsheet.png, food-amount.png) and the food detail (food-detail.png). Measure: no count above the baseline. CI has not run on b7b6253 yet.
 
 GATE A: AWAITING KRISTIAN 2026-12-23 Everything a run can check has passed on ea6870e on this PC. Token contrast tests pass (src/lib/theme-contrast.test.mts, part of the 246 passing unit tests). The design-scale lint is on in check:ui; its allowlist has held 92 uses, all spacing, since it was added, and has never grown (it has not shrunk yet either). Counts, first baseline to now, summed over all views and themes: COL-01 119 to 56, COL-02 944 to 167, COL-07 331 to 0, LAY-01 634 to 0, TYP-01 232 to 0, TYP-02 196 to 0, SHP-01 505 to 0, COD-01 13 to 0, COD-02 14 to 0, COD-03 18 to 0, COD-06 16 to 0, COD-09 2 to 0; no count is above the baseline. Pictures of 14 screens in 3 themes are in docs/fix/shots/A/before and docs/fix/shots/A/after. The browser suite is green (139 and 72 tests), guard and coverage pass, and all four critic rounds are done and their findings repaired, except the strict mode colours (question 11). One phase A row is still open: F-191, the frame-time test on GitHub (question 10). CI has not run on ea6870e yet. Kristian must: (1) look at the before and after pictures and say yes to the new look; (2) keep the orange Calories ring or choose another colour, looking at docs/fix/shots/F-190/after/logmonth-strawberry-matcha.png; against the empty part of the ring it has only 2.64 in light and 2.19 in strawberry; (3) choose 16 or 24 px for the sides of sheets, which are 20 px now; (4) accept the square marks on calendar days (docs/fix/shots/F-012/after); (5) accept the smaller rings on the month screen, 40 px instead of 48 (docs/fix/shots/F-009/after); (6) answer question 10, the frame-time test; (7) answer question 11, the strict mode colours; (8) know and accept that strawberry's green is now the locked #4e6d1e, that amber text in light and strawberry is now brownish (F-193), that text fields and toggles have a much clearer edge (F-196), and that chart bars have square ends (F-012).
+GATE A: FAIL 2026-12-23 Kristian looked at the preview and asked for 12 px between cards where there are 24 (question 12), so F-008 is open again. Kristian keeps the orange Calories ring (question 8). Every other item in the line above is still open, and Kristian has not approved this gate.
 
 ## Filling in the test column
 
@@ -744,8 +752,9 @@ Run `node scripts/fix/coverage.mjs`. Stage the files, then run `node scripts/fix
 Gates 0 and L have passed. The work of phase A is done, and Gate A waits for Kristian: the list of what to confirm is at the end of the GATE A line above.
 
 1. First read the CI result of the newest pushed commit (steps below), and of 2ca94c1. The frame-time test of question 10 may be red.
-2. **Now: wait for Kristian.** Do not start phase B before the runner notes name A as an approved gate.
-   - When Kristian has answered, write the answers into questions 10 and 11 and next to the decisions of the gate line. Carry out any change Kristian asks for first, one per run, test first: another ring colour (F-190), 16 or 24 px at the sides of sheets (then lower `docs/fix/off-scale.json` with it), the strict mode colours, the frame-time test in CI (F-191). If one changes how the app looks, take the "after" pictures again (step 5).
+2. **Now: F-008, then wait for Kristian again.** When F-008 is fixed and the checks pass, append a new Gate A line that asks only for what is still open: the overall look, the sides of sheets, the square calendar marks, the smaller month rings, questions 10 and 11, and the other visible changes. Do not start phase B before the runner notes name A as an approved gate.
+   - When Kristian has answered, write the answers into questions 10 and 11 and next to the decisions of the gate line. Carry out any change Kristian asks for first, one per run, test first: 16 or 24 px at the sides of sheets (then lower `docs/fix/off-scale.json` with it), the strict mode colours, the frame-time test in CI (F-191). If one changes how the app looks, take the "after" pictures again (step 5).
+   - Decided and still to do: 12 px between cards (question 12, F-008). **Do this first.** `approved` on F-008 is filled in. Change the test in `e2e/spacing.spec.ts` first, then `PAGE`, `PAGE_SPLIT` and their comment in `src/lib/ui.ts` (with `lg:gap-6`) and the `space-y-6` in `train-home.tsx`. Plan 4.4 already says 12. Take the "after" pictures again.
    - Once the runner notes name A as approved, append the gate line with PASS.
    - Then phase B starts with F-017 (bug B-01): on a workout, the load and the reps overlap at 200% text. The repro is in `docs/strict-review/bugs.md`. Follow the order of `backlog.md`. F-023 is already fixed. Gate B also needs each repro run on the Vercel preview.
    - For a row that already exists, `backlog.mjs` keeps the `test` column as it is: after changing `causes.mjs`, edit that column in `backlog.md` by hand.
@@ -791,11 +800,11 @@ Only `measure --save` writes `docs/fix/baseline.json`; never edit it by hand. Te
 ## Status
 
 ```
-Phase: A (GATE A awaits Kristian; gates 0 and L passed)
-Rows: 28 fixed / 0 red / 173 open / 0 wontfix (of 201), grouping approved and frozen
+Phase: A (GATE A reopened for F-008; gates 0 and L passed)
+Rows: 27 fixed / 0 red / 174 open / 0 wontfix (of 201), grouping approved and frozen
 This run: G5 of critic round 4 fixed under F-012 (square chart bars, 2 failing tests → 0); new "after" pictures; Gate A line written
 Baseline: no count changed
 CI: on 2ca94c1 checks and measure green, test:e2e still running; has not run on ea6870e yet
-Next: Kristian's answers to the list in the GATE A line, then phase B from F-017
+Next: F-008 (12 px between cards), then Kristian's answers to the rest of the Gate A list, then phase B from F-017
 Blocked: Gate A on Kristian; F-191 on question 10; D4 of critic round 2 on question 11
 ```
