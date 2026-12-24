@@ -38,6 +38,19 @@ import {
 } from "@/app/training-actions";
 import { reach } from "@/lib/reach";
 import { useReturnFocusInline } from "@/lib/return-focus";
+import {
+  addBase,
+  addForm,
+  draftedForm,
+  draftFor,
+  dropDraft,
+  dropWorkoutDraft,
+  editBase,
+  editForm,
+  keepDraft,
+  type DraftPlace,
+  type TypedSet,
+} from "@/lib/set-draft";
 import { deleteWithUndo } from "@/lib/undo";
 import { ExercisePicker } from "@/components/exercise-picker";
 import { Button } from "@/components/ui/button";
@@ -115,6 +128,14 @@ export function TrainScreen({
   // `${slotId}:${setId}`. Two half-filled forms on one screen invite saving
   // the wrong one.
   const [openForm, setOpenForm] = useState<string | null>(null);
+
+  // Once, when the workout is shown. In an effect, because the server cannot know what this browser kept.
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setOpenForm(draftedForm(workout.id, slots));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [workout.id]);
+
   const [pending, startTransition] = useTransition();
 
   // S26. A session left open from a previous day cannot absorb today's sets, so
@@ -235,6 +256,7 @@ export function TrainScreen({
             // things here that follow the catalog rather than freeze at log time.
             exercise={exercises.find((e) => e.id === slot.exercise_id) ?? null}
             unit={unit}
+            workoutId={workout.id}
             onRemoving={markRemoving}
             openForm={openForm}
             onOpenForm={setOpenForm}
@@ -257,16 +279,20 @@ export function TrainScreen({
           <Button
             className="h-11 flex-1"
             disabled={pending}
-            onClick={() =>
+            onClick={() => {
               // Already finished: Done only leaves, rather than re-finishing it.
-              workout.ended_at
-                ? router.replace("/train?browse=1")
-                : run(() => reach(finishWorkout(workout.id)), () => {
-                    // The server deletes a session with no lifts rather than keeping it.
-                    toast.success(slots.length === 0 ? "Empty session discarded" : "Session finished");
-                    router.replace("/train");
-                  })
-            }
+              if (workout.ended_at) {
+                dropWorkoutDraft(workout.id);
+                router.replace("/train?browse=1");
+              } else {
+                run(() => reach(finishWorkout(workout.id)), () => {
+                  dropWorkoutDraft(workout.id);
+                  // The server deletes a session with no lifts rather than keeping it.
+                  toast.success(slots.length === 0 ? "Empty session discarded" : "Session finished");
+                  router.replace("/train");
+                });
+              }
+            }}
           >
             {pending ? "Finishing" : workout.ended_at ? "Done" : "Finish session"}
           </Button>
@@ -286,7 +312,10 @@ export function TrainScreen({
                   } go with it. This cannot be undone.`
             }
             confirmLabel={allSets === 0 ? "Discard" : "Delete"}
-            onConfirm={() => run(() => reach(discardWorkout(workout.id)), () => router.replace("/train"))}
+            onConfirm={() => run(() => reach(discardWorkout(workout.id)), () => {
+              dropWorkoutDraft(workout.id);
+              router.replace("/train");
+            })}
             trigger={
               <Button
                 size="icon-xl"
@@ -388,6 +417,7 @@ function SlotSection({
   openForm,
   onOpenForm,
   unit,
+  workoutId,
 }: {
   slot: WorkoutSlot;
   last: LastSession | null;
@@ -400,13 +430,11 @@ function SlotSection({
   openForm: string | null;
   onOpenForm: (key: string | null) => void;
   unit: DisplayUnit;
+  workoutId: string;
 }) {
-  const addKey = `${slot.id}:add`;
+  const addKey = addForm(slot.id);
   const adding = openForm === addKey;
   const setAdding = (open: boolean) => onOpenForm(open ? addKey : adding ? null : openForm);
-  // What was typed into a set whose save failed, so reopening the form does not
-  // ask for it again.
-  const [unsaved, setUnsaved] = useState<{ draft: SetDraft; rir: number | null } | null>(null);
   const [pending, startTransition] = useTransition();
 
   /**
@@ -429,10 +457,11 @@ function SlotSection({
   );
 
   const suggestion = suggestFor(sets, last, unit);
-  const editing = sets.find((set) => openForm === `${slot.id}:${set.id}`) ?? null;
+  const editing = sets.find((set) => openForm === editForm(slot.id, set.id)) ?? null;
   const setEditing = (set: WorkoutSet | null) =>
-    onOpenForm(set ? `${slot.id}:${set.id}` : editing ? null : openForm);
-  const markOpener = useReturnFocusInline(adding || editing !== null);
+    onOpenForm(set ? editForm(slot.id, set.id) : editing ? null : openForm);
+  const markOpener = useReturnFocusInline(adding || editing !== null ? openForm : null);
+  const addPlace: DraftPlace = { workoutId, form: addKey, base: addBase(sets) };
 
   // One removal, reached from the X or from a swipe across the name strip.
   const removeLabel = `Remove ${slot.name}?`;
@@ -554,6 +583,7 @@ function SlotSection({
                   {/* 44px, not the 28px an icon-sm gives: this is the app's own
                       floor, stated in bottom-nav.tsx, and it sits on every set. */}
                   <Button
+                    id={editForm(slot.id, set.id)}
                     size="icon-xl"
                     variant="ghost"
                     className="size-[min(--spacing(11),16cqw)] text-muted-foreground"
@@ -574,6 +604,7 @@ function SlotSection({
                     <SetForm
                       unit={unit}
                       key={editing.id}
+                      place={{ workoutId, form: editForm(slot.id, editing.id), base: editBase(editing) }}
                       title={`Set ${editing.set_index + 1}`}
                       suggestion={null}
                       initial={{ reps: editing.reps, load_lb: editing.load_lb, set_type: editing.set_type }}
@@ -581,7 +612,7 @@ function SlotSection({
                       exercise={exercise}
                       confirmLabel="Save"
                       onCancel={() => setEditing(null)}
-                      onSubmit={(draft, rir) =>
+                      onSubmit={(draft, rir, place) =>
                         startTransition(async () => {
                           const res = await reach(updateSet(editing.id, {
                             ...draft,
@@ -592,6 +623,7 @@ function SlotSection({
                             toast.error(res.error);
                             return;
                           }
+                          dropDraft(place);
                           setEditing(null);
                         })
                       }
@@ -626,7 +658,7 @@ function SlotSection({
       >
         <div className={adding ? "hidden" : "px-5 pb-4 pt-2"}>
           <CollapsibleTrigger asChild>
-            <Button variant="outline" className="h-11 w-full" onClick={markOpener}>
+            <Button id={addKey} variant="outline" className="h-11 w-full" onClick={markOpener}>
               <Plus className="size-4" /> Add set
             </Button>
           </CollapsibleTrigger>
@@ -639,24 +671,21 @@ function SlotSection({
               // Re-keyed on the set count so each new set opens with a fresh
               // suggestion rather than the previous row's edited state.
               key={sets.length}
+              place={addPlace}
               title={`Set ${sets.length + 1}`}
               suggestion={suggestion}
-              initial={unsaved?.draft ?? suggestion?.draft ?? { reps: null, load_lb: 0, set_type: "straight" }}
-              initialRir={unsaved?.rir ?? null}
+              initial={suggestion?.draft ?? { reps: null, load_lb: 0, set_type: "straight" }}
+              initialRir={null}
               exercise={exercise}
               confirmLabel="Add set"
-              onCancel={() => {
-                setAdding(false);
-                setUnsaved(null);
-              }}
-              onSubmit={(draft, rir) => {
+              onCancel={() => setAdding(false)}
+              onSubmit={(draft, rir, place, typed) => {
                 // Collapse back to the button before the write, not after it.
                 // The form is keyed on `sets.length`, so leaving it open meant
                 // the optimistic row remounted it as the NEXT set's form -- the
                 // screen jumped straight to "Set 3" instead of coming to rest,
                 // which is the half-filled form the design note above rules out.
                 setAdding(false);
-                setUnsaved(null);
                 startTransition(async () => {
                   const setIndex = sets.length;
                   applyOptimistic({
@@ -680,10 +709,12 @@ function SlotSection({
                   }));
                   if (res.error) {
                     toast.error(res.error);
-                    setUnsaved({ draft, rir });
+                    // Again, because another form may have been typed in while this one was saving.
+                    keepDraft(place, typed, unit);
                     setAdding(true);
                     return;
                   }
+                  dropDraft(place);
 
                   // S33. Said at the moment it happens, not buried in a stats
                   // tab -- a best you find out about a week later is a fact,
@@ -726,26 +757,32 @@ function SetForm({
   onCancel,
   onDelete,
   unit,
+  place,
 }: {
   unit: DisplayUnit;
+  /** Where what is typed here is kept, so that a reload or a closed tab does not lose it. */
+  place: DraftPlace;
   title: string;
   suggestion: { from: string; detail: string } | null;
   initial: SetDraft;
   initialRir: number | null;
   exercise: Exercise | null;
   confirmLabel: string;
-  onSubmit: (draft: SetDraft, rir: number | null) => void;
+  onSubmit: (draft: SetDraft, rir: number | null, place: DraftPlace, typed: TypedSet) => void;
   onCancel: () => void;
   onDelete?: () => void;
 }) {
   // Typed in the reader's unit and stored in pounds. Untouched, the stored
   // pounds go back exactly, so editing reps never nudges a kg-shown load.
   const shownLoad = initial.load_lb === 0 ? "" : trim(toDisplay(initial.load_lb, unit));
-  const [load, setLoad] = useState(shownLoad);
-  const [reps, setReps] = useState(initial.reps === null ? "" : String(initial.reps));
-  const [rir, setRir] = useState(initialRir === null ? "" : String(initialRir));
-  const [warmup, setWarmup] = useState(initial.set_type === "warmup");
-  const [touched, setTouched] = useState<Record<string, boolean>>({});
+  // Safe to read while rendering: a form is only ever opened in the browser.
+  const [kept] = useState(() => draftFor(place, unit));
+  const [load, setLoad] = useState(kept?.load ?? shownLoad);
+  const [reps, setReps] = useState(kept?.reps ?? (initial.reps === null ? "" : String(initial.reps)));
+  const [rir, setRir] = useState(kept?.rir ?? (initialRir === null ? "" : String(initialRir)));
+  const [warmup, setWarmup] = useState(kept?.warmup ?? initial.set_type === "warmup");
+  const [touched, setTouched] = useState<Record<string, boolean>>(kept?.touched ?? {});
+  const typed: TypedSet = { load, reps, rir, warmup, touched };
 
   // History streams in after the page, so the suggestion can arrive while the
   // form is already open. Refill from it, but never over anything typed.
@@ -762,9 +799,11 @@ function SetForm({
   const tone = (key: string, value: string) =>
     suggestion && !touched[key] && value !== "" ? " text-muted-foreground" : "";
 
-  const edit = (key: string, apply: (v: string) => void) => (v: string) => {
-    setTouched((t) => ({ ...t, [key]: true }));
+  const edit = (key: "load" | "reps" | "rir", apply: (v: string) => void) => (v: string) => {
+    const nowTouched = { ...touched, [key]: true };
+    setTouched(nowTouched);
     apply(v);
+    keepDraft(place, { ...typed, [key]: v, touched: nowTouched }, unit);
   };
 
   /**
@@ -805,10 +844,20 @@ function SetForm({
     faults[key] ? { "aria-invalid": true, "aria-describedby": `${errorId}-${key}` } : {};
 
   function submit() {
+    // Submitting makes the suggestion yours, so a save that fails must not swap it for another.
+    const sent = { ...typed, touched: { load: true, reps: true, rir: true } };
+    keepDraft(place, sent, unit);
     onSubmit(
       { reps: entry.reps, load_lb: entry.load_lb, set_type: warmup ? "warmup" : "straight" },
       entry.rir,
+      place,
+      sent,
     );
+  }
+
+  function leave(then: () => void) {
+    dropDraft(place);
+    then();
   }
 
   return (
@@ -910,7 +959,10 @@ function SetForm({
             screen is at arm's length, tilted, and sweaty. */}
         <Toggle
           pressed={warmup}
-          onPressedChange={setWarmup}
+          onPressedChange={(on) => {
+            setWarmup(on);
+            keepDraft(place, { ...typed, warmup: on }, unit);
+          }}
           variant="outline"
           aria-label="Log this as a warm-up set"
           className="h-10 gap-1 px-3"
@@ -927,7 +979,7 @@ function SetForm({
             tone="destructive"
             className="ml-auto"
             aria-label="Delete this set"
-            onClick={onDelete}
+            onClick={() => leave(onDelete)}
           >
             <Trash2 className="size-4" />
           </Button>
@@ -940,7 +992,7 @@ function SetForm({
             !onDelete && "ml-auto",
           )}
         >
-          <Button type="button" variant="outline" className="h-10" onClick={onCancel}>
+          <Button type="button" variant="outline" className="h-10" onClick={() => leave(onCancel)}>
             Cancel
           </Button>
           <Button type="submit" className="h-10" disabled={!ready}>

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { deleteMyAccount, exportMyData, saveGoals, signOut } from "@/app/actions";
 import { ConfirmAction } from "@/components/confirm-action";
 import { reach } from "@/lib/reach";
+import { dropAllDrafts } from "@/lib/set-draft";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -185,6 +186,7 @@ export function GoalsForm({
   }
 
   function deleteAccount() {
+    dropAllDrafts();
     startAccount(async () => {
       const res = await reach(deleteMyAccount());
       if (res?.error) toast.error(res.error);
@@ -591,7 +593,7 @@ export function GoalsForm({
       {/* Its own card, because ending the session is not a preference. Not red:
           signing out loses nothing, and red is kept for deleting and errors. */}
       <Card className={SURFACE}>
-        <form action={signOut}>
+        <form action={signOut} onSubmit={dropAllDrafts}>
           <Button
             type="submit"
             variant="ghost"

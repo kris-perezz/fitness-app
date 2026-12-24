@@ -53,15 +53,20 @@ export function useReturnFocus(open: boolean | undefined): (event: Event) => voi
   }, []);
 }
 
-/** The same for a form that opens within the page. The handler goes on the buttons that open it. */
-export function useReturnFocusInline(open: boolean): (event: MouseEvent) => void {
+/**
+ * The same for a form that opens within the page. The handler goes on the buttons that open it.
+ * `openerId` is the id of the open form's button, or null while no form is open.
+ */
+export function useReturnFocusInline(openerId: string | null): (event: MouseEvent) => void {
   const path = useRef<Element[]>([]);
 
   useEffect(() => {
-    if (!open) return;
+    if (openerId === null) return;
+    // A form that reopens by itself after a reload had nobody press its button.
+    if (path.current.length === 0) path.current = pathFrom(document.getElementById(openerId));
     // Later, because Radix's Collapsible keeps the closing form, and the focus in it, for one more render.
     return () => void setTimeout(() => focusNearest(path.current), 0);
-  }, [open]);
+  }, [openerId]);
 
   // The form's autoFocus runs before any effect could still see the opener focused.
   return useCallback((event) => {
