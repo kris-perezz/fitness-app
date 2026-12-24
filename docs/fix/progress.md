@@ -1360,6 +1360,19 @@ Protection of main (2026-12-22): Kristian confirmed that GitHub requires a pull 
   - Not covered: themes other than the system's in the pictures, the outline of a focused day by eye, a real phone and Safari.
   - Browser suite green in its two parts (342 and 127, sign-in counted in both), run on the final code. `measure --save` lowered INT-01 on progress from 31 to 12 and on train from 10 to 0, and no count rose. `npm test` 255 pass, type check and `check:ui` clean, lint 0 errors and 27 warnings, coverage and guard pass.
 
+- CI, read on 2026-12-24: on 5f39505 (F-039) `checks` and `measure` are green; `test:e2e` was still running when this was written, so it has to be read again.
+
+- F-040, weigh-in rows and pinned lift links on Progress (2026-12-24): a weigh-in opens from anywhere on its row, and the links under the pinned lifts chart are 44 px (test 469c499, fix a77ac31).
+  - The row in `src/components/progress-home.tsx` is now one button, as on Food. It keeps its name `Edit <date>`, so a screen reader still does not read the weight; that is F-141 (phase D).
+  - Found on the way: at 200% text "Yesterday" ran into the weight beside it. It did before too, but `measure` counted it only once the row was a control. The weight now moves below a day that does not fit beside it, and the test checks it.
+  - The links in `src/components/lift-chart.tsx` have a box of 44 px. The list keeps 8 px above it, because the chart's axis labels reach below the chart at 200% text. The names stand 8 px lower than before, and the card is 20 px taller, both by calculation.
+  - A focused row has round corners, and a tap in the outermost corner misses it then. That is so for every row of this kind.
+  - Red proof in `docs/fix/red/F-040.txt`: all four tests failed, in their final version. The checks for the focus after closing and for a short swipe are guards; on the old code no tap opened the sheet, so the first did not run there.
+  - Pictures in `docs/fix/shots/F-040/`; two before and four after the fix were looked at. The colours of the two lifts can swap between runs, because the test data pins both at nearly the same moment (not looked into).
+  - Not covered: a lift with too few sessions, themes other than the system's, a wide screen, a real phone and Safari.
+  - Browser suite green in its two parts (346 and 127, sign-in counted in both), run on the final code. `measure --save` lowered INT-01 on progress from 12 to 0 and A11Y-06 on progress from 1 to 0, and no count rose. `npm test` 255 pass, type check and `check:ui` clean, lint 0 errors and 27 warnings, coverage and guard pass.
+  - The first part of the suite ran with six workers this time and took 3.5 minutes, build included; the PC has 16 cores.
+
 ## Gate lines
 
 GATE 0: AWAITING KRISTIAN 2026-12-22 Not every suite is green: four browser tests fail on two real app faults (question 5), and on GitHub a fifth failed by 0.1 ms (question 7). Everything else passed: coverage 825/825 mapped; baseline committed and matched on this PC and on GitHub; both scratch commits refused and reverted (docs/fix/red/gate0-guard.txt); guard, unit tests, lint, types and check:ui green on this PC and in CI run 51154902763 on 393cf8d. Kristian must confirm: (1) the backlog grouping, question 3; (2) how the four known failures count, question 5; (3) how to treat the frame-time test, question 7; (4) in GitHub settings, that main requires a pull request and blocks force pushes and deletion, leaving `ci` not required until it is green.
@@ -1398,15 +1411,14 @@ Run `node scripts/fix/coverage.mjs`. Stage the files, then run `node scripts/fix
 Gates 0, L, A and B have passed. Phase C is next. What Kristian decided for Gate A is in question 13, and the terms for Gate C are in question 16.
 
 1. **First, check CI on the newest pushed commit; steps below.** If a test is red there, repair that before any new row (section 8 of the plan).
-   - The last fully green commit is 60f5ca1. The next to read is the last commit of F-039 (the docs commit after 56c4309). 66d3af2 is red only because the database could not start there; see the run log. The next free row id is F-227.
+   - The last fully green commit is 60f5ca1. On 5f39505 (F-039) only `test:e2e` still has to be read; after that comes the last commit of F-040 (the docs commit after a77ac31). 66d3af2 is red only because the database could not start there; see the run log. The next free row id is F-227.
 2. **Then phase C, one row per run, in the order of `backlog.md`** (section 7 of the plan).
-   - The 20 rows: F-033 to F-049, F-171, F-172 and F-198. F-033 to F-039 are done; the others are open and have no test yet.
-   - **Start here: F-040 (rules INT-01, INT-03 and VIS-03, S2, 3 counts), on Progress: weigh-in rows look tappable but only the small number responds, and the links under the pinned lifts chart are 20 px tall.**
-     - The rows: the month list in `src/components/progress-home.tsx`. The whole `Item` darkens when pressed (`active:bg-accent`), but only the `<button>` with the weight opens the weigh-in sheet. On Train the whole row is a link (`Item asChild` in `src/components/train-home.tsx`), which is the pattern to follow: make the whole row the button.
-     - Keep what works: the row lies in `SwipeToDelete`, which stops the click after a swipe; `openWeighIn(e.date)` opens the sheet; the keyboard focus has to come back to the row when the sheet closes (F-208). Other specs may look for the button by its name `Edit <date>`, so search `e2e/` for it before changing the name. Section 10 of the plan wants a screen reader to read the weight of a row, which the present `aria-label` hides.
-     - The links: the list at the end of `src/components/lift-chart.tsx` (`PinnedLiftsChart`), 20 px tall and 8 px apart.
-     - Tests: `e2e/targets.spec.ts` has `open()` and the size checks of F-038 to reuse; also test a tap on the date of a row, and 200% text. A tap that opens nothing on the old code is the red proof for INT-03. An offset that has to match a border must be in px, not rem (see F-039).
-     - `measure` counts INT-01 on progress: 12 now, which should be ten rows and two links; that was worked out from the code, not looked up in `scripts/fix/measure/out/pages.json`. Save lower counts with `measure --save`. Run `measure` before the full browser suite: it takes a minute and can still change the code.
+   - The 20 rows: F-033 to F-049, F-171, F-172 and F-198. F-033 to F-040 are done; the others are open and have no test yet.
+   - **Start here: F-041 (rule INT-01, S2, 1 count), on Profile: the slider's handle, the switches, the unit buttons and the links at the foot are too small to tap.**
+     - The page is `src/components/goals-form.tsx`. `measure` counts 8 there. `scripts/fix/measure/out/pages.json` has the names and sizes (`w` and `h`, both have to be 44). From the code, not looked up, they should be: the handle of the rate slider, the switches Strict mode and Adaptive expenditure, `lb` and `kg` (a `ToggleGroup` with `size="sm"`), Privacy and Terms, and one or more info buttons (`FieldHint`, `size="icon-xl"`, may already be 44).
+     - `measure` reads an element's own box (`collectTargets` in `targets.mjs`). An invisible larger touch area (`after:absolute after:-inset-…`), which the slider's thumb has, is not counted. Either give the control itself a box of 44 px and draw the small shape inside it, or teach the script to count such an area, with a test of its own; the first needs no change to the measuring. The slider and the switch are shared components (`src/components/ui/`), so change them there. The tests of F-015, F-196 and F-201 check how the switch and the slider look.
+     - Pattern for the links: the pinned lifts in `src/components/lift-chart.tsx`.
+     - Tests: `e2e/targets.spec.ts` has `open()`, `resize()` and `box()` to reuse; test real taps near the edge of each target, at 100% and 200% text. A tap on a switch changes only the form, which is not saved until Save is pressed; do not press it. A11Y-06 on goals is 6 (F-075) and may not rise. Run `measure` before the full browser suite: it takes a minute and can still change the code.
    - Phase C ends with its own critic rounds, at most four, and then the Gate C line. Write the phone checklist of section 10 as a list for Kristian (question 16), and add: turning a phone with its keyboard up in a sheet (F-221), and Enter in an ingredient's amount, which keeps the keyboard up (F-215), and opening the installed app in airplane mode, then Try again with the connection back (F-034), and a half-typed set after the phone has closed the app in the background (F-035), and a wrong amount in a sheet with the keyboard up, where the message has to be in sight (F-036).
    - A question only Kristian can answer goes under "Questions for Kristian"; leave that row open and go on with the next.
    - Phase B, for reference; all of it is done:
@@ -1490,10 +1502,10 @@ Only `measure --save` writes `docs/fix/baseline.json`; never edit it by hand. Te
 
 ```
 Phase: C (gates 0, L, A and B passed)
-Rows: 75 fixed / 0 red / 150 open / 1 wontfix (of 226), grouping approved and frozen
-This run: F-039 fixed (filled calendar days are 44 px; 4 → 0, 2 failing browser tests → 0)
-Baseline: INT-01 lower on progress (31 → 12) and train (10 → 0); no count went up
-CI: fully green on 60f5ca1; not run yet on this run's commits
-Next: F-040, weigh-in rows that respond only on the number, and pinned lift links of 20 px
+Rows: 76 fixed / 0 red / 149 open / 1 wontfix (of 226), grouping approved and frozen
+This run: F-040 fixed (weigh-ins open from the whole row, pinned lift links are 44 px; 3 → 0, 4 failing browser tests → 0)
+Baseline: INT-01 lower on progress (12 → 0) and A11Y-06 on progress (1 → 0); no count went up
+CI: fully green on 60f5ca1; on 5f39505 test:e2e was still running, the rest green; not run yet on this run's commits
+Next: F-041, small targets on Profile
 Blocked: none
 ```
