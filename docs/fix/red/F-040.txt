@@ -1,0 +1,38 @@
+F-040, the final tests on the old code (src/ as of 5f39505). Shortened: only the messages and values.
+The other test in the count is the sign-in.
+
+> playwright test --project=phone --workers=4 --fully-parallel targets -g F-040
+
+Running 5 tests using 4 workers
+  ok 1 [setup] e2e\auth.setup.ts:3:6 sign in and set targets (1.3s)
+  x  3 [phone] e2e\targets.spec.ts:155:7 F-040 the links to the pinned lifts are 44 px at 100% text (2.8s)
+  x  4 [phone] e2e\targets.spec.ts:155:7 F-040 the links to the pinned lifts are 44 px at 200% text (2.8s)
+  x  2 [phone] e2e\targets.spec.ts:106:7 F-040 a weigh-in opens from anywhere on its row at 100% text (13.4s)
+  x  5 [phone] e2e\targets.spec.ts:106:7 F-040 a weigh-in opens from anywhere on its row at 200% text (13.7s)
+
+F-040 a weigh-in opens from anywhere on its row at 100% text
+    Error: height                          Expected: >= 44   Received: 20
+    Error: after a tap on the date         Expected: visible Error: element(s) not found
+    Error: after a tap on the left edge    Expected: visible Error: element(s) not found
+    Error: after a tap on the right edge   Expected: visible Error: element(s) not found
+    Error: after a tap on the top edge     Expected: visible Error: element(s) not found
+    Error: after a tap on the bottom edge  Expected: visible Error: element(s) not found
+
+F-040 the links to the pinned lifts are 44 px at 100% text
+    Error: height of Barbell bench press   Expected: >= 44   Received: 20
+    Error: height of Barbell back squat    Expected: >= 44   Received: 20
+
+F-040 a weigh-in opens from anywhere on its row at 200% text
+    Error: height                          Expected: >= 44   Received: 40
+    Error: the weight is clear of the day  Expected: true    Received: false
+    Error: after a tap on the date         Expected: visible Error: element(s) not found
+    Error: after a tap on the left edge    Expected: visible Error: element(s) not found
+    Error: after a tap on the right edge   Expected: visible Error: element(s) not found
+    Error: after a tap on the top edge     Expected: visible Error: element(s) not found
+    Error: after a tap on the bottom edge  Expected: visible Error: element(s) not found
+
+F-040 the links to the pinned lifts are 44 px at 200% text
+    Error: height of Barbell back squat    Expected: >= 44   Received: 40
+
+  4 failed
+  1 passed (27.0s)

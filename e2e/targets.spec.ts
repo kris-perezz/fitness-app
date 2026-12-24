@@ -99,6 +99,82 @@ for (const [view, where] of Object.entries(FIELDS)) {
   });
 }
 
+const resize = (page: Page, text: number) =>
+  page.evaluate((size) => void (document.documentElement.style.fontSize = `${size}%`), text);
+
+for (const text of [100, 200]) {
+  test(`F-040 a weigh-in opens from anywhere on its row at ${text}% text`, async ({ page }) => {
+    const main = await open(page, { on: "progress", press: [], area: (page) => page.locator("main") });
+    await resize(page, text);
+    const row = main.getByRole("listitem").filter({ has: page.getByRole("button", { name: /^Edit / }) }).first();
+    const dialog = page.getByRole("dialog");
+    await row.evaluate((node) => node.scrollIntoView({ block: "center" }));
+    await shot(page, `weigh-ins-${text}`);
+
+    const button = await box(row.getByRole("button"));
+    expect.soft(button.height, "height").toBeGreaterThanOrEqual(TARGET);
+    const [day, weight] = [await box(row.locator("[data-slot=item-title]")), await box(row.locator("[data-slot=item-actions]"))];
+    // The words can be wider than the box that holds them.
+    const wordsEnd = await row.locator("[data-slot=item-title]").evaluate((node) => {
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      return range.getBoundingClientRect().right;
+    });
+    expect.soft(weight.x >= wordsEnd || weight.y >= day.y + day.height, "the weight is clear of the day").toBe(true);
+
+    const outer = await box(row);
+    const middle = outer.y + outer.height / 2;
+    // Not the corners: a row with the keyboard focus has round ones.
+    const spots = {
+      "the date": [outer.x + 40, middle],
+      "the left edge": [outer.x + 3, middle],
+      "the right edge": [outer.x + outer.width - 3, middle],
+      "the top edge": [outer.x + outer.width / 2, outer.y + 3],
+      "the bottom edge": [outer.x + outer.width / 2, outer.y + outer.height - 4],
+    };
+    for (const [spot, [x, y]] of Object.entries(spots)) {
+      await page.touchscreen.tap(x, y);
+      await expect.soft(dialog, `after a tap on ${spot}`).toBeVisible({ timeout: 2_000 });
+      if (!(await dialog.isVisible())) continue;
+      await page.waitForTimeout(600);
+      await page.keyboard.press("Escape");
+      await expect(dialog).toBeHidden();
+      await expect.soft(row.getByRole("button"), `focus after closing, ${spot}`).toBeFocused();
+      await page.waitForTimeout(300);
+    }
+
+    // Too short a swipe to delete, and it must not open the row it ends on either.
+    await page.mouse.move(outer.x + outer.width / 2, middle);
+    await page.mouse.down();
+    await page.mouse.move(outer.x + outer.width / 2 - 30, middle, { steps: 5 });
+    await page.mouse.up();
+    await page.waitForTimeout(600);
+    await expect.soft(dialog, "after a short swipe").toBeHidden();
+  });
+
+  test(`F-040 the links to the pinned lifts are 44 px at ${text}% text`, async ({ page }) => {
+    const main = await open(page, { on: "progress", press: [], area: (page) => page.locator("main") });
+    await resize(page, text);
+    const links = main.locator('a[href^="/exercise/"]');
+    await links.first().waitFor();
+    await shot(page, `pinned-${text}`, links);
+    expect.soft(await links.count(), "links").toBeGreaterThan(1);
+    for (const link of await links.all()) {
+      const name = await link.textContent();
+      const size = await box(link);
+      expect.soft(size.height, `height of ${name}`).toBeGreaterThanOrEqual(TARGET);
+      expect.soft(size.width, `width of ${name}`).toBeGreaterThanOrEqual(TARGET);
+      expect.soft(size.x + size.width, `right side of ${name}`).toBeLessThanOrEqual(page.viewportSize()!.width);
+    }
+
+    const last = links.last();
+    await last.evaluate((node) => node.scrollIntoView({ block: "center" }));
+    const { x, y, width } = await box(last);
+    await page.touchscreen.tap(x + width / 2, y + 2);
+    await expect(page).toHaveURL(/\/exercise\//);
+  });
+}
+
 test("F-038 Close in the add sheet is 44 px and stays in line with the content", async ({ page }) => {
   const sheet = await open(page, OVERLAYS.addsheet);
   const close = sheet.getByRole("button", { name: "Close", exact: true });
