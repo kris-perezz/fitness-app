@@ -1,0 +1,67 @@
+F-031, red proof. Run on 2026-12-24. Shortened by hand: code excerpts and repeated rows left out.
+
+1. The app as it is at the test commit (src/ as of c1aae06). The names no longer cover the amounts,
+   because the fix for F-007 (d151992) moved those below; names longer than two lines are cut.
+Command: node scripts/fix/with-local-db.mjs test:e2e --project=phone large-text -g F-031
+
+    Error: long-names, 100% text at 360 px
+    - Array []
+    + Array [
+    +   "Boneless skinless chicken thighs, trimmed: name is cut",
+    + ]
+
+    Error: long-names, 200% text at 390 px
+    + Array [
+    +   "Boneless skinless chicken thighs, trimmed: name is cut",   (4 times, one per ingredient)
+    + ]
+
+    Error: long-names, 200% text at 360 px
+    + Array [
+    +   "Boneless skinless chicken thighs, trimmed: name is cut",   (4 times)
+    + ]
+
+  1 failed
+    [phone] > e2e\large-text.spec.ts:193:5 > F-031 the ingredients of a recipe show their whole name beside their amount at 200% text
+  1 passed (16.0s)
+
+   The title and the totals, on the same code.
+Command: node scripts/fix/shots.mjs F-031 before large-text -g "F-031 a recipe"
+
+    Error: 200% text at 390 px   (at 360 px the same, and "449 runs into 33.5 g")
+    - Array []
+    + Array [
+    +   "the title is cut",
+    +   "Calories runs into 33.5 g",
+    +   "33.5 g breaks over two lines",
+    +   "33.5 g runs into 46.1 g",
+    +   "Protein runs into Carbs",
+    +   "46.1 g breaks over two lines",
+    +   "46.1 g runs into 15.9 g",
+    +   "15.9 g breaks over two lines",
+    + ]
+
+  1 failed
+    [phone] > e2e\large-text.spec.ts:251:5 > F-031 a recipe shows its whole title and its totals stay apart at 200% text
+  1 passed (19.8s)
+
+2. The fault the review found (src/ as of d151992~1, put back with git restore).
+Command: node scripts/fix/shots.mjs F-031 before large-text -g F-031
+
+    Error: own-names, 200% text at 390 px   (the same nine at 360 px)
+    - Array []
+    + Array [
+    +   "Kirkland Extra Lean Ground Turkey: name is cut",
+    +   "Kirkland Extra Lean Ground Turkey: name covers amount",
+    +   "Kirkland Extra Lean Ground Turkey: figures is cut",
+    +   "Jasmine rice (cooked): name is cut",
+    +   "Jasmine rice (cooked): name covers amount",
+    +   "Jasmine rice (cooked): figures is cut",
+    +   "Kirkland Stir Fry Blend (frozen veg): name is cut",
+    +   "Kirkland Stir Fry Blend (frozen veg): name covers amount",
+    +   "Kirkland Stir Fry Blend (frozen veg): figures is cut",
+    + ]
+
+    The long names fail in the same way at 200%, at both widths.
+
+  1 failed
+  1 passed (23.9s)

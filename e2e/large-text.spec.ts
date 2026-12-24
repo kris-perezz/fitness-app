@@ -158,6 +158,112 @@ test("F-030 the month shows its whole legend and all seven weekdays at 200% text
   }
 });
 
+/** Parts of an ingredient that cover each other, reach past the card or hide some of their own text. */
+function faultsInIngredients(main: Element) {
+  const rows = [...main.querySelectorAll("[data-slot=item]")].filter((row) => row.querySelector("input"));
+  const faults = rows.flatMap((row) => {
+    const card = row.closest("[data-slot=card]")!.getBoundingClientRect();
+    const title = row.querySelector("[data-slot=item-title]")!;
+    const parts = [
+      { name: "name", el: title },
+      { name: "figures", el: row.querySelector("[data-slot=item-description]")! },
+      { name: "amount", el: row.querySelector("input")! },
+      { name: "unit", el: row.querySelector("[data-slot=item-actions] > span")! },
+      { name: "remove", el: row.querySelector("button")! },
+    ].map((part) => ({ ...part, box: part.el.getBoundingClientRect() }));
+    return parts.flatMap(({ name, el, box }, i) => {
+      const where = `${title.textContent}: ${name}`;
+      const cut = el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1;
+      return [
+        ...(box.width > 0 && box.left >= card.left && box.right <= card.right ? [] : [`${where} is past the card's edge`]),
+        ...(cut && el.clientWidth > 0 ? [`${where} is cut`] : []),
+        ...parts
+          .slice(i + 1)
+          .filter(
+            ({ box: other }) =>
+              box.left < other.right - 1 && box.right > other.left + 1 && box.top < other.bottom - 1 && box.bottom > other.top + 1,
+          )
+          .map((other) => `${where} covers ${other.name}`),
+      ];
+    });
+  });
+  return { rows: rows.length, faults };
+}
+
+test("F-031 the ingredients of a recipe show their whole name beside their amount at 200% text", async ({ page }) => {
+  await open(page, "recipe");
+  const main = page.locator("main");
+  const list = main.locator("[data-slot=card]").filter({ hasText: "Ingredients" });
+  const check = async (kind: string) => {
+    for (const percent of [100, 200]) {
+      await textSize(page, percent);
+      for (const width of [390, 360]) {
+        const state = `${kind}, ${percent}% text at ${width} px`;
+        await page.setViewportSize({ width, height: 844 });
+        await page.waitForTimeout(300);
+        const { rows, faults } = await main.evaluate(faultsInIngredients);
+        expect.soft(rows, `ingredients, ${state}`).toBeGreaterThan(0);
+        expect.soft(faults, state).toEqual([]);
+        await shot(page, `recipe-${kind}-${percent}-${width}`, list);
+      }
+    }
+  };
+
+  await check("own-names");
+  // The test data has only short names; shop foods often have one like this.
+  await main.evaluate((el) => {
+    for (const title of el.querySelectorAll("li [data-slot=item-title]")) {
+      title.textContent = "Boneless skinless chicken thighs, trimmed";
+    }
+  });
+  await check("long-names");
+});
+
+/** Totals that run into each other or leave the card, and a title that hides part of the name. */
+function faultsInSummary(main: Element) {
+  const title = main.querySelector("h1")!;
+  const words = ["Calories", "Protein", "Carbs", "Fat"].flatMap((label) => {
+    const under = [...main.querySelectorAll("div")].find((el) => el.textContent === label)!;
+    return [under.previousElementSibling!, under].map((el) => {
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      return { name: el.textContent, box: range.getBoundingClientRect(), lines: range.getClientRects().length };
+    });
+  });
+  const card = [...main.querySelectorAll("[data-slot=card]")]
+    .find((el) => el.textContent!.includes("Per serving"))!
+    .getBoundingClientRect();
+  const covers = (a: DOMRect, b: DOMRect) =>
+    a.left < b.right && a.right > b.left && a.top < b.bottom - 1 && a.bottom > b.top + 1;
+  return [
+    ...(title.scrollWidth > title.clientWidth + 1 || title.getBoundingClientRect().right > innerWidth ? ["the title is cut"] : []),
+    ...words.flatMap(({ name, box, lines }, i) => [
+      ...(box.left < card.left || box.right > card.right ? [`${name} is past the card's edge`] : []),
+      ...(lines > 1 ? [`${name} breaks over two lines`] : []),
+      ...words
+        .slice(i + 1)
+        .filter((other) => covers(box, other.box))
+        .map((other) => `${name} runs into ${other.name}`),
+    ]),
+  ];
+}
+
+test("F-031 a recipe shows its whole title and its totals stay apart at 200% text", async ({ page }) => {
+  await open(page, "recipe");
+  const main = page.locator("main");
+  for (const percent of [100, 200]) {
+    await textSize(page, percent);
+    for (const width of [390, 360]) {
+      await page.setViewportSize({ width, height: 844 });
+      await page.waitForTimeout(300);
+      expect.soft(await main.evaluate(faultsInSummary), `${percent}% text at ${width} px`).toEqual([]);
+      await page.evaluate(() => scrollTo(0, 0));
+      await shot(page, `recipe-top-${percent}-${width}`);
+      await shot(page, `recipe-totals-${percent}-${width}`, main.getByText("Per serving"));
+    }
+  }
+});
+
 test("F-017 the form for changing a set shows its figures inside the card at 200% text", async ({ page }) => {
   await open(page, "workout");
   await textSize(page, 200);
