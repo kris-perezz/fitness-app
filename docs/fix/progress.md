@@ -67,6 +67,11 @@ Phase: B (the 16 proven bugs). Phases 0, L and A are done.
    - Passed on by another Claude session the same evening as Kristian's answers: the sides of sheets stay 20 px for now, the square calendar marks and the smaller month rings are good, and strict mode keeps red and amber as an exception to the scale (question 11). None of these changes the app.
    - The frame-time tests run only on this PC. Kristian confirmed this later the same evening (question 10).
 
+14. (Needed at Gate B, for F-025 only) May F-025 be closed as `wontfix`, because the app does not have this fault? Bug B-09 came from the way the review measured. The entry for F-025 in the run log has the proof.
+   - Why a run cannot close it: `fixed` needs a test that failed first (R3), and no test of the real behaviour fails. `wontfix` needs your reason in the row's `approved` column. Until then the row stays `open`, and Gate B asks for all 16 bug rows to be `fixed`.
+   - Suggestion: yes, with the reason "not a fault: the review's tool scrolled the page before it tapped". Gate B then passes with 15 rows fixed and this one closed.
+   - To see it yourself on a phone: open Progress, scroll until the pinned lifts are in the middle of the screen, tap one, and go back. Progress should be where you left it. If it is not, say on which phone and how you went back.
+
 Protection of main (2026-12-22): Kristian confirmed that GitHub requires a pull request and blocks force pushes and deletion. `ci` stays not required until it is green.
 
 ## Run log
@@ -863,6 +868,17 @@ Protection of main (2026-12-22): Kristian confirmed that GitHub requires a pull 
   - The picture `docs/fix/shots/F-024/after/muscle-group-last.png` shows "Core" with its whole ring. The new test in `e2e/focus.spec.ts` checks both directions: a ring cut by the list, or a list cut by what is around it, still does not count. No existing assertion changed. Red proof in `docs/fix/red/F-003-scroll.txt`. A critic round should judge the repair.
   - Checks for both: browser suite all green in its two parts (180 and 76, sign-in counted in both). `measure` gave "baseline: ok, 0 lower". `npm test` 249 pass, type check and `check:ui` clean, lint 0 errors and the same 27 warnings, coverage and guard pass.
 
+- CI on ab2d433 (2026-12-24, run 51528339619, the first with F-024 and the repaired helper): fully green, `ci` included.
+
+- F-025, the scroll position on Progress (2026-12-24): **the fault does not exist, so no app code changed.** Bug B-09. The row stays `open` until Kristian answers question 14.
+  - What happened in the review: it scrolled to the bottom and noted 948. From there the last pinned lift is out of sight, above the top of the screen. Playwright scrolls to such a link before it taps it, and that moved the page to 357. Back then returned to 357, which is where the page was when it was left.
+  - Proof on the test data: the bottom is at 978, where the link lies 204 px above the screen. The page stood at 362 at the moment of the tap, and at 362 after Back. When the link was pressed from inside the page, without that scrolling, Back returned to 978.
+  - It also held with the page's own Back button, Back pressed at once, a reload of the lift first, a pin taken off and put back, and six minutes away. All but the last were also tried on a slow connection.
+  - The guess in the last run was wrong: no loading screen shows on Back.
+  - New guard in `e2e/scroll.spec.ts` (6a6623c): both ways back must return to the same place. It passes on the unchanged app, so it is not a red proof and there is no `docs/fix/red/F-025.txt`. With the browser's scroll memory switched off, the same steps gave 0 instead of 362, so it can fail.
+  - Not covered: a real phone, Safari, and the Vercel preview.
+  - Browser suite all green in its two parts (182 and 76, sign-in counted in both). `measure` gave "baseline: ok, 0 lower". `npm test` 249 pass, type check and `check:ui` clean, lint 0 errors and the same 27 warnings, coverage passes.
+
 ## Gate lines
 
 GATE 0: AWAITING KRISTIAN 2026-12-22 Not every suite is green: four browser tests fail on two real app faults (question 5), and on GitHub a fifth failed by 0.1 ms (question 7). Everything else passed: coverage 825/825 mapped; baseline committed and matched on this PC and on GitHub; both scratch commits refused and reverted (docs/fix/red/gate0-guard.txt); guard, unit tests, lint, types and check:ui green on this PC and in CI run 51154902763 on 393cf8d. Kristian must confirm: (1) the backlog grouping, question 3; (2) how the four known failures count, question 5; (3) how to treat the frame-time test, question 7; (4) in GitHub settings, that main requires a pull request and blocks force pushes and deletion, leaving `ci` not required until it is green.
@@ -898,13 +914,12 @@ Run `node scripts/fix/coverage.mjs`. Stage the files, then run `node scripts/fix
 
 Gates 0, L and A have passed. Phase B is next. What Kristian decided for Gate A is in question 13.
 
-1. First read the CI result of the newest pushed commit (steps below). The last fully green one is 35b24a1. CI skips the frame-time test from a9f7b63 on, so any red there is new.
+1. First read the CI result of the newest pushed commit (steps below). The last fully green one is ab2d433. CI skips the frame-time test from a9f7b63 on, so any red there is new.
 2. **Now: phase B, one row per run.**
-   - F-017 to F-024 and F-027 to F-031 are fixed. **Next is F-025 (bug B-09): going back from a lift to Progress loses the scroll position.** The review's repro, at 390 px: open `/progress`, scroll to the bottom (y = 948 there), tap the last pinned lift, which opens `/exercise/...` at the top, then press the browser's Back. Progress came back at y = 357 instead of 948.
-   - A guess from reading the code, not tested: `src/app/progress/loading.tsx` shows a loading screen shorter than the page, so the browser can scroll no further than that screen's end, and nothing scrolls on once the real page is there. Find out first whether the loading screen shows on Back, and how high it is. Nothing in `src/` touches scrolling today, and `next.config.ts` sets no client cache times.
-   - Read the guides in `node_modules/next/dist/docs/` on scroll restoration, `loading` and the client cache before changing anything (AGENTS.md). Repair it where every screen gains, if the cause is shared: check whether other lists, such as Foods, Recipes and Train, lose their place too. `tabs.spec.ts` and the L1 tests in `rules.spec.ts` must stay green.
-   - The test must compare the place after Back with the place before the tap, on the production build, and reach a lift by tapping its link. `measure` does not count NAV-08, so the test is the proof.
-   - After that, in the order of `backlog.md`: F-026 and F-032. Then Gate B, which also needs each repro run on the Vercel preview, and then the phase B critic rounds.
+   - F-017 to F-024 and F-027 to F-031 are fixed. F-025 is not a fault of the app and waits for question 14: skip it, and do not look for a fix.
+   - **Next is F-026 (bug B-10): `src/components/bottom-nav.tsx` does not say why it is hand-written.** AGENTS.md names this file as its example of such a comment, and the comment is not there. AGENTS.md also gives the reason to write down: the registry has no bottom navigation, and `Tabs` switches content inside a page and manages `aria-selected` panels, not links to other pages. Search the registry again first (`npx shadcn search @shadcn navigation`), because `NavigationMenu` may need a mention too.
+   - The comment goes at the top of the component, two lines at most. The test can be a unit test in `src/` that reads the file and asks for the word "registry" and a component considered, in a comment. `calorie-ring.tsx` and `show-more.tsx` show how the others are written. The review's grade for `logmonth` also mentions `day-rings.tsx`: read the COD-04 lines in `docs/strict-review/grades/cod.md` and cover that file too if it lacks the comment. `measure` does not count COD-04, and there is nothing to see, so no pictures are needed.
+   - After that: F-032. Then Gate B, which also needs each repro run on the Vercel preview, and then the phase B critic rounds.
    - For a row that already exists, `backlog.mjs` keeps the `test` column as it is: after changing `causes.mjs`, edit that column in `backlog.md` by hand.
    - If the F-006 test in `e2e/account.spec.ts` fails again, read its entry in the run log first.
 3. A good order of work: run the new test and keep its output, make the fix, run the test again, and only then commit the test and the fix, one after the other. That way a wrong assertion is found before it is committed. Settle how the test is split up before that first run. To see old code again, commit first, then use `git restore --source=<hash> -- src` and undo it with `git restore -- src`. `git stash`, `sed -i` and calling `eslint` directly are denied (`npm run lint` works).
@@ -920,7 +935,7 @@ Gates 0, L and A have passed. Phase B is next. What Kristian decided for Gate A 
    - Done: critic round 4, the last one, in `docs/fix/critic/A-4.md`.
    - Done: the grader for round 4, the "after" pictures again, and the Gate A line.
 6. Run `git add`, the guard and `git commit` as separate plain commands, and wait for the guard's answer before committing. One line that joined them with a shell variable was denied, and so was one that piped a test run through `sed` and `tee`.
-7. To save time, run the checks that do not depend on each other at the same time (unit tests, types, lint, `check:ui`, coverage, reading CI). The browser suite and the measurement each still run alone, because they share a port, a build folder and an account. The suite is faster in two parts, one after the other: first `test:e2e --workers=3 account badge calendar clock colour contrast field focus goals large-text licence set-form shadow shape size spacing targets toast type routes`, which leave the data as it is, then `test:e2e a11y food perf rules sheets tabs today train weigh`, which write or measure time and need the PC to themselves. Add each new spec to one of the two lists. `--workers=4 --fully-parallel` splits long files too and brings the first part to under two minutes, but `routes` breaks under it (its workers open the same workout), so move `routes` to the second part then. Never give the second part more than one worker. For a row's pictures, add `-g F-NNN` to `shots.mjs` both times, so before and after hold the same set.
+7. To save time, run the checks that do not depend on each other at the same time (unit tests, types, lint, `check:ui`, coverage, reading CI). The browser suite and the measurement each still run alone, because they share a port, a build folder and an account. The suite is faster in two parts, one after the other: first `test:e2e --workers=3 account badge calendar clock colour contrast field focus goals large-text licence scroll set-form shadow shape size spacing targets toast type routes`, which leave the data as it is, then `test:e2e a11y food perf rules sheets tabs today train weigh`, which write or measure time and need the PC to themselves. Add each new spec to one of the two lists. `--workers=4 --fully-parallel` splits long files too and brings the first part to under two minutes, but `routes` breaks under it (its workers open the same workout), so move `routes` to the second part then. Never give the second part more than one worker. For a row's pictures, add `-g F-NNN` to `shots.mjs` both times, so before and after hold the same set.
 
 How to read a CI result:
 
@@ -950,9 +965,9 @@ Only `measure --save` writes `docs/fix/baseline.json`; never edit it by hand. Te
 ```
 Phase: B (gates 0, L and A passed)
 Rows: 41 fixed / 0 red / 160 open / 0 wontfix (of 201), grouping approved and frozen
-This run: F-024 fixed (targets under 44 px in Create an exercise 25 → 0); measuring helper for F-003 repaired
+This run: F-025 is not a fault of the app (the review's tool scrolled before it tapped); guard test added, no app code changed
 Baseline: no count changed
-CI: 35b24a1 fully green; not run yet on this run's commits
-Next: F-025, the lost scroll position on the way back to Progress
-Blocked: nothing
+CI: ab2d433 fully green; not run yet on this run's commits
+Next: F-026, the missing comment in the bottom navigation
+Blocked: F-025, open until Kristian answers question 14. It holds up Gate B, not the other rows
 ```
