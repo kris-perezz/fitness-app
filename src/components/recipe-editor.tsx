@@ -175,7 +175,7 @@ export function RecipeEditor({
           <Button size="icon-xl" variant="ghost" aria-label="All recipes" onClick={goBack}>
             <ChevronLeft className="size-5" />
           </Button>
-          <h1 className="truncate text-sm font-medium">{name || "Untitled recipe"}</h1>
+          <h1 className="min-w-0 wrap-break-word text-sm font-medium">{name || "Untitled recipe"}</h1>
         </header>
 
         <Card className={cn(SURFACE, SURFACE_PAD)}>
@@ -239,18 +239,21 @@ export function RecipeEditor({
         <Card className={cn(SURFACE, SURFACE_PAD)}>
           {/* Hand-rolled: Chart is the only registry option for a figure and it
               would pull recharts in to render four numbers. */}
-          <div className="grid grid-cols-4 gap-2 text-center">
-            {[
-              ["Calories", per.kcal.toLocaleString()],
-              ["Protein", `${per.protein_g} g`],
-              ["Carbs", `${per.carb_g} g`],
-              ["Fat", `${per.fat_g} g`],
-            ].map(([label, value]) => (
-              <div key={label}>
-                <div className="text-xl tabular-nums">{value}</div>
-                <div className="mt-0.5 text-xs text-muted-foreground">{label}</div>
-              </div>
-            ))}
+          <div className="@container">
+            {/* The container is measured in rem, so large text gets two columns too. */}
+            <div className="grid grid-cols-2 gap-2 text-center @2xs:grid-cols-4">
+              {[
+                ["Calories", per.kcal.toLocaleString()],
+                ["Protein", `${per.protein_g} g`],
+                ["Carbs", `${per.carb_g} g`],
+                ["Fat", `${per.fat_g} g`],
+              ].map(([label, value]) => (
+                <div key={label}>
+                  <div className="text-xl tabular-nums">{value}</div>
+                  <div className="mt-0.5 text-xs text-muted-foreground">{label}</div>
+                </div>
+              ))}
+            </div>
           </div>
           <p className="mt-2 text-center text-xs text-muted-foreground">
             Per serving
@@ -451,7 +454,7 @@ function IngredientRow({ line }: { line: EditorLine }) {
         <Item size="sm" className="rounded-none px-4 py-2">
           {/* A width in rem, so with large text the amount moves below the name. */}
           <ItemContent className="min-w-0 basis-32">
-            <ItemTitle className="line-clamp-2 font-normal whitespace-normal">{line.food.name}</ItemTitle>
+            <ItemTitle className="line-clamp-none font-normal whitespace-normal">{line.food.name}</ItemTitle>
             <ItemDescription className="text-xs">
               {round(macros.kcal).toLocaleString()} cal · {show(macros.protein_g)} g protein
             </ItemDescription>
