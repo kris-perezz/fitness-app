@@ -500,7 +500,8 @@ function SlotSection({
             <h2 className="wrap-break-word text-sm font-semibold">
               <Link
                 href={`/exercise/${slot.exercise_id}`}
-                className="underline-offset-4 hover:underline"
+                // Answers over the room around the name, so the header needs no extra height.
+                className="relative inline-block min-w-12 underline-offset-4 after:absolute after:-inset-y-4 after:inset-x-0 hover:underline"
               >
                 {slot.name}
               </Link>
@@ -965,7 +966,7 @@ function SetForm({
           }}
           variant="outline"
           aria-label="Log this as a warm-up set"
-          className="h-10 gap-1 px-3"
+          className="h-12 gap-1 px-3"
         >
           {warmup ? <Check /> : <Flame />}
           Warm-up
@@ -977,7 +978,7 @@ function SetForm({
             size="icon-xl"
             variant="ghost"
             tone="destructive"
-            className="ml-auto"
+            className="ml-auto h-12"
             aria-label="Delete this set"
             onClick={() => leave(onDelete)}
           >
@@ -992,10 +993,10 @@ function SetForm({
             !onDelete && "ml-auto",
           )}
         >
-          <Button type="button" variant="outline" className="h-10" onClick={() => leave(onCancel)}>
+          <Button type="button" variant="outline" className="h-12" onClick={() => leave(onCancel)}>
             Cancel
           </Button>
-          <Button type="submit" className="h-10" disabled={!ready}>
+          <Button type="submit" className="h-12" disabled={!ready}>
             <Check className="size-4" /> {confirmLabel}
           </Button>
         </ButtonGroup>
