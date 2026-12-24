@@ -1033,3 +1033,76 @@ for (const { opener, buttons } of [
     }
   });
 }
+
+/** Parts of an estimated item that cover each other, reach past their row or hide some of their own text. */
+function faultsInEstimate(sheet: Element) {
+  const list = sheet.querySelector("input[aria-label^='Grams of']")!.closest("[data-slot=item-group]")!;
+  const rows = [...list.querySelectorAll("[data-slot=item]")];
+  const faults = rows.flatMap((row) => {
+    const edge = row.getBoundingClientRect();
+    const title = row.querySelector("[data-slot=item-title]")!;
+    const parts = [
+      { name: "name", el: title },
+      { name: "calories", el: row.querySelector("[data-slot=item-description]")! },
+      { name: "weight", el: row.querySelector("[data-slot=item-actions] > *")! },
+    ].map(({ name, el }) => {
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      // The text itself, because it can run on past the box it is in.
+      const box = el.querySelector("input") ? el.getBoundingClientRect() : range.getBoundingClientRect();
+      const cut = [el, ...el.querySelectorAll("input")].some(
+        (part) => part.scrollWidth > part.clientWidth + 1 || part.scrollHeight > part.clientHeight + 1,
+      );
+      return { name, box, cut };
+    });
+    return parts.flatMap(({ name, box, cut }, i) => {
+      const where = `${title.textContent}: ${name}`;
+      return [
+        ...(box.width > 0 && box.left >= edge.left && box.right <= edge.right ? [] : [`${where} is past the edge of its row`]),
+        ...(cut ? [`${where} is cut`] : []),
+        ...parts
+          .slice(i + 1)
+          .filter(
+            ({ box: other }) =>
+              box.left < other.right - 1 && box.right > other.left + 1 && box.top < other.bottom - 1 && box.bottom > other.top + 1,
+          )
+          .map((other) => `${where} covers ${other.name}`),
+      ];
+    });
+  });
+  return { rows: rows.length, faults };
+}
+
+test("F-223 the items of an estimate show their whole name beside their weight", async ({ page }) => {
+  const macros = { protein_g: 20, fat_g: 10, carb_g: 30, fiber_g: 2, sodium_mg: 300 };
+  const components = [
+    { item: "Rice", grams: 180, kcal: 230, ...macros },
+    { item: "Pan-fried chicken with sauce", grams: 1250, kcal: 640, ...macros },
+    { item: "Boneless skinless chicken thighs, trimmed and braised", grams: 150, kcal: 310, ...macros },
+    { item: "Hard-boiled eggs with mayonnaise", grams: null, kcal: 160, ...macros },
+  ];
+  // Made up, because a real estimate costs money.
+  await page.route("**/api/estimate", (route) =>
+    route.fulfill({
+      json: { status: "ok", estimate: { title: "Chicken and rice", assumptions: "", components, kcal: 1340, ...macros } },
+    }),
+  );
+  await open(page, "log");
+  for (const target of OVERLAYS.addsheet.press) await target(page).click();
+  const sheet = OVERLAYS.addsheet.area(page);
+  await sheet.getByRole("button", { name: "Describe" }).click();
+  await sheet.getByLabel("Description").fill("Chicken, rice and eggs");
+  await sheet.getByRole("button", { name: "Estimate", exact: true }).click();
+  await sheet.getByLabel("Grams of Rice").waitFor();
+
+  for (const [width, percent] of [[390, 100], [360, 100], [320, 100], [390, 130], [390, 200], [360, 200], [320, 200]]) {
+    const state = `${percent}% text at ${width} px`;
+    await page.setViewportSize({ width, height: 844 });
+    await textSize(page, percent);
+    await page.waitForTimeout(300);
+    const { rows, faults } = await sheet.evaluate(faultsInEstimate);
+    expect.soft(rows, `items, ${state}`).toBe(components.length);
+    expect.soft(faults, state).toEqual([]);
+    await shot(page, `describe-${percent}-${width}`, sheet.getByLabel("Grams of Pan-fried chicken with sauce"));
+  }
+});

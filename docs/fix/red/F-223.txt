@@ -1,0 +1,37 @@
+node scripts/fix/shots.mjs F-223 before large-text -g F-223
+
+Run on the app of 968cedf, before the fix. Only what was found is kept; code frames are left out.
+Two dots stand for "Boneless skinless chicken thighs, trimmed and braised".
+
+Running 2 tests using 1 worker
+
+  ok 1 [setup] e2e\auth.setup.ts sign in and set targets (1.3s)
+  x  2 [phone] e2e\large-text.spec.ts F-223 the items of an estimate show their whole name beside their weight (8.5s)
+
+    Error: 100% text at 390 px
+    Error: 100% text at 360 px
+    (the same two at both widths)
+    +   "..: name is past the edge of its row",
+    +   "..: name covers weight",
+
+    Error: 100% text at 320 px
+    Error: 130% text at 390 px
+    (the same four in both)
+    +   "Pan-fried chicken with sauce: name covers weight",
+    +   "..: name is past the edge of its row",
+    +   "..: name covers weight",
+    +   "Hard-boiled eggs with mayonnaise: name covers weight",
+
+    Error: 200% text at 390 px
+    Error: 200% text at 360 px
+    Error: 200% text at 320 px
+    (the same six in all three)
+    +   "Pan-fried chicken with sauce: name is past the edge of its row",
+    +   "Pan-fried chicken with sauce: name covers weight",
+    +   "..: name is past the edge of its row",
+    +   "..: name covers weight",
+    +   "Hard-boiled eggs with mayonnaise: name is past the edge of its row",
+    +   "Hard-boiled eggs with mayonnaise: name covers weight",
+
+  1 failed
+  1 passed (19.6s)
