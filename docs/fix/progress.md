@@ -1155,6 +1155,17 @@ Protection of main (2026-12-22): Kristian confirmed that GitHub requires a pull 
   - Not covered: widths under 360 px, phones on their side, text sizes other than those three, themes other than the system's, a real phone and Safari. For a critic: in the form for changing a set at 200% and 360 px, the delete button stands alone on its own row.
   - Browser suite green in its two parts (248 and 117, sign-in counted in both), run on the final code. `npm test` 252 pass, type check and `check:ui` clean, lint 0 errors and 27 warnings, coverage and guard pass.
 
+- CI on 65720fd, read again (2026-12-24): fully green, `ci` included. On 0133bd9 (the first with F-216) `checks` and `measure` are green; `test:e2e` was still running when this was written, so it has to be read again.
+
+- F-217, Create in the New recipe sheet, K4 of critic round B-3 (2026-12-24): with large text on a phone on its side the sheet now scrolls, so Create can be reached (test f343216, fix 57503ad).
+  - `FittedBody` in `src/components/ui/drawer.tsx` puts one scrolling box around the content of every sheet that is as tall as its content, on phones and from 768 px. A new sheet of that kind gets it by itself. The weigh-in sheet's own box was the same thing and is gone.
+  - "Which day?", the entry sheet and the sheet for editing a food keep a box of their own, which shrinks first. Four new tests check that New recipe, "Which day?", the entry sheet and the weigh-in sheet never have one scrolling box inside another. The sheet for editing a food is not in that list; its F-213 tests still pass.
+  - Red proof in `docs/fix/red/F-217.txt`: one of the five tests failed, at all four sizes on its side. The upright size and the four tests about boxes passed before too, so they are only guards. `measure` does not open sheets on a phone on its side; the test is the proof.
+  - Pictures in `docs/fix/shots/F-217/`; one before and three after the fix were looked at.
+  - For a critic: at 740 × 360 and 200% text the sheet opens with Create fully out of sight, and nothing hints that more follows. Enter in the field and Tab both work.
+  - Not covered: swiping this sheet with a finger, the keyboard of a real phone, the new box from 768 px wide with large text, themes other than the system's, and Safari.
+  - Browser suite green in its two parts (253 and 117, sign-in counted in both), run on the final code. `measure` gave "baseline: ok, 0 lower". `npm test` 252 pass, type check and `check:ui` clean, lint 0 errors and 27 warnings, coverage and guard pass.
+
 ## Gate lines
 
 GATE 0: AWAITING KRISTIAN 2026-12-22 Not every suite is green: four browser tests fail on two real app faults (question 5), and on GitHub a fifth failed by 0.1 ms (question 7). Everything else passed: coverage 825/825 mapped; baseline committed and matched on this PC and on GitHub; both scratch commits refused and reverted (docs/fix/red/gate0-guard.txt); guard, unit tests, lint, types and check:ui green on this PC and in CI run 51154902763 on 393cf8d. Kristian must confirm: (1) the backlog grouping, question 3; (2) how the four known failures count, question 5; (3) how to treat the frame-time test, question 7; (4) in GitHub settings, that main requires a pull request and blocks force pushes and deletion, leaving `ci` not required until it is green.
@@ -1191,7 +1202,7 @@ Run `node scripts/fix/coverage.mjs`. Stage the files, then run `node scripts/fix
 Gates 0, L and A have passed. Phase B is next. What Kristian decided for Gate A is in question 13.
 
 1. **First, check CI on the newest pushed commit; steps below.** If a test is red there, repair that before any new row (section 8 of the plan).
-   - The last fully green commit is 3179462. On 65720fd only `test:e2e` was still running. The next free row id is F-217.
+   - The last fully green commit is 65720fd. On 0133bd9 only `test:e2e` was still running. The next free row id is F-218.
 2. **Then the phase B critic rounds.**
    - F-017 to F-024 and F-026 to F-032 are fixed. F-025 is not a fault of the app and is closed as `wontfix` (question 14).
    - Done: critic round 1, in `docs/fix/critic/B-1.md`.
@@ -1216,8 +1227,10 @@ Gates 0, L and A have passed. Phase B is next. What Kristian decided for Gate A 
      1. Done: K1, the catalog searches that crash the screen without a connection (F-214).
      2. Done: K2, the amount of an ingredient and the food search (F-215).
      3. Done: K3, the buttons of the set form (F-216).
-     4. **Next: K4 (F-217)**, Create in the New recipe sheet cannot be reached with large text on a phone on its side. The sheet is at the end of `src/components/recipe-list.tsx` and does not scroll. At 200% text the button starts below the screen at 740 × 360 and 667 × 375, and 55 of its 88 px show at 844 × 390; at 150% 52 of 66 px show at 740 × 360. The weigh-in sheet in `src/components/progress-home.tsx` solves the same fault with one box that scrolls (`min-h-0 overflow-y-auto overscroll-contain`) around everything in `DrawerContent`. The critic would rather have `DrawerContent` in `src/components/ui/drawer.tsx` do it for every sheet that is as tall as its content; check first that this does not put a second scrolling box around "Which day?" (F-203), the food editor (F-213) and the entry sheet. Add `newrecipe` to the F-208 list in `e2e/large-text.spec.ts` or, better, write an F-217 test with the same helper `neverInFull`, at the three sizes with 200% and 740 × 360 with 150%. Type a name first, because Create is off without one. Do not press it: that saves a recipe.
-     5. K5, confirmations taller than the screen.
+     4. Done: K4, Create in the New recipe sheet (F-217).
+     5. **Next: K5 (F-218)**, a confirmation is taller than a small phone at large text and does not scroll. All of them use `AlertDialogContent` in `src/components/ui/alert-dialog.tsx`, through `src/components/confirm-action.tsx` or, for Delete recipe, directly in `src/components/recipe-editor.tsx`. It has no height limit. At 200% text, deleting a food with a long name: at 320 × 568 the first lines are off the top, 51 of 64 px of Delete show and Cancel is off the bottom; at 360 × 640, 51 of 64 px of Cancel show.
+        - Suggested fix, not tried: `max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain` on the content, for all confirmations. Check that the title or the first lines show when it opens, although Radix puts the focus on Cancel, which is at the end and may scroll the box down.
+        - Test in `e2e/large-text.spec.ts` with `neverInFull`, and check the text as well: the title and the description must be reachable, which that helper does not look at. Sizes 320 × 568 and 360 × 640 upright and the three on its side, with 200%. Cover Delete food (My foods, a long name), Delete recipe (`OVERLAYS.deleterecipeconfirm`), Delete session on a workout and Delete my account on Profile; the critic did not reach the last two. **Never press the red button**, only Cancel or Escape.
      6. K6, no field in view in the sheet for editing a food (belongs to F-213).
      7. K7, Protein and Carbs that overlap on Food. Check F-074 first.
    - After the grader: critic round 4, the last one, in `docs/fix/critic/B-4.md`. It judges above all the grader's work since `B-3.md`. Red proofs: put back the old `src/` with `git restore --source=bebe082 -- src` (the code round 3 judged), run the tests of the new rows, then `git restore -- src`. The critic judges only: no change in `src/` or to a committed test. It must list at least five missed problems with proof, or say that none were found. Its grader follows, and then the Gate B line. Questions 14 and 15 are answered and say on what terms it can pass.
@@ -1265,10 +1278,10 @@ Only `measure --save` writes `docs/fix/baseline.json`; never edit it by hand. Te
 
 ```
 Phase: B (gates 0, L and A passed)
-Rows: 58 fixed / 0 red / 157 open / 1 wontfix (of 216), grouping approved and frozen
-This run: F-216 fixed (K3, the buttons of the set form at large text: A11Y-06 on setform 1 → 0)
-Baseline: 1 count lower; no count went up
-CI: fully green on 3179462; on 65720fd checks and measure green, test:e2e still running; not run yet on this run's commits
-Next: K4 of critic round 3 as F-217 (Create in the New recipe sheet out of reach at large text)
+Rows: 59 fixed / 0 red / 157 open / 1 wontfix (of 217), grouping approved and frozen
+This run: F-217 fixed (K4, Create in the New recipe sheet at large text: 1 failing test → 0)
+Baseline: not changed; no count went up
+CI: fully green on 65720fd; on 0133bd9 checks and measure green, test:e2e still running; not run yet on this run's commits
+Next: K5 of critic round 3 as F-218 (confirmations taller than a small phone at large text)
 Blocked: none
 ```
