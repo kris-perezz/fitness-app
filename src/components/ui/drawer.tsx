@@ -6,6 +6,7 @@ import { Drawer as DrawerPrimitive } from "vaul"
 
 import { cn } from "@/lib/utils"
 import { useMediaQuery } from "@/lib/media-query"
+import { ReturnFocusContext, useReturnFocus } from "@/lib/return-focus"
 import { useSheetBack } from "@/lib/sheet-back"
 
 /**
@@ -26,23 +27,30 @@ function Drawer({
   ...props
 }: React.ComponentProps<typeof DrawerPrimitive.Root>) {
   useSheetBack((props.open ?? false) && props.dismissible !== false, () => props.onOpenChange?.(false))
+  const returnFocus = useReturnFocus(props.open)
   // `md`, where the bottom nav becomes the side rail.
   const desktop = useMediaQuery("(min-width: 48rem)")
   if (desktop) {
     return (
-      <ModalContext value={{ dismissible: props.dismissible !== false }}>
-        <DialogPrimitive.Root
-          data-slot="drawer"
-          open={props.open}
-          defaultOpen={props.defaultOpen}
-          onOpenChange={props.onOpenChange}
-        >
-          {props.children}
-        </DialogPrimitive.Root>
-      </ModalContext>
+      <ReturnFocusContext value={returnFocus}>
+        <ModalContext value={{ dismissible: props.dismissible !== false }}>
+          <DialogPrimitive.Root
+            data-slot="drawer"
+            open={props.open}
+            defaultOpen={props.defaultOpen}
+            onOpenChange={props.onOpenChange}
+          >
+            {props.children}
+          </DialogPrimitive.Root>
+        </ModalContext>
+      </ReturnFocusContext>
     )
   }
-  return <DrawerPrimitive.Root data-slot="drawer" {...props} />
+  return (
+    <ReturnFocusContext value={returnFocus}>
+      <DrawerPrimitive.Root data-slot="drawer" {...props} />
+    </ReturnFocusContext>
+  )
 }
 
 function DrawerTrigger({
@@ -99,6 +107,7 @@ function DrawerContent({
   ...props
 }: React.ComponentProps<typeof DrawerPrimitive.Content> & { snapped?: boolean }) {
   const modal = React.useContext(ModalContext)
+  const returnFocus = React.useContext(ReturnFocusContext)
   if (modal) {
     const block = (event: Event) => !modal.dismissible && event.preventDefault()
     return (
@@ -113,6 +122,7 @@ function DrawerContent({
             snapped && "h-[85dvh]",
             className
           )}
+          onCloseAutoFocus={returnFocus}
           {...props}
           onInteractOutside={(event) => {
             block(event)
@@ -134,10 +144,14 @@ function DrawerContent({
       <DrawerPrimitive.Content
         data-slot="drawer-content"
         className={cn(
-          "group/drawer-content fixed z-50 flex h-auto flex-col bg-popover text-sm text-popover-foreground shadow-lg data-[vaul-drawer-direction=bottom]:inset-x-0 data-[vaul-drawer-direction=bottom]:bottom-0 data-[vaul-drawer-direction=bottom]:mt-24 data-[vaul-drawer-direction=bottom]:max-h-[80dvh] data-[vaul-drawer-direction=bottom]:rounded-t-xl data-[vaul-drawer-direction=bottom]:border-t data-[vaul-drawer-direction=left]:inset-y-0 data-[vaul-drawer-direction=left]:left-0 data-[vaul-drawer-direction=left]:w-3/4 data-[vaul-drawer-direction=left]:rounded-r-xl data-[vaul-drawer-direction=left]:border-r data-[vaul-drawer-direction=right]:inset-y-0 data-[vaul-drawer-direction=right]:right-0 data-[vaul-drawer-direction=right]:w-3/4 data-[vaul-drawer-direction=right]:rounded-l-xl data-[vaul-drawer-direction=right]:border-l data-[vaul-drawer-direction=top]:inset-x-0 data-[vaul-drawer-direction=top]:top-0 data-[vaul-drawer-direction=top]:mb-24 data-[vaul-drawer-direction=top]:max-h-[80dvh] data-[vaul-drawer-direction=top]:rounded-b-xl data-[vaul-drawer-direction=top]:border-b data-[vaul-drawer-direction=left]:sm:max-w-sm data-[vaul-drawer-direction=right]:sm:max-w-sm data-[vaul-drawer-direction=bottom]:sm:mx-auto data-[vaul-drawer-direction=bottom]:sm:max-w-lg",
+          "group/drawer-content fixed z-50 flex h-auto flex-col bg-popover text-sm text-popover-foreground shadow-lg outline-none data-[vaul-drawer-direction=bottom]:inset-x-0 data-[vaul-drawer-direction=bottom]:bottom-0 data-[vaul-drawer-direction=bottom]:mt-24 data-[vaul-drawer-direction=bottom]:max-h-[80dvh] data-[vaul-drawer-direction=bottom]:rounded-t-xl data-[vaul-drawer-direction=bottom]:border-t data-[vaul-drawer-direction=left]:inset-y-0 data-[vaul-drawer-direction=left]:left-0 data-[vaul-drawer-direction=left]:w-3/4 data-[vaul-drawer-direction=left]:rounded-r-xl data-[vaul-drawer-direction=left]:border-r data-[vaul-drawer-direction=right]:inset-y-0 data-[vaul-drawer-direction=right]:right-0 data-[vaul-drawer-direction=right]:w-3/4 data-[vaul-drawer-direction=right]:rounded-l-xl data-[vaul-drawer-direction=right]:border-l data-[vaul-drawer-direction=top]:inset-x-0 data-[vaul-drawer-direction=top]:top-0 data-[vaul-drawer-direction=top]:mb-24 data-[vaul-drawer-direction=top]:max-h-[80dvh] data-[vaul-drawer-direction=top]:rounded-b-xl data-[vaul-drawer-direction=top]:border-b data-[vaul-drawer-direction=left]:sm:max-w-sm data-[vaul-drawer-direction=right]:sm:max-w-sm data-[vaul-drawer-direction=bottom]:sm:mx-auto data-[vaul-drawer-direction=bottom]:sm:max-w-lg",
           snapped && "h-full data-[vaul-drawer-direction=bottom]:max-h-full",
           className
         )}
+        // The sheet itself, not its first field: vaul leaves the focus outside
+        // so that no keyboard pops up, which also leaves Tab on the page behind.
+        onOpenAutoFocus={(event) => (event.currentTarget as HTMLElement).focus({ preventScroll: true })}
+        onCloseAutoFocus={returnFocus}
         {...props}
       >
         {/* vaul's own stylesheet outranks plain utilities, so size, colour and opacity have to be important. */}
