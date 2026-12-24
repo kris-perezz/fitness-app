@@ -311,31 +311,34 @@ export function LogScreen({
             <p className="mt-2 text-center text-sm text-muted-foreground">Nothing logged this day</p>
           )}
 
-          <div className="mt-4 grid grid-cols-3 gap-2">
-            <MacroMeter
-              label="Protein"
-              metric="protein"
-              value={totals.protein_g}
-              goal={goal?.protein_goal_g ?? null}
-              finished={finished}
-              tone={tone}
-            />
-            <MacroMeter
-              label="Carbs"
-              metric="carbs"
-              value={totals.carb_g}
-              goal={goal?.carb_goal_g ?? null}
-              finished={finished}
-              tone={tone}
-            />
-            <MacroMeter
-              label="Fat"
-              metric="fat"
-              value={totals.fat_g}
-              goal={goal?.fat_goal_g ?? null}
-              finished={finished}
-              tone={tone}
-            />
+          <div className="@container mt-4">
+            {/* The container is measured in rem, so large text puts the macros below each other. */}
+            <div className="grid gap-2 @3xs:grid-cols-3">
+              <MacroMeter
+                label="Protein"
+                metric="protein"
+                value={totals.protein_g}
+                goal={goal?.protein_goal_g ?? null}
+                finished={finished}
+                tone={tone}
+              />
+              <MacroMeter
+                label="Carbs"
+                metric="carbs"
+                value={totals.carb_g}
+                goal={goal?.carb_goal_g ?? null}
+                finished={finished}
+                tone={tone}
+              />
+              <MacroMeter
+                label="Fat"
+                metric="fat"
+                value={totals.fat_g}
+                goal={goal?.fat_goal_g ?? null}
+                finished={finished}
+                tone={tone}
+              />
+            </div>
           </div>
         </Card>
 
