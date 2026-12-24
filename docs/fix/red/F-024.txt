@@ -1,0 +1,26 @@
+F-024, red proof. Run on 2026-12-24 on the code before the fix (src/ as of 35b24a1). Shortened by hand: code
+excerpts left out.
+Command: node scripts/fix/shots.mjs F-024 before targets
+
+    Error: lists
+    - Array []
+    + Array [
+    +   "Pick one: 32",
+    +   "Optional: 32",
+    + ]
+
+    Error: options of muscle-group
+    + Array [
+    +   "Chest: 28",
+    +   "Lats: 28",   (and so on: all 17 options are 28)
+    + ]
+
+    Error: options of equipment
+    + Array [
+    +   "Barbell: 28",
+    +   "Dumbbell: 28",   (and so on: all 6 options are 28)
+    + ]
+
+  1 failed
+    [phone] > e2e\targets.spec.ts:20:5 > F-024 the lists in Create an exercise and their options are 44 px high
+  1 passed (18.3s)
