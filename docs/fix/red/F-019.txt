@@ -1,0 +1,56 @@
+F-019, the tests on the code from before the fix (src/ as of 5afb614), 2026-12-23
+Repeated lines are shortened; the screen cut the start of the browser output.
+
+1. Command: node --test src/lib/training.test.mts
+
+  x  F-019 a possible set has no faults, up to and including each limit
+  x  F-019 an impossible value is refused under the name its field has on screen
+  x  F-019 the limit for a load is given in the reader's unit
+     TypeError: training.setFaults is not a function
+  pass 0, fail 3
+
+2. Command: node scripts/fix/shots.mjs F-019 before set-form
+
+  x  [phone] e2e/set-form.spec.ts:55:7  F-019 the form behind "Add set" refuses what the server refuses and says why
+  x  [phone] e2e/set-form.spec.ts:55:7  F-019 the form behind "Edit set 1" refuses what the server refuses and says why
+
+    Error: {"load":"205","reps":"8","left":"11"}
+    expect(locator).toBeDisabled() failed
+    Locator:  getByRole('button', { name: 'Save', exact: true })
+    Expected: disabled
+    Received: enabled
+
+    expect(locator).toHaveText(expected) failed
+    Expected: ["Reps left must be a whole number from 0 to 10"]
+    Received: []
+
+    expect(locator).toHaveAttribute(expected) failed
+    Expected: "true"
+    Received: ""          (aria-invalid)
+
+    expect(locator).toHaveAccessibleDescription(expected) failed
+    Expected: "Reps left must be a whole number from 0 to 10"
+    Received: ""
+
+    The same four errors were seen for "Reps left" 1.5. The errors for the other values were cut from the screen.
+
+  x  [phone] e2e/set-form.spec.ts:80:5  F-019 a refused field, its focus and its message can be seen in every theme
+
+    Error: light: messages (the same in strawberry-matcha)
+    Expected: 3
+    Received: 0
+
+    This run also named three buttons under "focus". That was a fault in the test, which had not pressed a key
+    first; it does now.
+
+  3 failed, 1 passed (sign-in)
+
+3. The same theme test with the new messages but the old src/components/ui/input.tsx
+
+    Error: dark: focus (the same in light and strawberry-matcha)
+    - Array []
+    + Array [ "-", "-", "-" ]          (all three refused fields, named by their placeholder)
+
+    Error: dark: edges, too; the list of fields was cut from the screen.
+
+  1 failed, 3 passed
