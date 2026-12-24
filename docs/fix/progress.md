@@ -944,6 +944,17 @@ Protection of main (2026-12-22): Kristian confirmed that GitHub requires a pull 
   - Not covered: a real phone, themes other than the system's, text above 200%, and screens lower than 360 px.
   - Browser suite green in its two parts (200 and 87, sign-in counted in both), run on the final code. `measure` gave "baseline: ok, 0 lower". `npm test` 252 pass, type check and `check:ui` clean, lint 0 errors and the same 27 warnings, coverage and guard pass.
 
+- CI on 0d84425 (2026-12-24, run 51546451836, the first with F-204): **red**. `checks` and `measure` are green, `test:e2e` has 281 passed, 4 skipped and 1 failed: F-204 at 740 × 360, line 240 of `e2e/large-text.spec.ts`. For both lists it says "options no swipe brings into view": twelve Muscle groups from "Front delts" on, and "Other" of Equipment. So the lists seem not to have scrolled at all; this is read from a summary of the annotations, which were too long to quote. The other two sizes passed there, and all three pass on this PC. Cause not known yet.
+
+- F-205, the notes on Trends, H7 of critic round B-1 (2026-12-24): "Outlined bar is today so far" and "Dashed line is your goal" now show only when that bar or line is drawn (tests e51f05b and bcbb1b6, fix d6ac11e).
+  - The change is in `DayChart` in `src/components/trends-screen.tsx`. Both notes need the chart, and the one about the line also needs a goal on two days in a row. "Daily average" stays without a chart, because it is true without one.
+  - The second condition is not in the critic's report. The picture of the first fix showed it: five logged days, a goal only today, and the card explained a line that was not there, because one point draws no line. The first test had missed it, since it read the words and never looked at the line. Now the tests also measure the line's length. That is why there are two test commits.
+  - For a critic: a goal on a day without a goal beside it is still drawn nowhere on the chart. Only the note was corrected.
+  - Red proof in `docs/fix/red/F-205.txt`. Pictures in `docs/fix/shots/F-205/`; four after the fix and one before were looked at. The "before" picture with 5 days was taken before the test stored goals, so it shows no line.
+  - `e2e/trends.spec.ts` is the first browser spec with the empty test user. It turns on strict mode for that user, because goal lines need it, deletes its rows after each test and puts the settings back at the end.
+  - Not covered: themes other than the system's, and Trends in calm mode.
+  - Browser suite green in its two parts (203 and 87, sign-in counted in both), run on the final code. `measure` gave "baseline: ok, 0 lower". `npm test` 252 pass, type check and `check:ui` clean, lint 0 errors, coverage and guard pass.
+
 ## Gate lines
 
 GATE 0: AWAITING KRISTIAN 2026-12-22 Not every suite is green: four browser tests fail on two real app faults (question 5), and on GitHub a fifth failed by 0.1 ms (question 7). Everything else passed: coverage 825/825 mapped; baseline committed and matched on this PC and on GitHub; both scratch commits refused and reverted (docs/fix/red/gate0-guard.txt); guard, unit tests, lint, types and check:ui green on this PC and in CI run 51154902763 on 393cf8d. Kristian must confirm: (1) the backlog grouping, question 3; (2) how the four known failures count, question 5; (3) how to treat the frame-time test, question 7; (4) in GitHub settings, that main requires a pull request and blocks force pushes and deletion, leaving `ci` not required until it is green.
@@ -979,16 +990,21 @@ Run `node scripts/fix/coverage.mjs`. Stage the files, then run `node scripts/fix
 
 Gates 0, L and A have passed. Phase B is next. What Kristian decided for Gate A is in question 13.
 
-1. First read the CI result of the newest pushed commit (steps below). The last fully green one is ff087e7. CI skips the frame-time test from a9f7b63 on, so any red there is new.
-2. **Now: the phase B critic rounds.**
+1. **Now, before any new row (section 8 of the plan): F-204 is red on GitHub.** Read the CI entry for 0d84425 in the run log, then the CI result of the newest pushed commit (steps below), which holds the same test.
+   - Whether it fails again, and at which sizes, tells a steady fault from a flaky one. A green second run is not a reason to leave it: section 8 wants a flaky test as a row (next free id F-206, source `flaky`; check that `causes.mjs` and `backlog.mjs` accept it) and a repair.
+   - First find out if the app or the test is at fault. Ideas, none checked: `swipeUp` starts at 70% of the height in the middle of the screen, which on Linux, with other fonts, may lie outside the list or on something that does not scroll; the finger may start before the list listens (the test waits 300 ms, and GitHub is slow); or Radix's own scroll button takes the touch.
+   - Repeat it here with `node scripts/fix/with-local-db.mjs test:e2e --project=phone large-text -g F-204 --repeat-each=5`, and with a slowed browser (`Emulation.setCPUThrottlingRate` over CDP, in an uncommitted spec).
+   - Do not raise a timeout, loosen the assertions or drop a size (R1). Making the finger start on an option that is in view, or waiting until the list is ready, is a repair of the helper.
+   - The last fully green commit is ff087e7. CI skips the frame-time test from a9f7b63 on, so any other red is new too.
+2. **After that: the phase B critic rounds.**
    - F-017 to F-024 and F-026 to F-032 are fixed. F-025 is not a fault of the app and waits for question 14: skip it, and do not look for a fix.
    - Done: critic round 1, in `docs/fix/critic/B-1.md`.
    - **Next is the grader for round 1.** Read sections C and F of `B-1.md` first. Fix one cause per run, test first, in this order, and note here which are done:
      1. Done: H1 to H4, the lost keyboard focus (F-202).
      2. Done: H5, "Which day?" (F-203).
         Done: H6, the lists in Create an exercise (F-204).
-     3. **Now:** H7, Trends with fewer than five logged days. Its two cards say "A few more logged days and this becomes a pattern" and still explain a bar or a dashed line that is not drawn. Give it a new row in `scripts/fix/causes.mjs` (next free id F-205) with `critic B-1` as its source, as F-204 has, then run `backlog.mjs`. The code is in `src/components/trends-screen.tsx`: the notes are put together around line 249, and `enoughToPlot(values, MIN_DAYS)` at line 259 decides whether the chart is drawn, so the notes should depend on the same answer. The test must sign in as the empty test user (`TEST_EMPTY_EMAIL`, which no browser spec uses yet; `e2e/auth.setup.ts` shows how to sign in), add two logged days and delete them afterwards, also when it fails. `e2e/show-more.spec.ts` shows how a test adds rows and removes them by id. The test should also ask that the notes do show when the chart is drawn; F-018 in `e2e/colour.spec.ts` looks at the outlined bar and must still pass.
-     4. H8, the cooked weight on a recipe at 360 px and 200% text (F-031). Name Profile's cut macro fields in the title of F-075, which is phase D.
+     3. Done: H7, the notes on Trends (F-205).
+     4. **Next, the last one:** H8, the cooked weight on a recipe at 360 px and 200% text, under F-031. The figure "1320" is 77 px wide in 67 px of room. The field is `recipe_cooked` in `src/components/recipe-editor.tsx`, line 220; Servings and Cooked weight share a `grid-cols-2` at line 195, which stays two columns at any text size. One idea, not tried: let the two fields go below each other when the text is large, for example with columns that have a minimum width in rem. Add a new F-031 test to `e2e/large-text.spec.ts` that asks, at 390 and 360 px and at 100% and 200% text, that no field in that card is narrower than its figure; the F-017 test at the end of that file compares `scrollWidth` with `clientWidth` for the same purpose. Add the test's name to the `test` column of F-031. In the same run, name Profile's cut macro fields in the title of F-075 in `causes.mjs` (phase D, not fixed now) and check that `backlog.mjs` takes the new title over.
    - Then critic round 2, written to `docs/fix/critic/B-2.md`, with `B-1.md` as the model. The critic judges only: no change in `src/` or to a committed test. It must list at least five missed problems with proof, or say that none were found, which ends the rounds early. At most four rounds. After the rounds comes the Gate B line. It needs Kristian's answers to question 14 (F-025) and question 15 (the repros on the Vercel preview). Do not write FAIL only because those answers are missing.
    - For a row that already exists, `backlog.mjs` keeps the `test` column as it is: after changing `causes.mjs`, edit that column in `backlog.md` by hand.
    - If the F-006 test in `e2e/account.spec.ts` fails again, read its entry in the run log first.
@@ -1005,13 +1021,13 @@ Gates 0, L and A have passed. Phase B is next. What Kristian decided for Gate A 
    - Done: critic round 4, the last one, in `docs/fix/critic/A-4.md`.
    - Done: the grader for round 4, the "after" pictures again, and the Gate A line.
 6. Run `git add`, the guard and `git commit` as separate plain commands, and wait for the guard's answer before committing. One line that joined them with a shell variable was denied, and so was one that piped a test run through `sed` and `tee`.
-7. To save time, run the checks that do not depend on each other at the same time (unit tests, types, lint, `check:ui`, coverage, reading CI). The browser suite and the measurement each still run alone, because they share a port, a build folder and an account. The suite is faster in two parts, one after the other: first `test:e2e --workers=3 account badge calendar clock colour contrast field focus goals large-text licence scroll set-form shadow shape size spacing targets toast type routes`, which leave the data as it is, then `test:e2e a11y food perf rules sheets show-more tabs today train weigh`, which write or measure time and need the PC to themselves. Add each new spec to one of the two lists. `--workers=4 --fully-parallel` splits long files too and brings the first part to under two minutes, but `routes` breaks under it (its workers open the same workout), so move `routes` to the second part then. Never give the second part more than one worker. For a row's pictures, add `-g F-NNN` to `shots.mjs` both times, so before and after hold the same set.
+7. To save time, run the checks that do not depend on each other at the same time (unit tests, types, lint, `check:ui`, coverage, reading CI). The browser suite and the measurement each still run alone, because they share a port, a build folder and an account. The suite is faster in two parts, one after the other: first `test:e2e --workers=3 account badge calendar clock colour contrast field focus goals large-text licence scroll set-form shadow shape size spacing targets toast trends type routes`, which leave the seeded account's data as it is, then `test:e2e a11y food perf rules sheets show-more tabs today train weigh`, which write or measure time and need the PC to themselves. Add each new spec to one of the two lists. `--workers=4 --fully-parallel` splits long files too and brings the first part to under two minutes, but `routes` breaks under it (its workers open the same workout), so move `routes` to the second part then. Never give the second part more than one worker. For a row's pictures, add `-g F-NNN` to `shots.mjs` both times, so before and after hold the same set.
 
 How to read a CI result:
 
 1. Check in `docs/fix/runner/log.txt` that the push worked.
 2. Read the result with WebFetch, no login needed; this works. `git remote -v` gives OWNER/REPO. Start with `https://api.github.com/repos/OWNER/REPO/commits/HASH/check-runs`, which lists the jobs, then `.../actions/runs/RUN_ID/jobs` for each job's steps, and `.../check-runs/JOB_ID/annotations` for the failures (a job's id is also its check run's id). The next run starts seconds after the push, so CI will still be busy. WebFetch keeps an answer for 15 minutes: add something new to the address, such as `?per_page=51`, to ask again.
-3. Nothing is expected to be red from a9f7b63 on. Four frame-time tests show as skipped (question 10). Older commits may be red on them.
+3. Nothing is expected to be red from a9f7b63 on, except F-204 until it is repaired (step 1 of "Next"). Four frame-time tests show as skipped (question 10). Older commits may be red on them.
 4. `measure` gives no higher count on Linux than on Windows. If that changes, do not raise the baseline; record what differs from the annotation.
 5. The frame-time tests in `rules.spec.ts` run only on this PC. `perf.spec.ts` still runs on GitHub. Do not raise any limit without approval (R1).
 6. The email check in the guard is skipped in CI, because the address file is not committed. That is expected; the runner checks it on this PC before pushing.
@@ -1034,10 +1050,10 @@ Only `measure --save` writes `docs/fix/baseline.json`; never edit it by hand. Te
 
 ```
 Phase: B (gates 0, L and A passed)
-Rows: 46 fixed / 0 red / 158 open / 0 wontfix (of 204), grouping approved and frozen
-This run: F-204 fixed (the lists in Create an exercise with 200% text on a phone on its side, H6 of critic round B-1; failing tests 3 → 0)
+Rows: 47 fixed / 0 red / 158 open / 0 wontfix (of 205), grouping approved and frozen
+This run: F-205 fixed (Trends explained a bar and a goal line it did not draw, H7 of critic round B-1; failing tests 2 → 0)
 Baseline: no count changed
-CI: ff087e7 fully green; not run yet on this run's commits
-Next: the grader for round 1 goes on with H7 (Trends explains a chart that is not drawn), then H8
+CI: 0d84425 red on one test, F-204 at 740 × 360, which passes on this PC; not run yet on this run's commits
+Next: find out why F-204 fails on GitHub and repair it, then H8 (the cooked weight on a recipe), then critic round 2
 Blocked: Gate B, until Kristian answers questions 14 (F-025) and 15 (the repros on the Vercel preview). The critic rounds can go on
 ```
