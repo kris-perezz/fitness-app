@@ -1,0 +1,96 @@
+import { test, expect, type Page } from "./test";
+import { SCREENS } from "../scripts/fix/measure/screens.mjs";
+import { shot } from "./shots";
+
+// As on a phone, where no scrollbar takes room from the page.
+test.use({ isMobile: true, hasTouch: true });
+
+async function open(page: Page, screen: keyof typeof SCREENS) {
+  await page.goto(SCREENS[screen], { waitUntil: "networkidle" });
+  await page.locator("main:not([aria-busy])").waitFor();
+  await page.addStyleTag({ content: "*{transition:none!important}" });
+}
+
+const textSize = (page: Page, percent: number) =>
+  page.evaluate((size) => void (document.documentElement.style.fontSize = `${size}%`), percent);
+
+/** Texts and buttons of one row that share space, and those that reach past the edge of the card. */
+function faultsInTables(main: Element) {
+  const faults: string[] = [];
+  const tables = [...main.querySelectorAll("table")];
+  tables.forEach((table, index) => {
+    const card = table.closest("[data-slot=card]")!.getBoundingClientRect();
+    for (const row of table.rows) {
+      if (row.cells.length < 5) continue;
+      const parts = [...row.cells].flatMap((cell) => {
+        if (cell.querySelector(".sr-only")) return [];
+        const button = cell.querySelector("button");
+        const range = document.createRange();
+        range.selectNodeContents(cell);
+        const boxes = button ? [button.getBoundingClientRect()] : [...range.getClientRects()];
+        const name = button?.getAttribute("aria-label") ?? cell.textContent;
+        return [{ name, left: Math.min(...boxes.map((b) => b.left)), right: Math.max(...boxes.map((b) => b.right)) }];
+      });
+      parts.forEach((part, i) => {
+        const where = `table ${index + 1}, row ${row.rowIndex}: ${part.name}`;
+        if (part.left < card.left || part.right > card.right) faults.push(`${where} is past the card's edge`);
+        const next = parts[i + 1];
+        if (next && part.right > next.left) faults.push(`${where} runs into ${next.name}`);
+      });
+    }
+  });
+  return { tables: tables.length, faults };
+}
+
+test("F-017 the columns of a set table stay apart at 100% and 200% text", async ({ page }) => {
+  await open(page, "workout");
+  const main = page.locator("main");
+  const check = async (state: string) => {
+    const { tables, faults } = await main.evaluate(faultsInTables);
+    expect.soft(tables, `${state}: tables`).toBeGreaterThan(0);
+    expect.soft(faults, state).toEqual([]);
+  };
+
+  for (const percent of [100, 200]) {
+    await textSize(page, percent);
+    for (const width of [390, 360]) {
+      await page.setViewportSize({ width, height: 844 });
+      await check(`${percent}% text at ${width} px`);
+    }
+    await page.setViewportSize({ width: 390, height: 844 });
+    await shot(page, `workout-${percent}`, page.getByRole("table").first());
+  }
+
+  // The longest heading and a heavy load in small steps, which the test data has not got.
+  await main.evaluate((el) => {
+    for (const table of el.querySelectorAll("table")) {
+      table.rows[0].cells[1].textContent = "Load / side";
+      table.rows[table.rows.length - 1].cells[1].querySelector("span span")!.textContent = "1002.5 lb";
+    }
+  });
+  await check("200% text with a long heading and load");
+  await shot(page, "workout-200-long", page.getByRole("table").first());
+});
+
+test("F-017 the form for changing a set shows its figures inside the card at 200% text", async ({ page }) => {
+  await open(page, "workout");
+  await textSize(page, 200);
+  await page.getByRole("button", { name: "Edit set 2" }).first().click();
+  const form = page.locator("main table form");
+  await form.waitFor();
+  await shot(page, "workout-200-edit", form);
+  const past = await form.evaluate((el) => {
+    const card = el.closest("table")!.closest("[data-slot=card]")!.getBoundingClientRect();
+    return [...el.querySelectorAll("input,button")]
+      .filter((control) => {
+        const box = control.getBoundingClientRect();
+        return box.left < card.left || box.right > card.right;
+      })
+      .map((control) => control.id || control.getAttribute("aria-label") || control.textContent);
+  });
+  expect.soft(past, "controls past the card's edge").toEqual([]);
+  const cut = await form
+    .locator("input")
+    .evaluateAll((all) => all.filter((el) => el.scrollWidth > el.clientWidth).map((el) => el.id));
+  expect.soft(cut, "fields too narrow for their figure").toEqual([]);
+});

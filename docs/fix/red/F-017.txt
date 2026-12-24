@@ -1,0 +1,45 @@
+F-017 (bug B-01), run on the code before the fix: test:e2e --project=phone large-text
+
+  x  F-017 the columns of a set table stay apart at 100% and 200% text
+  x  F-017 the form for changing a set shows its figures inside the card at 200% text
+
+  1) the columns of a set table stay apart at 100% and 200% text
+
+    Error: 200% text at 390 px
+    - Array []
+    + Array [
+    +   "table 1, row 0: Load runs into Reps",
+    +   "table 1, row 1: 70 lbWarm-up runs into 8",
+    +   "table 1, row 1: Edit set 1 is past the card's edge",
+    +   "table 1, row 2: 120 lb runs into 6",
+    +   "table 1, row 2: Edit set 2 is past the card's edge",
+    +   "table 1, row 3: 120 lb runs into 6",
+    +   "table 1, row 3: Edit set 3 is past the card's edge",
+    +   "table 1, row 4: 120 lb runs into 5",
+    +   "table 1, row 4: Edit set 4 is past the card's edge",
+    +   "table 2, row 0: Load runs into Reps",
+    +   "table 2, row 1: BW runs into 7",
+    +   "table 2, row 1: Edit set 1 is past the card's edge",
+    ... every row of tables 2, 3 and 4 in the same way, 30 lines in all
+    + ]
+
+    Error: 200% text at 360 px
+    The same 30 lines.
+
+    Error: 200% text with a long heading and load
+    30 lines, among them:
+    +   "table 1, row 0: Load / side runs into Reps",
+    +   "table 1, row 4: 1002.5 lb runs into 5",
+
+    At 100% text, 390 and 360 px, nothing failed, so that part is only a guard.
+
+  2) the form for changing a set shows its figures inside the card at 200% text
+
+    Error: fields too narrow for their figure
+    - Array []
+    + Array [
+    +   "load_Set 2",
+    + ]
+    The check for controls past the card's edge passed on the old code too.
+
+  2 failed, 1 passed (sign-in)
