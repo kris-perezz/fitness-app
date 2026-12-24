@@ -1242,6 +1242,18 @@ Protection of main (2026-12-22): Kristian confirmed that GitHub requires a pull 
   - Not covered: one very long word (the code breaks it, by reading), a phone on its side, a wide screen, themes other than the system's, a real estimate, a real phone and Safari.
   - Browser suite green in its two parts (266 and 126, sign-in counted in both), run on the final code. `measure` gave "baseline: ok, 0 lower". `npm test` 252 pass, type check and `check:ui` clean, lint 0 errors and 27 warnings, coverage and guard pass.
 
+- CI, read on 2026-12-24: 968cedf (F-222) is fully green, `ci` included. On a24e943 (the first with F-223) `checks` and `measure` are green; `test:e2e` was still running when this was written, so it has to be read again.
+
+- F-224, steps in a sheet that take away the pressed button, M4 of critic round B-4 (2026-12-24): the keyboard focus now goes on to what replaces the button in all four cases (test 2b92450, fix 252fb94).
+  - A label that has been read: to Name. This happens only when the button was reached with the keyboard. After a tap the focus stays on the sheet as before, because a field with the focus would bring up the phone's keyboard over the numbers to check. A label without a name still puts the cursor in Name either way, as it did.
+  - Remove for a photo in Describe: to Upload beside it.
+  - Look up and Try again for a barcode: to the line "Looking up that barcode" while it runs, and to Try again when it fails.
+  - New helper `changeAndGoTo` in `src/lib/return-focus.ts`, for a change that arrives later and brings a field. `useAnswerFocus` there now also takes a button.
+  - Red proof in `docs/fix/red/F-224.txt`: three of the four tests failed. The fourth, that a tap leaves the keyboard down, is only a guard. `measure` does not open these steps; the tests are the proof.
+  - Pictures in `docs/fix/shots/F-224/`; one before and all four after the fix were looked at.
+  - Not covered: a barcode that no database has or that is found (the step changes then), a label that could not be read (by reading, its buttons stay), a label read in the recipe's sheet and on My foods (the same component), a screen reader, a real phone and Safari.
+  - Browser suite green in its two parts (270 and 126, sign-in counted in both), run on the final code. `measure` gave "baseline: ok, 0 lower". `npm test` 252 pass, type check and `check:ui` clean, lint 0 errors and 27 warnings, coverage and guard pass.
+
 ## Gate lines
 
 GATE 0: AWAITING KRISTIAN 2026-12-22 Not every suite is green: four browser tests fail on two real app faults (question 5), and on GitHub a fifth failed by 0.1 ms (question 7). Everything else passed: coverage 825/825 mapped; baseline committed and matched on this PC and on GitHub; both scratch commits refused and reverted (docs/fix/red/gate0-guard.txt); guard, unit tests, lint, types and check:ui green on this PC and in CI run 51154902763 on 393cf8d. Kristian must confirm: (1) the backlog grouping, question 3; (2) how the four known failures count, question 5; (3) how to treat the frame-time test, question 7; (4) in GitHub settings, that main requires a pull request and blocks force pushes and deletion, leaving `ci` not required until it is green.
@@ -1278,7 +1290,7 @@ Run `node scripts/fix/coverage.mjs`. Stage the files, then run `node scripts/fix
 Gates 0, L and A have passed. Phase B is next. What Kristian decided for Gate A is in question 13.
 
 1. **First, check CI on the newest pushed commit; steps below.** If a test is red there, repair that before any new row (section 8 of the plan).
-   - The last fully green commit is f1222f7. Read `test:e2e` on 968cedf again too. 66d3af2 is red only because the database could not start there; see the run log. The next free row id is F-224.
+   - The last fully green commit is 968cedf. Read `test:e2e` on a24e943 again too. 66d3af2 is red only because the database could not start there; see the run log. The next free row id is F-225.
 2. **Then the phase B critic rounds.**
    - F-017 to F-024 and F-026 to F-032 are fixed. F-025 is not a fault of the app and is closed as `wontfix` (question 14).
    - Done: critic round 1, in `docs/fix/critic/B-1.md`.
@@ -1312,15 +1324,13 @@ Gates 0, L and A have passed. Phase B is next. What Kristian decided for Gate A 
      1. Done: M1, turning the phone wipes what was typed in a sheet (F-221).
      2. Done: M2, days that could not be loaded (F-222).
      3. Done: M3, the name of an estimated item (F-223).
-     4. **Next: M4, steps in a sheet that take away the pressed button lose the keyboard focus (F-224, rule A11Y-02, S3).** Four cases, with where the focus should go:
-        - a label has been read: to the first field of the result (`LabelStep` in `src/components/food-picker.tsx`, `loadDraft` and `pick`);
-        - Remove for a photo in Describe: to a photo button beside it (`CustomStep` in `src/components/add-sheet.tsx`);
-        - Look up for a typed barcode that fails: to Try again (`src/components/barcode-scanner.tsx`, around line 209);
-        - Try again after that: to what replaces it (same file, around line 187).
-
-        Use the helpers in `src/lib/return-focus.ts`; `changeAndHandOn` may suit Remove. Radix gives a lost focus to the whole sheet, so the fault shows as the focus being on the dialog and not on the body. Test in `e2e/pressed.spec.ts` with the keyboard, and look there first at how F-215 is tested. Make up the answer of `/api/label` with `page.route`; its form is `LabelResult` in `src/lib/label.ts`. The F-223 test in `e2e/large-text.spec.ts` does the same for `/api/estimate`.
-     5. M5, a catalog result that cannot be added loses the focus. The rows are the plain buttons with `disabled={picking !== null}` in the two catalog searches of `food-picker.tsx`.
-     6. M6, "Vitamins and minerals" is cut at 320 px and 200% text.
+     4. Done: M4, steps in a sheet that take away the pressed button (F-224).
+     5. **Next: M5, a catalog result that cannot be added loses the keyboard focus (F-225, rule A11Y-02, S3, screen addsheet).**
+        - The rows are the plain buttons with `disabled={picking !== null}` in `CnfSection` and `OffSection` of `src/components/food-picker.tsx`. The browser drops the focus of a button that is switched off, and Radix then gives it to the whole sheet.
+        - Let the pressed row keep its focus while it is off, as `Button` in `src/components/ui/button.tsx` does with `held` (F-207): it only says that it is off, and ignores presses. Share that code if you can. The rows of the food search itself (`disabled={picked !== null}`) are of the same kind but go on to another step at once; the exercise picker's close their sheet.
+        - A second press while the first is still running must not add the food twice.
+        - Test in `e2e/pressed.spec.ts`, beside the F-215 tests. Those already make up the results of both catalogs from `CATALOGS`; then cut the next POST and press a result with Enter. Expect the message "No connection. Try again.", the focus still on that row, and a second Enter sending a second request.
+     6. M6, "Vitamins and minerals" is cut at 320 px and 200% text. The button is in `LabelStep` of `food-picker.tsx`. The F-224 tests in `e2e/pressed.spec.ts` show how to make up a label that has been read. F-077 (phase D) is the same fault in the sheet's other buttons: if one change solves both, name both rows.
    - After M6 comes the Gate B line. There is no fifth round. Questions 14 and 15 are answered and say on what terms it can pass.
    - For a row that already exists, `backlog.mjs` keeps the `test` column as it is: after changing `causes.mjs`, edit that column in `backlog.md` by hand.
    - If the F-006 test in `e2e/account.spec.ts` fails again, read its entry in the run log first.
@@ -1366,10 +1376,10 @@ Only `measure --save` writes `docs/fix/baseline.json`; never edit it by hand. Te
 
 ```
 Phase: B (gates 0, L and A passed)
-Rows: 65 fixed / 0 red / 157 open / 1 wontfix (of 223), grouping approved and frozen
-This run: F-223 fixed (the name of an estimated item no longer runs under its grams field; 1 failing test → 0)
+Rows: 66 fixed / 0 red / 157 open / 1 wontfix (of 224), grouping approved and frozen
+This run: F-224 fixed (steps in a sheet hand the keyboard focus on when the pressed button goes away; 3 failing tests → 0)
 Baseline: unchanged; no count went up
-CI: fully green on f1222f7; on 968cedf checks and measure green, test:e2e still running; not run yet on this run's commits
-Next: M4 of critic round B-4 (F-224), steps in a sheet that take away the pressed button lose the keyboard focus
+CI: fully green on 968cedf; on a24e943 checks and measure green, test:e2e still running; not run yet on this run's commits
+Next: M5 of critic round B-4 (F-225), a catalog result that cannot be added loses the keyboard focus
 Blocked: none
 ```
