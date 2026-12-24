@@ -1,0 +1,37 @@
+F-032, red proof. Run on 2026-12-24 on the code before the fix (src/ as of d3c7980). Shortened by hand: code
+excerpts and repeats left out.
+Command: node scripts/fix/shots.mjs F-032 before show-more
+
+    Error: dark: visible sides
+      Array [
+        "top lab(100 0 0 / 0.1)",
+    +   "right lab(100 0 0 / 0.1)",
+    +   "bottom lab(100 0 0 / 0.1)",
+    +   "left lab(100 0 0 / 0.1)",
+      ]
+
+    Error: light: visible sides
+      Array [
+        "top lab(90.952 -0.0000596046 0)",
+    +   "right lab(90.952 -0.0000596046 0)",
+    +   "bottom lab(90.952 -0.0000596046 0)",
+    +   "left lab(90.952 -0.0000596046 0)",
+      ]
+
+    Error: strawberry-matcha: visible sides
+      Array [
+        "top lab(88.4269 2.38761 8.90566)",
+    +   "right lab(88.4269 2.38761 8.90566)",
+    +   "bottom lab(88.4269 2.38761 8.90566)",
+    +   "left lab(88.4269 2.38761 8.90566)",
+      ]
+
+    The same three on each of the five screens. The check with keyboard focus passed.
+
+  5 failed
+    [phone] > e2e\show-more.spec.ts:90:7 > F-032 Show more on foods has a line above it and none on its other sides
+    [phone] > e2e\show-more.spec.ts:90:7 > F-032 Show more on recipes has a line above it and none on its other sides
+    [phone] > e2e\show-more.spec.ts:90:7 > F-032 Show more on progress has a line above it and none on its other sides
+    [phone] > e2e\show-more.spec.ts:90:7 > F-032 Show more on train has a line above it and none on its other sides
+    [phone] > e2e\show-more.spec.ts:90:7 > F-032 Show more on exercise has a line above it and none on its other sides
+  1 passed (32.6s)
