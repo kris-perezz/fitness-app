@@ -1373,6 +1373,18 @@ Protection of main (2026-12-22): Kristian confirmed that GitHub requires a pull 
   - Browser suite green in its two parts (346 and 127, sign-in counted in both), run on the final code. `measure --save` lowered INT-01 on progress from 12 to 0 and A11Y-06 on progress from 1 to 0, and no count rose. `npm test` 255 pass, type check and `check:ui` clean, lint 0 errors and 27 warnings, coverage and guard pass.
   - The first part of the suite ran with six workers this time and took 3.5 minutes, build included; the PC has 16 cores.
 
+- CI, read on 2026-12-24: 5f39505 (F-039) is fully green, `ci` included. On 2e71421 (F-040) `checks` and `measure` are green; `test:e2e` was still running when this was written, so it has to be read again.
+
+- F-041, small targets on Profile (2026-12-24): the two switches, the rate slider, `lb` and `kg`, and Privacy and Terms all answer over at least 44 px (test 9def1cb, fix 2545457).
+  - The switch looks the same; its invisible area is larger (`src/components/ui/switch.tsx`). The slider's box is 44 px high and takes a press anywhere, so its small handle was not enlarged. A larger handle would swallow the steps beside it, because a press on the handle changes nothing. For that reason the invisible area it had is gone; at 200% text it covered the next step.
+  - Found on the way: at 200% text the switch for Adaptive expenditure was wholly off the screen. The badge now moves below the name when there is no room. The unit buttons also move below their label at that size. This is part of F-075, which stays open for the rest (A11Y-06 on goals is 3).
+  - The measuring changed: `targets.mjs` now counts the invisible area around a control (its `::after`), and for a slider the box that takes the press. On the old code this gave the same counts as before (8 on Profile, "0 lower" everywhere), so the drop comes from the app. It has its own test. Limit: it does not notice when something cuts such an area off; the tests here look up what lies at each point instead.
+  - Red proof in `docs/fix/red/F-041.txt`: all seven tests failed, in their final version; the one about the count was run separately on the old `targets.mjs`.
+  - Seen on the way: `scrollIntoView` also moves a card sideways, which hides that something is off the screen. Check the right side before anything scrolls. A switch needs about 0.4 s to grow after the text size changes.
+  - Pictures in `docs/fix/shots/F-041/`; two before and five after the fix were looked at. The unit buttons are 16 px higher than before, and Privacy and Terms have more room around them.
+  - Not covered: 320 px, dragging the handle by touch, themes other than the system's in the pictures, a real phone and Safari.
+  - Browser suite green in its two parts (353 and 127, sign-in counted in both), run on the final code. `measure --save` lowered INT-01 on goals from 8 to 0 and A11Y-06 on goals from 6 to 3, and no count rose. `npm test` 255 pass, type check and `check:ui` clean, lint 0 errors and 27 warnings, coverage and guard pass.
+
 ## Gate lines
 
 GATE 0: AWAITING KRISTIAN 2026-12-22 Not every suite is green: four browser tests fail on two real app faults (question 5), and on GitHub a fifth failed by 0.1 ms (question 7). Everything else passed: coverage 825/825 mapped; baseline committed and matched on this PC and on GitHub; both scratch commits refused and reverted (docs/fix/red/gate0-guard.txt); guard, unit tests, lint, types and check:ui green on this PC and in CI run 51154902763 on 393cf8d. Kristian must confirm: (1) the backlog grouping, question 3; (2) how the four known failures count, question 5; (3) how to treat the frame-time test, question 7; (4) in GitHub settings, that main requires a pull request and blocks force pushes and deletion, leaving `ci` not required until it is green.
@@ -1411,14 +1423,14 @@ Run `node scripts/fix/coverage.mjs`. Stage the files, then run `node scripts/fix
 Gates 0, L, A and B have passed. Phase C is next. What Kristian decided for Gate A is in question 13, and the terms for Gate C are in question 16.
 
 1. **First, check CI on the newest pushed commit; steps below.** If a test is red there, repair that before any new row (section 8 of the plan).
-   - The last fully green commit is 60f5ca1. On 5f39505 (F-039) only `test:e2e` still has to be read; after that comes the last commit of F-040 (the docs commit after a77ac31). 66d3af2 is red only because the database could not start there; see the run log. The next free row id is F-227.
+   - The last fully green commit is 5f39505. On 2e71421 (F-040) only `test:e2e` still has to be read; after that comes the last commit of F-041 (the docs commit after 2545457). 66d3af2 is red only because the database could not start there; see the run log. The next free row id is F-227.
 2. **Then phase C, one row per run, in the order of `backlog.md`** (section 7 of the plan).
-   - The 20 rows: F-033 to F-049, F-171, F-172 and F-198. F-033 to F-040 are done; the others are open and have no test yet.
-   - **Start here: F-041 (rule INT-01, S2, 1 count), on Profile: the slider's handle, the switches, the unit buttons and the links at the foot are too small to tap.**
-     - The page is `src/components/goals-form.tsx`. `measure` counts 8 there. `scripts/fix/measure/out/pages.json` has the names and sizes (`w` and `h`, both have to be 44). From the code, not looked up, they should be: the handle of the rate slider, the switches Strict mode and Adaptive expenditure, `lb` and `kg` (a `ToggleGroup` with `size="sm"`), Privacy and Terms, and one or more info buttons (`FieldHint`, `size="icon-xl"`, may already be 44).
-     - `measure` reads an element's own box (`collectTargets` in `targets.mjs`). An invisible larger touch area (`after:absolute after:-inset-…`), which the slider's thumb has, is not counted. Either give the control itself a box of 44 px and draw the small shape inside it, or teach the script to count such an area, with a test of its own; the first needs no change to the measuring. The slider and the switch are shared components (`src/components/ui/`), so change them there. The tests of F-015, F-196 and F-201 check how the switch and the slider look.
-     - Pattern for the links: the pinned lifts in `src/components/lift-chart.tsx`.
-     - Tests: `e2e/targets.spec.ts` has `open()`, `resize()` and `box()` to reuse; test real taps near the edge of each target, at 100% and 200% text. A tap on a switch changes only the form, which is not saved until Save is pressed; do not press it. A11Y-06 on goals is 6 (F-075) and may not rise. Run `measure` before the full browser suite: it takes a minute and can still change the code.
+   - The 20 rows: F-033 to F-049, F-171, F-172 and F-198. F-033 to F-041 are done; the others are open and have no test yet.
+   - **Start here: F-042 (rules GYM-03 and INT-01, S2, 2 counts), in a workout: the buttons of the set form are 40 px tall and the exercise names, which are links, 18 px.**
+     - All of it is in `src/components/train-screen.tsx`. `measure` counts INT-01 as 4 on `workout` (the name links) and 3 on `setform`: Warm-up (a `Toggle`), Cancel and Add set, all with `h-10`. Set them to `h-11`. `scripts/fix/measure/out/pages.json` has the sizes. Delete this set is `icon-xl`, so 44 already.
+     - The name link is in the `h2` of `SlotSection`, above the line with the muscles. Pattern: `inline-flex min-h-11 min-w-11 items-center`, as for the pinned lifts in `src/components/lift-chart.tsx`. That makes each exercise's header about 26 px taller unless the room around it (`pb-2 pt-3`) shrinks. Look at the picture, keep long names wrapping, and keep the link clear of the Remove button.
+     - GYM-03 has no count in `measure`. Read what it asks for in the review before writing the test (targets for a thumb in the gym may have to be larger than 44 px); if it asks for more than 44, use that size where the row names it.
+     - Tests: `e2e/targets.spec.ts` has `open()`, `resize()`, `box()` and `missed()` to reuse, and `OVERLAYS.setform` opens the form. Test real taps near the edge of each target, at 100% and 200% text. Do not send the form. What is typed is kept in the browser (F-035), but every test gets a new one. F-017, F-019 and F-216 check this form too; A11Y-06 on workout is 1 and on setform 0, and neither may rise. Run `measure` before the full browser suite: it takes a minute and can still change the code.
    - Phase C ends with its own critic rounds, at most four, and then the Gate C line. Write the phone checklist of section 10 as a list for Kristian (question 16), and add: turning a phone with its keyboard up in a sheet (F-221), and Enter in an ingredient's amount, which keeps the keyboard up (F-215), and opening the installed app in airplane mode, then Try again with the connection back (F-034), and a half-typed set after the phone has closed the app in the background (F-035), and a wrong amount in a sheet with the keyboard up, where the message has to be in sight (F-036).
    - A question only Kristian can answer goes under "Questions for Kristian"; leave that row open and go on with the next.
    - Phase B, for reference; all of it is done:
@@ -1502,10 +1514,10 @@ Only `measure --save` writes `docs/fix/baseline.json`; never edit it by hand. Te
 
 ```
 Phase: C (gates 0, L, A and B passed)
-Rows: 76 fixed / 0 red / 149 open / 1 wontfix (of 226), grouping approved and frozen
-This run: F-040 fixed (weigh-ins open from the whole row, pinned lift links are 44 px; 3 → 0, 4 failing browser tests → 0)
-Baseline: INT-01 lower on progress (12 → 0) and A11Y-06 on progress (1 → 0); no count went up
-CI: fully green on 60f5ca1; on 5f39505 test:e2e was still running, the rest green; not run yet on this run's commits
-Next: F-041, small targets on Profile
+Rows: 77 fixed / 0 red / 148 open / 1 wontfix (of 226), grouping approved and frozen
+This run: F-041 fixed (every control on Profile answers over 44 px; 1 → 0, 7 failing browser tests → 0)
+Baseline: INT-01 lower on goals (8 → 0) and A11Y-06 on goals (6 → 3); no count went up
+CI: fully green on 5f39505; on 2e71421 test:e2e was still running, the rest green; not run yet on this run's commits
+Next: F-042, the buttons of the set form and the exercise name links
 Blocked: none
 ```
