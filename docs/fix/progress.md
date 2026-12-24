@@ -1293,6 +1293,19 @@ Protection of main (2026-12-22): Kristian confirmed that GitHub requires a pull 
   - Not covered: sign-in, wide screens, themes other than the system's, a screen reader, a real phone and Safari. Searching the shadcn registry is not allowed for runs; `Alert`, already here, is used.
   - Browser suite green in its two parts (298 and 126, sign-in counted in both). `measure` gave "baseline: ok, 0 lower". `npm test` 252 pass, type check and `check:ui` clean, lint 0 errors and 27 warnings, coverage and guard pass.
 
+- CI, read on 2026-12-24: d52ebb1 (F-033) is fully green, `ci` included.
+
+- F-034, opening a page offline (2026-12-24): a page opened without a connection now says "Couldn't load this page", with a Try again button, in the app's colours and at the same address. It also loads by itself when the browser says the connection is back (test e238866, fix 45349cd).
+  - The run before this one reached its usage limit and left the work uncommitted: `src/app/layout.tsx`, `src/proxy.ts`, the three new files below, `measure.mjs`, the spec and the pictures. This run read all of it, kept it unchanged, made the red proof and ran every check.
+  - `src/app/sw.js/route.ts` is a small service worker, made at build. It carries the page from `src/lib/offline-page.ts` inside itself and caches nothing. It answers only when opening a page (a GET navigation) fails; saves and data requests are not touched. `src/components/offline-worker.tsx` registers it, in production builds only.
+  - The page asks for no other file. Its colours are read from `globals.css` at build, and the build fails if a palette is not found.
+  - `src/proxy.ts` lets `/sw.js` through without a login.
+  - `measure.mjs` now blocks service workers, because their requests can get past its block on writes.
+  - Red proof in `docs/fix/red/F-034.txt`: all 13 tests failed on the old code. `measure` does not count INT-05 or RES-02, so "3 → 0" rests on the tests and the pictures in `docs/fix/shots/F-034/`; one before and five after the fix were looked at.
+  - The page also shows when the phone has a connection but the app cannot be reached. A first visit that is itself offline still gets the browser's page, because the worker is not installed yet.
+  - Not covered: the Vercel preview, the installed app, a phone on its side, a wide screen, a screen reader, a real phone and Safari.
+  - Browser suite green in its two parts (311 and 126, sign-in counted in both), run on the final code. `measure` gave "baseline: ok, 0 lower". `npm test` 252 pass, type check and `check:ui` clean, lint 0 errors and 27 warnings, coverage and guard pass.
+
 ## Gate lines
 
 GATE 0: AWAITING KRISTIAN 2026-12-22 Not every suite is green: four browser tests fail on two real app faults (question 5), and on GitHub a fifth failed by 0.1 ms (question 7). Everything else passed: coverage 825/825 mapped; baseline committed and matched on this PC and on GitHub; both scratch commits refused and reverted (docs/fix/red/gate0-guard.txt); guard, unit tests, lint, types and check:ui green on this PC and in CI run 51154902763 on 393cf8d. Kristian must confirm: (1) the backlog grouping, question 3; (2) how the four known failures count, question 5; (3) how to treat the frame-time test, question 7; (4) in GitHub settings, that main requires a pull request and blocks force pushes and deletion, leaving `ci` not required until it is green.
@@ -1331,16 +1344,16 @@ Run `node scripts/fix/coverage.mjs`. Stage the files, then run `node scripts/fix
 Gates 0, L, A and B have passed. Phase C is next. What Kristian decided for Gate A is in question 13, and the terms for Gate C are in question 16.
 
 1. **First, check CI on the newest pushed commit; steps below.** If a test is red there, repair that before any new row (section 8 of the plan).
-   - The last fully green commit is 7406105. The next to read are the commits of F-033 (5fbb09c, 6fd5398 and the docs commit after them; CI runs on the last one). 66d3af2 is red only because the database could not start there; see the run log. The next free row id is F-227.
+   - The last fully green commit is d52ebb1. The next to read are the commits of F-034 (e238866, 45349cd and the docs commit after them; CI runs on the last one). 66d3af2 is red only because the database could not start there; see the run log. The next free row id is F-227.
 2. **Then phase C, one row per run, in the order of `backlog.md`** (section 7 of the plan).
-   - The 20 rows: F-033 to F-049, F-171, F-172 and F-198. F-033 is done; the others are open and have no test yet.
-   - **Start here: F-034 (rules INT-05 and RES-02, S2, 3 counts): opening a page offline shows the browser's error page.** The review saw it by tapping Train on Food while offline: Chrome's own error page replaced the app, without a way to try again.
-     - First reproduce it on the local build, from each tab and by reloading. The review ran against production, and the tabs are prefetched, so a tab may open from the cache here. Also try a page that is not prefetched, such as an older workout.
-     - The app has no service worker and no `public/` folder. The likely fix is a small service worker that answers a page request that failed with one offline page of our own, which has a Try again button. It must never keep or serve pages with account data, and must not touch other requests, Server Actions above all. Do not cache more than that page and what it needs to be drawn.
-     - Read the guides in `node_modules/next/dist/docs/` first (progressive web apps, and `useOffline`, which holds back navigation and also saves; see the F-033 entry for why it was not used). `src/proxy.ts` sends visitors who are not signed in to the sign-in page, so check that it lets the worker's file and the offline page through.
-     - Already there: `src/app/error.tsx` for a page that failed inside the app (it tries again, then reloads, and that reload is probably what lands on the browser's page), and `src/components/offline-notice.tsx`.
-     - A service worker may make other browser tests see cached answers. Run the whole suite, and add the tests to `e2e/offline.spec.ts`. A half-typed set lost on reload is F-035, a row of its own.
-   - Phase C ends with its own critic rounds, at most four, and then the Gate C line. Write the phone checklist of section 10 as a list for Kristian (question 16), and add: turning a phone with its keyboard up in a sheet (F-221), and Enter in an ingredient's amount, which keeps the keyboard up (F-215).
+   - The 20 rows: F-033 to F-049, F-171, F-172 and F-198. F-033 and F-034 are done; the others are open and have no test yet.
+   - **Start here: F-035 (rules GYM-06 and RES-04, S2, 2 counts): a half-typed set is lost on reload.** On a workout, a reload or a tab that the phone closed in the background loses what was typed in the set form, and the form is closed again.
+     - The code is in `src/components/train-screen.tsx`. `SetForm` keeps weight, reps, reps in reserve and warm-up in React state; `TrainScreen` keeps which form is open in `openForm` (a key per lift, or per lift and set when editing); `SlotSection` keeps `unsaved`. Nothing is stored in the browser today.
+     - A likely fix: keep the open form and its values in `localStorage` while typing, per workout. `sessionStorage` survives a reload, but check whether it survives a tab or an installed app that the phone closed. Restore after the first render, so that the server's page and the browser's agree. Storage can be blocked, so guard each access.
+     - Clear it when the set is saved, the form is cancelled, the set or lift is deleted, or the workout is finished or discarded. Also clear it at sign-out, or key it by something that belongs to the account, so that it never shows in another account. A draft must not come back over a set that was changed elsewhere, or for a set that no longer exists.
+     - A set that failed to save keeps its values today; it should also survive a reload. Test both openers (Add set and an existing set), a reload, a reload while offline followed by the connection coming back (F-034's page), and that nothing comes back after saving or cancelling.
+     - Tests that only type can go into `e2e/set-form.spec.ts` (first part of the suite); tests that save sets belong in `e2e/train.spec.ts` (second part).
+   - Phase C ends with its own critic rounds, at most four, and then the Gate C line. Write the phone checklist of section 10 as a list for Kristian (question 16), and add: turning a phone with its keyboard up in a sheet (F-221), and Enter in an ingredient's amount, which keeps the keyboard up (F-215), and opening the installed app in airplane mode, then Try again with the connection back (F-034).
    - A question only Kristian can answer goes under "Questions for Kristian"; leave that row open and go on with the next.
    - Phase B, for reference; all of it is done:
    - F-017 to F-024 and F-026 to F-032 are fixed. F-025 is not a fault of the app and is closed as `wontfix` (question 14).
@@ -1423,10 +1436,10 @@ Only `measure --save` writes `docs/fix/baseline.json`; never edit it by hand. Te
 
 ```
 Phase: C (gates 0, L, A and B passed)
-Rows: 69 fixed / 0 red / 156 open / 1 wontfix (of 226), grouping approved and frozen
-This run: F-033 fixed (every screen and sheet says when the app is offline; 23 → 0, 25 failing tests → 0)
+Rows: 70 fixed / 0 red / 155 open / 1 wontfix (of 226), grouping approved and frozen
+This run: F-034 fixed (a page opened offline shows a page of the app with Try again; 3 → 0, 13 failing tests → 0)
 Baseline: unchanged; no count went up
-CI: fully green on 7406105; not run yet on this run's commits
-Next: F-034, opening a page offline shows the browser's error page
+CI: fully green on d52ebb1; not run yet on this run's commits
+Next: F-035, a half-typed set is lost on reload
 Blocked: none
 ```
