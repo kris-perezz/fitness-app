@@ -3,6 +3,7 @@ import { contrastOf } from "../scripts/fix/measure/contrast.mjs";
 import * as paint from "../scripts/fix/measure/paint.mjs";
 import { SCREENS } from "../scripts/fix/measure/screens.mjs";
 import * as shown from "../scripts/fix/measure/shown.mjs";
+import { SEED_TODAY } from "../scripts/fix/seed-data.mjs";
 import { shot } from "./shots";
 
 const THEMES = ["dark", "light", "strawberry-matcha"];
@@ -56,6 +57,60 @@ test("F-002 the ring around today can be seen on a logged day", async ({ page })
     await page.reload();
   }
   await expect(page.getByRole("button", { name: /^Weighed in/ })).toHaveCount(0);
+});
+
+test.describe(() => {
+  // The frozen moment is 02:00 on the 23rd here, and the app's day only ends at 04:00.
+  test.use({ timezoneId: "Asia/Dhaka" });
+
+  for (const view of ["logmonth", "progress", "train", "whichday"] as const) {
+    test(`F-027 after midnight today on ${view} is still the day the app logs to`, async ({ page }) => {
+      for (const helper of [...Object.values(shown), ...Object.values(paint)]) {
+        await page.addInitScript(`globalThis.${helper.name} = ${helper}`);
+      }
+      const path = SCREENS[view === "whichday" ? "train" : view];
+      await page.goto(path, { waitUntil: "networkidle" });
+      // The server learns the time zone from a cookie the first visit sets.
+      await page.goto(path, { waitUntil: "networkidle" });
+      const local = await page.evaluate(() => [new Date().toLocaleDateString("en-CA"), new Date().getHours()]);
+      expect(local, "the browser's own day and hour").toEqual(["2026-12-23", 2]);
+
+      if (view === "whichday") await page.getByRole("button", { name: "Past day" }).click();
+      const calendar = (view === "whichday" ? page.getByRole("dialog") : page.locator("main")).locator("[data-slot=calendar]");
+      await calendar.waitFor();
+      // The sheet slides in.
+      await page.waitForTimeout(600);
+
+      const marked = () =>
+        calendar.locator("td[data-day]").evaluateAll((cells) => {
+          const { ringsOf } = globalThis as unknown as { ringsOf: (el: Element) => (Mark & { key: string })[] };
+          return cells
+            .map((cell) => ({
+              day: cell.getAttribute("data-day"),
+              today: cell.getAttribute("data-today") === "true",
+              spoken: cell.querySelector("button")!.getAttribute("aria-label")?.startsWith("Today"),
+              // A logged day outside the month has an edge of 1 px.
+              ringed: ringsOf(cell).some((ring) => ring.key.includes(" 2px inset")),
+              disabled: cell.querySelector("button")!.disabled,
+            }))
+            .filter((cell) => cell.today || cell.spoken || cell.ringed);
+        });
+      const appDay = [{ day: SEED_TODAY, today: true, spoken: true, ringed: true, disabled: false }];
+      expect.soft(await marked(), "as the page opens").toEqual(appDay);
+
+      // The page opens with the server's marks. The browser draws its own only once a day is new to it.
+      const day = calendar.locator(`td[data-day="${SEED_TODAY}"]`);
+      await calendar.getByRole("button", { name: "Go to the Previous Month" }).click();
+      await expect(day).toHaveCount(0);
+      await calendar.getByRole("button", { name: "Go to the Next Month" }).click();
+      await expect(day).toHaveCount(1);
+      await page.mouse.move(0, 0);
+      await page.waitForTimeout(300);
+      await shot(page, `${view}-after-midnight`, calendar);
+      expect.soft(await marked(), "after paging a month away and back").toEqual(appDay);
+      await expect(calendar.locator('td[data-day="2026-12-23"] button'), "the browser's day").toBeDisabled();
+    });
+  }
 });
 
 test("F-002 today keeps its ring in the day picker once it is picked", async ({ page }) => {

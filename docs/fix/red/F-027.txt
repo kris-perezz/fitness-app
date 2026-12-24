@@ -1,0 +1,35 @@
+F-027, the tests on the code from before the fix (src/ as of d56735c), 2026-12-23
+Command: node scripts/fix/shots.mjs F-027 before today -g F-027
+Shortened by hand: the source excerpts, the trace paths and three copies of the same comparison are left out.
+
+  ok 1 [setup] e2e/auth.setup.ts:3:6 sign in and set targets (1.2s)
+  x  2 [phone] e2e/today.spec.ts:67:9 F-027 after midnight today on logmonth is still the day the app logs to (3.7s)
+  x  3 [phone] e2e/today.spec.ts:67:9 F-027 after midnight today on progress is still the day the app logs to (4.3s)
+  x  4 [phone] e2e/today.spec.ts:67:9 F-027 after midnight today on train is still the day the app logs to (4.1s)
+  x  5 [phone] e2e/today.spec.ts:67:9 F-027 after midnight today on whichday is still the day the app logs to (4.2s)
+
+logmonth, progress and train
+    Error: after paging a month away and back
+
+    - Expected  - 2
+    + Received  + 2
+
+      Array [
+        Object {
+    -     "day": "2026-12-22",
+    -     "disabled": false,
+    +     "day": "2026-12-23",
+    +     "disabled": true,
+          "ringed": true,
+          "spoken": true,
+          "today": true,
+        },
+      ]
+
+whichday
+    Error: as the page opens
+    Error: after paging a month away and back
+    Both with the same comparison as above.
+
+  4 failed
+  1 passed (28.3s)
