@@ -1,4 +1,5 @@
-import { test, expect, type Page } from "./test";
+import { test, expect, type Locator, type Page } from "./test";
+import { OVERLAYS } from "../scripts/fix/measure/overlays.mjs";
 import { SCREENS } from "../scripts/fix/measure/screens.mjs";
 import { shot } from "./shots";
 
@@ -282,6 +283,99 @@ test("F-206 the Muscle group list follows the finger at 200% text on a phone on 
   await swipeUp(page, 100);
   await page.keyboard.press("ArrowDown");
   await expect.soft(list.getByRole("option").and(page.locator(":focus")), "the option the arrow key reaches").toHaveCount(1);
+});
+
+/** Scrolls everything in a sheet that scrolls, and names the buttons, links and fields that never show in full. */
+function neverInFull(sheet: Element) {
+  const shows = (el: Element) => {
+    const { left, right, top, bottom } = el.getBoundingClientRect();
+    const [x, y] = [(left + right) / 2, (top + bottom) / 2];
+    return [[x, top + 3], [x, bottom - 3], [left + 3, y], [right - 3, y]].every(([px, py]) => {
+      const hit = document.elementFromPoint(px, py);
+      // A button that is off lets the pointer through to what holds it.
+      return el.contains(hit) || (el.matches(":disabled") && hit === el.parentElement);
+    });
+  };
+  const controls = [...sheet.querySelectorAll("button, a[href], input")].filter(
+    (el) => el.getBoundingClientRect().width > 1,
+  );
+  const missed = new Set(controls);
+  const look = () => missed.forEach((el) => shows(el) && missed.delete(el));
+  look();
+  for (const box of [sheet, ...sheet.querySelectorAll("*")]) {
+    if (!/auto|scroll/.test(getComputedStyle(box).overflowY)) continue;
+    for (let at = 0; at <= box.scrollHeight - box.clientHeight + 8; at += 8) {
+      box.scrollTop = at;
+      look();
+    }
+    box.scrollTop = 0;
+  }
+  const name = (el: Element) =>
+    el.getAttribute("aria-label") ?? el.getAttribute("placeholder") ?? (el.id || el.textContent!.slice(0, 40));
+  return { controls: controls.length, missed: [...missed].map(name) };
+}
+
+// Nothing here is ever saved, so the test data stays as it is.
+for (const [width, height, percent] of [[667, 375, 200], [740, 360, 200], [844, 390, 200], [844, 390, 150]]) {
+  test(`F-208 the sheets show all they hold at ${percent}% text on a phone on its side, ${width} × ${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    const show = async (name: keyof typeof OVERLAYS) => {
+      const { on, press, area } = OVERLAYS[name];
+      await open(page, on as keyof typeof SCREENS);
+      await textSize(page, percent);
+      for (const target of press) await target(page).click();
+      await area(page).waitFor();
+      return area(page);
+    };
+    const check = async (state: string, sheet: Locator) => {
+      // The sheet slides in, and a field takes the focus a moment later.
+      await page.waitForTimeout(700);
+      if (width === 740) await shot(page, `${state}-${percent}-${width}`);
+      const { controls, missed } = await sheet.evaluate(neverInFull);
+      expect.soft(controls, `${state}: controls`).toBeGreaterThan(1);
+      expect.soft(missed, `${state}: never in full view`).toEqual([]);
+    };
+
+    const add = await show("addsheet");
+    await check("addsheet", add);
+    await add.getByPlaceholder("Search for a food").fill("chicken");
+    await check("addsheet-search", add);
+    // Not a click: one that is out of reach would end the test before the other sheets are judged.
+    const press = (button: Locator) => button.dispatchEvent("click");
+    await press(add.getByRole("listitem").getByRole("button").first());
+    await check("addsheet-amount", add);
+    await press(add.getByRole("button", { name: "Back" }));
+    await press(add.getByRole("button", { name: "Describe" }));
+    await check("addsheet-describe", add);
+    await press(add.getByRole("button", { name: "Back" }));
+    await press(add.getByRole("button", { name: "Label" }));
+    await check("addsheet-label", add);
+
+    const exercises = await show("exercisepicker");
+    await check("exercisepicker", exercises);
+    await press(exercises.getByRole("button", { name: "Create an exercise" }));
+    await check("exercisepicker-create", exercises);
+
+    await check("entrydrawer", await show("entrydrawer"));
+    await check("weighin", await show("weighin"));
+  });
+}
+
+test("F-208 a finger moves the add sheet at 200% text on a phone on its side, and each step starts at its top", async ({ page }) => {
+  await page.setViewportSize({ width: 740, height: 360 });
+  await open(page, "log");
+  await textSize(page, 200);
+  await OVERLAYS.addsheet.press[0](page).click();
+  const sheet = OVERLAYS.addsheet.area(page);
+  await sheet.waitFor();
+  await page.waitForTimeout(700);
+  const food = sheet.getByRole("listitem").first();
+  for (let swipes = 0; swipes < 4; swipes++) await swipeUp(page, 100);
+  await expect(sheet, "the sheet stays open").toBeVisible();
+  await expect.soft(sheet.getByRole("button", { name: /^Add to/ }), "the title makes room").not.toBeInViewport();
+  await food.getByRole("button").dispatchEvent("click");
+  await sheet.getByRole("button", { name: "Back" }).waitFor();
+  await expect.soft(sheet.getByRole("button", { name: /^Add to/ }), "the top of the next step").toBeInViewport();
 });
 
 /** Legend entries past the screen, columns past the card, and rings drawn over a date. */

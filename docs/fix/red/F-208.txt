@@ -1,0 +1,34 @@
+node scripts/fix/shots.mjs F-208 before large-text -g F-208 --workers=4 --fully-parallel
+
+Run on the app of d8a22c3, before the fix. 5 failed, 1 passed (the sign-in).
+Shortened: per test, each failed check and the controls it says never show in full.
+
+x F-208 the sheets show all they hold at 200% text on a phone on its side, 667 x 375
+x F-208 the sheets show all they hold at 200% text on a phone on its side, 740 x 360
+  (the same failures at both sizes)
+    addsheet: never in full view                all 8 recent foods
+    addsheet-search: never in full view         all 11 foods found, "Search Health Canada", "Search Open Food Facts"
+    addsheet-amount: never in full view         "qty", "100 g", "150 g", "200 g", "300 g"
+    addsheet-describe: never in full view       "Chicken adobo", "What you ate, and roughly how much", "Photo", "Upload", "Estimate", six fields "0"
+    exercisepicker: never in full view          all 8 recent exercises
+    entrydrawer: never in full view             "entry_date"
+    weighin: never in full view                 "Delete", "Save"
+
+x F-208 the sheets show all they hold at 200% text on a phone on its side, 844 x 390
+    addsheet: never in full view                all 8 recent foods
+    addsheet-search: never in full view         all 11 foods found, "Search Health Canada", "Search Open Food Facts"
+    addsheet-amount: never in full view         "Back", "qty", "100 g", "150 g", "200 g", "300 g"
+    addsheet-describe: never in full view       "Back", "Chicken adobo", "What you ate, and roughly how much", "Photo", "Upload", "Estimate", six fields "0"
+    addsheet-label: never in full view          "Back"
+    exercisepicker: never in full view          all 8 recent exercises
+    exercisepicker-create: never in full view   "Pendulum squat", "Pick one", "Optional"
+
+x F-208 the sheets show all they hold at 150% text on a phone on its side, 844 x 390
+    addsheet: never in full view                all 8 recent foods
+    addsheet-search: never in full view         all 11 foods found, "Search Health Canada", "Search Open Food Facts"
+    exercisepicker: never in full view          all 8 recent exercises
+
+x F-208 a finger moves the add sheet at 200% text on a phone on its side, and each step starts at its top
+    Error: the title makes room
+    expect(locator).not.toBeInViewport() failed
+    Received: in viewport
