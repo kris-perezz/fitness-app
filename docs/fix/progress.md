@@ -1178,6 +1178,17 @@ Protection of main (2026-12-22): Kristian confirmed that GitHub requires a pull 
   - Not covered: removing an ingredient, an exercise, a set or an entry (the same component), other text sizes, themes other than the system's, a real phone and Safari.
   - Browser suite green in its two parts (257 and 117, sign-in counted in both), run on the final code. `measure` gave "baseline: ok, 0 lower". `npm test` 252 pass, type check and `check:ui` clean, lint 0 errors, coverage and guard pass.
 
+- CI on f9acd47 (F-218), read on 2026-12-24: fully green, `ci` included.
+
+- F-219, the sheet for editing a food on a phone on its side, K6 of critic round B-3 (2026-12-24): it now opens with the field Name in full view (test 3084768, fix 090a6b7).
+  - On a screen at most 450 px high, `sheet-actions` and `sheet-scroll` in `src/app/globals.css` no longer pin the two buttons. They come after the last field instead. The rule of 20rem for large text stays beside it.
+  - The suggested higher limit in rem could not work: 932 × 430 failed too, for a scanned food, and any limit in rem above 430 px also unpins the buttons on an upright phone of 844 px at 200% text, which the F-213 test forbids. So the new limit is in px.
+  - The test opens a counted and a scanned food at 667 × 375, 740 × 360, 844 × 390 and 932 × 430 with 100% text. It also checks that every control can still be scrolled into full view.
+  - Red proof in `docs/fix/red/F-219.txt`: both tests failed. The counted food at 932 × 430 passed before too, so that size is only a guard for it. `measure` does not open this sheet; the tests are the proof. Pictures in `docs/fix/shots/F-219/`; one before and two after the fix were looked at.
+  - For a critic: on such a screen Save changes is out of sight until the sheet is scrolled to its end. At 740 × 360 the next field is cut by the edge, which hints that more follows; at 932 × 430 nothing is cut.
+  - Not covered: large text at the first view (F-213 checks only that everything can be reached), the keyboard of a real phone, themes other than the system's, and Safari.
+  - Browser suite green in its two parts (259 and 117, sign-in counted in both), run on the final code. `measure` gave "baseline: ok, 0 lower". `npm test` 252 pass, type check and `check:ui` clean, lint 0 errors and 27 warnings, coverage and guard pass.
+
 ## Gate lines
 
 GATE 0: AWAITING KRISTIAN 2026-12-22 Not every suite is green: four browser tests fail on two real app faults (question 5), and on GitHub a fifth failed by 0.1 ms (question 7). Everything else passed: coverage 825/825 mapped; baseline committed and matched on this PC and on GitHub; both scratch commits refused and reverted (docs/fix/red/gate0-guard.txt); guard, unit tests, lint, types and check:ui green on this PC and in CI run 51154902763 on 393cf8d. Kristian must confirm: (1) the backlog grouping, question 3; (2) how the four known failures count, question 5; (3) how to treat the frame-time test, question 7; (4) in GitHub settings, that main requires a pull request and blocks force pushes and deletion, leaving `ci` not required until it is green.
@@ -1214,7 +1225,7 @@ Run `node scripts/fix/coverage.mjs`. Stage the files, then run `node scripts/fix
 Gates 0, L and A have passed. Phase B is next. What Kristian decided for Gate A is in question 13.
 
 1. **First, check CI on the newest pushed commit; steps below.** If a test is red there, repair that before any new row (section 8 of the plan).
-   - The last fully green commit is b83247c. The next free row id is F-219.
+   - The last fully green commit is f9acd47. The next free row id is F-220.
 2. **Then the phase B critic rounds.**
    - F-017 to F-024 and F-026 to F-032 are fixed. F-025 is not a fault of the app and is closed as `wontfix` (question 14).
    - Done: critic round 1, in `docs/fix/critic/B-1.md`.
@@ -1241,11 +1252,13 @@ Gates 0, L and A have passed. Phase B is next. What Kristian decided for Gate A 
      3. Done: K3, the buttons of the set form (F-216).
      4. Done: K4, Create in the New recipe sheet (F-217).
      5. Done: K5, confirmations taller than a small phone (F-218).
-     6. **Next: K6 (F-219)**, the sheet for editing a food opens on a phone on its side without a single field in view, at normal text size. Its two buttons take up half of the sheet, and only the label "Name" shows above them. See `docs/fix/shots/F-213/after/corner-100-740.png`. It follows from F-213 but gets a row of its own, because F-213 is closed.
-        - Where: the buttons are pinned by the class `sheet-actions` in `src/components/edit-food-sheet.tsx`. That class and `sheet-scroll` are in `src/app/globals.css` and stop pinning below a screen height of 20rem, 320 px at normal text; this phone has 360.
-        - Suggested fix, not tried: raise the limit in both classes, so that a phone on its side (up to about 430 px high) does not pin while 360 × 640 upright still does. The F-213 tests ask for Save changes in view at 390 × 844 with 100 and 200% text and at 360 × 640 with 100%. At 200% text 844 px is 26.4rem, so the limit must stay under that.
-        - Test in `e2e/large-text.spec.ts`: when the sheet opens at 667 × 375, 740 × 360, 844 × 390 and 932 × 430 with 100% text, the first field shows in full. `editFood` opens the sheet. Nothing is ever saved.
-     7. K7, Protein and Carbs that overlap on Food. Check F-074 first.
+     6. Done: K6, the sheet for editing a food on a phone on its side (F-219).
+     7. **Next: K7, the last one.** On Food at 200% text the headings Protein and Carbs run into each other: by 13 px at 390 px wide, 22 at 360 and 6 at 412. At 150% they do not.
+        - Where: `MacroMeter` in `src/components/log-screen.tsx`, and the `grid grid-cols-3 gap-2` that holds the three of them, in the first card. The headings are capitals with extra letter spacing, wider than a third of the card.
+        - F-074 (phase D, open) is about the same screen but another part of it: the three tool buttons (a `nav` with its own `grid-cols-3`, just above) and the arrows of a past day. By reading, the two are separate causes, so K7 probably gets a row of its own, F-220, with the source `critic B-3`, phase B, rule A11Y-06, screen `log`. If one change does solve both, name both rows.
+        - Suggested fix, not tried: let the three stack or use fewer columns when the card is narrow for its text, with a container query in rem like the ones in `recipe-editor.tsx` (`@2xs:grid-cols-4`). Nothing may change at 100% text at 390 and 360 px. Mind strict mode, where a figure reads "120 / 150 g" and is wider than its heading.
+        - Test in `e2e/large-text.spec.ts`: at 360, 390 and 412 px with 100, 150 and 200% text, no text of the three overlaps another or leaves its card.
+        - `measure` counts it: A11Y-06 on `log` is 6 and should fall. Write it with `measure --save`. `node scripts/fix/measure/out/large.mjs log` lists the six, on this PC only.
    - After the grader: critic round 4, the last one, in `docs/fix/critic/B-4.md`. It judges above all the grader's work since `B-3.md`. Red proofs: put back the old `src/` with `git restore --source=bebe082 -- src` (the code round 3 judged), run the tests of the new rows, then `git restore -- src`. The critic judges only: no change in `src/` or to a committed test. It must list at least five missed problems with proof, or say that none were found. Its grader follows, and then the Gate B line. Questions 14 and 15 are answered and say on what terms it can pass.
    - For a row that already exists, `backlog.mjs` keeps the `test` column as it is: after changing `causes.mjs`, edit that column in `backlog.md` by hand.
    - If the F-006 test in `e2e/account.spec.ts` fails again, read its entry in the run log first.
@@ -1291,10 +1304,10 @@ Only `measure --save` writes `docs/fix/baseline.json`; never edit it by hand. Te
 
 ```
 Phase: B (gates 0, L and A passed)
-Rows: 60 fixed / 0 red / 157 open / 1 wontfix (of 218), grouping approved and frozen
-This run: F-218 fixed (K5, confirmations taller than a small phone at large text: 2 failing tests → 0)
+Rows: 61 fixed / 0 red / 157 open / 1 wontfix (of 219), grouping approved and frozen
+This run: F-219 fixed (K6, no field in view in the sheet for editing a food on a phone on its side: 2 failing tests → 0)
 Baseline: not changed; no count went up
-CI: fully green on b83247c; not run yet on this run's commits
-Next: K6 of critic round 3 as F-219 (no field in view in the sheet for editing a food on a phone on its side)
+CI: fully green on f9acd47; not run yet on this run's commits
+Next: K7 of critic round 3 as F-220 (Protein and Carbs overlap on Food at 200% text), then critic round 4
 Blocked: none
 ```
