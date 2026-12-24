@@ -1130,6 +1130,18 @@ Protection of main (2026-12-22): Kristian confirmed that GitHub requires a pull 
   - Browser suite green in its two parts (239 and 115, sign-in counted in both), run on the final code. `measure` gave "baseline: ok, 0 lower". `npm test` 252 pass, type check and `check:ui` clean, lint 0 errors and 27 warnings, coverage and guard pass.
 
 - CI on 2bbe3bc (critic round 3, no app change), read on 2026-12-24: `checks` and `measure` are green; `test:e2e` was still running when this was written, so it has to be read again.
+  - Read again in the next run: fully green, `ci` included. On 3179462 (the first with F-214) `checks` and `measure` are green; `test:e2e` was still running when this was written, so it has to be read again.
+
+- F-215, the amount of an ingredient and the food search, K2 of critic round B-3 (2026-12-24): none of the three loses the keyboard focus any more (test 8045a07, fix a83967d).
+  - The amount (`recipe-editor.tsx`): the field and the button beside it stay on while an amount is saved, so Tab reaches the button. Enter saves and keeps the focus. A second amount can now be typed before the first is answered; the last one counts. After a failed save the field shows the stored amount again, unless something newer was typed. Removing an ingredient still switches the row off.
+  - Enter in the food search (`food-picker.tsx`) moves the focus to the list of results, so the field lets go of the phone's keyboard as before. The next Tab reaches the first result, and no longer Scan. The list shows a ring while it has the focus.
+  - A catalog search that is answered gives the focus to its first result, or to the line that says nothing was found, through `useAnswerFocus` in `src/lib/return-focus.ts`. It does so only if the focus was lost with the button.
+  - Red proof in `docs/fix/red/F-215.txt`: all nine tests failed; the messages of five were cut off in the output. `measure` does not count A11Y-02; the tests are the proof. In `docs/fix/shots/F-215/`, five pictures after the fix and one before were looked at.
+  - The tests fake a catalog's results without the internet: they send the search on with one letter, which the server answers with an empty list by itself, and put made-up foods in that answer. See `e2e/pressed.spec.ts`.
+  - For a critic: Enter in the amount used to put the phone's keyboard away, and the focus now stays in the field, so the keyboard probably stays up until the next tap. Check it on a real phone at Gate C. The dividers between the rows cross the ring around the list.
+  - Not covered: a save that fails while a newer amount is on its way (by reading only), removing an ingredient while its amount is being saved, choosing a catalog result (its button switches off, so a failed choice probably loses the focus), widths other than phone, themes other than the system's, a screen reader and Safari.
+  - One use of `px-5` fell away, so `docs/fix/off-scale.json` shrank from 16 to 15 for that file.
+  - Browser suite green in its two parts (246 and 117, sign-in counted in both), run on the final code. `measure` gave "baseline: ok, 0 lower". `npm test` 252 pass, type check and `check:ui` clean, lint 0 errors and 27 warnings, coverage and guard pass.
 
 ## Gate lines
 
@@ -1167,7 +1179,7 @@ Run `node scripts/fix/coverage.mjs`. Stage the files, then run `node scripts/fix
 Gates 0, L and A have passed. Phase B is next. What Kristian decided for Gate A is in question 13.
 
 1. **First, check CI on the newest pushed commit; steps below.** If a test is red there, repair that before any new row (section 8 of the plan).
-   - The last fully green commit is bebe082. The next free row id is F-215.
+   - The last fully green commit is 2bbe3bc. On 3179462 only `test:e2e` was still running. The next free row id is F-216.
 2. **Then the phase B critic rounds.**
    - F-017 to F-024 and F-026 to F-032 are fixed. F-025 is not a fault of the app and is closed as `wontfix` (question 14).
    - Done: critic round 1, in `docs/fix/critic/B-1.md`.
@@ -1190,8 +1202,8 @@ Gates 0, L and A have passed. Phase B is next. What Kristian decided for Gate A 
    - Done: critic round 3, in `docs/fix/critic/B-3.md`.
    - **Start here: the grader for round 3, K1 to K7.** One cause per run, test first. Section F of `B-3.md` says where each fault sits and what to test. New rows go into `scripts/fix/causes.mjs` with the source `critic B-3`, phase B, followed by `node scripts/fix/backlog.mjs`.
      1. Done: K1, the catalog searches that crash the screen without a connection (F-214).
-     2. **Next: K2 (F-215)**, the amount of an ingredient that loses the keyboard focus. In `src/components/recipe-editor.tsx` (`updateRecipeIngredient`), leaving the field switches off the button that Tab is about to reach, and Enter drops the focus even without a change. The field should not switch its neighbours off while it saves, or only after the focus has moved on; Enter should keep the focus on the field. The same row takes two smaller points in `src/components/food-picker.tsx`: Enter in the food search calls `blur()` on purpose, to put the phone's keyboard away, and drops the focus to the page; and after a catalog search that succeeds, its button is gone and the focus goes to the sheet instead of the results. A test of the last point needs a search that succeeds, which goes out over the internet unless the answer is faked. Never let CI depend on it.
-     3. K3, Add set cut off at large text.
+     2. Done: K2, the amount of an ingredient and the food search (F-215).
+     3. **Next: K3 (F-216)**, Add set in the set form is cut off by its card at large text. The form is the `<form` in `src/components/train-screen.tsx`, with Cancel and the main button at its end. At 200% text the button ends 108 px past the form at 390 px, 136 at 360 and 90 at 412; at 150% it is 26 px at 360 and none at 390. Scrolling it into view slides the form sideways and hides Cancel and the labels. Let the buttons wrap or stack when the form is narrow for its text, as its fields already do. Put the test beside the F-017 test, or in `e2e/large-text.spec.ts`: 390, 360 and 412 px at 200% and 360 at 150%, every button of the form fully in view, and nothing in the form that scrolls sideways. Try the form for editing a set too (`onCancel` with Save), which is the same component. A11Y-06 on `setform` is 1 in the baseline because of this and should fall to 0: then run `measure --save`, which writes the lower count.
      4. K4, Create in the New recipe sheet.
      5. K5, confirmations taller than the screen.
      6. K6, no field in view in the sheet for editing a food (belongs to F-213).
@@ -1241,10 +1253,10 @@ Only `measure --save` writes `docs/fix/baseline.json`; never edit it by hand. Te
 
 ```
 Phase: B (gates 0, L and A passed)
-Rows: 56 fixed / 0 red / 157 open / 1 wontfix (of 214), grouping approved and frozen
-This run: F-214 fixed (K1, the catalog searches without a connection: 6 failing tests → 0)
+Rows: 57 fixed / 0 red / 157 open / 1 wontfix (of 215), grouping approved and frozen
+This run: F-215 fixed (K2, the amount of an ingredient and the food search: 9 failing tests → 0)
 Baseline: not changed; no count went up
-CI: fully green on bebe082; on 2bbe3bc checks and measure green, test:e2e still running; not run yet on this run's commits
-Next: K2 of critic round 3 as F-215 (the amount of an ingredient that loses the keyboard focus)
+CI: fully green on 2bbe3bc; on 3179462 checks and measure green, test:e2e still running; not run yet on this run's commits
+Next: K3 of critic round 3 as F-216 (Add set cut off at large text)
 Blocked: none
 ```
