@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition, type ReactNode, type Ref } from "react";
 import {
   Camera,
   ChevronDown,
@@ -50,7 +50,7 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty";
 import { toast } from "sonner";
-import { useStepFocus } from "@/lib/return-focus";
+import { useAnswerFocus, useStepFocus } from "@/lib/return-focus";
 import { useSwipe } from "@/lib/swipe";
 import { SHEET_PANE } from "@/lib/ui";
 import { cn } from "@/lib/utils";
@@ -166,6 +166,7 @@ function SearchStep({
     if (active) setPicked(null);
   }
   const inputRef = useRef<HTMLInputElement>(null);
+  const resultsRef = useRef<HTMLDivElement>(null);
   const results = useMemo(() => searchNamed(foods, query), [foods, query]);
 
   useEffect(() => {
@@ -219,8 +220,8 @@ function SearchStep({
             autoComplete="off"
             enterKeyHint="search"
             // Search runs as you type, so the key's job is to put the keyboard
-            // away and show the results under it.
-            onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
+            // away and go on to the results under it.
+            onKeyDown={(e) => e.key === "Enter" && resultsRef.current?.focus({ preventScroll: true })}
             className="text-base"
           />
         </InputGroup>
@@ -246,7 +247,16 @@ function SearchStep({
         </ButtonGroup>
       </div>
 
-      <div className={cn(SHEET_PANE, "pb-safe")}>
+      <div
+        ref={resultsRef}
+        role="region"
+        aria-label="Results"
+        tabIndex={-1}
+        className={cn(
+          SHEET_PANE,
+          "pb-safe outline-none focus-visible:ring-3 focus-visible:ring-ring focus-visible:ring-inset",
+        )}
+      >
         {query === "" && recent.length > 0 && (
           <>
             <p className="px-5 pb-1 text-xs font-medium text-muted-foreground">Recent</p>
@@ -311,6 +321,19 @@ function SearchError({ message }: { message: string | null }) {
   );
 }
 
+/** Can hold the focus, because there is no result to take it. */
+function NothingFound({ ref, children }: { ref: Ref<HTMLParagraphElement>; children: ReactNode }) {
+  return (
+    <p
+      ref={ref}
+      tabIndex={-1}
+      className="rounded-lg px-5 py-3 text-sm text-muted-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring focus-visible:ring-inset"
+    >
+      {children}
+    </p>
+  );
+}
+
 /**
  * S91. The Canadian Nutrient File, reached from the same search box.
  *
@@ -326,6 +349,7 @@ function SearchError({ message }: { message: string | null }) {
  */
 function CnfSection({ query, onPick }: { query: string; onPick: (food: Food) => void }) {
   const [hits, setHits] = useState<CnfHit[] | null>(null);
+  const answer = useAnswerFocus(hits !== null);
   const [error, setError] = useState<string | null>(null);
   const [picking, setPicking] = useState<number | null>(null);
   const [pending, startTransition] = useTransition();
@@ -392,12 +416,12 @@ function CnfSection({ query, onPick }: { query: string; onPick: (food: Food) => 
       </p>
 
       {hits.length === 0 && (
-        <p className="px-5 py-3 text-sm text-muted-foreground">
+        <NothingFound ref={answer}>
           Nothing in the Canadian Nutrient File matches &ldquo;{query}&rdquo;.
-        </p>
+        </NothingFound>
       )}
 
-      <ul className="divide-y divide-border">
+      <ul ref={hits.length > 0 ? answer : undefined} className="divide-y divide-border">
         {hits.map((hit) => (
           <li key={hit.code}>
             <Item asChild size="sm" className="rounded-none px-5 py-3 active:bg-accent">
@@ -447,6 +471,7 @@ function OffSection({
   onPick: (food: Food, scanned: boolean) => void;
 }) {
   const [hits, setHits] = useState<OffHit[] | null>(null);
+  const answer = useAnswerFocus(hits !== null);
   const [error, setError] = useState<string | null>(null);
   const [picking, setPicking] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -507,12 +532,12 @@ function OffSection({
       <OffNotice className="px-5 pt-1" />
 
       {hits.length === 0 && (
-        <p className="px-5 py-3 text-sm text-muted-foreground">
+        <NothingFound ref={answer}>
           Nothing in Open Food Facts matches &ldquo;{query}&rdquo;.
-        </p>
+        </NothingFound>
       )}
 
-      <ul className="divide-y divide-border">
+      <ul ref={hits.length > 0 ? answer : undefined} className="divide-y divide-border">
         {hits.map((hit) => (
           <li key={hit.barcode}>
             <Item asChild size="sm" className="rounded-none px-5 py-3 active:bg-accent">

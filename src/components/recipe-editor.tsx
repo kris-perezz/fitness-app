@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { ChevronLeft, Copy, Plus, Trash2, TriangleAlert } from "lucide-react";
 import { show, type Food } from "@/lib/food";
@@ -408,7 +408,11 @@ export function RecipeEditor({
  */
 function IngredientRow({ line }: { line: EditorLine }) {
   const [qty, setQty] = useState(String(line.qty));
-  const [pending, startTransition] = useTransition();
+  const [removing, startRemoving] = useTransition();
+  const [, startSaving] = useTransition();
+  // The field stays on while it saves, so a second amount can be typed before the first is answered.
+  const sent = useRef(line.qty);
+  const stored = useRef(line.qty);
 
   const macros = totalMacros([line]);
   // Reads the same either way: a per_100g food's unit IS g or ml, and a
@@ -418,23 +422,29 @@ function IngredientRow({ line }: { line: EditorLine }) {
   function commit() {
     const n = Number(qty);
     if (!Number.isFinite(n) || n <= 0) {
-      setQty(String(line.qty));
+      setQty(String(sent.current));
       return;
     }
-    if (n === line.qty) return;
+    if (n === sent.current) return;
 
-    startTransition(async () => {
+    sent.current = n;
+    startSaving(async () => {
       const res = await reach(updateRecipeIngredient(line.id, n));
-      if (res.error) {
-        toast.error(res.error);
-        setQty(String(line.qty));
+      if (!res.error) {
+        stored.current = n;
         return;
       }
+      toast.error(res.error);
+      // A newer amount is on its way and brings its own answer.
+      if (sent.current !== n) return;
+      sent.current = stored.current;
+      // Whatever has been typed since then stays.
+      setQty((now) => (now === qty ? String(stored.current) : now));
     });
   }
 
   function remove() {
-    startTransition(async () => {
+    startRemoving(async () => {
       const res = await reach(removeRecipeIngredient(line.id));
       if (res.error) {
         toast.error(res.error);
@@ -452,7 +462,7 @@ function IngredientRow({ line }: { line: EditorLine }) {
         description="It comes out of the recipe's totals. Portions already logged keep the numbers they were logged with."
         confirmLabel="Remove"
         onConfirm={remove}
-        disabled={pending}
+        disabled={removing}
       >
         <Item size="sm" className="rounded-none px-4 py-2">
           {/* A width in rem, so with large text the amount moves below the name. */}
@@ -468,10 +478,10 @@ function IngredientRow({ line }: { line: EditorLine }) {
               inputMode="decimal"
               aria-label={`Amount of ${line.food.name}`}
               value={qty}
-              disabled={pending}
+              disabled={removing}
               onChange={(e) => setQty(e.target.value)}
               onBlur={commit}
-              onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
+              onKeyDown={(e) => e.key === "Enter" && commit()}
               onFocus={(e) => e.currentTarget.select()}
               className="h-11 w-16 text-base tabular-nums"
             />
@@ -487,7 +497,7 @@ function IngredientRow({ line }: { line: EditorLine }) {
                   variant="ghost"
                   className="text-muted-foreground"
                   aria-label={`Remove ${line.food.name}`}
-                  disabled={pending}
+                  disabled={removing}
                 >
                   <Trash2 className="size-4" />
                 </Button>

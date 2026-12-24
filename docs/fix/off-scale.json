@@ -11,7 +11,7 @@
   "src/components/edit-food-sheet.tsx": { "px-5": 2 },
   "src/components/exercise-picker.tsx": { "px-5": 6, "py-10": 2 },
   "src/components/exercise-screen.tsx": { "py-14": 1 },
-  "src/components/food-picker.tsx": { "px-5": 16, "py-10": 3, "py-16": 1 },
+  "src/components/food-picker.tsx": { "px-5": 15, "py-10": 3, "py-16": 1 },
   "src/components/food-shelf.tsx": { "py-14": 1, "px-5": 1 },
   "src/components/goals-form.tsx": { "space-y-5": 1 },
   "src/components/ingredient-sheet.tsx": { "px-5": 3, "mt-5": 1 },

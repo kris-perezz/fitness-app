@@ -76,6 +76,20 @@ export function changeAndHandOn(button: Element, change: () => void) {
   focusNearest(path);
 }
 
+/** Goes on the answer that replaces a search button: its first link or button takes the focus the button had. */
+export function useAnswerFocus(answered: boolean) {
+  // Both types, because the answer is a list or a line of text.
+  const answer = useRef<HTMLUListElement & HTMLParagraphElement>(null);
+  // In a layout effect, because Radix gives a lost focus to the whole sheet right after it.
+  useLayoutEffect(() => {
+    if (!answered || !answer.current || document.activeElement !== document.body) return;
+    focusWithin(answer.current);
+    // A pointer is still where the button was, so only the keyboard moves the list.
+    if (document.activeElement?.matches(":focus-visible")) document.activeElement.scrollIntoView({ block: "nearest" });
+  }, [answered]);
+  return answer;
+}
+
 /** Shows the top of a new step, and moves the focus to the sheet when the step hides the control that had it. */
 export function useStepFocus(step: string) {
   // Radix does this only for a control that is removed, not for one that is hidden.
