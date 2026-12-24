@@ -192,7 +192,7 @@ function SearchStep({
                 must never push the name into an ellipsis, and the
                 description line is where the row already answers
                 "what am I looking at". */}
-            <ItemDescription className="flex items-center gap-2 text-xs">
+            <ItemDescription className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
               <span>
                 {Math.round(f.kcal).toLocaleString()} cal per {basisLabel(f)}
               </span>

@@ -187,7 +187,7 @@ export function FoodShelf({ foods }: { foods: Food[] }) {
                       >
                         <ItemContent className="min-w-0">
                           <ItemTitle className="font-normal">{f.name}</ItemTitle>
-                          <ItemDescription className="flex items-center gap-2 text-xs">
+                          <ItemDescription className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
                             <span>
                               {Math.round(f.kcal).toLocaleString()} cal per {basisLabel(f)}
                             </span>
