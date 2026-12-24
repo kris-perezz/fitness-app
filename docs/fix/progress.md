@@ -1279,6 +1279,20 @@ Protection of main (2026-12-22): Kristian confirmed that GitHub requires a pull 
   - `measure` does not open this step; the test is the proof. Not covered: the fields behind the button at large text, themes other than the system's, a real phone and Safari.
   - Browser suite green in its two parts (273 and 126, sign-in counted in both), run on the final code. `measure` gave "baseline: ok, 0 lower". `npm test` 252 pass, type check and `check:ui` clean, lint 0 errors and 27 warnings, coverage and guard pass.
 
+- CI, read on 2026-12-24: 7acebd2 (F-225) and 7406105 (F-226) are both fully green, `ci` included.
+
+- F-033, offline notice (2026-12-24): "You're offline. Changes won't save." now shows on every screen, in every sheet and in every confirmation while the browser has no connection (test 5fbb09c, fix 6fd5398).
+  - One component, `src/components/offline-notice.tsx`, used in the app's layout, `drawer.tsx` and `alert-dialog.tsx`. On a page it is a bar at the top that stays while scrolling. Sheets draw their own, because they blur the page behind and hide it from screen readers. Nothing is covered: the content moves down.
+  - The `role="status"` element is always there and empty while online, because a screen reader announces only what changes inside a region it knows. `getByRole("status")` therefore now also finds that empty element.
+  - Pop-up messages sit lower while offline (`sonner.tsx`), so that they do not cover the bar.
+  - Decision: the controls stay on. The rule asks that the user knows that actions will not save, and the notice says so. Switching them off would also stop what works offline, such as searching the saved foods and typing a set. A critic round may judge this.
+  - The notice trusts `navigator.onLine`: a phone on a network without internet counts as connected and sees no notice. The messages of F-214 and F-222 still cover failed requests there.
+  - Next has an experimental `useOffline` option that notices this too, but it also holds back saves until the connection returns. That would make "Changes won't save" untrue and change F-214, so it was not used.
+  - Red proof in `docs/fix/red/F-033.txt`: all 25 tests failed. `measure` does not count RES-01 or USA-01, so "23 → 0" rests on the tests and the pictures in `docs/fix/shots/F-033/`; eight of the "after" pictures were looked at. The contact address is in none of the four privacy and terms pictures; all four were looked at.
+  - Seen in a picture: at 200% text on 320 px the notice in the add sheet takes five lines. It scrolls away with the sheet's content only when the sheet is short.
+  - Not covered: sign-in, wide screens, themes other than the system's, a screen reader, a real phone and Safari. Searching the shadcn registry is not allowed for runs; `Alert`, already here, is used.
+  - Browser suite green in its two parts (298 and 126, sign-in counted in both). `measure` gave "baseline: ok, 0 lower". `npm test` 252 pass, type check and `check:ui` clean, lint 0 errors and 27 warnings, coverage and guard pass.
+
 ## Gate lines
 
 GATE 0: AWAITING KRISTIAN 2026-12-22 Not every suite is green: four browser tests fail on two real app faults (question 5), and on GitHub a fifth failed by 0.1 ms (question 7). Everything else passed: coverage 825/825 mapped; baseline committed and matched on this PC and on GitHub; both scratch commits refused and reverted (docs/fix/red/gate0-guard.txt); guard, unit tests, lint, types and check:ui green on this PC and in CI run 51154902763 on 393cf8d. Kristian must confirm: (1) the backlog grouping, question 3; (2) how the four known failures count, question 5; (3) how to treat the frame-time test, question 7; (4) in GitHub settings, that main requires a pull request and blocks force pushes and deletion, leaving `ci` not required until it is green.
@@ -1317,14 +1331,15 @@ Run `node scripts/fix/coverage.mjs`. Stage the files, then run `node scripts/fix
 Gates 0, L, A and B have passed. Phase C is next. What Kristian decided for Gate A is in question 13, and the terms for Gate C are in question 16.
 
 1. **First, check CI on the newest pushed commit; steps below.** If a test is red there, repair that before any new row (section 8 of the plan).
-   - The last fully green commit is 09bde75. Read `test:e2e` on 7acebd2 again too. 66d3af2 is red only because the database could not start there; see the run log. The next free row id is F-227.
+   - The last fully green commit is 7406105. The next to read are the commits of F-033 (5fbb09c, 6fd5398 and the docs commit after them; CI runs on the last one). 66d3af2 is red only because the database could not start there; see the run log. The next free row id is F-227.
 2. **Then phase C, one row per run, in the order of `backlog.md`** (section 7 of the plan).
-   - The 20 rows: F-033 to F-049, F-171, F-172 and F-198. All are open and none has a test yet.
-   - **Start here: F-033 (rules RES-01 and USA-01, S2, 23 counts): nothing says the app is offline, and every control looks usable.** Read the RES-01 and USA-01 rows in `docs/strict-review/grades/` for what was seen, without quoting account data.
-     - Do it in one shared place, a notice in the app's layout that shows while the browser has no connection, so that every screen has it. It must not cover the bottom navigation or a sheet's buttons, and a screen reader must hear it. Search the registry first (AGENTS.md).
-     - Already there: the messages of F-214 and F-222 for searches and days that could not be loaded (`src/components/not-loaded.tsx`, `src/lib/stretch.ts`). Keep them.
-     - Test in `e2e/offline.spec.ts` with `context.setOffline(true)`: the notice shows on every screen and in an open sheet, and goes away when the connection is back. Opening a page offline is F-034, and a half-typed set F-035; both are rows of their own.
-     - If switching off every control turns out to be a separate change, split it into its own run and say so here.
+   - The 20 rows: F-033 to F-049, F-171, F-172 and F-198. F-033 is done; the others are open and have no test yet.
+   - **Start here: F-034 (rules INT-05 and RES-02, S2, 3 counts): opening a page offline shows the browser's error page.** The review saw it by tapping Train on Food while offline: Chrome's own error page replaced the app, without a way to try again.
+     - First reproduce it on the local build, from each tab and by reloading. The review ran against production, and the tabs are prefetched, so a tab may open from the cache here. Also try a page that is not prefetched, such as an older workout.
+     - The app has no service worker and no `public/` folder. The likely fix is a small service worker that answers a page request that failed with one offline page of our own, which has a Try again button. It must never keep or serve pages with account data, and must not touch other requests, Server Actions above all. Do not cache more than that page and what it needs to be drawn.
+     - Read the guides in `node_modules/next/dist/docs/` first (progressive web apps, and `useOffline`, which holds back navigation and also saves; see the F-033 entry for why it was not used). `src/proxy.ts` sends visitors who are not signed in to the sign-in page, so check that it lets the worker's file and the offline page through.
+     - Already there: `src/app/error.tsx` for a page that failed inside the app (it tries again, then reloads, and that reload is probably what lands on the browser's page), and `src/components/offline-notice.tsx`.
+     - A service worker may make other browser tests see cached answers. Run the whole suite, and add the tests to `e2e/offline.spec.ts`. A half-typed set lost on reload is F-035, a row of its own.
    - Phase C ends with its own critic rounds, at most four, and then the Gate C line. Write the phone checklist of section 10 as a list for Kristian (question 16), and add: turning a phone with its keyboard up in a sheet (F-221), and Enter in an ingredient's amount, which keeps the keyboard up (F-215).
    - A question only Kristian can answer goes under "Questions for Kristian"; leave that row open and go on with the next.
    - Phase B, for reference; all of it is done:
@@ -1408,10 +1423,10 @@ Only `measure --save` writes `docs/fix/baseline.json`; never edit it by hand. Te
 
 ```
 Phase: C (gates 0, L, A and B passed)
-Rows: 68 fixed / 0 red / 157 open / 1 wontfix (of 226), grouping approved and frozen
-This run: F-226 fixed ("Vitamins and minerals" wraps at large text; 1 failing test → 0), and Gate B passed
+Rows: 69 fixed / 0 red / 156 open / 1 wontfix (of 226), grouping approved and frozen
+This run: F-033 fixed (every screen and sheet says when the app is offline; 23 → 0, 25 failing tests → 0)
 Baseline: unchanged; no count went up
-CI: fully green on 09bde75; on 7acebd2 checks and measure green, test:e2e still running; not run yet on this run's commits
-Next: F-033, a notice that the app is offline
+CI: fully green on 7406105; not run yet on this run's commits
+Next: F-034, opening a page offline shows the browser's error page
 Blocked: none
 ```
