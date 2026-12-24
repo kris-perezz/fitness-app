@@ -77,6 +77,103 @@ for (const { opener, submit } of [
   });
 }
 
+const TYPED = { load: "187.5", reps: "7", left: "2" };
+
+const warmup = (form: Locator) => form.getByRole("button", { name: /warm-up/ });
+
+async function expectTyped(form: Locator, when: string, asWarmup = "true") {
+  await expect(form, `${when}: the form is open`).toBeVisible({ timeout: 5000 });
+  await expect.soft(field(form, /^Load/), `${when}: load`).toHaveValue(TYPED.load);
+  await expect.soft(field(form, "Reps"), `${when}: reps`).toHaveValue(TYPED.reps);
+  await expect.soft(field(form, "Reps left"), `${when}: reps left`).toHaveValue(TYPED.left);
+  await expect.soft(warmup(form), `${when}: warm-up`).toHaveAttribute("aria-pressed", asWarmup);
+}
+
+/** Changes every control, and returns what the warm-up button was changed to. */
+async function typeSet(form: Locator) {
+  await fill(form, TYPED);
+  const changed = (await warmup(form).getAttribute("aria-pressed")) === "true" ? "false" : "true";
+  await warmup(form).click();
+  await expect(warmup(form)).toHaveAttribute("aria-pressed", changed);
+  return changed;
+}
+
+async function reload(page: Page) {
+  await page.reload({ waitUntil: "networkidle" });
+  await page.locator("main:not([aria-busy])").waitFor();
+}
+
+for (const opener of ["Add set", "Edit set 1"]) {
+  test(`F-035 what was typed behind ${opener} is still there after a reload, until it is cancelled`, async ({ page }) => {
+    const form = await openForm(page, opener);
+    const asWarmup = await typeSet(form);
+    await reload(page);
+    await shot(page, `reloaded-${opener.replaceAll(" ", "-").toLowerCase()}`);
+    await expectTyped(form, "after a reload", asWarmup);
+    await expect(form).toHaveCount(1);
+
+    await form.getByRole("button", { name: "Cancel" }).press("Enter");
+    await expect(form).toBeHidden();
+    await expect.soft(page.getByRole("button", { name: opener }).first(), "focus after Cancel").toBeFocused();
+    await reload(page);
+    await page.waitForTimeout(500);
+    await expect(form, "a cancelled form stays closed").toHaveCount(0);
+  });
+}
+
+test("F-035 what was typed is still there after leaving the workout and coming back", async ({ page }) => {
+  const form = await openForm(page, "Add set");
+  await typeSet(form);
+  await page.getByRole("button", { name: "All sessions" }).click();
+  await expect(page).toHaveURL(/\/train\?browse=1$/);
+  await page.goto(SCREENS.workout, { waitUntil: "networkidle" });
+  await expectTyped(form, "after coming back");
+});
+
+test("F-035 what was typed survives a reload without a connection", async ({ page, context }) => {
+  const form = await openForm(page, "Add set");
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+  await typeSet(form);
+  await context.setOffline(true);
+  await page.reload().catch(() => {});
+  await expect(page.getByRole("heading", { name: "Couldn't load this page" })).toBeVisible();
+  await context.setOffline(false);
+  await expectTyped(form, "once the connection is back");
+});
+
+test("F-035 signing out leaves nothing typed on the phone", async ({ page }) => {
+  const form = await openForm(page, "Add set");
+  await typeSet(form);
+  await reload(page);
+  await expectTyped(form, "before signing out");
+  // Never reaches the server: a real sign-out would end the login every other test uses.
+  await page.route("**/*", (route) => (route.request().method() === "POST" ? route.abort() : route.continue()));
+  await page.goto("/goals", { waitUntil: "networkidle" });
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await page.waitForTimeout(500);
+  await page.goto(SCREENS.workout, { waitUntil: "networkidle" });
+  await page.waitForTimeout(500);
+  await expect(form).toHaveCount(0);
+});
+
+test("F-035 the form still works where the browser refuses to keep anything", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.addInitScript(() => {
+    for (const name of ["getItem", "setItem", "removeItem"] as const) {
+      Storage.prototype[name] = () => {
+        throw new DOMException("refused", "SecurityError");
+      };
+    }
+  });
+  const form = await openForm(page, "Add set");
+  await typeSet(form);
+  await expectTyped(form, "after typing");
+  await form.getByRole("button", { name: "Cancel" }).click();
+  await expect(form).toBeHidden();
+  expect(errors).toEqual([]);
+});
+
 test("F-019 a refused field, its focus and its message can be seen in every theme", async ({ page }) => {
   const form = await openForm(page, "Add set");
   await fill(form, { load: "abc", reps: "8.5", left: "11" });

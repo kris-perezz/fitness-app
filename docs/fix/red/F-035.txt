@@ -1,0 +1,51 @@
+F-035 red proof, 2026-12-24, run on the app code of 1bd7980.
+
+The run used the tests as first written. Before they were committed, only the check of the
+warm-up button changed: set 1 in the test data is a warm-up already, so the tap turns it off.
+Every failure below comes before that check.
+
+> playwright test --project=phone set-form train -g F-035
+
+  ok 1 [setup] e2e\auth.setup.ts sign in and set targets (1.4s)
+  x  2 [phone] e2e\set-form.spec.ts F-035 what was typed behind Add set is still there after a reload, until it is cancelled (7.8s)
+  x  3 [phone] e2e\set-form.spec.ts F-035 what was typed behind Edit set 1 is still there after a reload, until it is cancelled (7.8s)
+  x  4 [phone] e2e\set-form.spec.ts F-035 what was typed is still there after leaving the workout and coming back (7.1s)
+  x  5 [phone] e2e\set-form.spec.ts F-035 what was typed survives a reload without a connection (6.5s)
+  x  6 [phone] e2e\set-form.spec.ts F-035 signing out leaves nothing typed on the phone (7.1s)
+  ok 7 [phone] e2e\set-form.spec.ts F-035 the form still works where the browser refuses to keep anything (1.4s)
+
+  1) and 2) after a reload: the form is open
+  3) after coming back: the form is open
+  4) once the connection is back: the form is open
+  5) before signing out: the form is open
+
+    expect(locator).toBeVisible() failed
+
+    Locator: locator('main form')
+    Expected: visible
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    > 83 |   await expect(form, `${when}: the form is open`).toBeVisible({ timeout: 5000 });
+
+  5 failed
+  2 passed (52.8s)
+
+> playwright test --project=phone train -g F-035
+
+  ok 1 [setup] e2e\auth.setup.ts sign in and set targets (1.4s)
+  x  2 [phone] e2e\train.spec.ts F-035 a half-typed set comes back until it is saved, and never over a set that has changed (14.8s)
+
+    Error: after a save that failed and a reload
+
+    expect(locator).toBeVisible() failed
+
+    Locator: locator('main form')
+    Expected: visible
+    Timeout: 10000ms
+    Error: element(s) not found
+
+    > 116 |     await expect(form, "after a save that failed and a reload").toBeVisible();
+
+  1 failed
+  1 passed (25.8s)
