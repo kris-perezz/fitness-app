@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "./test";
+import { test, expect, type Locator, type Page } from "./test";
 import { collectFocus, unseen } from "../scripts/fix/measure/marks.mjs";
 import { OVERLAYS } from "../scripts/fix/measure/overlays.mjs";
 import * as paint from "../scripts/fix/measure/paint.mjs";
@@ -141,6 +141,76 @@ test("F-002 a ring that a parent cuts off does not count as seen", async ({ page
   const below = "box-shadow:rgb(90,90,90) 0 0 0 3px;margin-top:200px";
   expect(await ringsIn("overflow:auto;padding:4px", below)).toBe(1);
   expect(await ringsIn("overflow:hidden;padding:4px", below)).toBe(0);
+});
+
+const SHEETS = [
+  "addsheet",
+  "entrydrawer",
+  "foodsave",
+  "newrecipe",
+  "addingredient",
+  "deleterecipeconfirm",
+  "whichday",
+  "weighin",
+  "exercisepicker",
+] as const;
+const holdsFocus = (area: Locator) => () => area.evaluate((el) => el.contains(document.activeElement));
+
+async function openByKeyboard(page: Page, view: (typeof SHEETS)[number]) {
+  const overlay = OVERLAYS[view];
+  await page.goto(SCREENS[overlay.on as keyof typeof SCREENS], { waitUntil: "networkidle" });
+  await page.locator("main:not([aria-busy])").waitFor();
+  const opener: Locator = overlay.press[0](page);
+  await opener.focus();
+  await page.keyboard.press("Enter");
+  const area: Locator = overlay.area(page);
+  await area.waitFor();
+  return { opener, area };
+}
+
+for (const [size, width] of [["phone", 390], ["desktop", 1280]] as const) {
+  for (const view of SHEETS) {
+    test(`F-020 ${view} takes the focus and Esc gives it back to its button, ${size} width`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 844 });
+      const { opener, area } = await openByKeyboard(page, view);
+      await expect.soft.poll(holdsFocus(area), "focus is inside once open").toBe(true);
+      if (size === "phone") await shot(page, `${view}-open`);
+      for (let n = 0; n < 3; n++) await page.keyboard.press("Tab");
+      expect.soft(await holdsFocus(area)(), "focus is inside after three Tabs").toBe(true);
+
+      await page.keyboard.press("Escape");
+      await expect(area).toBeHidden();
+      if (size === "phone") await shot(page, `${view}-closed`);
+      await expect(opener).toBeFocused();
+    });
+  }
+}
+
+test("F-020 the close button and the phone's Back give the focus back too", async ({ page }) => {
+  const first = await openByKeyboard(page, "addsheet");
+  await first.area.getByRole("button", { name: "Close" }).click();
+  await expect(first.area).toBeHidden();
+  await expect.soft(first.opener).toBeFocused();
+
+  const second = await openByKeyboard(page, "addsheet");
+  await page.goBack();
+  await expect(second.area).toBeHidden();
+  await expect(second.opener).toBeFocused();
+});
+
+test("F-020 the focus moves to a neighbour when the button that opened a sheet is gone", async ({ page }) => {
+  const { area } = await openByKeyboard(page, "entrydrawer");
+  await area.getByRole("button", { name: "Delete", exact: true }).click();
+  try {
+    await expect(area).toBeHidden();
+    // Shorter than the five seconds the message stays, after which nothing can be taken back.
+    await expect
+      .poll(() => page.evaluate(() => document.activeElement?.closest("main ul") !== null), { timeout: 2_000 })
+      .toBe(true);
+  } finally {
+    // The delete is sent when the page closes, so it has to be taken back first.
+    await page.locator("[data-sonner-toast]").getByRole("button", { name: "Undo" }).click();
+  }
 });
 
 for (const [view, list] of Object.entries(LISTS)) {

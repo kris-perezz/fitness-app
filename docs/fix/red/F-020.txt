@@ -1,0 +1,47 @@
+F-020, the tests on the code from before the fix (src/ as of 1477507), 2026-12-23
+Repeated lines are shortened; the screen cut the middle of the output.
+
+Command: node scripts/fix/shots.mjs F-020 before focus -g F-020
+
+  x  F-020 addsheet takes the focus and Esc gives it back to its button, phone width
+  x  F-020 entrydrawer takes the focus and Esc gives it back to its button, phone width
+  x  F-020 foodsave takes the focus and Esc gives it back to its button, phone width
+  x  F-020 newrecipe takes the focus and Esc gives it back to its button, phone width
+  x  F-020 addingredient takes the focus and Esc gives it back to its button, phone width
+  x  F-020 deleterecipeconfirm takes the focus and Esc gives it back to its button, phone width
+  x  F-020 whichday takes the focus and Esc gives it back to its button, phone width
+  x  F-020 weighin takes the focus and Esc gives it back to its button, phone width
+  x  F-020 exercisepicker takes the focus and Esc gives it back to its button, phone width
+  x  the same nine at desktop width
+  x  F-020 the close button and the phone's Back give the focus back too
+  x  F-020 the focus moves to a neighbour when the button that opened a sheet is gone
+
+  All 21 failed; only the sign-in passed.
+
+addsheet, phone width:
+
+    Error: expect(locator).toBeFocused() failed
+    Locator:  getByRole('button', { name: /^Add food to/ }).first()
+    Expected: focused
+    Received: inactive
+    Timeout:  10000ms
+
+entrydrawer and whichday, phone width, which never took the focus:
+
+    Error: focus is inside once open
+    expect(received).toBe(expected) // Object.is equality
+    Expected: true
+    Received: false
+    - Timeout 10000ms exceeded while waiting on the predicate
+
+    Error: focus is inside after three Tabs
+    Expected: true
+    Received: false
+
+    Error: expect(locator).toBeFocused() failed
+    Locator:  getByRole('button', { name: 'Past day' }).first()
+    Expected: focused
+    Received: inactive
+
+Afterwards the "-closed" picture was moved to before the last check, so that it also exists for the
+old code, and five of the phone tests were run once more on it. They failed the same way.
