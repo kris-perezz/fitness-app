@@ -17,6 +17,21 @@ import { showFocused } from "@/lib/show-focused"
  */
 const ModalContext = React.createContext<{ dismissible: boolean } | null>(null)
 
+/** Whether to draw the modal. Changing that rebuilds the content, which would lose what was typed, so a
+ * phone turned on its side changes it only at the next opening. */
+function useShapeSinceOpened(open: boolean) {
+  // `md`, where the bottom nav becomes the side rail.
+  const wide = useMediaQuery("(min-width: 48rem)")
+  const [wasOpen, setWasOpen] = React.useState(false)
+  const [kept, setKept] = React.useState<boolean | null>(null)
+  if (open !== wasOpen) {
+    setWasOpen(open)
+    // Not on closing, or the sheet would vanish instead of sliding away.
+    if (open) setKept(wide)
+  }
+  return kept ?? wide
+}
+
 /**
  * A bottom sheet on a phone, a floating modal from `md` up. Without a keyboard
  * to lift it, a sheet stays at the bottom of a desktop screen, far from the eye.
@@ -29,9 +44,8 @@ function Drawer({
 }: React.ComponentProps<typeof DrawerPrimitive.Root>) {
   useSheetBack((props.open ?? false) && props.dismissible !== false, () => props.onOpenChange?.(false))
   const returnFocus = useReturnFocus(props.open)
-  // `md`, where the bottom nav becomes the side rail.
-  const desktop = useMediaQuery("(min-width: 48rem)")
-  if (desktop) {
+  const modal = useShapeSinceOpened(props.open ?? false)
+  if (modal) {
     return (
       <ReturnFocusContext value={returnFocus}>
         <ModalContext value={{ dismissible: props.dismissible !== false }}>
