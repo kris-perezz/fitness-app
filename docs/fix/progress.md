@@ -1385,6 +1385,18 @@ Protection of main (2026-12-22): Kristian confirmed that GitHub requires a pull 
   - Not covered: 320 px, dragging the handle by touch, themes other than the system's in the pictures, a real phone and Safari.
   - Browser suite green in its two parts (353 and 127, sign-in counted in both), run on the final code. `measure --save` lowered INT-01 on goals from 8 to 0 and A11Y-06 on goals from 6 to 3, and no count rose. `npm test` 255 pass, type check and `check:ui` clean, lint 0 errors and 27 warnings, coverage and guard pass.
 
+- CI, read on 2026-12-24: 2e71421 (F-040) is fully green, `ci` included. On 07a324a (F-041) `checks` and `measure` are green; `test:e2e` was still running when this was written, so it has to be read again.
+
+- F-042, the set form's buttons and the exercise names in a workout (2026-12-24): Warm-up, Cancel, Add set, Save and Delete this set are 48 px tall, and an exercise's name answers over at least 48 px (test 8659516, fix 15417cc).
+  - Why 48 and not 44: the review's rule GYM-03 asks for 48 px or more during a workout, and fails only what is under 44. The fields of this form were 48 already.
+  - The name has an invisible area of 16 px above and below it, so the header of a card is as tall as before. That area also covers the line with the muscles, so pressing that line opens the lift too.
+  - Red proof in `docs/fix/red/F-042.txt`: four of the six tests failed, in their final version. The two of the form at 200% text passed on the old code, because its buttons grow with the text; they are guards only. The kept output is cut off, so the messages of two failing tests are missing.
+  - Pictures in `docs/fix/shots/F-042/`; two before and four after the fix were looked at. The add form is 8 px taller and the edit form 12, by calculation.
+  - Left as it is: Cancel touches Add set and Save, because they are one `ButtonGroup`. GYM-03 asks for 8 px between targets, but fails only a delete that is closer than that, and this one is at least 8 px away (tested). Pressing Cancel by mistake does lose what was typed. No row names this; a critic round may want to judge it.
+  - Also left: the button that opens the form, the pencils and Remove are 44 px. That passes the rule but is under the 48 it asks for.
+  - Not covered: 320 and 360 px, themes other than the system's in the pictures, a real phone and Safari.
+  - Browser suite green in its two parts (359 and 127, sign-in counted in both), run on the final code. `measure --save` lowered INT-01 on workout from 4 to 0 and on setform from 3 to 0, and no count rose. `npm test` 255 pass, type check and `check:ui` clean, lint 0 errors and 27 warnings, coverage and guard pass.
+
 ## Gate lines
 
 GATE 0: AWAITING KRISTIAN 2026-12-22 Not every suite is green: four browser tests fail on two real app faults (question 5), and on GitHub a fifth failed by 0.1 ms (question 7). Everything else passed: coverage 825/825 mapped; baseline committed and matched on this PC and on GitHub; both scratch commits refused and reverted (docs/fix/red/gate0-guard.txt); guard, unit tests, lint, types and check:ui green on this PC and in CI run 51154902763 on 393cf8d. Kristian must confirm: (1) the backlog grouping, question 3; (2) how the four known failures count, question 5; (3) how to treat the frame-time test, question 7; (4) in GitHub settings, that main requires a pull request and blocks force pushes and deletion, leaving `ci` not required until it is green.
@@ -1423,14 +1435,15 @@ Run `node scripts/fix/coverage.mjs`. Stage the files, then run `node scripts/fix
 Gates 0, L, A and B have passed. Phase C is next. What Kristian decided for Gate A is in question 13, and the terms for Gate C are in question 16.
 
 1. **First, check CI on the newest pushed commit; steps below.** If a test is red there, repair that before any new row (section 8 of the plan).
-   - The last fully green commit is 5f39505. On 2e71421 (F-040) only `test:e2e` still has to be read; after that comes the last commit of F-041 (the docs commit after 2545457). 66d3af2 is red only because the database could not start there; see the run log. The next free row id is F-227.
+   - The last fully green commit is 2e71421. On 07a324a (F-041) only `test:e2e` still has to be read; after that comes the last commit of F-042 (the docs commit after 15417cc). 66d3af2 is red only because the database could not start there; see the run log. The next free row id is F-227.
 2. **Then phase C, one row per run, in the order of `backlog.md`** (section 7 of the plan).
-   - The 20 rows: F-033 to F-049, F-171, F-172 and F-198. F-033 to F-041 are done; the others are open and have no test yet.
-   - **Start here: F-042 (rules GYM-03 and INT-01, S2, 2 counts), in a workout: the buttons of the set form are 40 px tall and the exercise names, which are links, 18 px.**
-     - All of it is in `src/components/train-screen.tsx`. `measure` counts INT-01 as 4 on `workout` (the name links) and 3 on `setform`: Warm-up (a `Toggle`), Cancel and Add set, all with `h-10`. Set them to `h-11`. `scripts/fix/measure/out/pages.json` has the sizes. Delete this set is `icon-xl`, so 44 already.
-     - The name link is in the `h2` of `SlotSection`, above the line with the muscles. Pattern: `inline-flex min-h-11 min-w-11 items-center`, as for the pinned lifts in `src/components/lift-chart.tsx`. That makes each exercise's header about 26 px taller unless the room around it (`pb-2 pt-3`) shrinks. Look at the picture, keep long names wrapping, and keep the link clear of the Remove button.
-     - GYM-03 has no count in `measure`. Read what it asks for in the review before writing the test (targets for a thumb in the gym may have to be larger than 44 px); if it asks for more than 44, use that size where the row names it.
-     - Tests: `e2e/targets.spec.ts` has `open()`, `resize()`, `box()` and `missed()` to reuse, and `OVERLAYS.setform` opens the form. Test real taps near the edge of each target, at 100% and 200% text. Do not send the form. What is typed is kept in the browser (F-035), but every test gets a new one. F-017, F-019 and F-216 check this form too; A11Y-06 on workout is 1 and on setform 0, and neither may rise. Run `measure` before the full browser suite: it takes a minute and can still change the code.
+   - The 20 rows: F-033 to F-049, F-171, F-172 and F-198. F-033 to F-042 are done; the others are open and have no test yet.
+   - **Start here: F-043 (rule INT-01, S2, 2 counts): the buttons in confirmations and the only button on the 404 page are 32 px tall.**
+     - `measure` counts INT-01 as 2 on `deleterecipeconfirm` (Cancel and Delete) and 1 on `notfound` (Go to Food).
+     - Confirmations: every one uses `AlertDialogCancel` and `AlertDialogAction` in `src/components/ui/alert-dialog.tsx`, from `src/components/confirm-action.tsx` and `src/components/recipe-editor.tsx`. Repair it in `alert-dialog.tsx`, so all callers get it. Both pass `size="default"` (32 px, `h-8`) to `Button`; there is no text size of 44 px, so other buttons add `h-11`. Mind that both put `className` on the inner Radix element inside an `asChild` Button, where it is joined to the button's classes without `cn`, so `h-11` there may lose against `h-8`. Putting it on `Button` itself is safer; a caller's own classes must keep working.
+     - The 404 page: `src/app/not-found.tsx`, a `Button asChild` around a link. Give it `h-11`.
+     - The two buttons are stacked on a phone and side by side from 640 px, 8 px apart. The dialog gets about 24 px taller on a phone. F-218 keeps a confirmation inside a small phone at large text (`max-h-dvh`), and its test must stay green.
+     - Tests: `e2e/targets.spec.ts` has `open()`, `resize()`, `box()` and `missed(target, answers, sides, least)`. `OVERLAYS.deleterecipeconfirm` opens the confirmation and `SCREENS.notfound` is the 404 page. Check a second confirmation too, such as `Remove <exercise>` in a workout. Never press Delete or Remove in a test; press Cancel near its edge and check that the dialog closes. At 200% text a 32 px button is 64 px and passes on the old code, so only 100% gives a red proof. Run `measure` before the full browser suite: it takes a minute and can still change the code.
    - Phase C ends with its own critic rounds, at most four, and then the Gate C line. Write the phone checklist of section 10 as a list for Kristian (question 16), and add: turning a phone with its keyboard up in a sheet (F-221), and Enter in an ingredient's amount, which keeps the keyboard up (F-215), and opening the installed app in airplane mode, then Try again with the connection back (F-034), and a half-typed set after the phone has closed the app in the background (F-035), and a wrong amount in a sheet with the keyboard up, where the message has to be in sight (F-036).
    - A question only Kristian can answer goes under "Questions for Kristian"; leave that row open and go on with the next.
    - Phase B, for reference; all of it is done:
@@ -1514,10 +1527,10 @@ Only `measure --save` writes `docs/fix/baseline.json`; never edit it by hand. Te
 
 ```
 Phase: C (gates 0, L, A and B passed)
-Rows: 77 fixed / 0 red / 148 open / 1 wontfix (of 226), grouping approved and frozen
-This run: F-041 fixed (every control on Profile answers over 44 px; 1 → 0, 7 failing browser tests → 0)
-Baseline: INT-01 lower on goals (8 → 0) and A11Y-06 on goals (6 → 3); no count went up
-CI: fully green on 5f39505; on 2e71421 test:e2e was still running, the rest green; not run yet on this run's commits
-Next: F-042, the buttons of the set form and the exercise name links
+Rows: 78 fixed / 0 red / 147 open / 1 wontfix (of 226), grouping approved and frozen
+This run: F-042 fixed (the set form's buttons and the exercise names answer over 48 px; 2 → 0, 4 failing browser tests → 0)
+Baseline: INT-01 lower on workout (4 → 0) and setform (3 → 0); no count went up
+CI: fully green on 2e71421; on 07a324a test:e2e was still running, the rest green; not run yet on this run's commits
+Next: F-043, the buttons in confirmations and on the 404 page
 Blocked: none
 ```
