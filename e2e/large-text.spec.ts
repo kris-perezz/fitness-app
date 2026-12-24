@@ -551,6 +551,24 @@ test("F-213 the sheet for editing a food keeps Save changes in view on an uprigh
   }
 });
 
+for (const [food, name] of [["a counted food", "Corner cafe grilled"], ["a scanned food", "Northfield Crunchy"]]) {
+  test(`F-219 the sheet for editing ${food} opens with its first field in view on a phone on its side`, async ({ page }) => {
+    for (const [width, height] of [[667, 375], [740, 360], [844, 390], [932, 430]]) {
+      const state = `${width} × ${height}`;
+      await page.setViewportSize({ width, height });
+      await open(page, "foods");
+      const sheet = await editFood(page, name);
+      await shot(page, `${name.split(" ")[0].toLowerCase()}-${width}`);
+      const covered = await sheet.getByLabel("Name", { exact: true }).evaluate((field) => {
+        const { left, right, top, bottom } = field.getBoundingClientRect();
+        return [top + 2, bottom - 2].filter((y) => !field.contains(document.elementFromPoint((left + right) / 2, y))).length;
+      });
+      expect.soft(covered, `${state}: edges of the first field that are out of sight`).toBe(0);
+      expect.soft((await sheet.evaluate(neverInFull)).missed, `${state}: never in full view`).toEqual([]);
+    }
+  });
+}
+
 /** The lines of a question that show in full where it is scrolled to now, and those that do not. */
 function linesOfQuestion(dialog: Element) {
   const lines = { shown: [] as string[], hidden: [] as string[] };

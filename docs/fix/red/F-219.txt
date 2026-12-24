@@ -1,0 +1,25 @@
+node scripts/fix/shots.mjs F-219 before large-text -g F-219
+
+Run on the app of f9acd47, before the fix. Only the messages and what was found are kept; code frames and trace paths are left out.
+The number is how many of the two edges (top and bottom) of the field "Name" are out of sight when the sheet opens.
+
+1) [phone] e2e\large-text.spec.ts F-219 the sheet for editing a counted food opens with its first field in view on a phone on its side
+    Error: 667 × 375: edges of the first field that are out of sight
+    Expected: 0  Received: 1
+    Error: 740 × 360: edges of the first field that are out of sight
+    Expected: 0  Received: 2
+    Error: 844 × 390: edges of the first field that are out of sight
+    Expected: 0  Received: 1
+
+2) [phone] e2e\large-text.spec.ts F-219 the sheet for editing a scanned food opens with its first field in view on a phone on its side
+    Error: 667 × 375: edges of the first field that are out of sight
+    Expected: 0  Received: 2
+    Error: 740 × 360: edges of the first field that are out of sight
+    Expected: 0  Received: 2
+    Error: 844 × 390: edges of the first field that are out of sight
+    Expected: 0  Received: 1
+    Error: 932 × 430: edges of the first field that are out of sight
+    Expected: 0  Received: 1
+
+  2 failed
+  1 passed (31.9s)
