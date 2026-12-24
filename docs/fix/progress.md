@@ -1050,6 +1050,18 @@ Protection of main (2026-12-22): Kristian confirmed that GitHub requires a pull 
   - Not covered: the sheets for saving a food, a new recipe, an ingredient and editing a food have no test of their own here (they use the same drawer), nor do the later steps of the add sheet, confirmations, themes other than the system's, a real phone and Safari.
   - Browser suite green in its two parts (214 and 110, sign-in counted in both), run on the final code. `measure` gave "baseline: ok, 0 lower". `npm test` 252 pass, type check and `check:ui` clean, lint 0 errors, coverage and guard pass.
 
+- CI on 51b1d1f (the first with F-211), read on 2026-12-24: `checks` and `measure` green; `test:e2e` was still running when this was written, so its result has to be read again.
+
+- F-202 again, the outline after the last "Show more", J7 of critic round B-2 (2026-12-24): the row that gets the focus now shows its whole outline (test a6f0e33, fix 0e595f1).
+  - On a lift's page the row draws its ring inside its edge with round corners, like the rows of every other list (`exercise-screen.tsx`). A new list whose rows hold no link needs the same classes on its `li`.
+  - Recipes had a second fault, which the critic did not name: the focused row lay partly behind the bottom navigation. `ShowMore` compared the row with the window's edge only. It now asks what is on top at the row's lower edge.
+  - The test floods a picture of the row from its middle and fails when the flood gets past the ring. So it sees round corners and things lying on top, which `isCut` does not.
+  - Red proof added at the end of `docs/fix/red/F-202.txt`: Recipes and a lift's page failed in all three themes. Foods, Progress and Train passed before too, so they are only guards. `measure` does not count this; the tests are the proof.
+  - Pictures `*-outline-*.png` in `docs/fix/shots/F-202/`; two before and two after the fix were looked at. The 15 pictures `<view>-<theme>.png` in `after/` come from the F-032 test and do not belong to this row: the picture run had no `-g`, and moving them away was denied.
+  - For a critic: nothing in the app keeps a focused control clear of the bottom navigation in general (there is no `scroll-padding` on the page). Whether Tab alone can leave one behind it was not tried.
+  - Not covered: widths other than phone, 200% text, a real phone and Safari.
+  - Browser suite green in its two parts (214 and 115, sign-in counted in both), run on the final code. `measure` gave "baseline: ok, 0 lower". `npm test` 252 pass, type check and `check:ui` clean, lint 0 errors and 27 warnings, coverage and guard pass.
+
 ## Gate lines
 
 GATE 0: AWAITING KRISTIAN 2026-12-22 Not every suite is green: four browser tests fail on two real app faults (question 5), and on GitHub a fifth failed by 0.1 ms (question 7). Everything else passed: coverage 825/825 mapped; baseline committed and matched on this PC and on GitHub; both scratch commits refused and reverted (docs/fix/red/gate0-guard.txt); guard, unit tests, lint, types and check:ui green on this PC and in CI run 51154902763 on 393cf8d. Kristian must confirm: (1) the backlog grouping, question 3; (2) how the four known failures count, question 5; (3) how to treat the frame-time test, question 7; (4) in GitHub settings, that main requires a pull request and blocks force pushes and deletion, leaving `ci` not required until it is green.
@@ -1085,7 +1097,7 @@ Run `node scripts/fix/coverage.mjs`. Stage the files, then run `node scripts/fix
 
 Gates 0, L and A have passed. Phase B is next. What Kristian decided for Gate A is in question 13.
 
-1. **First, check CI on the newest pushed commit (the first with F-211); steps below.** If a test is red there, repair that before any new row (section 8 of the plan).
+1. **First, check CI on the newest pushed commit (the first with J7, under F-202) and read `test:e2e` on 51b1d1f again; steps below.** If a test is red there, repair that before any new row (section 8 of the plan).
    - The last fully green commit is 0357301. The next free row id is F-212.
 2. **Then the phase B critic rounds.**
    - F-017 to F-024 and F-026 to F-032 are fixed. F-025 is not a fault of the app and waits for question 14: skip it, and do not look for a fix.
@@ -1100,12 +1112,12 @@ Gates 0, L and A have passed. Phase B is next. What Kristian decided for Gate A 
    - **Next is the grader for round 2, J1 to J7.** One cause per run, test first. Read sections C and F of `B-2.md`. New rows go into `scripts/fix/causes.mjs` with the source `critic B-2`, phase B, followed by `node scripts/fix/backlog.mjs`.
      1. Done: J1, buttons that switch themselves off or go away and lose the keyboard focus (F-207).
      2. Done: J2 and J3, the food sheets, the exercise picker and the weigh-in sheet (F-208).
-        Still to do, after J7: the sheet for editing a food, as a new row. Measure it first with `neverInFull` in `e2e/large-text.spec.ts`; the F-208 entry in the run log says what is known.
+        Still to do, after F-212: the sheet for editing a food, as a new row. Measure it first with `neverInFull` in `e2e/large-text.spec.ts`; the F-208 entry in the run log says what is known.
      3. Done: J4, the note about a dashed line on a lift's page (F-209).
      4. Done: J5, small text cut in rows (F-210).
      5. Done: J6, Tab lands on a hidden control in a sheet (F-211).
-     6. **Start here:** J7 (under F-202, no new row). On a lift's page, the last press on "Show more" gives the focus to the first new row, and the browser's outline around that row has no bottom line, probably because the rounded edge of the card cuts it. The critic saw it in `docs/fix/shots/F-202/after/exercise-last-press.png` and did not measure it. The row gets its focus in `ShowMore` in `src/components/show-more.tsx` (line 50), because rows there hold no link. The repair is probably an outline drawn inside the row. `isCut` in `scripts/fix/measure/paint.mjs` finds a cut ring, but does not see round corners. The F-202 tests for "Show more" are in the second part of the suite (`show-more.spec.ts`).
-     7. Then the new row F-212 (rule A11Y-02, source `run F-211`): in the entry sheet on Food, Shift+Tab gets stuck on the meals. Likely cause, not checked: Radix's group of toggles has a Tab stop of its own around the buttons. While Shift+Tab is held it takes that stop away, the focus leaves the sheet, and the sheet pulls it back to the same button. Radix's sheet takes the group, not the button, for its first control, so it never goes round. A repair in `src/components/ui/toggle-group.tsx` or `drawer.tsx` would cover every sheet; look for other sheets and pages with a `ToggleGroup`. Afterwards let the F-211 test press Shift+Tab in `entrydrawer` too, by removing the exception in `e2e/large-text.spec.ts`.
+     6. Done: J7, the cut outline after the last "Show more" (F-202).
+     7. **Start here:** the new row F-212 (rule A11Y-02, source `run F-211`): in the entry sheet on Food, Shift+Tab gets stuck on the meals. Likely cause, not checked: Radix's group of toggles has a Tab stop of its own around the buttons. While Shift+Tab is held it takes that stop away, the focus leaves the sheet, and the sheet pulls it back to the same button. Radix's sheet takes the group, not the button, for its first control, so it never goes round. A repair in `src/components/ui/toggle-group.tsx` or `drawer.tsx` would cover every sheet; look for other sheets and pages with a `ToggleGroup`. Afterwards let the F-211 test press Shift+Tab in `entrydrawer` too, by removing the exception in `e2e/large-text.spec.ts`.
      8. Then the sheet for editing a food; see point 2.
    - Then critic round 3, in `docs/fix/critic/B-3.md`, which judges above all the grader's work since `B-2.md`. Red proofs: put back the old `src/` with `git restore --source=d657cfa -- src` (the code round 2 judged), run the tests of the new rows, then `git restore -- src`. The critic judges only: no change in `src/` or to a committed test. It must list at least five missed problems with proof, or say that none were found, which ends the rounds early. At most four rounds. After the rounds comes the Gate B line. It needs Kristian's answers to question 14 (F-025) and question 15 (the repros on the Vercel preview). Do not write FAIL only because those answers are missing.
    - For a row that already exists, `backlog.mjs` keeps the `test` column as it is: after changing `causes.mjs`, edit that column in `backlog.md` by hand.
@@ -1153,9 +1165,9 @@ Only `measure --save` writes `docs/fix/baseline.json`; never edit it by hand. Te
 ```
 Phase: B (gates 0, L and A passed)
 Rows: 53 fixed / 0 red / 158 open / 0 wontfix (of 211), grouping approved and frozen
-This run: F-211 fixed (J6: Tab landed on a hidden control in three sheets; 3 failing tests → 0)
+This run: J7 fixed under F-202 (the focused row's outline was cut on a lift's page and hidden on Recipes; 2 failing tests → 0)
 Baseline: no count changed
-CI: fully green on 0357301; not run yet on this run's commits
-Next: J7 (the cut outline on a lift's page, under F-202), then F-212 (Shift+Tab stuck in the entry sheet)
+CI: fully green on 0357301; on 51b1d1f checks and measure green, test:e2e still running; not run yet on this run's commits
+Next: F-212 (Shift+Tab stuck in the entry sheet, a new row), then the sheet for editing a food, then critic round 3
 Blocked: Gate B, until Kristian answers questions 14 (F-025) and 15 (the repros on the Vercel preview). The critic rounds can go on
 ```
