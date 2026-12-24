@@ -216,23 +216,28 @@ const CATALOGS = [
   },
 ];
 
+/** Searches a catalog with the keyboard and has it find the given foods. */
+async function searchCatalog(page: Page, sheet: Locator, catalog: string, hits: object[]) {
+  await page.route("**/*", async (route) => {
+    if (route.request().method() !== "POST") return route.continue();
+    // One letter is answered with an empty list, without asking the catalog over the internet.
+    const response = await route.fetch({ postData: '["c"]' });
+    const body = await response.text();
+    expect(body, "the answer to one letter").toContain('"hits":[]');
+    const headers = response.headers();
+    delete headers["content-length"];
+    delete headers["content-encoding"];
+    const list = JSON.stringify(hits);
+    return route.fulfill({ status: response.status(), headers, body: body.replace('"hits":[]', `"hits":${list}`) });
+  });
+  await sheet.getByRole("button", { name: `Search ${catalog}` }).press("Enter");
+}
+
 for (const { catalog, hits } of CATALOGS) {
   for (const found of ["results", "nothing"]) {
     test(`F-215 Search ${catalog} that finds ${found} hands the focus to its answer`, async ({ page }) => {
       const { sheet } = await openSearch(page, "addsheet");
-      await page.route("**/*", async (route) => {
-        if (route.request().method() !== "POST") return route.continue();
-        // One letter is answered with an empty list, without asking the catalog over the internet.
-        const response = await route.fetch({ postData: '["c"]' });
-        const body = await response.text();
-        expect(body, "the answer to one letter").toContain('"hits":[]');
-        const headers = response.headers();
-        delete headers["content-length"];
-        delete headers["content-encoding"];
-        const list = JSON.stringify(found === "results" ? hits : []);
-        return route.fulfill({ status: response.status(), headers, body: body.replace('"hits":[]', `"hits":${list}`) });
-      });
-      await sheet.getByRole("button", { name: `Search ${catalog}` }).press("Enter");
+      await searchCatalog(page, sheet, catalog, found === "results" ? hits : []);
       const text = found === "results" ? "Made-up food one" : "Nothing in ";
       const answer = sheet.getByText(text);
       await expect(answer).toBeVisible();
@@ -245,4 +250,41 @@ for (const { catalog, hits } of CATALOGS) {
       await expect.soft(sheet.getByRole("button", { name: "Made-up food two" }), "Tab goes on to the next result").toBeFocused();
     });
   }
+
+  test(`F-225 a result of ${catalog} that cannot be added keeps the focus`, async ({ page }) => {
+    const { sheet } = await openSearch(page, "addsheet");
+    await searchCatalog(page, sheet, catalog, hits);
+    const result = sheet.getByRole("button", { name: "Made-up food one" });
+    const other = sheet.getByRole("button", { name: "Made-up food two" });
+    await expect(result).toBeVisible();
+
+    let sent = 0;
+    let fail = () => {};
+    await page.unroute("**/*");
+    await page.route("**/*", async (route) => {
+      if (route.request().method() !== "POST") return route.continue();
+      sent++;
+      await new Promise<void>((resolve) => (fail = resolve));
+      return route.abort();
+    });
+    const picture = catalog.split(" ")[0].toLowerCase();
+
+    await pressAndExpect(page, result, "while it is being added");
+    await expect.soft(result, "the pressed result").toBeDisabled();
+    await expect.soft(other, "the other result").toBeDisabled();
+    await shot(page, `${picture}-adding`);
+    await page.keyboard.press("Enter");
+    await page.waitForTimeout(500);
+    expect.soft(sent, "requests after a second press").toBe(1);
+
+    fail();
+    await expect(page.getByText("No connection. Try again.")).toBeVisible();
+    await page.waitForTimeout(500);
+    await expect.soft(result, "after it has failed").toBeFocused({ timeout: 1000 });
+    await expect.soft(result, "after it has failed").toBeEnabled();
+    await shot(page, `${picture}-failed`);
+    await page.keyboard.press("Enter");
+    await expect.soft.poll(() => sent, { message: "requests after trying again", timeout: 2000 }).toBe(2);
+    fail();
+  });
 }

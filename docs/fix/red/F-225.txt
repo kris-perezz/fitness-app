@@ -1,0 +1,27 @@
+node scripts/fix/shots.mjs F-225 before pressed -g F-225
+
+Run on the app of 09bde75, before the fix. Only what was found is kept; call logs and code frames are left out.
+
+Both tests failed with the same errors, one for Health Canada and one for Open Food Facts:
+
+    Error: while it is being added
+    expect(locator).toBeFocused() failed
+    Locator:  getByRole('dialog', { name: /^Add to/ }).getByRole('button', { name: 'Made-up food one' })
+    Expected: focused
+    Received: inactive
+
+    Error: after it has failed
+    expect(locator).toBeFocused() failed
+    Locator:  getByRole('dialog', { name: /^Add to/ }).getByRole('button', { name: 'Made-up food one' })
+    Expected: focused
+    Received: inactive
+
+    Error: requests after trying again
+    expect(received).toBe(expected) // Object.is equality
+    Expected: 2
+    Received: 1
+
+  2 failed
+    [phone] > e2e\pressed.spec.ts:254:7 > F-225 a result of Health Canada that cannot be added keeps the focus
+    [phone] > e2e\pressed.spec.ts:254:7 > F-225 a result of Open Food Facts that cannot be added keeps the focus
+  1 passed (31.5s)
