@@ -1,0 +1,26 @@
+F-204, red proof. Run on 2026-12-24 on the code before the fix (src/ as of ff087e7). Shortened by hand: code
+excerpts and the call log left out; "whole options at once" came out only for Muscle group.
+Command: node scripts/fix/shots.mjs F-204 before large-text -g F-204
+All three tests failed; only signing in passed.
+
+  x  e2e/large-text.spec.ts F-204 the lists in Create an exercise stay on screen at 200% text, 667 × 375
+  x  e2e/large-text.spec.ts F-204 the lists in Create an exercise stay on screen at 200% text, 740 × 360
+  x  e2e/large-text.spec.ts F-204 the lists in Create an exercise stay on screen at 200% text, 844 × 390
+
+  The errors at 667 × 375:
+
+    Error: muscle-group: times the list left the screen
+      Expected: 0
+      Received: 13
+    Error: muscle-group: whole options at once
+      Expected: >= 3
+      Received:    2
+    Error: muscle-group: options no swipe brings into view
+      Expected: []
+      Received: ["Chest"]
+    Error: equipment: times the list left the screen
+      Expected: 0
+      Received: 4
+    Error: equipment: options no swipe brings into view
+      Expected: []
+      Received: ["Barbell"]

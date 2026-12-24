@@ -169,6 +169,81 @@ test("F-203 Which day? shows its days at 200% text on a phone on its side", asyn
   }
 });
 
+/** Where an open list lies, and which of its options show in full, not under anything else. */
+function optionsInView(list: Element) {
+  const box = list.getBoundingClientRect();
+  // The middle of each side, because the corners of an option are round.
+  const shows = (el: Element) => {
+    const { left, right, top, bottom } = el.getBoundingClientRect();
+    const [x, y] = [(left + right) / 2, (top + bottom) / 2];
+    return [[x, top + 2], [x, bottom - 2], [left + 2, y], [right - 2, y]].every(([px, py]) =>
+      el.contains(document.elementFromPoint(px, py)),
+    );
+  };
+  const options = [...list.querySelectorAll("[role=option]")];
+  return {
+    all: options.map((el) => el.textContent!),
+    shown: options.filter(shows).map((el) => el.textContent!),
+    onScreen: box.top >= 0 && box.bottom <= innerHeight && box.left >= 0 && box.right <= innerWidth,
+  };
+}
+
+/** A finger, because the list puts itself back when a script sets how far it is scrolled. */
+async function swipeUp(page: Page, distance: number) {
+  const { width, height } = page.viewportSize()!;
+  const [x, from] = [Math.round(width / 2), Math.round(height * 0.7)];
+  const finger = await page.context().newCDPSession(page);
+  await finger.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y: from }] });
+  for (let moved = 10; moved <= distance; moved += 10) {
+    await finger.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x, y: from - moved }] });
+    await page.waitForTimeout(16);
+  }
+  await finger.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  await finger.detach();
+  // The list rolls on for a moment.
+  await page.waitForTimeout(400);
+}
+
+// Nothing here is ever submitted, so the test data stays as it is.
+for (const [width, height] of [[667, 375], [740, 360], [844, 390]]) {
+  test(`F-204 the lists in Create an exercise stay on screen at 200% text, ${width} × ${height}`, async ({ page }) => {
+    await open(page, "workout");
+    await page.getByRole("button", { name: "Add exercise" }).click();
+    await page.getByRole("button", { name: "Create an exercise" }).click();
+    const fields = page.getByRole("combobox");
+    await expect(fields).toHaveCount(2);
+    await textSize(page, 200);
+    await page.setViewportSize({ width, height });
+    // The sheet takes its new size.
+    await page.waitForTimeout(600);
+    for (const [index, name] of ["muscle-group", "equipment"].entries()) {
+      await fields.nth(index).tap();
+      const list = page.getByRole("listbox");
+      await list.waitFor();
+      // The list grows as it opens.
+      await page.waitForTimeout(300);
+      await shot(page, `${name}-200-${width}`);
+
+      let now = await list.evaluate(optionsInView);
+      const views = [now];
+      for (let swipes = 0; swipes < 20 && !now.shown.includes(now.all.at(-1)!); swipes++) {
+        await swipeUp(page, 100);
+        now = await list.evaluate(optionsInView);
+        views.push(now);
+      }
+      await shot(page, `${name}-200-${width}-end`);
+
+      const seen = new Set(views.flatMap(({ shown }) => shown));
+      expect.soft(now.all.length, `${name}: options`).toBeGreaterThan(1);
+      expect.soft(views.filter(({ onScreen }) => !onScreen).length, `${name}: times the list left the screen`).toBe(0);
+      expect.soft(Math.min(...views.map(({ shown }) => shown.length)), `${name}: whole options at once`).toBeGreaterThanOrEqual(3);
+      expect.soft(now.all.filter((option) => !seen.has(option)), `${name}: options no swipe brings into view`).toEqual([]);
+      await page.keyboard.press("Escape");
+      await list.waitFor({ state: "hidden" });
+    }
+  });
+}
+
 /** Legend entries past the screen, columns past the card, and rings drawn over a date. */
 function faultsInMonth(main: Element) {
   const width = document.documentElement.clientWidth;
