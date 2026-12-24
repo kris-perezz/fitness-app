@@ -999,6 +999,19 @@ Protection of main (2026-12-22): Kristian confirmed that GitHub requires a pull 
   - Not covered: rows that are plain `<button>` elements and switch off when pressed (`food-picker.tsx`, `exercise-picker.tsx`), and the amount field of an ingredient, which is off while it saves. If such a request fails, the focus is probably lost; read from the code, not tested. Also not covered: an outline on the `row` size (such as Export my data), widths other than phone, a real phone, a screen reader and Safari.
   - Browser suite green in its two parts (195 and 107, sign-in counted in both), run on the final code. `measure` gave "baseline: ok, 0 lower". `npm test` 252 pass, type check and `check:ui` clean, lint 0 errors, coverage and guard pass.
 
+- CI on d8a22c3 (2026-12-24, the first with F-207): fully green, `ci` included.
+
+- F-208, sheets with large text on a phone on its side, J2 and J3 of critic round B-2 (2026-12-24): every button, link and field in them can now be brought fully into view, at 667 × 375, 740 × 360 and 844 × 390 with 200% text and at 844 × 390 with 150% (test 30b7cfc, fix 7efcbfa).
+  - The sheets that open at 60% (add sheet, save a food, add ingredient, exercise picker) share one change, `SnappedBody` in `src/components/ui/drawer.tsx`. When such a sheet is less than 16rem high, all of it scrolls as one box, title and buttons too. The size is read by a container query, the `short-sheet:` variant in `globals.css`. Elsewhere nothing changes.
+  - Use `SHEET_PANE` from `src/lib/ui.ts` for the part that scrolls in any new step of these sheets. Without it, a second scrolling box is left inside the first.
+  - `useStepFocus` also puts such a sheet back to its top on a change of step. So in a short sheet, going back to the search shows the search field and not the old place in the list.
+  - The weigh-in sheet always scrolls as one box when it does not fit. The buttons of the entry sheet stop growing at 14% of the screen's height (`SHEET_BUTTON`, shared with "Which day?"), which gives its date field the room it lacked.
+  - Red proof in `docs/fix/red/F-208.txt`: all 5 tests failed. `measure` looks at 390 px upright and does not see this; the tests are the proof. Pictures at 740 × 360 in `docs/fix/shots/F-208/`; six after the fix and one before were looked at.
+  - For a critic: at 740 × 360 the add sheet opens with its three buttons exactly at the bottom edge, so nothing hints that foods follow below. In the weigh-in sheet Save is half visible at first.
+  - **Found, not fixed:** the sheet for editing a food (`edit-food-sheet.tsx`, opened from My foods) probably has the same fault. By calculation its two buttons leave the fields far less than one field's height at 740 × 360 and 200% text. It was not measured, and critic B-2 did not name it. It has no fixed height, so the container query cannot be used there as it is.
+  - Not covered: the save-a-food and add ingredient sheets have no test of their own here (they share the changed code), the barcode step, a food with a label already read, dragging the sheet to close it while it is short, themes other than the system's, a real phone and Safari.
+  - Browser suite green in its two parts (200 and 107, sign-in counted in both), run on the final code; only two comments were shortened afterwards. `measure` gave "baseline: ok, 0 lower". `npm test` 252 pass, type check and `check:ui` clean, lint 0 errors, coverage and guard pass.
+
 ## Gate lines
 
 GATE 0: AWAITING KRISTIAN 2026-12-22 Not every suite is green: four browser tests fail on two real app faults (question 5), and on GitHub a fifth failed by 0.1 ms (question 7). Everything else passed: coverage 825/825 mapped; baseline committed and matched on this PC and on GitHub; both scratch commits refused and reverted (docs/fix/red/gate0-guard.txt); guard, unit tests, lint, types and check:ui green on this PC and in CI run 51154902763 on 393cf8d. Kristian must confirm: (1) the backlog grouping, question 3; (2) how the four known failures count, question 5; (3) how to treat the frame-time test, question 7; (4) in GitHub settings, that main requires a pull request and blocks force pushes and deletion, leaving `ci` not required until it is green.
@@ -1034,8 +1047,8 @@ Run `node scripts/fix/coverage.mjs`. Stage the files, then run `node scripts/fix
 
 Gates 0, L and A have passed. Phase B is next. What Kristian decided for Gate A is in question 13.
 
-1. **First, check CI on the newest pushed commit (steps below); it is the first with F-207.** If a test is red there, repair that before any new row (section 8 of the plan).
-   - The last fully green commit is 7e850a9. The next free row id is F-208.
+1. **First, check CI on the newest pushed commit (steps below); it is the first with F-208.** If a test is red there, repair that before any new row (section 8 of the plan).
+   - The last fully green commit is d8a22c3. The next free row id is F-209.
 2. **Then the phase B critic rounds.**
    - F-017 to F-024 and F-026 to F-032 are fixed. F-025 is not a fault of the app and waits for question 14: skip it, and do not look for a fix.
    - Done: critic round 1, in `docs/fix/critic/B-1.md`.
@@ -1048,8 +1061,9 @@ Gates 0, L and A have passed. Phase B is next. What Kristian decided for Gate A 
    - Done: critic round 2, in `docs/fix/critic/B-2.md`.
    - **Next is the grader for round 2, J1 to J7.** One cause per run, test first. Read sections C and F of `B-2.md`. New rows go into `scripts/fix/causes.mjs` with the source `critic B-2`, phase B, followed by `node scripts/fix/backlog.mjs`.
      1. Done: J1, buttons that switch themselves off or go away and lose the keyboard focus (F-207).
-     2. **Start here:** J2 and J3 (new row F-208), the food sheets, the exercise picker and the weigh-in sheet with 200% text on a phone on its side. Follow `PickDay` in `src/components/train-home.tsx` (F-203): one box that scrolls and holds the fixed parts too. Test at 667 × 375, 740 × 360 and 844 × 390 at 200%, and at 844 × 390 at 150%, in `e2e/large-text.spec.ts`. Read the titles of F-038 and F-077 first.
-     3. J4, the note about a dashed line on a lift's page.
+     2. Done: J2 and J3, the food sheets, the exercise picker and the weigh-in sheet (F-208).
+        Still to do, after J7: the sheet for editing a food, as a new row. Measure it first with `neverInFull` in `e2e/large-text.spec.ts`; the F-208 entry in the run log says what is known.
+     3. **Start here:** J4 (new row F-209), the note about a dashed line on a lift's page (`exercise-screen.tsx`, near line 169, and `lift-chart.tsx`). Show it only when two neighbouring points make a line. First find out whether the chart joins points across sessions that have no such set, because that decides what counts as a line. Follow F-205: the tests in `e2e/trends.spec.ts` read the note and also measure the drawn line's length. The test user never has just one long set, so the test must add one and remove it afterwards; such a test belongs in the second part of the suite.
      4. J5, small text cut in rows on a lift's page and Trends.
      5. J6, Tab landing on a hidden arrow in "Which day?".
      6. J7, the outline without a bottom line on a lift's page (under F-202).
@@ -1098,10 +1112,10 @@ Only `measure --save` writes `docs/fix/baseline.json`; never edit it by hand. Te
 
 ```
 Phase: B (gates 0, L and A passed)
-Rows: 49 fixed / 0 red / 158 open / 0 wontfix (of 207), grouping approved and frozen
-This run: F-207 fixed (J1: buttons that switch themselves off, and every month arrow, lost the keyboard focus; 10 failing tests → 0)
+Rows: 50 fixed / 0 red / 158 open / 0 wontfix (of 208), grouping approved and frozen
+This run: F-208 fixed (J2 and J3: sheets with large text on a phone on its side had no room for what they hold; 5 failing tests → 0)
 Baseline: no count changed
-CI: fully green on d657cfa and 7e850a9; not run yet on this run's commits
-Next: J2 and J3 as new row F-208 (sheets with 200% text on a phone on its side)
+CI: fully green on d8a22c3; not run yet on this run's commits
+Next: J4 as new row F-209 (a lift's page explains a dashed line that is not drawn)
 Blocked: Gate B, until Kristian answers questions 14 (F-025) and 15 (the repros on the Vercel preview). The critic rounds can go on
 ```
