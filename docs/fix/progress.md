@@ -72,6 +72,9 @@ Phase: B (the 16 proven bugs). Phases 0, L and A are done.
    - Suggestion: yes, with the reason "not a fault: the review's tool scrolled the page before it tapped". Gate B then passes with 15 rows fixed and this one closed.
    - To see it yourself on a phone: open Progress, scroll until the pinned lifts are in the middle of the screen, tap one, and go back. Progress should be where you left it. If it is not, say on which phone and how you went back.
 
+15. (Needed at Gate B) Who runs the phase B repros on the Vercel preview? Gate B asks for each repro to be run there. Runs may only sign in to the local test database, so they cannot open the signed-in screens of the preview.
+   - Suggestion: after the critic rounds you check the preview yourself, with a short list that the last grader run writes here. The alternative is to accept the local proof: the same repros as browser tests, on a production build with test data.
+
 Protection of main (2026-12-22): Kristian confirmed that GitHub requires a pull request and blocks force pushes and deletion. `ci` stays not required until it is green.
 
 ## Run log
@@ -888,6 +891,16 @@ Protection of main (2026-12-22): Kristian confirmed that GitHub requires a pull 
   - Browser suite all green in its two parts (182 and 76, sign-in counted in both). `measure` gave "baseline: ok, 0 lower". `npm test` 252 pass, type check and `check:ui` clean, lint 0 errors and the same 27 warnings, coverage and guard pass.
 
 - CI on d13b5c2 (2026-12-24, run 51531769437, the first with the F-025 guard): `checks` and `measure` green; `test:e2e` was still running when this was written, so its result has to be read again.
+  - Read again in the next run: fully green, `ci` included. On d3c7980 (the first with F-026) `checks` and `measure` were green and `test:e2e` was still running.
+
+- F-032, the box around "Show more" (2026-12-24): the button now has one line above it and nothing on its other sides (test 2ebb8b7, fix fc3e2ab). Bug B-16.
+  - The change is one class in `ShowMore` (`src/components/show-more.tsx`), which all five lists use. Train had the box too, though the review did not list it. With keyboard focus all four sides still take the focus colour, as before.
+  - Red proof in `docs/fix/red/F-032.txt`: all five tests in the new `e2e/show-more.spec.ts` failed in all three themes. The check with keyboard focus passed before too, so it is only a guard.
+  - The test data has too few rows for the button on most screens. The test adds 11 foods, 11 recipes and some workouts for the test user and deletes them by id afterwards. If a run is cut off in between, `with-local-db.mjs seed` clears them.
+  - `measure` does not count VIS-08; the test is its proof. Pictures of the five screens in three themes are in `docs/fix/shots/F-032/`; Progress in light before and after, and My foods in strawberry after, were looked at.
+  - Not covered: desktop width, where the review saw it. The class does not depend on the width.
+  - Gate B still has to run the repro of B-16 on the Vercel preview (question 15).
+  - Browser suite all green in its two parts (182 and 81, sign-in counted in both). `measure` gave "baseline: ok, 0 lower". `npm test` 252 pass, type check and `check:ui` clean, lint 0 errors and the same 27 warnings, coverage and guard pass.
 
 ## Gate lines
 
@@ -924,13 +937,13 @@ Run `node scripts/fix/coverage.mjs`. Stage the files, then run `node scripts/fix
 
 Gates 0, L and A have passed. Phase B is next. What Kristian decided for Gate A is in question 13.
 
-1. First read the CI result of the newest pushed commit (steps below). The last fully green one is ab2d433. CI skips the frame-time test from a9f7b63 on, so any red there is new.
-2. **Now: phase B, one row per run.**
-   - F-017 to F-024 and F-026 to F-031 are fixed. F-025 is not a fault of the app and waits for question 14: skip it, and do not look for a fix.
-   - **Next is F-032 (bug B-16): "Show N more" has a line on all four sides where only the top one was meant.** Read from the code: `Button` in `src/components/ui/button.tsx` brings a 1 px transparent border on every side, and `ShowMore` in `src/components/show-more.tsx` colours all four with `border-border`. The fix belongs in `ShowMore`, which every list uses: make only the top border show, for example with `border-t-border` in place of `border-border`, or by removing the other three. Its `border-t` adds nothing, because the button has that line already.
-   - Look at the focus state too: `focus-visible:border-ring` on the button colours all four sides on purpose, so the test must read the borders without focus, and the focus ring must stay as it is (F-003).
-   - The test: on Progress, My foods, Recipes and a lift's page, the button's top border has the theme's border colour and the other three sides are 0 px or transparent, in all three themes. Train has the button too, though the review did not list it. The seeded data must hold enough rows for the button to appear on each screen: `rules.spec.ts` already finds it on Recipes and My foods; check the others first. A new spec name has to go into one of the two lists in step 7. `measure` does not count VIS-08. Take pictures before and after.
-   - After that, Gate B, which also needs each repro run on the Vercel preview, and then the phase B critic rounds.
+1. First read the CI result of the newest pushed commit (steps below). The last fully green one is d13b5c2. CI skips the frame-time test from a9f7b63 on, so any red there is new.
+2. **Now: the phase B critic rounds.**
+   - F-017 to F-024 and F-026 to F-032 are fixed. F-025 is not a fault of the app and waits for question 14: skip it, and do not look for a fix.
+   - **Next is critic round 1 of phase B, written to `docs/fix/critic/B-1.md`.** Take `docs/fix/critic/A-1.md` as the model. The critic judges only and fixes nothing: no change in `src/` or to a committed test. Judge the phase B commits, from bdc3832 (F-017) to fc3e2ab (F-032), plus F-023 (5d4b8bf, 791b36c).
+   - What it checks: that at least five red proofs are real (put old code back with `git restore --source=<hash> -- src`, run the row's test, undo it with `git restore -- src`), that no test was weakened, that the pictures match the claims, and that each fix sits in the shared place. It must list at least five missed problems with proof, or say that none were found, which ends the rounds early.
+   - Points the run log leaves to this critic: the last digit of "1320" cut at 360 px and 200% text (F-031), whether the files with a plain `<button>` give their reason (F-026), and the repaired `isCut` helper (F-003, d8aa452). Also read each phase B entry's "Not covered" line.
+   - Then one grader run fixes what was raised, and so on, for at most four rounds. After the rounds comes the Gate B line. It needs Kristian's answers to question 14 (F-025) and question 15 (the repros on the Vercel preview). Do not write FAIL only because those answers are missing.
    - For a row that already exists, `backlog.mjs` keeps the `test` column as it is: after changing `causes.mjs`, edit that column in `backlog.md` by hand.
    - If the F-006 test in `e2e/account.spec.ts` fails again, read its entry in the run log first.
 3. A good order of work: run the new test and keep its output, make the fix, run the test again, and only then commit the test and the fix, one after the other. That way a wrong assertion is found before it is committed. Settle how the test is split up before that first run. To see old code again, commit first, then use `git restore --source=<hash> -- src` and undo it with `git restore -- src`. `git stash`, `sed -i` and calling `eslint` directly are denied (`npm run lint` works).
@@ -946,7 +959,7 @@ Gates 0, L and A have passed. Phase B is next. What Kristian decided for Gate A 
    - Done: critic round 4, the last one, in `docs/fix/critic/A-4.md`.
    - Done: the grader for round 4, the "after" pictures again, and the Gate A line.
 6. Run `git add`, the guard and `git commit` as separate plain commands, and wait for the guard's answer before committing. One line that joined them with a shell variable was denied, and so was one that piped a test run through `sed` and `tee`.
-7. To save time, run the checks that do not depend on each other at the same time (unit tests, types, lint, `check:ui`, coverage, reading CI). The browser suite and the measurement each still run alone, because they share a port, a build folder and an account. The suite is faster in two parts, one after the other: first `test:e2e --workers=3 account badge calendar clock colour contrast field focus goals large-text licence scroll set-form shadow shape size spacing targets toast type routes`, which leave the data as it is, then `test:e2e a11y food perf rules sheets tabs today train weigh`, which write or measure time and need the PC to themselves. Add each new spec to one of the two lists. `--workers=4 --fully-parallel` splits long files too and brings the first part to under two minutes, but `routes` breaks under it (its workers open the same workout), so move `routes` to the second part then. Never give the second part more than one worker. For a row's pictures, add `-g F-NNN` to `shots.mjs` both times, so before and after hold the same set.
+7. To save time, run the checks that do not depend on each other at the same time (unit tests, types, lint, `check:ui`, coverage, reading CI). The browser suite and the measurement each still run alone, because they share a port, a build folder and an account. The suite is faster in two parts, one after the other: first `test:e2e --workers=3 account badge calendar clock colour contrast field focus goals large-text licence scroll set-form shadow shape size spacing targets toast type routes`, which leave the data as it is, then `test:e2e a11y food perf rules sheets show-more tabs today train weigh`, which write or measure time and need the PC to themselves. Add each new spec to one of the two lists. `--workers=4 --fully-parallel` splits long files too and brings the first part to under two minutes, but `routes` breaks under it (its workers open the same workout), so move `routes` to the second part then. Never give the second part more than one worker. For a row's pictures, add `-g F-NNN` to `shots.mjs` both times, so before and after hold the same set.
 
 How to read a CI result:
 
@@ -975,10 +988,10 @@ Only `measure --save` writes `docs/fix/baseline.json`; never edit it by hand. Te
 
 ```
 Phase: B (gates 0, L and A passed)
-Rows: 42 fixed / 0 red / 159 open / 0 wontfix (of 201), grouping approved and frozen
-This run: F-026 fixed (three hand-written components now say which registry components lost); only comments changed in the app
+Rows: 43 fixed / 0 red / 158 open / 0 wontfix (of 201), grouping approved and frozen
+This run: F-032 fixed ("Show more" has one line above it instead of a box, VIS-08 4 → 0)
 Baseline: no count changed
-CI: ab2d433 fully green; d13b5c2 green so far, browser tests still running; not run yet on this run's commits
-Next: F-032, the box around "Show more"
-Blocked: F-025, open until Kristian answers question 14. It holds up Gate B, not the other rows
+CI: d13b5c2 fully green; d3c7980 green so far, browser tests still running; not run yet on this run's commits
+Next: critic round 1 of phase B
+Blocked: Gate B, until Kristian answers questions 14 (F-025) and 15 (the repros on the Vercel preview). The critic rounds can go on
 ```
