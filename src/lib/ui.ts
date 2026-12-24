@@ -66,7 +66,9 @@ export const PAGE_SPLIT =
  * answers instead and the button stays clear.
  */
 export const DAY_MARK =
-  "hover:bg-primary/90! data-[outside=true]:hover:bg-primary/30! [&_button]:bg-transparent! [&_button]:text-inherit! border-2 border-transparent bg-primary! bg-clip-padding font-medium text-primary-foreground! inset-ring-primary data-[outside=true]:inset-ring data-[outside=true]:bg-primary/40! data-[outside=true]:text-foreground! data-[today=true]:inset-ring-2 data-[today=true]:ring-4 data-[today=true]:ring-primary-foreground data-[outside=true]:data-[today=true]:ring-foreground";
+  // The button reaches over the border, which would otherwise take 4 px off the touch target. Moved
+  // by a fixed 2 px, because the border does not grow with the text.
+  "[&_button]:-top-[2px] [&_button]:-left-[2px] [&_button]:size-(--cell-size) hover:bg-primary/90! data-[outside=true]:hover:bg-primary/30! [&_button]:bg-transparent! [&_button]:text-inherit! border-2 border-transparent bg-primary! bg-clip-padding font-medium text-primary-foreground! inset-ring-primary data-[outside=true]:inset-ring data-[outside=true]:bg-primary/40! data-[outside=true]:text-foreground! data-[today=true]:inset-ring-2 data-[today=true]:ring-4 data-[today=true]:ring-primary-foreground data-[outside=true]:data-[today=true]:ring-foreground";
 
 /** What scrolls between a sheet's title and its buttons. A short sheet scrolls as a whole instead,
  * and a second scrolling box inside it would catch the finger. */
