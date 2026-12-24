@@ -109,6 +109,16 @@ function SnappedBody({ children }: { children: React.ReactNode }) {
   )
 }
 
+/** Scrolls as one when large text makes the content taller than the sheet may be. A sheet with a
+ * `min-h-0` box of its own, such as a list above pinned buttons, shrinks that instead. */
+function FittedBody({ children }: { children: React.ReactNode }) {
+  return (
+    <div data-slot="drawer-body" className="flex min-h-0 flex-col overflow-y-auto overscroll-contain">
+      {children}
+    </div>
+  )
+}
+
 /** Radix takes Tab from the last control round to the first without scrolling to it.
  * Not `scrollIntoView`, which may move the page as well while the sheet slides in. */
 function showFocused(event: React.FocusEvent<HTMLElement>) {
@@ -192,7 +202,7 @@ function DrawerContent({
             props.onEscapeKeyDown?.(event)
           }}
         >
-          {snapped ? <SnappedBody>{children}</SnappedBody> : children}
+          {snapped ? <SnappedBody>{children}</SnappedBody> : <FittedBody>{children}</FittedBody>}
         </DialogPrimitive.Content>
       </DialogPrimitive.Portal>
     )
@@ -217,7 +227,7 @@ function DrawerContent({
       >
         {/* vaul's own stylesheet outranks plain utilities, so size, colour and opacity have to be important. */}
         <DrawerPrimitive.Handle className="mx-auto mt-4 mb-2 hidden h-1! w-8! shrink-0 cursor-grab rounded-full bg-muted-foreground! opacity-100! group-data-[vaul-drawer-direction=bottom]/drawer-content:block" />
-        {snapped ? <SnappedBody>{children}</SnappedBody> : children}
+        {snapped ? <SnappedBody>{children}</SnappedBody> : <FittedBody>{children}</FittedBody>}
       </DrawerPrimitive.Content>
     </DrawerPortal>
   )
