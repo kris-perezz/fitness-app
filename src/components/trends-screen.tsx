@@ -239,14 +239,17 @@ function DayChart({
 }) {
   const values = points.map((p) => p[dataKey]);
   const goalValues = points.map((p) => p[goalKey]);
+  const drawn = enoughToPlot(values, MIN_DAYS);
+  // The line never crosses a gap, so a goal without a neighbour leaves nothing to see.
+  const goalLine = drawn && goalValues.some((v, i) => i > 0 && v !== null && goalValues[i - 1] !== null);
 
   // The window ends today, and today is unfinished, so it stays out of the average.
   const past = values.slice(0, -1).filter((v): v is number => v !== null);
   const average = past.length > 0 ? Math.round(past.reduce((a, b) => a + b, 0) / past.length) : null;
   const notes = [
     average !== null && `Daily average ${average.toLocaleString()} ${dataKey === "kcal" ? "cal" : "g"}`,
-    goalValues.some((v) => v !== null) && "Dashed line is your goal",
-    values[values.length - 1] !== null && "Outlined bar is today so far",
+    goalLine && "Dashed line is your goal",
+    drawn && values[values.length - 1] !== null && "Outlined bar is today so far",
   ].filter(Boolean);
 
   return (
@@ -256,7 +259,7 @@ function DayChart({
         {caption && <span className="text-xs text-muted-foreground">{caption}</span>}
       </div>
 
-      {!enoughToPlot(values, MIN_DAYS) ? (
+      {!drawn ? (
         <p className="mt-2 text-xs text-muted-foreground">{thin}</p>
       ) : (
         <DayBars
