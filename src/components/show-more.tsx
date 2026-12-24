@@ -34,7 +34,8 @@ export function ShowMore({ paged }: { paged: Paged<unknown> }) {
     <Button
       variant="ghost"
       size="row"
-      className="h-11 justify-center border-t border-border text-muted-foreground"
+      // Button has a clear border on every side, so colouring them all would draw a box.
+      className="h-11 justify-center border-t-border text-muted-foreground"
       onClick={paged.more}
     >
       Show {Math.min(paged.hidden, PAGE_SIZE)} more
