@@ -1,0 +1,58 @@
+F-041, the final tests on the old code (src/ as of 2e71421). Shortened: only the messages and values.
+The other test in the count is the sign-in.
+
+> playwright test --project=phone --workers=6 --fully-parallel targets -g F-041
+
+  ok 1 [setup] e2e\auth.setup.ts:3:6 sign in and set targets (1.4s)
+  x  2 [phone] e2e\targets.spec.ts:218:7 F-041 the switches on Profile answer over 44 px at 100% text (4.1s)
+  x  5 [phone] e2e\targets.spec.ts:218:7 F-041 the switches on Profile answer over 44 px at 200% text (4.1s)
+  x  6 [phone] e2e\targets.spec.ts:244:7 F-041 the rate slider answers over 44 px at 200% text (3.9s)
+  x  4 [phone] e2e\targets.spec.ts:270:7 F-041 the unit buttons and the links at the foot of Profile are 44 px at 100% text (4.3s)
+  x  7 [phone] e2e\targets.spec.ts:270:7 F-041 the unit buttons and the links at the foot of Profile are 44 px at 200% text (4.2s)
+  ok 8 [phone] e2e\targets.spec.ts:297:5 F-041 the count of small targets takes in what answers around a control, and nothing else (369ms)
+  x  3 [phone] e2e\targets.spec.ts:244:7 F-041 the rate slider answers over 44 px at 100% text (8.0s)
+
+F-041 the switches on Profile answer over 44 px at 100% text
+    Error: Strict mode                         Expected: []  Received: -21,-21  -21,21  0,-21  0,21  21,-21  21,21
+    Error: Adaptive expenditure                Expected: []  Received: the same six points
+
+F-041 the switches on Profile answer over 44 px at 200% text
+    Error: right side of Adaptive expenditure  Expected: <= 390  Received: 486.15625
+
+F-041 the rate slider answers over 44 px at 100% text
+    Error: height                              Expected: >= 44   Received: 28
+    Error: above and below                     Expected: []      Received: 0,-21  0,21
+    Error: after a tap at the top              Expected: not "0.5"  Received: "0.5"
+    Error: after a tap at the bottom           Expected: not "0.5"  Received: "0.5"
+
+F-041 the rate slider answers over 44 px at 200% text
+    Error: steps under the handle              Expected: []      Received: -19  19
+
+F-041 the unit buttons and the links at the foot of Profile are 44 px at 100% text
+    Error: height of lb                        Expected: >= 44   Received: 28
+    Error: width of lb                         Expected: >= 44   Received: 34.59375
+    Error: height of kg                        Expected: >= 44   Received: 28
+    Error: width of kg                         Expected: >= 44   Received: 37.90625
+    Error: height of Privacy                   Expected: >= 44   Received: 16
+    Error: width of Privacy                    Expected: >= 44   Received: 40.09375
+    Error: height of Terms                     Expected: >= 44   Received: 16
+    Error: width of Terms                      Expected: >= 44   Received: 32.96875
+
+F-041 the unit buttons and the links at the foot of Profile are 44 px at 200% text
+    Error: height of Privacy                   Expected: >= 44   Received: 32
+    Error: height of Terms                     Expected: >= 44   Received: 32
+
+  6 failed
+  2 passed (19.2s)
+
+In that run scripts/fix/measure/targets.mjs already had its change, so the test of the count passed. Run again with
+the old targets.mjs:
+
+> playwright test --project=phone targets -g "count of small"
+
+  x  2 [phone] e2e\targets.spec.ts:297:5 F-041 the count of small targets takes in what answers around a control, and nothing else (427ms)
+    Error: Received also "wide" and "high", the two that do answer over 44 px
+
+  1 failed
+  1 passed (11.4s)
+

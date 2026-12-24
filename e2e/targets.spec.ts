@@ -2,6 +2,8 @@ import type { Page } from "@playwright/test";
 import { test, expect, type Locator } from "./test";
 import { OVERLAYS } from "../scripts/fix/measure/overlays.mjs";
 import { SCREENS } from "../scripts/fix/measure/screens.mjs";
+import * as shown from "../scripts/fix/measure/shown.mjs";
+import { collectTargets, tooSmall } from "../scripts/fix/measure/targets.mjs";
 import { shot } from "./shots";
 
 const TARGET = 44;
@@ -191,4 +193,124 @@ test("F-038 Close in the add sheet is 44 px and stays in line with the content",
   // Beside the cross, where a 32 px button does not reach.
   await page.touchscreen.tap(cross.x - 12, cross.y + cross.height / 2);
   await expect(sheet).toBeHidden({ timeout: 5_000 });
+});
+
+const PROFILE = { on: "goals", press: [], area: (page: Page) => page.locator("main") };
+
+/** The points just inside 44 px around the middle of `target` that something else answers for. */
+const missed = (target: Locator, answers: string, sides: ("x" | "y")[] = ["x", "y"]) =>
+  target.evaluate(
+    (node, { answers, sides, reach }) => {
+      node.scrollIntoView({ block: "center" });
+      const { x, y, width, height } = node.getBoundingClientRect();
+      const across = sides.includes("x") ? [-reach, 0, reach] : [0];
+      const down = sides.includes("y") ? [-reach, 0, reach] : [0];
+      return across.flatMap((dx) =>
+        down
+          .filter((dy) => !document.elementFromPoint(x + width / 2 + dx, y + height / 2 + dy)?.closest(answers)?.contains(node))
+          .map((dy) => `${dx},${dy}`),
+      );
+    },
+    { answers, sides, reach: TARGET / 2 - 1 },
+  );
+
+for (const text of [100, 200]) {
+  test(`F-041 the switches on Profile answer over 44 px at ${text}% text`, async ({ page }) => {
+    const main = await open(page, PROFILE);
+    await resize(page, text);
+    // A switch grows with a transition.
+    await page.waitForTimeout(400);
+    const names = ["Strict mode", "Adaptive expenditure"];
+    // Before anything scrolls to them, because that also moves the card sideways, which a thumb cannot do.
+    for (const name of names) {
+      const { x, width } = await box(main.getByRole("switch", { name, exact: true }));
+      expect.soft(x + width, `right side of ${name}`).toBeLessThanOrEqual(page.viewportSize()!.width);
+    }
+    await shot(page, `switches-${text}`);
+    for (const name of names) {
+      const target = main.getByRole("switch", { name, exact: true });
+      expect.soft(await missed(target, "[role=switch]"), name).toEqual([]);
+    }
+
+    const adaptive = main.getByRole("switch", { name: "Adaptive expenditure", exact: true });
+    for (const [edge, dy] of [["top", 1 - TARGET / 2], ["bottom", TARGET / 2 - 1]] as const) {
+      const before = await adaptive.getAttribute("aria-checked");
+      const { x, y, width, height } = await box(adaptive);
+      await page.touchscreen.tap(x + width / 2, y + height / 2 + dy);
+      await expect.soft(adaptive, `after a tap at the ${edge}`).not.toHaveAttribute("aria-checked", before!, { timeout: 2_000 });
+    }
+  });
+
+  test(`F-041 the rate slider answers over 44 px at ${text}% text`, async ({ page }) => {
+    const main = await open(page, PROFILE);
+    await resize(page, text);
+    const root = main.locator("[data-slot=slider]");
+    const thumb = main.getByRole("slider");
+    await shot(page, `rate-${text}`, root);
+    expect.soft((await box(root)).height, "height").toBeGreaterThanOrEqual(TARGET);
+    expect.soft(await missed(root, "[data-slot=slider]", ["y"]), "above and below").toEqual([]);
+
+    for (const [edge, share, dy] of [["top", 0.2, 1 - TARGET / 2], ["bottom", 0.8, TARGET / 2 - 1]] as const) {
+      const before = await thumb.getAttribute("aria-valuenow");
+      const { x, y, width, height } = await box(root);
+      await page.touchscreen.tap(x + width * share, y + height / 2 + dy);
+      await expect.soft(thumb, `after a tap at the ${edge}`).not.toHaveAttribute("aria-valuenow", before!, { timeout: 2_000 });
+    }
+    // A press on the handle changes nothing, so it may not cover the next step. Not tapped: Chrome moves a near tap onto it.
+    const covered = await thumb.evaluate((node) => {
+      const track = node.closest("[data-slot=slider]")!.getBoundingClientRect();
+      const { x, y, width, height } = node.getBoundingClientRect();
+      const [least, most] = ["aria-valuemin", "aria-valuemax"].map((name) => Number(node.getAttribute(name)));
+      const step = (track.width * 0.05) / (most - least);
+      return [-step, step].filter((dx) => node.contains(document.elementFromPoint(x + width / 2 + dx, y + height / 2)));
+    });
+    expect.soft(covered, "steps under the handle").toEqual([]);
+  });
+
+  test(`F-041 the unit buttons and the links at the foot of Profile are 44 px at ${text}% text`, async ({ page }) => {
+    const main = await open(page, PROFILE);
+    await resize(page, text);
+    const kg = main.getByRole("radio", { name: "kg", exact: true });
+    const links = ["Privacy", "Terms"].map((name) => main.getByRole("link", { name, exact: true }));
+    await shot(page, `units-${text}`, kg);
+    await shot(page, `links-${text}`, links[0]);
+    for (const target of [main.getByRole("radio", { name: "lb", exact: true }), kg, ...links]) {
+      const name = await target.textContent();
+      await target.evaluate((node) => node.scrollIntoView({ block: "center" }));
+      const size = await box(target);
+      expect.soft(size.height, `height of ${name}`).toBeGreaterThanOrEqual(TARGET);
+      expect.soft(size.width, `width of ${name}`).toBeGreaterThanOrEqual(TARGET);
+      expect.soft(size.x + size.width, `right side of ${name}`).toBeLessThanOrEqual(page.viewportSize()!.width);
+    }
+
+    await kg.evaluate((node) => node.scrollIntoView({ block: "center" }));
+    const unit = await box(kg);
+    await page.touchscreen.tap(unit.x + unit.width / 2, unit.y + 2);
+    await expect.soft(kg).toBeChecked({ timeout: 2_000 });
+    await links[1].evaluate((node) => node.scrollIntoView({ block: "center" }));
+    const terms = await box(links[1]);
+    await page.touchscreen.tap(terms.x + terms.width / 2, terms.y + 2);
+    await expect(page).toHaveURL(/\/terms/);
+  });
+}
+
+test("F-041 the count of small targets takes in what answers around a control, and nothing else", async ({ page }) => {
+  for (const helper of Object.values(shown)) await page.addInitScript(`globalThis.${helper.name} = ${helper}`);
+  await page.goto("about:blank");
+  await page.setContent(`
+    <style>
+      button { position: relative; display: block; width: 20px; height: 20px; margin: 40px; padding: 0; border: 0 }
+      .wide::after { content: ""; position: absolute; inset: -12px }
+      .narrow::after { content: ""; position: absolute; inset: -12px -2px }
+      .dead::after { content: ""; position: absolute; inset: -12px; pointer-events: none }
+      .none::after { position: absolute; inset: -12px }
+      [data-slot=slider] { width: 200px; margin: 40px }
+      [role=slider] { display: block; width: 12px; height: 12px }
+    </style>
+    <button class="wide">wide</button><button class="narrow">narrow</button><button class="dead">dead</button>
+    <button class="none">none</button><button>plain</button>
+    <div data-slot="slider" style="height: 44px"><span role="slider" tabindex="0" aria-label="high"></span></div>
+    <div data-slot="slider" style="height: 36px"><span role="slider" tabindex="0" aria-label="low"></span></div>`);
+  const targets = await page.evaluate(collectTargets, await page.locator("body").elementHandle());
+  expect(tooSmall(targets).map(({ name }: { name: string }) => name)).toEqual(["narrow", "dead", "none", "plain", "low"]);
 });
