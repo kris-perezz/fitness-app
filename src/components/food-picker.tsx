@@ -1,6 +1,15 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, useTransition, type ReactNode, type Ref } from "react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useTransition,
+  type ComponentProps,
+  type ReactNode,
+  type Ref,
+} from "react";
 import {
   Camera,
   ChevronDown,
@@ -12,6 +21,7 @@ import {
   Search,
 } from "lucide-react";
 import { show, basisLabel, type Food } from "@/lib/food";
+import { HELD, useHeld } from "@/lib/held";
 import { searchNamed } from "@/lib/search";
 import {
   saveLabelFood,
@@ -176,32 +186,27 @@ function SearchStep({
 
   const row = (f: Food) => (
     <li key={f.id}>
-      <Item asChild size="sm" className="rounded-none px-5 py-3 active:bg-accent">
-        {/* Disabled while a pick is in flight: a slow request used
-            to let a second tap fire a second insert. */}
-        <button
-          onClick={() => {
-            setPicked(f.id);
-            onPick(f, false);
-          }}
-          disabled={picked !== null}
-          className="text-left disabled:opacity-60"
-        >
-          <ItemContent className="min-w-0">
-            <ItemTitle className="font-normal">{f.name}</ItemTitle>
-            {/* S6. Below the name rather than beside it: the badge
-                must never push the name into an ellipsis, and the
-                description line is where the row already answers
-                "what am I looking at". */}
-            <ItemDescription className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
-              <span>
-                {Math.round(f.kcal).toLocaleString()} cal per {basisLabel(f)}
-              </span>
-              <FoodSourceBadge source={f.source} />
-            </ItemDescription>
-          </ItemContent>
-        </button>
-      </Item>
+      <PickRow
+        onClick={() => {
+          setPicked(f.id);
+          onPick(f, false);
+        }}
+        disabled={picked !== null}
+      >
+        <ItemContent className="min-w-0">
+          <ItemTitle className="font-normal">{f.name}</ItemTitle>
+          {/* S6. Below the name rather than beside it: the badge
+              must never push the name into an ellipsis, and the
+              description line is where the row already answers
+              "what am I looking at". */}
+          <ItemDescription className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+            <span>
+              {Math.round(f.kcal).toLocaleString()} cal per {basisLabel(f)}
+            </span>
+            <FoodSourceBadge source={f.source} />
+          </ItemDescription>
+        </ItemContent>
+      </PickRow>
     </li>
   );
 
@@ -309,6 +314,30 @@ function SearchStep({
         {query !== "" && <OffSection key={`off-${query}`} query={query} onPick={onPick} />}
       </div>
     </div>
+  );
+}
+
+/**
+ * A food to choose, in the search and in both catalogs. `Item` brings no button of its own, and
+ * `Button` keeps its text on one line, which long names need more than.
+ */
+function PickRow({
+  onClick,
+  disabled,
+  children,
+}: Pick<ComponentProps<"button">, "onClick" | "disabled" | "children">) {
+  // Off while a pick is in flight: a slow request used to let a second tap fire a second insert.
+  const held = useHeld({ onClick, disabled });
+  return (
+    <Item
+      asChild
+      size="sm"
+      className={cn("rounded-none px-5 py-3 active:bg-accent", HELD, "data-held:focus-visible:-outline-offset-3")}
+    >
+      <button {...held} className="text-left disabled:opacity-60">
+        {children}
+      </button>
+    </Item>
   );
 }
 
@@ -424,24 +453,16 @@ function CnfSection({ query, onPick }: { query: string; onPick: (food: Food) => 
       <ul ref={hits.length > 0 ? answer : undefined} className="divide-y divide-border">
         {hits.map((hit) => (
           <li key={hit.code}>
-            <Item asChild size="sm" className="rounded-none px-5 py-3 active:bg-accent">
-              <button
-                onClick={() => choose(hit)}
-                disabled={picking !== null}
-                className="text-left disabled:opacity-60"
-              >
-                <ItemContent className="min-w-0">
-                  {/* CNF's FULL description, not a shortened one. Two rows here
-                      routinely differ only in their last clause -- raw against
-                      grilled is about a 30% swing per 100 g -- so trimming it
-                      would turn a real choice into a coin toss (S91). */}
-                  <ItemTitle className="font-normal whitespace-normal">
-                    {hit.description}
-                  </ItemTitle>
-                </ItemContent>
-                {picking === hit.code && <Spinner />}
-              </button>
-            </Item>
+            <PickRow onClick={() => choose(hit)} disabled={picking !== null}>
+              <ItemContent className="min-w-0">
+                {/* CNF's FULL description, not a shortened one. Two rows here
+                    routinely differ only in their last clause -- raw against
+                    grilled is about a 30% swing per 100 g -- so trimming it
+                    would turn a real choice into a coin toss (S91). */}
+                <ItemTitle className="font-normal whitespace-normal">{hit.description}</ItemTitle>
+              </ItemContent>
+              {picking === hit.code && <Spinner />}
+            </PickRow>
           </li>
         ))}
       </ul>
@@ -540,26 +561,20 @@ function OffSection({
       <ul ref={hits.length > 0 ? answer : undefined} className="divide-y divide-border">
         {hits.map((hit) => (
           <li key={hit.barcode}>
-            <Item asChild size="sm" className="rounded-none px-5 py-3 active:bg-accent">
-              <button
-                onClick={() => choose(hit)}
-                disabled={picking !== null}
-                className="text-left disabled:opacity-60"
-              >
-                <ItemContent className="min-w-0">
-                  <ItemTitle className="font-normal whitespace-normal">{hit.name}</ItemTitle>
-                  {/* The same line the local results carry, for the same
-                      reason: a search for "oreo" returns eleven products whose
-                      names are near-identical, and the calorie figure is what
-                      tells the biscuit from the yoghurt. The barcode used to be
-                      here and told nobody anything. */}
-                  <ItemDescription className="tabular-nums">
-                    {show(hit.kcal)} cal per {hit.unit === "ml" ? "100 ml" : "100 g"}
-                  </ItemDescription>
-                </ItemContent>
-                {picking === hit.barcode && <Spinner />}
-              </button>
-            </Item>
+            <PickRow onClick={() => choose(hit)} disabled={picking !== null}>
+              <ItemContent className="min-w-0">
+                <ItemTitle className="font-normal whitespace-normal">{hit.name}</ItemTitle>
+                {/* The same line the local results carry, for the same
+                    reason: a search for "oreo" returns eleven products whose
+                    names are near-identical, and the calorie figure is what
+                    tells the biscuit from the yoghurt. The barcode used to be
+                    here and told nobody anything. */}
+                <ItemDescription className="tabular-nums">
+                  {show(hit.kcal)} cal per {hit.unit === "ml" ? "100 ml" : "100 g"}
+                </ItemDescription>
+              </ItemContent>
+              {picking === hit.barcode && <Spinner />}
+            </PickRow>
           </li>
         ))}
       </ul>

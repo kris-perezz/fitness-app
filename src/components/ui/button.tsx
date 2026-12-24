@@ -4,10 +4,14 @@ import * as React from "react"
 import { cva, type VariantProps } from "class-variance-authority"
 import { Slot } from "radix-ui"
 
+import { HELD, useHeld } from "@/lib/held"
 import { cn } from "@/lib/utils"
 
 const buttonVariants = cva(
-  "group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-60 data-held:pointer-events-none data-held:opacity-60 data-held:focus-visible:border-transparent data-held:focus-visible:ring-0 data-held:focus-visible:outline-3 data-held:focus-visible:outline-offset-1 data-held:focus-visible:outline-foreground data-held:focus-visible:outline-solid aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  [
+    "group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-60 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+    HELD,
+  ],
   {
     variants: {
       variant: {
@@ -66,7 +70,7 @@ function Button({
   VariantProps<typeof buttonVariants> & {
     asChild?: boolean
   }) {
-  const [focused, setFocused] = React.useState(false)
+  const held = useHeld({ disabled, onClick, onFocus, onBlur })
   const look = {
     "data-slot": "button",
     "data-variant": variant,
@@ -78,32 +82,7 @@ function Button({
     return <Slot.Root {...look} {...{ disabled, onClick, onFocus, onBlur }} {...props} />
   }
 
-  // The browser drops the focus of a button that is switched off, often by its own press.
-  // So it only says that it is off, and ignores presses, until the focus has moved on.
-  const held = Boolean(disabled) && focused
-
-  return (
-    <button
-      {...look}
-      data-held={held || undefined}
-      aria-disabled={held || undefined}
-      {...props}
-      disabled={disabled && !held}
-      onClick={(event) => {
-        if (held) event.preventDefault()
-        else onClick?.(event)
-      }}
-      onFocus={(event) => {
-        setFocused(true)
-        onFocus?.(event)
-      }}
-      onBlur={(event) => {
-        // Leaving the window blurs the button too, but the focus comes back to it.
-        if (document.activeElement !== event.currentTarget) setFocused(false)
-        onBlur?.(event)
-      }}
-    />
-  )
+  return <button {...look} {...held} {...props} />
 }
 
 export { Button, buttonVariants }
