@@ -879,6 +879,16 @@ Protection of main (2026-12-22): Kristian confirmed that GitHub requires a pull 
   - Not covered: a real phone, Safari, and the Vercel preview.
   - Browser suite all green in its two parts (182 and 76, sign-in counted in both). `measure` gave "baseline: ok, 0 lower". `npm test` 249 pass, type check and `check:ui` clean, lint 0 errors and the same 27 warnings, coverage passes.
 
+- F-026, why the navigation and the rings are hand-written (2026-12-24): `bottom-nav.tsx`, `calorie-ring.tsx` and `day-rings.tsx` now each say at the top of the file which registry components were considered and why they lost (test b45bfd8, fix bd4e89f). Bug B-10. Only comments changed.
+  - The two rings belong to it for the same cause. The review named `day-rings.tsx` for the month screen; `calorie-ring.tsx` said only "a charting library" and never named `Chart`. That sentence moved to the top of the file.
+  - The registry was checked on ui.shadcn.com, because `npx shadcn search` was denied in this run. Its list of 66 components has no bottom navigation and no ring. For the navigation, `Tabs`, `NavigationMenu` and `Sidebar` are named. Why they lose rests on AGENTS.md and general knowledge of them, not on reading their source.
+  - Red proof in `docs/fix/red/F-026.txt`: all three tests failed. `measure` does not count COD-04; the test is its proof. No pictures, because nothing on screen changed.
+  - Not covered: the test holds a fixed list of three files, so a new hand-written component without a reason does not fail it. Several files also have a plain `<button>` (`food-picker.tsx`, `food-shelf.tsx`, `exercise-picker.tsx`, `log-screen.tsx`, `progress-home.tsx`); whether each gives its reason was not checked. The phase B critic round should judge it.
+  - Gate B: the repro of B-10 reads the code, so nothing has to be run on the Vercel preview for it.
+  - Browser suite all green in its two parts (182 and 76, sign-in counted in both). `measure` gave "baseline: ok, 0 lower". `npm test` 252 pass, type check and `check:ui` clean, lint 0 errors and the same 27 warnings, coverage and guard pass.
+
+- CI on d13b5c2 (2026-12-24, run 51531769437, the first with the F-025 guard): `checks` and `measure` green; `test:e2e` was still running when this was written, so its result has to be read again.
+
 ## Gate lines
 
 GATE 0: AWAITING KRISTIAN 2026-12-22 Not every suite is green: four browser tests fail on two real app faults (question 5), and on GitHub a fifth failed by 0.1 ms (question 7). Everything else passed: coverage 825/825 mapped; baseline committed and matched on this PC and on GitHub; both scratch commits refused and reverted (docs/fix/red/gate0-guard.txt); guard, unit tests, lint, types and check:ui green on this PC and in CI run 51154902763 on 393cf8d. Kristian must confirm: (1) the backlog grouping, question 3; (2) how the four known failures count, question 5; (3) how to treat the frame-time test, question 7; (4) in GitHub settings, that main requires a pull request and blocks force pushes and deletion, leaving `ci` not required until it is green.
@@ -916,10 +926,11 @@ Gates 0, L and A have passed. Phase B is next. What Kristian decided for Gate A 
 
 1. First read the CI result of the newest pushed commit (steps below). The last fully green one is ab2d433. CI skips the frame-time test from a9f7b63 on, so any red there is new.
 2. **Now: phase B, one row per run.**
-   - F-017 to F-024 and F-027 to F-031 are fixed. F-025 is not a fault of the app and waits for question 14: skip it, and do not look for a fix.
-   - **Next is F-026 (bug B-10): `src/components/bottom-nav.tsx` does not say why it is hand-written.** AGENTS.md names this file as its example of such a comment, and the comment is not there. AGENTS.md also gives the reason to write down: the registry has no bottom navigation, and `Tabs` switches content inside a page and manages `aria-selected` panels, not links to other pages. Search the registry again first (`npx shadcn search @shadcn navigation`), because `NavigationMenu` may need a mention too.
-   - The comment goes at the top of the component, two lines at most. The test can be a unit test in `src/` that reads the file and asks for the word "registry" and a component considered, in a comment. `calorie-ring.tsx` and `show-more.tsx` show how the others are written. The review's grade for `logmonth` also mentions `day-rings.tsx`: read the COD-04 lines in `docs/strict-review/grades/cod.md` and cover that file too if it lacks the comment. `measure` does not count COD-04, and there is nothing to see, so no pictures are needed.
-   - After that: F-032. Then Gate B, which also needs each repro run on the Vercel preview, and then the phase B critic rounds.
+   - F-017 to F-024 and F-026 to F-031 are fixed. F-025 is not a fault of the app and waits for question 14: skip it, and do not look for a fix.
+   - **Next is F-032 (bug B-16): "Show N more" has a line on all four sides where only the top one was meant.** Read from the code: `Button` in `src/components/ui/button.tsx` brings a 1 px transparent border on every side, and `ShowMore` in `src/components/show-more.tsx` colours all four with `border-border`. The fix belongs in `ShowMore`, which every list uses: make only the top border show, for example with `border-t-border` in place of `border-border`, or by removing the other three. Its `border-t` adds nothing, because the button has that line already.
+   - Look at the focus state too: `focus-visible:border-ring` on the button colours all four sides on purpose, so the test must read the borders without focus, and the focus ring must stay as it is (F-003).
+   - The test: on Progress, My foods, Recipes and a lift's page, the button's top border has the theme's border colour and the other three sides are 0 px or transparent, in all three themes. Train has the button too, though the review did not list it. The seeded data must hold enough rows for the button to appear on each screen: `rules.spec.ts` already finds it on Recipes and My foods; check the others first. A new spec name has to go into one of the two lists in step 7. `measure` does not count VIS-08. Take pictures before and after.
+   - After that, Gate B, which also needs each repro run on the Vercel preview, and then the phase B critic rounds.
    - For a row that already exists, `backlog.mjs` keeps the `test` column as it is: after changing `causes.mjs`, edit that column in `backlog.md` by hand.
    - If the F-006 test in `e2e/account.spec.ts` fails again, read its entry in the run log first.
 3. A good order of work: run the new test and keep its output, make the fix, run the test again, and only then commit the test and the fix, one after the other. That way a wrong assertion is found before it is committed. Settle how the test is split up before that first run. To see old code again, commit first, then use `git restore --source=<hash> -- src` and undo it with `git restore -- src`. `git stash`, `sed -i` and calling `eslint` directly are denied (`npm run lint` works).
@@ -964,10 +975,10 @@ Only `measure --save` writes `docs/fix/baseline.json`; never edit it by hand. Te
 
 ```
 Phase: B (gates 0, L and A passed)
-Rows: 41 fixed / 0 red / 160 open / 0 wontfix (of 201), grouping approved and frozen
-This run: F-025 is not a fault of the app (the review's tool scrolled before it tapped); guard test added, no app code changed
+Rows: 42 fixed / 0 red / 159 open / 0 wontfix (of 201), grouping approved and frozen
+This run: F-026 fixed (three hand-written components now say which registry components lost); only comments changed in the app
 Baseline: no count changed
-CI: ab2d433 fully green; not run yet on this run's commits
-Next: F-026, the missing comment in the bottom navigation
+CI: ab2d433 fully green; d13b5c2 green so far, browser tests still running; not run yet on this run's commits
+Next: F-032, the box around "Show more"
 Blocked: F-025, open until Kristian answers question 14. It holds up Gate B, not the other rows
 ```
