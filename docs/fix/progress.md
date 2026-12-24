@@ -1219,6 +1219,18 @@ Protection of main (2026-12-22): Kristian confirmed that GitHub requires a pull 
   - Not covered: turning a real phone with its keyboard up (add it to the phone checklist for Gate C), a photo or an estimate in Describe, a label that has been read, large text while turning, themes other than the system's, and Safari. By reading: two sheets round their bottom corners from 768 px wide, which a phone's sheet that was turned now gets too.
   - Browser suite green in its two parts (261 and 125, sign-in counted in both), run on the final code. `measure` gave "baseline: ok, 0 lower". `npm test` 252 pass, type check and `check:ui` clean, lint 0 errors and 27 warnings, coverage and guard pass.
 
+- CI, read on 2026-12-24: 813ebde is fully green, `ci` included. On f1222f7 (the first with F-221) `checks` and `measure` are green; `test:e2e` was still running when this was written, so it has to be read again.
+
+- F-222, days that could not be loaded, M2 of critic round B-4 (2026-12-24): Food, its month, Progress and Train now say "Couldn't load this day" or "this month" with a Try again button, and no longer call such days empty (test bd0ab16, fix c4a5fb8).
+  - One shared change: `useStretch` in `src/lib/stretch.ts` loads older days for all four screens and keeps a failure, and `src/components/not-loaded.tsx` is the message. While days are still loading, it says "Loading this day". Food hides the ring, the macros and the meals of such a day, because adding food there would look like the day's first entry.
+  - On Progress the chart says "Couldn't load older weigh-ins" under itself when the chosen window needs them. If every weigh-in is older than the first six months and did not load, the page says so instead of "No weigh-ins yet"; that case is by reading, not tested.
+  - **A second fault, found by reading:** the month screen of Food asked for older months in a form the server refuses, so months more than six back never loaded, even with a connection. Fixed in the same commit, because Try again could not work without it. The logmonth test covers it.
+  - After Try again works, the focus goes to what is nearest to the button. An entry or weigh-in already on screen is not added twice when its day loads.
+  - Red proof in `docs/fix/red/F-222.txt`: all five tests failed; the screen cut the middle of that output. Pictures in `docs/fix/shots/F-222/`; one before and six after the fix were looked at.
+  - `measure` does not cut the connection; the tests are the proof.
+  - Not covered: large text, a phone on its side, themes other than the system's, a wide screen, a screen reader, a real phone and Safari. Also left as they were: on the oldest month that did load, the few days of the month before it look empty; and on Progress a day of a month that did not load can still be tapped, which opens it as a new weigh-in and would replace one that is already stored.
+  - Browser suite green in its two parts (265 and 126, sign-in counted in both), run on the final code. `measure` gave "baseline: ok, 0 lower". `npm test` 252 pass, type check and `check:ui` clean, lint 0 errors and 27 warnings, coverage and guard pass.
+
 ## Gate lines
 
 GATE 0: AWAITING KRISTIAN 2026-12-22 Not every suite is green: four browser tests fail on two real app faults (question 5), and on GitHub a fifth failed by 0.1 ms (question 7). Everything else passed: coverage 825/825 mapped; baseline committed and matched on this PC and on GitHub; both scratch commits refused and reverted (docs/fix/red/gate0-guard.txt); guard, unit tests, lint, types and check:ui green on this PC and in CI run 51154902763 on 393cf8d. Kristian must confirm: (1) the backlog grouping, question 3; (2) how the four known failures count, question 5; (3) how to treat the frame-time test, question 7; (4) in GitHub settings, that main requires a pull request and blocks force pushes and deletion, leaving `ci` not required until it is green.
@@ -1255,7 +1267,7 @@ Run `node scripts/fix/coverage.mjs`. Stage the files, then run `node scripts/fix
 Gates 0, L and A have passed. Phase B is next. What Kristian decided for Gate A is in question 13.
 
 1. **First, check CI on the newest pushed commit; steps below.** If a test is red there, repair that before any new row (section 8 of the plan).
-   - The last fully green commit is 3a4ba52. 66d3af2 is red only because the database could not start there; see the run log. The next free row id is F-222.
+   - The last fully green commit is 813ebde. Read `test:e2e` on f1222f7 again too. 66d3af2 is red only because the database could not start there; see the run log. The next free row id is F-223.
 2. **Then the phase B critic rounds.**
    - F-017 to F-024 and F-026 to F-032 are fixed. F-025 is not a fault of the app and is closed as `wontfix` (question 14).
    - Done: critic round 1, in `docs/fix/critic/B-1.md`.
@@ -1285,10 +1297,10 @@ Gates 0, L and A have passed. Phase B is next. What Kristian decided for Gate A 
      6. Done: K6, the sheet for editing a food on a phone on its side (F-219).
      7. Done: K7, the three macros on Food (F-220).
    - Done: critic round 4, the last one, in `docs/fix/critic/B-4.md`.
-   - **Start here: the grader for round 4, M1 to M6.** One cause per run, test first. Section F of `B-4.md` says how to fix and test each one. New rows go into `scripts/fix/causes.mjs` with the source `critic B-4`, phase B, from F-222 on, followed by `node scripts/fix/backlog.mjs`.
+   - **Start here: the grader for round 4, M1 to M6.** One cause per run, test first. Section F of `B-4.md` says how to fix and test each one. New rows go into `scripts/fix/causes.mjs` with the source `critic B-4`, phase B, from F-223 on, followed by `node scripts/fix/backlog.mjs`.
      1. Done: M1, turning the phone wipes what was typed in a sheet (F-221).
-     2. **Next: M2, Food says "Nothing logged" about days it could not load (F-222).** `src/components/log-screen.tsx` loads more days as you go back (around line 151) and ignores a failure; the false line is around line 311. `month-log.tsx` (line 78), `progress-home.tsx` (line 194) and `train-home.tsx` (line 122) load older data in the same way. Remember that a stretch failed, say so on such a day with a way to try again, and show no zeros there. Use one shared change for all four if possible, otherwise make a row for the others. The test cuts the connection with `context.setOffline(true)` (see `e2e/offline.spec.ts`), goes back about 45 days, where the critic saw the fault from 31 days back, then reconnects and tries again.
-     3. M3, the name of an estimated item runs under its grams field.
+     2. Done: M2, days that could not be loaded (F-222).
+     3. **Next: M3, the name of an estimated item runs under its grams field (F-223).** The rows are in the Describe step of `src/components/add-sheet.tsx`, around line 938. Let the name wrap beside the field, or put the field below it when the row is narrow, as the ingredients of a recipe do (F-031, `recipe-editor.tsx`). Test in `e2e/large-text.spec.ts` with a name of 28 letters or more: 320 px at 100% text, and 390 px at 100, 130 and 200%. Make up the estimator's answer with `page.route` on `/api/estimate`, so nothing is paid for; `src/app/api/estimate/route.ts` shows its form.
      4. M4, steps in a sheet that take away the pressed button lose the keyboard focus.
      5. M5, a catalog result that cannot be added loses the focus.
      6. M6, "Vitamins and minerals" is cut at 320 px and 200% text.
@@ -1337,10 +1349,10 @@ Only `measure --save` writes `docs/fix/baseline.json`; never edit it by hand. Te
 
 ```
 Phase: B (gates 0, L and A passed)
-Rows: 63 fixed / 0 red / 157 open / 1 wontfix (of 221), grouping approved and frozen
-This run: F-221 fixed (turning the phone no longer wipes what was typed in a sheet; 5 failing tests → 0)
+Rows: 64 fixed / 0 red / 157 open / 1 wontfix (of 222), grouping approved and frozen
+This run: F-222 fixed (days that could not be loaded are no longer shown as empty; 5 failing tests → 0)
 Baseline: unchanged; no count went up
-CI: fully green on 3a4ba52; on 813ebde checks and measure green, test:e2e still running; not run yet on this run's commits
-Next: M2 of critic round B-4 (F-222), Food says "Nothing logged" about days it could not load
+CI: fully green on 813ebde; on f1222f7 checks and measure green, test:e2e still running; not run yet on this run's commits
+Next: M3 of critic round B-4 (F-223), the name of an estimated item runs under its grams field
 Blocked: none
 ```
