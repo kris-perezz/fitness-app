@@ -1110,6 +1110,15 @@ Protection of main (2026-12-22): Kristian confirmed that GitHub requires a pull 
 
 - The runner notes of this run name gates 0, A and C as approved, which agrees with question 16.
 
+- CI on f7d15e3, read again (2026-12-24), and on bebe082 (the first with F-213): both fully green, `ci` included.
+
+- Critic round 3 for phase B (2026-12-24): written to `docs/fix/critic/B-3.md`. Nothing was fixed.
+  - The red proofs are real: with `src/` from d657cfa, 31 of the 56 tests of F-207 to F-213 and of the outline in F-202 failed, and at least one for each row. The other 25 are guards. No test was weakened.
+  - Seven missed problems, K1 to K7. K1: without a connection, the two catalog searches crash the screen. K2: changing the amount of an ingredient loses the keyboard focus. K3: Add set is cut off at large text. K4: Create in the New recipe sheet cannot be reached with large text on a phone on its side, which round 2 had wrongly called good. K5: confirmations are taller than a small phone at large text. K6: the sheet for editing a food opens without a field in view on a phone on its side. K7: Protein and Carbs overlap on Food at large text.
+  - Because problems were found, the fourth and last round follows after the grader.
+  - For scratch tests: `page.route` with `abort()` on POST requests stands in for a lost connection. One search of Health Canada's catalog for "chicken" went out over the internet, through the app itself.
+  - No app code changed, so the normal browser suite and `measure` were not run. `npm test` 252 pass, `check:ui` clean, lint 0 errors and the same 27 warnings, coverage passes. The test users were seeded again at the end, and the scratch spec is empty.
+
 ## Gate lines
 
 GATE 0: AWAITING KRISTIAN 2026-12-22 Not every suite is green: four browser tests fail on two real app faults (question 5), and on GitHub a fifth failed by 0.1 ms (question 7). Everything else passed: coverage 825/825 mapped; baseline committed and matched on this PC and on GitHub; both scratch commits refused and reverted (docs/fix/red/gate0-guard.txt); guard, unit tests, lint, types and check:ui green on this PC and in CI run 51154902763 on 393cf8d. Kristian must confirm: (1) the backlog grouping, question 3; (2) how the four known failures count, question 5; (3) how to treat the frame-time test, question 7; (4) in GitHub settings, that main requires a pull request and blocks force pushes and deletion, leaving `ci` not required until it is green.
@@ -1145,8 +1154,8 @@ Run `node scripts/fix/coverage.mjs`. Stage the files, then run `node scripts/fix
 
 Gates 0, L and A have passed. Phase B is next. What Kristian decided for Gate A is in question 13.
 
-1. **First, check CI on the newest pushed commit (the first with F-213) and read `test:e2e` on f7d15e3 again; steps below.** If a test is red there, repair that before any new row (section 8 of the plan).
-   - The last fully green commit is 623942d. The next free row id is F-214.
+1. **First, check CI on the newest pushed commit; steps below.** If a test is red there, repair that before any new row (section 8 of the plan).
+   - The last fully green commit is bebe082. The next free row id is F-214.
 2. **Then the phase B critic rounds.**
    - F-017 to F-024 and F-026 to F-032 are fixed. F-025 is not a fault of the app and is closed as `wontfix` (question 14).
    - Done: critic round 1, in `docs/fix/critic/B-1.md`.
@@ -1166,7 +1175,16 @@ Gates 0, L and A have passed. Phase B is next. What Kristian decided for Gate A 
      6. Done: J7, the cut outline after the last "Show more" (F-202).
      7. Done: Shift+Tab stuck in the entry sheet and in "Which day?" (F-212).
      8. Done: the sheet for editing a food (F-213).
-   - **Start here: critic round 3**, in `docs/fix/critic/B-3.md`, which judges above all the grader's work since `B-2.md` (F-207 to F-213, and J7 in F-202). Red proofs: put back the old `src/` with `git restore --source=d657cfa -- src` (the code round 2 judged), run the tests of the new rows, then `git restore -- src`. The critic judges only: no change in `src/` or to a committed test. It must list at least five missed problems with proof, or say that none were found, which ends the rounds early. At most four rounds. After the rounds comes the Gate B line. Questions 14 and 15 are answered and say on what terms it can pass.
+   - Done: critic round 3, in `docs/fix/critic/B-3.md`.
+   - **Start here: the grader for round 3, K1 to K7.** One cause per run, test first. Section F of `B-3.md` says where each fault sits and what to test. New rows go into `scripts/fix/causes.mjs` with the source `critic B-3`, phase B, followed by `node scripts/fix/backlog.mjs`.
+     1. **Next: K1 (F-214)**, the catalog searches that crash the screen without a connection. `reach` in `src/lib/reach.ts` answers with `error` and `source`, but the two searches in `src/components/food-picker.tsx` look at `status` and `message`.
+     2. K2, the amount of an ingredient that loses the keyboard focus, with the two smaller points on the food search.
+     3. K3, Add set cut off at large text.
+     4. K4, Create in the New recipe sheet.
+     5. K5, confirmations taller than the screen.
+     6. K6, no field in view in the sheet for editing a food (belongs to F-213).
+     7. K7, Protein and Carbs that overlap on Food. Check F-074 first.
+   - After the grader: critic round 4, the last one, in `docs/fix/critic/B-4.md`. It judges above all the grader's work since `B-3.md`. Red proofs: put back the old `src/` with `git restore --source=bebe082 -- src` (the code round 3 judged), run the tests of the new rows, then `git restore -- src`. The critic judges only: no change in `src/` or to a committed test. It must list at least five missed problems with proof, or say that none were found. Its grader follows, and then the Gate B line. Questions 14 and 15 are answered and say on what terms it can pass.
    - For a row that already exists, `backlog.mjs` keeps the `test` column as it is: after changing `causes.mjs`, edit that column in `backlog.md` by hand.
    - If the F-006 test in `e2e/account.spec.ts` fails again, read its entry in the run log first.
 3. A good order of work: run the new test and keep its output, make the fix, run the test again, and only then commit the test and the fix, one after the other. That way a wrong assertion is found before it is committed. Settle how the test is split up before that first run. To see old code again, commit first, then use `git restore --source=<hash> -- src` and undo it with `git restore -- src`. `git stash`, `sed -i` and calling `eslint` directly are denied (`npm run lint` works).
@@ -1212,9 +1230,9 @@ Only `measure --save` writes `docs/fix/baseline.json`; never edit it by hand. Te
 ```
 Phase: B (gates 0, L and A passed)
 Rows: 55 fixed / 0 red / 157 open / 1 wontfix (of 213), grouping approved and frozen
-This run: F-213 fixed (the sheet for editing a food had no room for its fields with large text on a phone on its side; 2 failing tests → 0)
-Baseline: no count changed
-CI: fully green on 623942d; on f7d15e3 checks and measure green, test:e2e still running; not run yet on this run's commits
-Next: critic round 3 of phase B (docs/fix/critic/B-3.md)
+This run: critic round 3 of phase B (docs/fix/critic/B-3.md): red proofs real, 7 missed problems, nothing fixed
+Baseline: not changed
+CI: fully green on f7d15e3 and bebe082; not run yet on this run's commit
+Next: the grader for round 3, starting with K1 as F-214 (the catalog searches that crash the screen without a connection)
 Blocked: none
 ```
