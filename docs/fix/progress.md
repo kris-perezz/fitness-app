@@ -1336,6 +1336,18 @@ Protection of main (2026-12-22): Kristian confirmed that GitHub requires a pull 
   - Seen, and left to F-171: `updateEntryQty` has no upper limit on the server, stored foods have no upper limits, `saveLabelFood` does not check its numbers, and `addEntry` takes an amount from 0.001 to 100,000 while the field only asks for more than 0.
   - Browser suite green in its two parts (333 and 127, sign-in counted in both), run on the final code. `measure` gave "baseline: ok, 0 lower". `npm test` 255 pass, type check and `check:ui` clean, lint 0 errors and 27 warnings, coverage and guard pass.
 
+- CI, read on 2026-12-24: 79904c7 (F-035) is fully green, `ci` included. On 88a203d (F-036 and F-037) `checks` and `measure` are green; `test:e2e` was still running when this was written, so it has to be read again.
+
+- F-038, search fields and Close in the add sheet (2026-12-24): both are 44 px targets now (test f360b60, fix 0a73aaf).
+  - `InputGroupInput` in `src/components/ui/input-group.tsx` is as tall as its group with the borders, so all five search fields were repaired in one place. They look the same as before.
+  - The weigh-in field was 48 px tall inside a border of 32 px, so it answered to taps outside of what is drawn. Its border is 48 px now, which makes that sheet 16 px taller.
+  - Close is the `icon-xl` button. Its cross sits 2 px further to the right than before, because the margin that would keep it in place is not on the spacing scale. The header is as tall as before.
+  - The grams field of an estimate is still 32 px tall; it belongs to F-198. Giving its group a height is enough now.
+  - Red proof in `docs/fix/red/F-038.txt`: all seven tests failed. One was corrected afterwards and failed again on the old button. What failed are the sizes, not the taps: Chrome moves a tap that just misses to the nearest control.
+  - Pictures in `docs/fix/shots/F-038/`: two before and three after the fix were looked at (weigh-in, Close, Foods).
+  - Not covered: the new header at 200% text by eye (the A11Y-06 count did not change), themes other than the system's, a real phone and Safari.
+  - Browser suite green in its two parts (340 and 127, sign-in counted in both), run on the final code. `measure --save` lowered INT-01 on foods, addsheet, foodsave, addingredient and exercisepicker to 0, and no count rose. `npm test` 255 pass, type check and `check:ui` clean, lint 0 errors and 27 warnings, coverage and guard pass.
+
 ## Gate lines
 
 GATE 0: AWAITING KRISTIAN 2026-12-22 Not every suite is green: four browser tests fail on two real app faults (question 5), and on GitHub a fifth failed by 0.1 ms (question 7). Everything else passed: coverage 825/825 mapped; baseline committed and matched on this PC and on GitHub; both scratch commits refused and reverted (docs/fix/red/gate0-guard.txt); guard, unit tests, lint, types and check:ui green on this PC and in CI run 51154902763 on 393cf8d. Kristian must confirm: (1) the backlog grouping, question 3; (2) how the four known failures count, question 5; (3) how to treat the frame-time test, question 7; (4) in GitHub settings, that main requires a pull request and blocks force pushes and deletion, leaving `ci` not required until it is green.
@@ -1374,14 +1386,16 @@ Run `node scripts/fix/coverage.mjs`. Stage the files, then run `node scripts/fix
 Gates 0, L, A and B have passed. Phase C is next. What Kristian decided for Gate A is in question 13, and the terms for Gate C are in question 16.
 
 1. **First, check CI on the newest pushed commit; steps below.** If a test is red there, repair that before any new row (section 8 of the plan).
-   - The last fully green commit is 1bd7980. The next to read are 79904c7 (F-035; only `test:e2e` was still running) and the last commit of F-036 (the docs commit after 3d35577). 66d3af2 is red only because the database could not start there; see the run log. The next free row id is F-227.
+   - The last fully green commit is 79904c7. The next to read are 88a203d (F-036; only `test:e2e` was still running) and the last commit of F-038 (the docs commit after 0a73aaf). 66d3af2 is red only because the database could not start there; see the run log. The next free row id is F-227.
 2. **Then phase C, one row per run, in the order of `backlog.md`** (section 7 of the plan).
-   - The 20 rows: F-033 to F-049, F-171, F-172 and F-198. F-033 to F-037 are done; the others are open and have no test yet.
-   - **Start here: F-038 (rules GYM-03 and INT-01, S2, 6 counts): search fields and the add sheet's Close button are 32 px tall.** The screens are foods, addsheet, foodsave, addingredient and exercisepicker. The goal is 44 px, as in the other target rows.
-     - The search fields: the box around them is already 44 px (`InputGroup className="h-11"` in `src/components/food-picker.tsx`, `food-shelf.tsx` and `exercise-picker.tsx`), but the input inside keeps the 32 px of `Input` (`h-8`). `measure` counts the input itself. Letting `InputGroupInput` in `src/components/ui/input-group.tsx` fill its group may repair all of them in one place.
-     - That place also holds the weigh-in field in `progress-home.tsx` and the grams field of an estimate in `add-sheet.tsx`; neither group sets a height, so both are drawn 32 px tall. The weigh-in's input asks for 48 px itself, so it passes the count although its border is lower; look at it again after a change there. The grams field belongs to F-198, with Back and "Vitamins and minerals" in the same sheet, so leave it to that row or do the two rows together.
-     - Close: the `size="icon"` button (32 px) in the header of `src/components/add-sheet.tsx`, with `-mr-2`. The registry button already has `icon-xl` (44 px). Keep the cross in line with the edge of the content, and the header no taller than needed.
-     - Tests: add them to `e2e/targets.spec.ts`, which has the F-024 tests to copy. `measure` counts INT-01: now foods 1, addsheet 2, foodsave 1, addingredient 1 and exercisepicker 1. Save the lower counts with `measure --save`.
+   - The 20 rows: F-033 to F-049, F-171, F-172 and F-198. F-033 to F-038 are done; the others are open and have no test yet.
+   - **Start here: F-039 (rules GYM-03, INT-01 and INT-02, S2, 4 counts): calendar days are 40 px and closer than 8 px, on Progress and Train.** First find out what is still wrong, because much of it may be repaired already.
+     - The days get their size from `CALENDAR_GRID` in `src/lib/ui.ts`: 44 px, or a seventh of the room where seven do not fit. The F-021 test in `e2e/calendar.spec.ts` already checks that a day (its table cell) is at least 44 px wide at 390 and 360 px, and 40 at 320. It does not check the button inside the cell, nor any height. On origin/main the size is 44 px too, so it is not known why the review saw 40.
+     - The 8 px: the review counts a pair as too close only when one of the two is under 44 px in that direction. Days of a full 44 px that touch each other therefore pass, and seven of them with 8 px between do not fit on a phone anyway.
+     - `measure` still counts INT-01 on progress (31) and train (10). Which targets those are was not looked up; the raw list is in `scripts/fix/measure/out/pages.json`. Progress also holds F-040 (weigh-in rows and pinned lift links).
+     - If a day is under 44 px somewhere, write a test for it and repair it as usual. If every day passes, no new test can fail first (R3): do not call the row `fixed` without a red proof. Try the test on older code (`git restore --source=<hash> -- src`, then `git restore -- src`); if it fails there, that is the red proof, and the commit that repaired it is the fix. If it fails nowhere, ask Kristian, as was done for F-025, and go on with F-040.
+     - 320 px stays at 40 px wide unless Kristian wants something else: seven days of 44 px do not fit there.
+     - Tests: `e2e/targets.spec.ts` has `open()` and the size checks of F-038 to reuse. Save lower counts with `measure --save`.
    - Phase C ends with its own critic rounds, at most four, and then the Gate C line. Write the phone checklist of section 10 as a list for Kristian (question 16), and add: turning a phone with its keyboard up in a sheet (F-221), and Enter in an ingredient's amount, which keeps the keyboard up (F-215), and opening the installed app in airplane mode, then Try again with the connection back (F-034), and a half-typed set after the phone has closed the app in the background (F-035), and a wrong amount in a sheet with the keyboard up, where the message has to be in sight (F-036).
    - A question only Kristian can answer goes under "Questions for Kristian"; leave that row open and go on with the next.
    - Phase B, for reference; all of it is done:
@@ -1465,10 +1479,10 @@ Only `measure --save` writes `docs/fix/baseline.json`; never edit it by hand. Te
 
 ```
 Phase: C (gates 0, L, A and B passed)
-Rows: 73 fixed / 0 red / 152 open / 1 wontfix (of 226), grouping approved and frozen
-This run: F-036 and F-037 fixed (fields say what is wrong with them, goals refuse impossible values; 14 → 0 and 1 → 0, 16 failing browser tests → 0)
-Baseline: unchanged; no count went up
-CI: fully green on 1bd7980; on 79904c7 test:e2e was still running; not run yet on this run's commits
-Next: F-038, search fields and the add sheet's Close button are 32 px tall
+Rows: 74 fixed / 0 red / 151 open / 1 wontfix (of 226), grouping approved and frozen
+This run: F-038 fixed (search fields and Close in the add sheet are 44 px; 6 → 0, 7 failing browser tests → 0)
+Baseline: INT-01 lower on five screens (6 → 0 in total); no count went up
+CI: fully green on 79904c7; on 88a203d test:e2e was still running; not run yet on this run's commits
+Next: F-039, calendar days are 40 px and closer than 8 px (check first what is still wrong)
 Blocked: none
 ```
