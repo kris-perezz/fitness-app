@@ -1306,6 +1306,20 @@ Protection of main (2026-12-22): Kristian confirmed that GitHub requires a pull 
   - Not covered: the Vercel preview, the installed app, a phone on its side, a wide screen, a screen reader, a real phone and Safari.
   - Browser suite green in its two parts (311 and 126, sign-in counted in both), run on the final code. `measure` gave "baseline: ok, 0 lower". `npm test` 252 pass, type check and `check:ui` clean, lint 0 errors and 27 warnings, coverage and guard pass.
 
+- CI, read on 2026-12-24: on 1bd7980 (the first with F-034) `checks` and `measure` are green; `test:e2e` was still running when this was written, so it has to be read again.
+
+- F-035, a half-typed set (2026-12-24): what is typed in the set form is now kept in the browser, so it comes back, with its form open, after a reload, a closed tab or leaving the workout (test 2eb011e, fix a3d0a45).
+  - The new `src/lib/set-draft.ts` keeps one draft per workout in `localStorage`. Where the browser refuses storage it is kept in memory, until the page is closed.
+  - A draft remembers what the server held when it was typed. If the set was changed, or a set was added elsewhere since, the draft is dropped, so it cannot be saved over the new values.
+  - It is cleared when the set is saved or deleted, by Cancel, when the session is finished, left with Done or deleted, and at sign-out or deleting the account.
+  - A save that failed uses the same draft, so its numbers survive a reload too. `SlotSection` no longer has its own `unsaved`.
+  - `useReturnFocusInline` in `src/lib/return-focus.ts` now takes the id of the button that opens the form, because nobody pressed it when the form reopens by itself. After Cancel the focus goes to that button.
+  - Changed behaviour: leaving a form without Cancel, for example by opening another one, keeps what was typed until something is typed in the other form.
+  - Red proof in `docs/fix/red/F-035.txt`: six of the seven tests failed; the seventh, blocked storage, is a guard. That run came before one correction to the warm-up check, which the file explains. The final tests were not run on the old code.
+  - `measure` does not count GYM-06 or RES-04, so "2 → 0" rests on the tests and the pictures in `docs/fix/shots/F-035/`; both "after" pictures and one "before" were looked at.
+  - Not covered: switching between lb and kg with a draft (the load is converted, by reading), clearing at account deletion and with Done, two tabs on one workout (the last one typed in wins), a phone that really closes the app, a screen reader and Safari. If a set was just sent when the page reloads, and the server stores it after the page was read, the form can come back for a set that is already stored.
+  - Browser suite green in its two parts (317 and 127, sign-in counted in both), run on the final code. `measure` gave "baseline: ok, 0 lower". `npm test` 252 pass, type check and `check:ui` clean, lint 0 errors, coverage and guard pass.
+
 ## Gate lines
 
 GATE 0: AWAITING KRISTIAN 2026-12-22 Not every suite is green: four browser tests fail on two real app faults (question 5), and on GitHub a fifth failed by 0.1 ms (question 7). Everything else passed: coverage 825/825 mapped; baseline committed and matched on this PC and on GitHub; both scratch commits refused and reverted (docs/fix/red/gate0-guard.txt); guard, unit tests, lint, types and check:ui green on this PC and in CI run 51154902763 on 393cf8d. Kristian must confirm: (1) the backlog grouping, question 3; (2) how the four known failures count, question 5; (3) how to treat the frame-time test, question 7; (4) in GitHub settings, that main requires a pull request and blocks force pushes and deletion, leaving `ci` not required until it is green.
@@ -1344,16 +1358,15 @@ Run `node scripts/fix/coverage.mjs`. Stage the files, then run `node scripts/fix
 Gates 0, L, A and B have passed. Phase C is next. What Kristian decided for Gate A is in question 13, and the terms for Gate C are in question 16.
 
 1. **First, check CI on the newest pushed commit; steps below.** If a test is red there, repair that before any new row (section 8 of the plan).
-   - The last fully green commit is d52ebb1. The next to read are the commits of F-034 (e238866, 45349cd and the docs commit after them; CI runs on the last one). 66d3af2 is red only because the database could not start there; see the run log. The next free row id is F-227.
+   - The last fully green commit is d52ebb1. The next to read are 1bd7980 (F-034; only `test:e2e` was still running) and the last commit of F-035 (the docs commit after a3d0a45). 66d3af2 is red only because the database could not start there; see the run log. The next free row id is F-227.
 2. **Then phase C, one row per run, in the order of `backlog.md`** (section 7 of the plan).
-   - The 20 rows: F-033 to F-049, F-171, F-172 and F-198. F-033 and F-034 are done; the others are open and have no test yet.
-   - **Start here: F-035 (rules GYM-06 and RES-04, S2, 2 counts): a half-typed set is lost on reload.** On a workout, a reload or a tab that the phone closed in the background loses what was typed in the set form, and the form is closed again.
-     - The code is in `src/components/train-screen.tsx`. `SetForm` keeps weight, reps, reps in reserve and warm-up in React state; `TrainScreen` keeps which form is open in `openForm` (a key per lift, or per lift and set when editing); `SlotSection` keeps `unsaved`. Nothing is stored in the browser today.
-     - A likely fix: keep the open form and its values in `localStorage` while typing, per workout. `sessionStorage` survives a reload, but check whether it survives a tab or an installed app that the phone closed. Restore after the first render, so that the server's page and the browser's agree. Storage can be blocked, so guard each access.
-     - Clear it when the set is saved, the form is cancelled, the set or lift is deleted, or the workout is finished or discarded. Also clear it at sign-out, or key it by something that belongs to the account, so that it never shows in another account. A draft must not come back over a set that was changed elsewhere, or for a set that no longer exists.
-     - A set that failed to save keeps its values today; it should also survive a reload. Test both openers (Add set and an existing set), a reload, a reload while offline followed by the connection coming back (F-034's page), and that nothing comes back after saving or cancelling.
-     - Tests that only type can go into `e2e/set-form.spec.ts` (first part of the suite); tests that save sets belong in `e2e/train.spec.ts` (second part).
-   - Phase C ends with its own critic rounds, at most four, and then the Gate C line. Write the phone checklist of section 10 as a list for Kristian (question 16), and add: turning a phone with its keyboard up in a sheet (F-221), and Enter in an ingredient's amount, which keeps the keyboard up (F-215), and opening the installed app in airplane mode, then Try again with the connection back (F-034).
+   - The 20 rows: F-033 to F-049, F-171, F-172 and F-198. F-033 to F-035 are done; the others are open and have no test yet.
+   - **Start here: F-036 (rules FRM-04 and USA-09, S2, 14 counts): no field shows an error beside it.** The screens are recipe, goals, workout, addsheet, entrydrawer, foodsave, newrecipe, addingredient and weighin.
+     - What the review found: an impossible value only switches the button off without saying why (Add in the amount step, Save in the entry detail, Save food, Create a recipe, Add ingredient, Save a weigh-in), and errors from the server or the estimator are pop-ups that go away. An ingredient's amount that is blank, 0, negative or not a number silently goes back to the old one. The workout part is done since F-019: its test already covers the set form, so say so in the row.
+     - What to copy: the set form in `src/components/train-screen.tsx` shows `FieldError` under the row, with `aria-invalid` and `aria-describedby` on the field, and `setFaults` in `src/lib/training.ts` holds the limits with unit tests. The other fields need the same, in as few shared places as possible.
+     - Where the pop-ups are: search `src/components` for `toast.error`. Only errors about something typed belong beside a field; a failed delete or a lost connection can stay a pop-up. The server's limits are in `src/app/actions.ts`; reuse its wording. Do not say that a field is wrong before anything was typed in it.
+     - Neighbouring rows, kept apart: F-037 is the goal fields' limits, and F-171 checks all other limits against the server. F-036 is about showing the error. The row is large: if it does not fit one run, do the entry detail, the amount step and the ingredient's amount first, leave the row open and write down what is left.
+   - Phase C ends with its own critic rounds, at most four, and then the Gate C line. Write the phone checklist of section 10 as a list for Kristian (question 16), and add: turning a phone with its keyboard up in a sheet (F-221), and Enter in an ingredient's amount, which keeps the keyboard up (F-215), and opening the installed app in airplane mode, then Try again with the connection back (F-034), and a half-typed set after the phone has closed the app in the background (F-035).
    - A question only Kristian can answer goes under "Questions for Kristian"; leave that row open and go on with the next.
    - Phase B, for reference; all of it is done:
    - F-017 to F-024 and F-026 to F-032 are fixed. F-025 is not a fault of the app and is closed as `wontfix` (question 14).
@@ -1436,10 +1449,10 @@ Only `measure --save` writes `docs/fix/baseline.json`; never edit it by hand. Te
 
 ```
 Phase: C (gates 0, L, A and B passed)
-Rows: 70 fixed / 0 red / 155 open / 1 wontfix (of 226), grouping approved and frozen
-This run: F-034 fixed (a page opened offline shows a page of the app with Try again; 3 → 0, 13 failing tests → 0)
+Rows: 71 fixed / 0 red / 154 open / 1 wontfix (of 226), grouping approved and frozen
+This run: F-035 fixed (a half-typed set survives a reload; 2 → 0, 6 failing tests → 0)
 Baseline: unchanged; no count went up
-CI: fully green on d52ebb1; not run yet on this run's commits
-Next: F-035, a half-typed set is lost on reload
+CI: fully green on d52ebb1; on 1bd7980 test:e2e was still running; not run yet on this run's commits
+Next: F-036, no field shows an error beside it
 Blocked: none
 ```
