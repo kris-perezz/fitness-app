@@ -1,0 +1,48 @@
+node scripts/fix/shots.mjs F-214 before offline -g F-214 --reporter=line
+
+Run on the app of 2bbe3bc, before the fix. Shortened by hand: code frames, call logs and trace paths are left out.
+
+1) [phone] e2e\offline.spec.ts:9:9 F-214 without a connection, Search Health Canada keeps addsheet open and can be tried again
+    Error: the sheet
+    expect(locator).toBeVisible() failed
+    Locator: getByRole('dialog', { name: /^Add to/ })
+    Expected: visible
+    Error: element(s) not found
+
+2) [phone] e2e\offline.spec.ts:9:9 F-214 without a connection, Search Open Food Facts keeps addsheet open and can be tried again
+    Error: the sheet
+    expect(locator).toBeVisible() failed
+    Locator: getByRole('dialog', { name: /^Add to/ })
+    Expected: visible
+    Error: element(s) not found
+
+3) [phone] e2e\offline.spec.ts:9:9 F-214 without a connection, Search Health Canada keeps foodsave open and can be tried again
+    Error: the sheet
+    expect(locator).toBeVisible() failed
+    Locator: getByRole('dialog', { name: 'Save a food' })
+    Expected: visible
+    Error: element(s) not found
+
+4) [phone] e2e\offline.spec.ts:9:9 F-214 without a connection, Search Open Food Facts keeps foodsave open and can be tried again
+    Error: the sheet
+    expect(locator).toBeVisible() failed
+    Locator: getByRole('dialog', { name: 'Save a food' })
+    Expected: visible
+    Error: element(s) not found
+
+5) [phone] e2e\offline.spec.ts:9:9 F-214 without a connection, Search Health Canada keeps addingredient open and can be tried again
+    Error: the sheet
+    expect(locator).toBeVisible() failed
+    Locator: getByRole('dialog', { name: 'Add ingredient' })
+    Expected: visible
+    Error: element(s) not found
+
+6) [phone] e2e\offline.spec.ts:9:9 F-214 without a connection, Search Open Food Facts keeps addingredient open and can be tried again
+    Error: the sheet
+    expect(locator).toBeVisible() failed
+    Locator: getByRole('dialog', { name: 'Add ingredient' })
+    Expected: visible
+    Error: element(s) not found
+
+  6 failed
+  1 passed (1.6m)   (the one that passed is the sign-in)
