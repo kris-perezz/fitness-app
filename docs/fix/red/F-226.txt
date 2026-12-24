@@ -1,0 +1,29 @@
+node scripts/fix/shots.mjs F-226 before large-text -g F-226
+
+Run on the app of 7acebd2, before the fix. Only what was found is kept; code frames and call logs are left out.
+
+Running 2 tests using 1 worker
+
+  ok 1 [setup] e2e\auth.setup.ts sign in and set targets (1.4s)
+  x  2 [phone] e2e\large-text.spec.ts without the zoom of a phone F-226 Vitamins and minerals shows in full after a label has been read (29.5s)
+
+    Error: 200% text at 360 px
+    -   "slides": 0,
+    +   "slides": 17,
+
+    Error: 200% text at 360 px: the whole button
+    Expected: in viewport
+    Received: viewport ratio 0.9990301728248596
+
+    Error: 200% text at 320 px
+    -   "offScreen": false,
+    -   "slides": 0,
+    +   "offScreen": true,
+    +   "slides": 57,
+
+    Error: 200% text at 320 px: the whole button
+    Expected: in viewport
+    Received: viewport ratio 0.9014917016029358
+
+  1 failed
+  1 passed (40.7s)

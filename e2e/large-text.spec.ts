@@ -1,6 +1,7 @@
 import { test, expect, type Locator, type Page } from "./test";
 import { OVERLAYS } from "../scripts/fix/measure/overlays.mjs";
 import { SCREENS } from "../scripts/fix/measure/screens.mjs";
+import { answerLabel, upload } from "./label";
 import { shot } from "./shots";
 
 // As on a phone, where no scrollbar takes room from the page.
@@ -1105,4 +1106,51 @@ test("F-223 the items of an estimate show their whole name beside their weight",
     expect.soft(faults, state).toEqual([]);
     await shot(page, `describe-${percent}-${width}`, sheet.getByLabel("Grams of Pan-fried chicken with sauce"));
   }
+});
+
+/** Whether a button is past the screen or its text past the button, and how far the step around it slides sideways. */
+function faultsInDisclosure(button: Element) {
+  const box = button.getBoundingClientRect();
+  const range = document.createRange();
+  range.selectNodeContents(button);
+  const lines = [...range.getClientRects()].filter(({ width }) => width > 0);
+  let step = button.parentElement!;
+  while (getComputedStyle(step).overflowY === "visible") step = step.parentElement!;
+  return {
+    offScreen: box.left < 0 || box.right > document.documentElement.clientWidth,
+    cut: lines.some(
+      (line) =>
+        line.left < box.left - 1 || line.right > box.right + 1 || line.top < box.top - 1 || line.bottom > box.bottom + 1,
+    ),
+    slides: step.scrollWidth - step.clientWidth,
+  };
+}
+
+test.describe("without the zoom of a phone", () => {
+  // It zooms out when the page behind the sheet is too wide, which would give the sheet more room.
+  test.use({ isMobile: false });
+
+  // Save food is never pressed, so the test data stays as it is.
+  test("F-226 Vitamins and minerals shows in full after a label has been read", async ({ page }) => {
+    await answerLabel(page);
+    await open(page, "log");
+    for (const target of OVERLAYS.addsheet.press) await target(page).click();
+    const sheet = OVERLAYS.addsheet.area(page);
+    await sheet.getByRole("button", { name: "Label", exact: true }).click();
+    await upload(page, sheet, "tap");
+    const more = sheet.getByRole("button", { name: "Vitamins and minerals" });
+    await more.waitFor();
+
+    for (const [width, percent] of [[390, 100], [360, 100], [320, 100], [390, 200], [360, 200], [320, 200]]) {
+      const state = `${percent}% text at ${width} px`;
+      await page.setViewportSize({ width, height: 844 });
+      await textSize(page, percent);
+      await page.waitForTimeout(600);
+      await more.scrollIntoViewIfNeeded();
+      await shot(page, `label-${percent}-${width}`, more);
+      expect.soft(await more.evaluate(faultsInDisclosure), state).toEqual({ offScreen: false, cut: false, slides: 0 });
+      await expect.soft(more, `${state}: the whole button`).toBeInViewport({ ratio: 1 });
+      if (percent === 100) expect.soft((await more.boundingBox())!.height, `${state}: height`).toBe(28);
+    }
+  });
 });
