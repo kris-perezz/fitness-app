@@ -19,7 +19,7 @@ export default function NotFound() {
           <EmptyDescription>It may have been deleted.</EmptyDescription>
         </EmptyHeader>
         <EmptyContent>
-          <Button asChild>
+          <Button className="h-11" asChild>
             <Link href="/log">Go to Food</Link>
           </Button>
         </EmptyContent>
