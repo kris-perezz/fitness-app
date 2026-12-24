@@ -1,0 +1,46 @@
+node scripts/fix/shots.mjs F-221 before sheets large-text -g F-221
+
+Run on the app of 813ebde, before the fix. Only what was found is kept; call logs and code frames are left out.
+The screen cut the middle of the output, so the messages of the tests 4, 6 and 7 are not listed here.
+
+Running 10 tests using 1 worker
+
+  ok  1 [setup] e2e\auth.setup.ts sign in and set targets (1.5s)
+  ok  2 [phone] e2e\large-text.spec.ts F-221 the lists in Create an exercise stay on screen at 200% text when opened on a phone on its side (4.0s)
+  x   3 [phone] e2e\sheets.spec.ts F-221 turning the phone keeps what was typed in the food search (13.2s)
+  x   4 [phone] e2e\sheets.spec.ts F-221 turning the phone keeps what was typed in the amount of a food (14.6s)
+  x   5 [phone] e2e\sheets.spec.ts F-221 turning the phone keeps what was typed in Describe (26.9s)
+  x   6 [phone] e2e\sheets.spec.ts F-221 turning the phone keeps what was typed in Create an exercise (14.8s)
+  x   7 [phone] e2e\sheets.spec.ts F-221 turning the phone keeps what was typed in the sheet for editing a food (15.3s)
+  ok  8 [phone] e2e\sheets.spec.ts F-221 turning the phone keeps what was typed in New recipe (9.0s)
+  ok  9 [phone] e2e\sheets.spec.ts F-221 turning the phone keeps what was typed in the weigh-in (9.3s)
+  ok 10 [phone] e2e\sheets.spec.ts F-221 a sheet opened after the phone was turned takes the shape for that side (4.1s)
+
+  1) F-221 turning the phone keeps what was typed in the food search
+    Error: opened upright, turned
+      Locator:  getByRole('dialog').getByPlaceholder('Search for a food')
+      Expected: "chicken"
+      Received: ""
+    Error: opened upright, turned back
+      Expected: "chicken"
+      Received: ""
+    Error: opened on its side, turned
+      Expected: "chicken"
+      Received: ""
+    [cut by the screen]
+  F-221 turning the phone keeps what was typed in Describe
+    Error: opened upright, turned back: the field in use
+      Locator:  getByRole('dialog').getByLabel('Calories')
+      Expected: focused
+      Received: inactive
+    Error: opened on its side, turned
+      Locator:  getByRole('dialog').getByLabel('Name')
+      Expected: "Stew"
+      Received: ""
+    Error: opened on its side, turned
+      Locator:  getByRole('dialog').getByLabel('Description')
+      Expected: "Three bowls"
+      Received: ""
+    [cut by the screen]
+
+The four tests that passed are guards: New recipe and the weigh-in keep their text outside the sheet.

@@ -245,6 +245,30 @@ for (const [width, height] of [[667, 375], [740, 360], [844, 390]]) {
   });
 }
 
+test("F-221 the lists in Create an exercise stay on screen at 200% text when opened on a phone on its side", async ({ page }) => {
+  await page.setViewportSize({ width: 844, height: 390 });
+  await open(page, "workout");
+  await textSize(page, 200);
+  await page.getByRole("button", { name: "Add exercise" }).click();
+  await page.getByRole("button", { name: "Create an exercise" }).dispatchEvent("click");
+  const fields = page.getByRole("combobox");
+  await expect(fields).toHaveCount(2);
+  await page.waitForTimeout(700);
+  for (const [index, name] of ["muscle-group", "equipment"].entries()) {
+    await fields.nth(index).tap();
+    const list = page.getByRole("listbox");
+    await list.waitFor();
+    // The list grows as it opens.
+    await page.waitForTimeout(300);
+    await shot(page, `${name}-modal`);
+    const { shown, onScreen } = await list.evaluate(optionsInView);
+    expect.soft(onScreen, `${name}: the list is on screen`).toBe(true);
+    expect.soft(shown.length, `${name}: whole options at once`).toBeGreaterThanOrEqual(3);
+    await page.keyboard.press("Escape");
+    await list.waitFor({ state: "hidden" });
+  }
+});
+
 test("F-206 the Muscle group list follows the finger at 200% text on a phone on its side", async ({ page }) => {
   await open(page, "workout");
   await page.getByRole("button", { name: "Add exercise" }).click();
