@@ -504,11 +504,18 @@
   position: sticky;
   bottom: min(0px, calc((100dvh - 20rem) * 999));
   z-index: 10;
+  /* In px because rem would also match an upright phone with large text. */
+  @media (max-height: 450px) {
+    position: static;
+  }
 }
 
 /* Keeps a focused field out from under those buttons. */
 @utility sheet-scroll {
   scroll-padding-bottom: clamp(0px, calc((100dvh - 20rem) * 999), 8rem);
+  @media (max-height: 450px) {
+    scroll-padding-bottom: 0px;
+  }
 }
 
 @layer base {
