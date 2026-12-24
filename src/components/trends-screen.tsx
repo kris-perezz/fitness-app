@@ -246,7 +246,7 @@ function DayChart({
   const notes = [
     average !== null && `Daily average ${average.toLocaleString()} ${dataKey === "kcal" ? "cal" : "g"}`,
     goalValues.some((v) => v !== null) && "Dashed line is your goal",
-    values[values.length - 1] !== null && "Lighter bar is today so far",
+    values[values.length - 1] !== null && "Outlined bar is today so far",
   ].filter(Boolean);
 
   return (

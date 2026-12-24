@@ -47,10 +47,15 @@ export function DayBars({
           // pager on Train, nothing here swaps underneath it.
           isAnimationActive={false}
         >
-          {/* The window ends today, so the last bar is the unfinished day. */}
-          {points.map((p, i) => (
-            <Cell key={p.date} fillOpacity={i === points.length - 1 ? 0.45 : 1} />
-          ))}
+          {/* The window ends today, so the last bar is the unfinished day. Hollow, not
+              faded, because a faded bar looks lighter in one theme and darker in another. */}
+          {points.map((p, i) =>
+            i === points.length - 1 ? (
+              <Cell key={p.date} fill="none" stroke={`var(--color-${dataKey})`} strokeWidth={1.5} />
+            ) : (
+              <Cell key={p.date} />
+            ),
+          )}
         </Bar>
         {/* Neutral and dashed, never red on the wrong side of it (S79
             rule 5 / S70). The line states where the target is; it does
