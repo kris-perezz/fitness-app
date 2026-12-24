@@ -134,6 +134,23 @@ function showFocused(event: React.FocusEvent<HTMLElement>) {
   else if (below > 0) box.scrollTop += Math.min(below, -above)
 }
 
+/** Radix takes Shift+Tab from the first control round to the last, but not from the sheet itself or
+ * from a button in a leading ToggleGroup, whose group counts as the first. The focus would stay put. */
+function goRoundBackwards(event: React.KeyboardEvent<HTMLElement>) {
+  if (event.key !== "Tab" || !event.shiftKey || event.altKey || event.ctrlKey || event.metaKey) return
+  const sheet = event.currentTarget
+  const target = event.target as HTMLElement
+  // React also passes on keys from a menu or confirmation opened from the sheet.
+  if (!sheet.contains(target)) return
+  const stops = [...sheet.querySelectorAll<HTMLElement>("*")].filter(
+    (el) => el.tabIndex >= 0 && !el.matches(":disabled") && el.getClientRects().length > 0
+  )
+  const inFirstGroup = stops[0]?.matches("[data-slot=toggle-group]") && stops[0].contains(target)
+  if (stops.length === 0 || (target !== sheet && !inFirstGroup)) return
+  event.preventDefault()
+  stops[stops.length - 1].focus({ preventScroll: true })
+}
+
 /**
  * `snapped` is set by callers that pass `snapPoints` to <Drawer>. Vaul then
  * controls the height, so the fixed max-height has to come off or the sheet
@@ -163,6 +180,7 @@ function DrawerContent({
             className
           )}
           onFocus={showFocused}
+          onKeyDown={goRoundBackwards}
           onCloseAutoFocus={returnFocus}
           {...props}
           onInteractOutside={(event) => {
@@ -193,6 +211,7 @@ function DrawerContent({
         // so that no keyboard pops up, which also leaves Tab on the page behind.
         onOpenAutoFocus={(event) => (event.currentTarget as HTMLElement).focus({ preventScroll: true })}
         onFocus={showFocused}
+        onKeyDown={goRoundBackwards}
         onCloseAutoFocus={returnFocus}
         {...props}
       >
