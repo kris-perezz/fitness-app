@@ -1143,6 +1143,18 @@ Protection of main (2026-12-22): Kristian confirmed that GitHub requires a pull 
   - One use of `px-5` fell away, so `docs/fix/off-scale.json` shrank from 16 to 15 for that file.
   - Browser suite green in its two parts (246 and 117, sign-in counted in both), run on the final code. `measure` gave "baseline: ok, 0 lower". `npm test` 252 pass, type check and `check:ui` clean, lint 0 errors and 27 warnings, coverage and guard pass.
 
+- CI on 3179462, read again (2026-12-24): fully green, `ci` included. On 65720fd (the first with F-215) `checks` and `measure` are green; `test:e2e` was still running when this was written, so it has to be read again.
+
+- F-216, the buttons of the set form at large text, K3 of critic round B-3 (2026-12-24): Add set shows in full, and nothing in the form slides sideways (test a6abffa, fix f7a76ac).
+  - Cancel and the main button now stand below each other at full width when the form is narrower than 16rem, which large text causes. At 100% text nothing changes at 390 and 360 px. The change is in `src/components/train-screen.tsx` only.
+  - The form for changing a set had the same fault, which the critic did not name: at 200% text it pushed the whole set table sideways, by 18 px at 390 px and 45 at 360. It is fixed by the same change.
+  - The limit of 16rem also stacks the buttons at 150% text on 390 px, where they still fitted side by side.
+  - The test covers both forms at 390 and 360 px with 100, 150 and 200% text, and at 412 px with 200%. Red proof in `docs/fix/red/F-216.txt`: both tests failed. The sizes that passed before are only guards.
+  - Counts: A11Y-06 on `setform` fell from 1 to 0. None up. F-042 (phase C) no longer names this fault in its title; its small targets stay open.
+  - Pictures in `docs/fix/shots/F-216/`; two before and four after the fix were looked at.
+  - Not covered: widths under 360 px, phones on their side, text sizes other than those three, themes other than the system's, a real phone and Safari. For a critic: in the form for changing a set at 200% and 360 px, the delete button stands alone on its own row.
+  - Browser suite green in its two parts (248 and 117, sign-in counted in both), run on the final code. `npm test` 252 pass, type check and `check:ui` clean, lint 0 errors and 27 warnings, coverage and guard pass.
+
 ## Gate lines
 
 GATE 0: AWAITING KRISTIAN 2026-12-22 Not every suite is green: four browser tests fail on two real app faults (question 5), and on GitHub a fifth failed by 0.1 ms (question 7). Everything else passed: coverage 825/825 mapped; baseline committed and matched on this PC and on GitHub; both scratch commits refused and reverted (docs/fix/red/gate0-guard.txt); guard, unit tests, lint, types and check:ui green on this PC and in CI run 51154902763 on 393cf8d. Kristian must confirm: (1) the backlog grouping, question 3; (2) how the four known failures count, question 5; (3) how to treat the frame-time test, question 7; (4) in GitHub settings, that main requires a pull request and blocks force pushes and deletion, leaving `ci` not required until it is green.
@@ -1179,7 +1191,7 @@ Run `node scripts/fix/coverage.mjs`. Stage the files, then run `node scripts/fix
 Gates 0, L and A have passed. Phase B is next. What Kristian decided for Gate A is in question 13.
 
 1. **First, check CI on the newest pushed commit; steps below.** If a test is red there, repair that before any new row (section 8 of the plan).
-   - The last fully green commit is 2bbe3bc. On 3179462 only `test:e2e` was still running. The next free row id is F-216.
+   - The last fully green commit is 3179462. On 65720fd only `test:e2e` was still running. The next free row id is F-217.
 2. **Then the phase B critic rounds.**
    - F-017 to F-024 and F-026 to F-032 are fixed. F-025 is not a fault of the app and is closed as `wontfix` (question 14).
    - Done: critic round 1, in `docs/fix/critic/B-1.md`.
@@ -1203,8 +1215,8 @@ Gates 0, L and A have passed. Phase B is next. What Kristian decided for Gate A 
    - **Start here: the grader for round 3, K1 to K7.** One cause per run, test first. Section F of `B-3.md` says where each fault sits and what to test. New rows go into `scripts/fix/causes.mjs` with the source `critic B-3`, phase B, followed by `node scripts/fix/backlog.mjs`.
      1. Done: K1, the catalog searches that crash the screen without a connection (F-214).
      2. Done: K2, the amount of an ingredient and the food search (F-215).
-     3. **Next: K3 (F-216)**, Add set in the set form is cut off by its card at large text. The form is the `<form` in `src/components/train-screen.tsx`, with Cancel and the main button at its end. At 200% text the button ends 108 px past the form at 390 px, 136 at 360 and 90 at 412; at 150% it is 26 px at 360 and none at 390. Scrolling it into view slides the form sideways and hides Cancel and the labels. Let the buttons wrap or stack when the form is narrow for its text, as its fields already do. Put the test beside the F-017 test, or in `e2e/large-text.spec.ts`: 390, 360 and 412 px at 200% and 360 at 150%, every button of the form fully in view, and nothing in the form that scrolls sideways. Try the form for editing a set too (`onCancel` with Save), which is the same component. A11Y-06 on `setform` is 1 in the baseline because of this and should fall to 0: then run `measure --save`, which writes the lower count.
-     4. K4, Create in the New recipe sheet.
+     3. Done: K3, the buttons of the set form (F-216).
+     4. **Next: K4 (F-217)**, Create in the New recipe sheet cannot be reached with large text on a phone on its side. The sheet is at the end of `src/components/recipe-list.tsx` and does not scroll. At 200% text the button starts below the screen at 740 × 360 and 667 × 375, and 55 of its 88 px show at 844 × 390; at 150% 52 of 66 px show at 740 × 360. The weigh-in sheet in `src/components/progress-home.tsx` solves the same fault with one box that scrolls (`min-h-0 overflow-y-auto overscroll-contain`) around everything in `DrawerContent`. The critic would rather have `DrawerContent` in `src/components/ui/drawer.tsx` do it for every sheet that is as tall as its content; check first that this does not put a second scrolling box around "Which day?" (F-203), the food editor (F-213) and the entry sheet. Add `newrecipe` to the F-208 list in `e2e/large-text.spec.ts` or, better, write an F-217 test with the same helper `neverInFull`, at the three sizes with 200% and 740 × 360 with 150%. Type a name first, because Create is off without one. Do not press it: that saves a recipe.
      5. K5, confirmations taller than the screen.
      6. K6, no field in view in the sheet for editing a food (belongs to F-213).
      7. K7, Protein and Carbs that overlap on Food. Check F-074 first.
@@ -1253,10 +1265,10 @@ Only `measure --save` writes `docs/fix/baseline.json`; never edit it by hand. Te
 
 ```
 Phase: B (gates 0, L and A passed)
-Rows: 57 fixed / 0 red / 157 open / 1 wontfix (of 215), grouping approved and frozen
-This run: F-215 fixed (K2, the amount of an ingredient and the food search: 9 failing tests → 0)
-Baseline: not changed; no count went up
-CI: fully green on 2bbe3bc; on 3179462 checks and measure green, test:e2e still running; not run yet on this run's commits
-Next: K3 of critic round 3 as F-216 (Add set cut off at large text)
+Rows: 58 fixed / 0 red / 157 open / 1 wontfix (of 216), grouping approved and frozen
+This run: F-216 fixed (K3, the buttons of the set form at large text: A11Y-06 on setform 1 → 0)
+Baseline: 1 count lower; no count went up
+CI: fully green on 3179462; on 65720fd checks and measure green, test:e2e still running; not run yet on this run's commits
+Next: K4 of critic round 3 as F-217 (Create in the New recipe sheet out of reach at large text)
 Blocked: none
 ```
