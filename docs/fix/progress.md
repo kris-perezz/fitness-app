@@ -966,6 +966,16 @@ Protection of main (2026-12-22): Kristian confirmed that GitHub requires a pull 
   - F-204 has not been seen green on GitHub yet; the first CI run with 458e9d1 has to show it.
   - Browser suite green in its two parts (187 and 104, sign-in counted in both), run on the final code. `measure` gave "baseline: ok, 0 lower". `npm test` 252 pass, type check and `check:ui` clean, lint 0 errors and the same 27 warnings, coverage and guard pass.
 
+- F-031 again, the cooked weight on a recipe, H8 of critic round B-1 (2026-12-24): Servings and Cooked weight now stand below each other when their card is narrower than 16rem, which large text causes (test aec9fa2, fix 2536658). That was the last one for the grader of round 1.
+  - The change is in `src/components/recipe-editor.tsx` only, done the same way as the totals below it. At normal text size the two fields stay side by side at 390 and 360 px.
+  - Red proof in `docs/fix/red/F-031-fields.txt`: 10 px of the cooked weight were out of sight at 360 px and 200% text. The other three sizes passed on the old code too, so they are only a guard. `measure` looks at 390 px and did not see this.
+  - New pictures `recipe-fields-*.png` in `docs/fix/shots/F-031/`; the two at 360 px after the fix were looked at. The two `recipe-top-200-*.png` in `after/` were taken again.
+  - Profile's cut macro figures are now named in the title of F-075 (phase D) and are not fixed.
+  - Not covered: a weight longer than four digits, the page at 320 px (by calculation the two fields still fit side by side there at normal size), and themes other than the system's.
+  - Browser suite green in its two parts (188 and 104, sign-in counted in both), run on the final code. `measure` gave "baseline: ok, 0 lower". `npm test` 252 pass, type check and `check:ui` clean, lint 0 errors and the same 27 warnings, coverage and guard pass.
+
+- CI on 1922ea9 (2026-12-24, run 51552718573, the first with F-206): `checks` and `measure` green; `test:e2e` was still running when this was written, so whether F-204 is green on GitHub has to be read again.
+
 ## Gate lines
 
 GATE 0: AWAITING KRISTIAN 2026-12-22 Not every suite is green: four browser tests fail on two real app faults (question 5), and on GitHub a fifth failed by 0.1 ms (question 7). Everything else passed: coverage 825/825 mapped; baseline committed and matched on this PC and on GitHub; both scratch commits refused and reverted (docs/fix/red/gate0-guard.txt); guard, unit tests, lint, types and check:ui green on this PC and in CI run 51154902763 on 393cf8d. Kristian must confirm: (1) the backlog grouping, question 3; (2) how the four known failures count, question 5; (3) how to treat the frame-time test, question 7; (4) in GitHub settings, that main requires a pull request and blocks force pushes and deletion, leaving `ci` not required until it is green.
@@ -1001,19 +1011,19 @@ Run `node scripts/fix/coverage.mjs`. Stage the files, then run `node scripts/fix
 
 Gates 0, L and A have passed. Phase B is next. What Kristian decided for Gate A is in question 13.
 
-1. **First, check that CI is green on the newest pushed commit (steps below).** It is the first with F-206, which should turn F-204 at 740 × 360 green on GitHub.
+1. **First, check CI on 1922ea9 (steps below), and on the newest pushed commit if it has finished.** 1922ea9 is the first with F-206, which should turn F-204 at 740 × 360 green on GitHub.
    - If F-204 or F-206 is still red there, repair that before any new row (section 8 of the plan). Read the F-206 entry in the run log. To see each step of the list, log its scroll positions in a scratch spec (`e2e/zz-*.spec.ts` is gitignored) with a slowed browser (`Emulation.setCPUThrottlingRate` over CDP, rate 8). Do not raise a timeout, loosen the assertions or drop a size (R1).
    - The last fully green commit is ff087e7. The next free row id is F-207.
 2. **Then the phase B critic rounds.**
    - F-017 to F-024 and F-026 to F-032 are fixed. F-025 is not a fault of the app and waits for question 14: skip it, and do not look for a fix.
    - Done: critic round 1, in `docs/fix/critic/B-1.md`.
-   - **Next is the grader for round 1.** Read sections C and F of `B-1.md` first. Fix one cause per run, test first, in this order, and note here which are done:
+   - Done: the grader for round 1, H1 to H8:
      1. Done: H1 to H4, the lost keyboard focus (F-202).
      2. Done: H5, "Which day?" (F-203).
         Done: H6, the lists in Create an exercise (F-204).
      3. Done: H7, the notes on Trends (F-205).
-     4. **Next, the last one:** H8, the cooked weight on a recipe at 360 px and 200% text, under F-031. The figure "1320" is 77 px wide in 67 px of room. The field is `recipe_cooked` in `src/components/recipe-editor.tsx`, line 220; Servings and Cooked weight share a `grid-cols-2` at line 195, which stays two columns at any text size. One idea, not tried: let the two fields go below each other when the text is large, for example with columns that have a minimum width in rem. Add a new F-031 test to `e2e/large-text.spec.ts` that asks, at 390 and 360 px and at 100% and 200% text, that no field in that card is narrower than its figure; the F-017 test at the end of that file compares `scrollWidth` with `clientWidth` for the same purpose. Add the test's name to the `test` column of F-031. In the same run, name Profile's cut macro fields in the title of F-075 in `causes.mjs` (phase D, not fixed now) and check that `backlog.mjs` takes the new title over.
-   - Then critic round 2, written to `docs/fix/critic/B-2.md`, with `B-1.md` as the model. The critic judges only: no change in `src/` or to a committed test. It must list at least five missed problems with proof, or say that none were found, which ends the rounds early. At most four rounds. After the rounds comes the Gate B line. It needs Kristian's answers to question 14 (F-025) and question 15 (the repros on the Vercel preview). Do not write FAIL only because those answers are missing.
+     4. Done: H8, the cooked weight on a recipe (F-031). Profile's part of it is phase D (F-075).
+   - **Next is critic round 2.** Judge above all the grader's work since `B-1.md`: F-202 to F-206 and the second fix of F-031, with their entries in the run log, where some points are left to a critic. Red proofs: put back the old `src/` with `git restore --source=ba15059 -- src` (the commit of round 1), run the tests of those rows, then `git restore -- src`. It is written to `docs/fix/critic/B-2.md`, with `B-1.md` as the model. The critic judges only: no change in `src/` or to a committed test. It must list at least five missed problems with proof, or say that none were found, which ends the rounds early. At most four rounds. After the rounds comes the Gate B line. It needs Kristian's answers to question 14 (F-025) and question 15 (the repros on the Vercel preview). Do not write FAIL only because those answers are missing.
    - For a row that already exists, `backlog.mjs` keeps the `test` column as it is: after changing `causes.mjs`, edit that column in `backlog.md` by hand.
    - If the F-006 test in `e2e/account.spec.ts` fails again, read its entry in the run log first.
 3. A good order of work: run the new test and keep its output, make the fix, run the test again, and only then commit the test and the fix, one after the other. That way a wrong assertion is found before it is committed. Settle how the test is split up before that first run. To see old code again, commit first, then use `git restore --source=<hash> -- src` and undo it with `git restore -- src`. `git stash`, `sed -i` and calling `eslint` directly are denied (`npm run lint` works).
@@ -1059,9 +1069,9 @@ Only `measure --save` writes `docs/fix/baseline.json`; never edit it by hand. Te
 ```
 Phase: B (gates 0, L and A passed)
 Rows: 48 fixed / 0 red / 158 open / 0 wontfix (of 206), grouping approved and frozen
-This run: F-206 fixed (the Muscle group list sprang back under a finger, which made F-204 fail on GitHub; failing tests 1 → 0)
+This run: H8 of critic round B-1 fixed under F-031 (cooked weight cut at 360 px and 200% text, 10 px out of sight → 0); no row changed status
 Baseline: no count changed
-CI: 0e484c1 red on one test, F-204 at 740 × 360, the fault F-206 repairs; not run yet on this run's commits
-Next: check that CI is green with F-206, then H8 (the cooked weight on a recipe), then critic round 2
+CI: 1922ea9 (the first with F-206) has checks and measure green, test:e2e still running; not run yet on this run's commits
+Next: check that CI is green with F-206, then critic round 2 for phase B
 Blocked: Gate B, until Kristian answers questions 14 (F-025) and 15 (the repros on the Vercel preview). The critic rounds can go on
 ```
