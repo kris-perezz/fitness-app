@@ -1037,6 +1037,19 @@ Protection of main (2026-12-22): Kristian confirmed that GitHub requires a pull 
   - Browser suite green in its two parts (209 and 110, sign-in counted in both), run on the final code. `npm test` 252 pass, type check and `check:ui` clean, lint 0 errors and the same 27 warnings, coverage and guard pass.
   - A test's name may not hold `"` or `||`: both break the backlog table and coverage.
 
+- CI on a166437 (the first with F-209) and on 0357301 (the first with F-210), read on 2026-12-24: both fully green, `ci` included.
+
+- F-211, Tab in a sheet on a phone on its side, J6 of critic round B-2 (2026-12-24): when Tab goes around a sheet, the sheet now scrolls to the control that gets the focus (test 5b08711, fix d5b180e).
+  - Cause, read in the code of Radix: at the last control it moves the focus to the first one, or back, and tells the browser not to scroll.
+  - The add sheet and the exercise picker had the same fault at 200% text, in both directions, though the critic named only "Which day?".
+  - `showFocused` in `src/components/ui/drawer.tsx` does it for every sheet. It acts only when the focus moves within the sheet, and only for the keyboard. The first version also acted when a sheet opened. From 768 px wide that scrolled "Which day?" away from the picked day, and the F-203 test caught it.
+  - Red proof in `docs/fix/red/F-211.txt`: three of the five tests failed. The entry sheet and the weigh-in sheet passed before too, so they are only guards. `measure` does not count LAY-09; the tests are the proof. Four of the ten "after" pictures in `docs/fix/shots/F-211/` were looked at (three of them as taken with the first version), and one "before".
+  - The touch area around the sheet's handle is see-through and reaches over the content. A test that asks what is on top at a point has to look past `[data-vaul-handle-hitarea]`, as `focusInView` in `e2e/large-text.spec.ts` does.
+  - **Found, not fixed: in the entry sheet on Food, Shift+Tab gets stuck on the meals.** From there it never goes on, however often it is pressed; Tab works. Seen with a log of 16 presses at 740 × 360 and 100% text. The size of the screen should not matter, but that was not tried. The F-211 test leaves out Shift+Tab for this sheet because of it. See "Next".
+  - For a critic: from 768 px wide, "Which day?" opens with the focus on the previous-month arrow, which is out of sight on a low screen, because Radix focuses the first control. It was so before. Focusing the picked day would solve it.
+  - Not covered: the sheets for saving a food, a new recipe, an ingredient and editing a food have no test of their own here (they use the same drawer), nor do the later steps of the add sheet, confirmations, themes other than the system's, a real phone and Safari.
+  - Browser suite green in its two parts (214 and 110, sign-in counted in both), run on the final code. `measure` gave "baseline: ok, 0 lower". `npm test` 252 pass, type check and `check:ui` clean, lint 0 errors, coverage and guard pass.
+
 ## Gate lines
 
 GATE 0: AWAITING KRISTIAN 2026-12-22 Not every suite is green: four browser tests fail on two real app faults (question 5), and on GitHub a fifth failed by 0.1 ms (question 7). Everything else passed: coverage 825/825 mapped; baseline committed and matched on this PC and on GitHub; both scratch commits refused and reverted (docs/fix/red/gate0-guard.txt); guard, unit tests, lint, types and check:ui green on this PC and in CI run 51154902763 on 393cf8d. Kristian must confirm: (1) the backlog grouping, question 3; (2) how the four known failures count, question 5; (3) how to treat the frame-time test, question 7; (4) in GitHub settings, that main requires a pull request and blocks force pushes and deletion, leaving `ci` not required until it is green.
@@ -1072,8 +1085,8 @@ Run `node scripts/fix/coverage.mjs`. Stage the files, then run `node scripts/fix
 
 Gates 0, L and A have passed. Phase B is next. What Kristian decided for Gate A is in question 13.
 
-1. **First, check CI on a166437 (the first with F-209) and on the newest pushed commit (the first with F-210); steps below.** If a test is red there, repair that before any new row (section 8 of the plan).
-   - The last fully green commit is 3cfb078. On a166437 only `test:e2e` was still running. The next free row id is F-211.
+1. **First, check CI on the newest pushed commit (the first with F-211); steps below.** If a test is red there, repair that before any new row (section 8 of the plan).
+   - The last fully green commit is 0357301. The next free row id is F-212.
 2. **Then the phase B critic rounds.**
    - F-017 to F-024 and F-026 to F-032 are fixed. F-025 is not a fault of the app and waits for question 14: skip it, and do not look for a fix.
    - Done: critic round 1, in `docs/fix/critic/B-1.md`.
@@ -1090,8 +1103,10 @@ Gates 0, L and A have passed. Phase B is next. What Kristian decided for Gate A 
         Still to do, after J7: the sheet for editing a food, as a new row. Measure it first with `neverInFull` in `e2e/large-text.spec.ts`; the F-208 entry in the run log says what is known.
      3. Done: J4, the note about a dashed line on a lift's page (F-209).
      4. Done: J5, small text cut in rows (F-210).
-     5. **Start here:** J6 (new row F-211, rule LAY-09). In "Which day?" on a phone on its side, Tab after the button at the bottom goes back to the previous-month arrow, which is scrolled out of sight and stays there, at normal text size too. The critic saw it at 740 × 360, 667 × 375 and 844 × 390. The likely cause, from the critic's report and not checked: Radix keeps the focus inside the sheet by focusing the first control without scrolling. `PickDay` in `src/components/train-home.tsx` has the box that scrolls (line 433) and the button pinned to its bottom. The repair probably belongs in `src/components/ui/drawer.tsx`, so that every sheet brings a focused control into view; check that the control is not left under the pinned button, and that opening a sheet still does not scroll it. Test with real Tab and Shift+Tab presses around the whole sheet, asking that each focused control is fully in view, for "Which day?" and for the other sheets that scroll as one box (add sheet, exercise picker, weigh-in; see `SnappedBody` and F-208). `e2e/focus.spec.ts` or `e2e/large-text.spec.ts` is the place; both are in the first part of the suite.
-     6. J7, the outline without a bottom line on a lift's page (under F-202).
+     5. Done: J6, Tab lands on a hidden control in a sheet (F-211).
+     6. **Start here:** J7 (under F-202, no new row). On a lift's page, the last press on "Show more" gives the focus to the first new row, and the browser's outline around that row has no bottom line, probably because the rounded edge of the card cuts it. The critic saw it in `docs/fix/shots/F-202/after/exercise-last-press.png` and did not measure it. The row gets its focus in `ShowMore` in `src/components/show-more.tsx` (line 50), because rows there hold no link. The repair is probably an outline drawn inside the row. `isCut` in `scripts/fix/measure/paint.mjs` finds a cut ring, but does not see round corners. The F-202 tests for "Show more" are in the second part of the suite (`show-more.spec.ts`).
+     7. Then the new row F-212 (rule A11Y-02, source `run F-211`): in the entry sheet on Food, Shift+Tab gets stuck on the meals. Likely cause, not checked: Radix's group of toggles has a Tab stop of its own around the buttons. While Shift+Tab is held it takes that stop away, the focus leaves the sheet, and the sheet pulls it back to the same button. Radix's sheet takes the group, not the button, for its first control, so it never goes round. A repair in `src/components/ui/toggle-group.tsx` or `drawer.tsx` would cover every sheet; look for other sheets and pages with a `ToggleGroup`. Afterwards let the F-211 test press Shift+Tab in `entrydrawer` too, by removing the exception in `e2e/large-text.spec.ts`.
+     8. Then the sheet for editing a food; see point 2.
    - Then critic round 3, in `docs/fix/critic/B-3.md`, which judges above all the grader's work since `B-2.md`. Red proofs: put back the old `src/` with `git restore --source=d657cfa -- src` (the code round 2 judged), run the tests of the new rows, then `git restore -- src`. The critic judges only: no change in `src/` or to a committed test. It must list at least five missed problems with proof, or say that none were found, which ends the rounds early. At most four rounds. After the rounds comes the Gate B line. It needs Kristian's answers to question 14 (F-025) and question 15 (the repros on the Vercel preview). Do not write FAIL only because those answers are missing.
    - For a row that already exists, `backlog.mjs` keeps the `test` column as it is: after changing `causes.mjs`, edit that column in `backlog.md` by hand.
    - If the F-006 test in `e2e/account.spec.ts` fails again, read its entry in the run log first.
@@ -1137,10 +1152,10 @@ Only `measure --save` writes `docs/fix/baseline.json`; never edit it by hand. Te
 
 ```
 Phase: B (gates 0, L and A passed)
-Rows: 52 fixed / 0 red / 158 open / 0 wontfix (of 210), grouping approved and frozen
-This run: F-210 fixed (J5: small text in rows was cut at 200% text; 3 failing tests → 0)
-Baseline: A11Y-06 on exercise 6 → 1; no count went up
-CI: fully green on 3cfb078; on a166437 checks and measure green, test:e2e still running; not run yet on this run's commits
-Next: J6 as new row F-211 (Tab lands on a hidden arrow in "Which day?" on a phone on its side)
+Rows: 53 fixed / 0 red / 158 open / 0 wontfix (of 211), grouping approved and frozen
+This run: F-211 fixed (J6: Tab landed on a hidden control in three sheets; 3 failing tests → 0)
+Baseline: no count changed
+CI: fully green on 0357301; not run yet on this run's commits
+Next: J7 (the cut outline on a lift's page, under F-202), then F-212 (Shift+Tab stuck in the entry sheet)
 Blocked: Gate B, until Kristian answers questions 14 (F-025) and 15 (the repros on the Vercel preview). The critic rounds can go on
 ```
