@@ -66,6 +66,8 @@ import { Spinner } from "@/components/ui/spinner";
 import { MACROS, rowsFrom, scaleOf, totals, type Row } from "@/lib/portion";
 import { liftForKeyboard } from "@/lib/sheet";
 import { useSwipe } from "@/lib/swipe";
+import { SHEET_PANE } from "@/lib/ui";
+import { cn } from "@/lib/utils";
 import { downscaleToDataUrl } from "@/lib/image";
 import { toast } from "sonner";
 
@@ -406,7 +408,7 @@ function QtyStep({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col touch-pan-y" {...back}>
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-4">
+      <div className={cn(SHEET_PANE, "px-5 pb-4")}>
         <StepBack onClick={onBack} />
 
         <div className="flex items-center gap-2">
@@ -759,7 +761,7 @@ function CustomStep({
         if (!isField(e.relatedTarget)) setTyping(false);
       }}
     >
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-4">
+      <div className={cn(SHEET_PANE, "px-5 pb-4")}>
         <StepBack onClick={onBack} />
 
         <h3 className="text-base font-semibold leading-tight">Describe a food</h3>

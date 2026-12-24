@@ -8,6 +8,8 @@ import type { Food } from "@/lib/food";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
+import { SHEET_PANE } from "@/lib/ui";
+import { cn } from "@/lib/utils";
 
 type Status =
   | { kind: "starting" }
@@ -174,7 +176,7 @@ export function BarcodeScanner({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-4">
+      <div className={cn(SHEET_PANE, "px-5 pb-4")}>
         {blocked ? (
           <div className="py-6">
             <p aria-live="polite" className="text-sm text-muted-foreground">

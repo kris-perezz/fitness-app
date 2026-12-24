@@ -4,6 +4,12 @@
 
 @custom-variant dark (&:is(.dark *));
 @custom-variant matcha (&:is(.strawberry-matcha *));
+/* A sheet with no room for its fixed parts and a list as well. In rem, so larger text counts too. */
+@custom-variant short-sheet {
+  @container sheet (height < 16rem) {
+    @slot;
+  }
+}
 
 @theme inline {
   --color-background: var(--background);

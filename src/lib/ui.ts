@@ -68,6 +68,13 @@ export const PAGE_SPLIT =
 export const DAY_MARK =
   "hover:bg-primary/90! data-[outside=true]:hover:bg-primary/30! [&_button]:bg-transparent! [&_button]:text-inherit! border-2 border-transparent bg-primary! bg-clip-padding font-medium text-primary-foreground! inset-ring-primary data-[outside=true]:inset-ring data-[outside=true]:bg-primary/40! data-[outside=true]:text-foreground! data-[today=true]:inset-ring-2 data-[today=true]:ring-4 data-[today=true]:ring-primary-foreground data-[outside=true]:data-[today=true]:ring-foreground";
 
+/** What scrolls between a sheet's title and its buttons. A short sheet scrolls as a whole instead,
+ * and a second scrolling box inside it would catch the finger. */
+export const SHEET_PANE = "min-h-0 flex-1 overflow-y-auto overscroll-contain short-sheet:overflow-visible";
+
+/** Grows with the text only as far as a phone on its side has room for the content above it. */
+export const SHEET_BUTTON = "h-[min(--spacing(11),14dvh)]";
+
 /** Padding inside a surface that holds a block of content rather than a list. */
 export const SURFACE_PAD = "p-4";
 

@@ -39,7 +39,7 @@ import {
 } from "@/components/ui/empty";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
-import { CALENDAR_GRID, CALENDAR_PAD, DAY_MARK, PAGE_SPLIT, SURFACE, SURFACE_PAD } from "@/lib/ui";
+import { CALENDAR_GRID, CALENDAR_PAD, DAY_MARK, PAGE_SPLIT, SHEET_BUTTON, SURFACE, SURFACE_PAD } from "@/lib/ui";
 import { useSwipe } from "@/lib/swipe";
 import { leaveSheet } from "@/lib/sheet-back";
 
@@ -467,7 +467,7 @@ function PickDay({
           {/* Above the days, which carry a z-index of their own. */}
           <div className="sticky bottom-0 z-20 border-t border-border bg-popover px-5 pt-3 pb-safe">
             <Button
-              className="h-[min(--spacing(11),14dvh)] w-full text-base"
+              className={cn(SHEET_BUTTON, "w-full text-base")}
               onClick={go}
               disabled={pending || !picked}
             >

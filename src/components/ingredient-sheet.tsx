@@ -22,6 +22,8 @@ import { Field, FieldLabel } from "@/components/ui/field";
 import { liftForKeyboard } from "@/lib/sheet";
 import { toast } from "sonner";
 import { useSwipe } from "@/lib/swipe";
+import { SHEET_PANE } from "@/lib/ui";
+import { cn } from "@/lib/utils";
 
 /** Same snap behaviour as the add sheet, for the same reasons (see add-sheet.tsx). */
 const SNAP_POINTS = [0.6, 1] as const;
@@ -190,7 +192,7 @@ function IngredientQtyStep({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col touch-pan-y" {...back}>
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-4">
+      <div className={cn(SHEET_PANE, "px-5 pb-4")}>
         <StepBack onClick={onBack} />
 
         <div className="flex items-center gap-2">

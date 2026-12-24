@@ -94,6 +94,21 @@ function DrawerOverlay({
   )
 }
 
+/** Scrolls as one where the sheet is short for its text, because the title, search and buttons
+ * would leave a list no room. The lists inside use `SHEET_PANE`, so that they stop scrolling then. */
+function SnappedBody({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="flex min-h-0 flex-1 flex-col [container:sheet/size]">
+      <div
+        data-slot="drawer-body"
+        className="flex min-h-0 flex-1 flex-col short-sheet:block short-sheet:overflow-y-auto short-sheet:overscroll-contain"
+      >
+        {children}
+      </div>
+    </div>
+  )
+}
+
 /**
  * `snapped` is set by callers that pass `snapPoints` to <Drawer>. Vaul then
  * controls the height, so the fixed max-height has to come off or the sheet
@@ -133,7 +148,7 @@ function DrawerContent({
             props.onEscapeKeyDown?.(event)
           }}
         >
-          {children}
+          {snapped ? <SnappedBody>{children}</SnappedBody> : children}
         </DialogPrimitive.Content>
       </DialogPrimitive.Portal>
     )
@@ -156,7 +171,7 @@ function DrawerContent({
       >
         {/* vaul's own stylesheet outranks plain utilities, so size, colour and opacity have to be important. */}
         <DrawerPrimitive.Handle className="mx-auto mt-4 mb-2 hidden h-1! w-8! shrink-0 cursor-grab rounded-full bg-muted-foreground! opacity-100! group-data-[vaul-drawer-direction=bottom]/drawer-content:block" />
-        {children}
+        {snapped ? <SnappedBody>{children}</SnappedBody> : children}
       </DrawerPrimitive.Content>
     </DrawerPortal>
   )

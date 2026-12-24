@@ -64,7 +64,7 @@ import { FoodSourceBadge } from "@/components/food-source-badge";
 import { OffNotice } from "@/components/off-notice";
 import { CalorieRing } from "@/components/calorie-ring";
 import { toast } from "sonner";
-import { PAGE, SURFACE, SURFACE_PAD } from "@/lib/ui";
+import { PAGE, SHEET_BUTTON, SURFACE, SURFACE_PAD } from "@/lib/ui";
 import { useSwipe } from "@/lib/swipe";
 import { SwipeToDelete } from "@/components/swipe-to-delete";
 import type { DayGoal } from "@/lib/goals";
@@ -701,7 +701,7 @@ function EntryDetail({
                 {amount === null ? (
                   <Button
                     variant="outline"
-                    className="h-11 flex-1"
+                    className={cn(SHEET_BUTTON, "flex-1")}
                     disabled={pending}
                     onClick={() => setAmount(String(entry.qty))}
                   >
@@ -709,7 +709,7 @@ function EntryDetail({
                   </Button>
                 ) : (
                   <Button
-                    className="h-11 flex-1"
+                    className={cn(SHEET_BUTTON, "flex-1")}
                     disabled={pending || factor === null}
                     onClick={save}
                   >
@@ -723,7 +723,7 @@ function EntryDetail({
                 {!food && entry.food_id === null && (
                   <Button
                     variant="outline"
-                    className="h-11 flex-1"
+                    className={cn(SHEET_BUTTON, "flex-1")}
                     disabled={pending}
                     onClick={() =>
                       startSave(async () => {
@@ -744,7 +744,7 @@ function EntryDetail({
                 <Button
                   variant="outline"
                   tone="destructive"
-                  className="h-11 flex-1"
+                  className={cn(SHEET_BUTTON, "flex-1")}
                   disabled={pending}
                   onClick={() => {
                     onDelete(entry);

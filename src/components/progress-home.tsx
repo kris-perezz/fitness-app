@@ -641,6 +641,8 @@ function WeighInSheet({
   return (
     <Drawer open={date !== null} onOpenChange={onOpenChange}>
       <DrawerContent>
+        {/* Scrolls as one: a short sheet with large text has no room for the field and the buttons. */}
+        <div className="min-h-0 overflow-y-auto overscroll-contain">
         <DrawerHeader className="px-5 pb-2 pt-0">
           <DrawerTitle className="text-base">
             {date === today ? "Today" : date ? shortDate(date) : ""}
@@ -696,6 +698,7 @@ function WeighInSheet({
           <Button className="h-11 flex-1 text-base" onClick={save} disabled={pending || !value}>
             {saving ? "Saving" : confirming ? "Save anyway" : existing ? "Save" : "Weigh in"}
           </Button>
+        </div>
         </div>
       </DrawerContent>
     </Drawer>

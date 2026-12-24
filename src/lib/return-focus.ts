@@ -76,10 +76,12 @@ export function changeAndHandOn(button: Element, change: () => void) {
   focusNearest(path);
 }
 
-/** Moves the focus to the sheet when a change of step hides the control that had it. */
+/** Shows the top of a new step, and moves the focus to the sheet when the step hides the control that had it. */
 export function useStepFocus(step: string) {
   // Radix does this only for a control that is removed, not for one that is hidden.
   useLayoutEffect(() => {
+    // A short sheet scrolls as one box, which would keep the place of the step before.
+    document.querySelector("[data-slot=drawer-body]")?.scrollTo(0, 0);
     const active = document.activeElement;
     if (active?.getClientRects().length !== 0) return;
     active.closest<HTMLElement>("[role=dialog]")?.focus({ preventScroll: true });
