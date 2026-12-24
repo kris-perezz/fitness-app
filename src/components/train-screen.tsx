@@ -503,8 +503,10 @@ function SlotSection({
           and it keeps the columns aligned down the session the way the food
           list keeps calories aligned. */}
       {sets.length > 0 && (
-        // Fixed layout, so every card's columns line up down the session.
-        <Table className="table-fixed">
+        // Fixed layout, so every card's columns line up down the session. With large text a card is
+        // too narrow for fixed columns, so each one gets the room its content needs.
+        <div className="@container/sets">
+        <Table className="@xs/sets:table-fixed @max-xs/sets:[&_:is(td,th)]:px-1 @max-xs/sets:[&_:is(td,th):nth-child(5)]:px-0 @max-xs/sets:[&_:is(td,th)]:whitespace-normal">
           <TableHeader>
             <TableRow className="hover:bg-transparent">
               <TableHead className="w-12 pl-5">#</TableHead>
@@ -535,7 +537,7 @@ function SlotSection({
                         load that would otherwise hint at it is exactly what a
                         warm-up shares with a bad day. */}
                     {set.set_type === "warmup" && (
-                      <Badge variant="secondary" className="px-2 text-xs">
+                      <Badge variant="secondary" className="px-2 text-xs @max-xs/sets:h-auto @max-xs/sets:rounded-none @max-xs/sets:bg-transparent @max-xs/sets:px-0 @max-xs/sets:whitespace-normal">
                         Warm-up
                       </Badge>
                     )}
@@ -551,7 +553,7 @@ function SlotSection({
                   <Button
                     size="icon-xl"
                     variant="ghost"
-                    className="text-muted-foreground"
+                    className="size-[min(--spacing(11),16cqw)] text-muted-foreground"
                     aria-label={`Edit set ${set.set_index + 1}`}
                     disabled={set.id.startsWith("pending-")}
                     onClick={() => setEditing(set)}
@@ -605,6 +607,7 @@ function SlotSection({
             ))}
           </TableBody>
         </Table>
+        </div>
       )}
 
 
@@ -813,8 +816,8 @@ function SetForm({
         )}
       </CardHeader>
 
-      <CardContent className="flex items-end gap-2">
-        <Field className="min-w-0 flex-1 gap-1">
+      <CardContent className="flex flex-wrap items-end gap-2">
+        <Field className="min-w-15 flex-1 gap-1">
           <FieldLabel
             htmlFor={`load_${title}`}
             className="text-xs font-normal text-muted-foreground"
@@ -834,7 +837,7 @@ function SetForm({
             placeholder={bodyweight ? "BW" : "—"}
           />
         </Field>
-        <Field className="min-w-0 flex-1 gap-1">
+        <Field className="min-w-15 flex-1 gap-1">
           <FieldLabel
             htmlFor={`reps_${title}`}
             className="text-xs font-normal text-muted-foreground"

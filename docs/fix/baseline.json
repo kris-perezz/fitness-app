@@ -729,7 +729,7 @@
     "progress": 31,
     "trends": 0,
     "train": 34,
-    "workout": 27,
+    "workout": 1,
     "exercise": 6,
     "privacy": 0,
     "terms": 0,
@@ -746,7 +746,7 @@
     "whichday": 33,
     "weighin": 0,
     "exercisepicker": 0,
-    "setform": 7,
+    "setform": 1,
     "toast": 0
   },
   "COD-01": {
