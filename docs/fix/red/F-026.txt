@@ -1,0 +1,21 @@
+node --test src/lib/hand-written.test.mts
+(run on the code before the fix; stack traces left out)
+
+✖ F-026 bottom-nav says at its top which registry components lost (1.3285ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /\bregistry\b/. Input:
+
+  ''
+
+✖ F-026 calorie-ring says at its top which registry components lost (0.3296ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /\bregistry\b/. Input:
+
+  ''
+
+✖ F-026 day-rings says at its top which registry components lost (0.2604ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /\bregistry\b/. Input:
+
+  ''
+
+ℹ tests 3
+ℹ pass 0
+ℹ fail 3
