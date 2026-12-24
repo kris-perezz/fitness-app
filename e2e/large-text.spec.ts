@@ -442,6 +442,62 @@ for (const name of ["whichday", "addsheet", "exercisepicker", "entrydrawer", "we
   });
 }
 
+// Create is never pressed, so the test data stays as it is.
+test("F-217 the New recipe sheet shows all it holds with large text on a phone on its side", async ({ page }) => {
+  test.slow();
+  const { on, press, area } = OVERLAYS.newrecipe;
+  for (const [width, height, percent] of [[667, 375, 200], [740, 360, 200], [844, 390, 200], [740, 360, 150], [390, 844, 200]]) {
+    const state = `${percent}% text at ${width} × ${height}`;
+    await page.setViewportSize({ width, height });
+    await open(page, on as keyof typeof SCREENS);
+    await textSize(page, percent);
+    for (const target of press) await target(page).click();
+    const sheet = area(page);
+    await sheet.waitFor();
+    // Create is off, and out of Tab's way, until the recipe has a name.
+    await sheet.getByRole("textbox").fill("Adobo");
+    // The sheet slides in, and the field takes the focus a moment later.
+    await page.waitForTimeout(700);
+    await shot(page, `newrecipe-${percent}-${width}`);
+    const { controls, missed } = await sheet.evaluate(neverInFull);
+    expect.soft(controls, `${state}: controls`).toBe(2);
+    expect.soft(missed, `${state}: never in full view`).toEqual([]);
+
+    await sheet.getByRole("textbox").focus();
+    for (const [key, name] of [["Tab", "Create"], ["Shift+Tab", "Chicken adobo"], ["Shift+Tab", "Create"]]) {
+      await page.keyboard.press(key);
+      const now = await sheet.evaluate(focusInView);
+      expect.soft(now.name, `${state}: ${key} reaches`).toBe(name);
+      expect.soft(now.shows, `${state}: ${name} shows after ${key}`).toBe(true);
+    }
+    await shot(page, `newrecipe-${percent}-${width}-create`);
+  }
+});
+
+/** The boxes in a sheet that have more to scroll to, each with the text it starts with. */
+function scrollingBoxes(sheet: Element) {
+  return [sheet, ...sheet.querySelectorAll("*")]
+    .filter((el) => /auto|scroll/.test(getComputedStyle(el).overflowY) && el.scrollHeight > el.clientHeight + 1)
+    .map((el) => el.textContent!.slice(0, 30));
+}
+
+for (const name of ["newrecipe", "whichday", "entrydrawer", "weighin"] as const) {
+  test(`F-217 ${name} never has one scrolling box inside another`, async ({ page }) => {
+    const { on, press, area } = OVERLAYS[name];
+    await open(page, on as keyof typeof SCREENS);
+    for (const target of press) await target(page).click();
+    const sheet = area(page);
+    await sheet.waitFor();
+    for (const [width, height, percent] of [[667, 375, 200], [740, 360, 200], [740, 360, 100], [390, 844, 200], [390, 844, 100]]) {
+      await page.setViewportSize({ width, height });
+      await textSize(page, percent);
+      await page.waitForTimeout(700);
+      const boxes = await sheet.evaluate(scrollingBoxes);
+      expect.soft(boxes.length, `${percent}% text at ${width} × ${height}: ${boxes.join(" / ")}`).toBeLessThanOrEqual(1);
+    }
+  });
+}
+
 /** Opens a food from My foods for editing, and waits until its sheet has slid in. */
 async function editFood(page: Page, food: string) {
   await page.getByRole("button", { name: food }).click();

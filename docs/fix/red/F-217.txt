@@ -1,0 +1,35 @@
+node scripts/fix/shots.mjs F-217 before large-text -g F-217
+
+Run on the app of 0133bd9, before the fix. Only the messages and what was found are kept; code frames and trace paths are left out.
+200% text at 390 x 844 passed.
+
+1) [phone] e2e\large-text.spec.ts F-217 the New recipe sheet shows all it holds with large text on a phone on its side
+    Error: 200% text at 667 × 375: never in full view
+    +   "Create",
+    Error: 200% text at 667 × 375: Create shows after Tab
+    Expected: true  Received: false
+    Error: 200% text at 667 × 375: Create shows after Shift+Tab
+    Expected: true  Received: false
+    Error: 200% text at 740 × 360: never in full view
+    +   "Create",
+    Error: 200% text at 740 × 360: Create shows after Tab
+    Expected: true  Received: false
+    Error: 200% text at 740 × 360: Create shows after Shift+Tab
+    Expected: true  Received: false
+    Error: 200% text at 844 × 390: never in full view
+    +   "Create",
+    Error: 200% text at 844 × 390: Create shows after Tab
+    Expected: true  Received: false
+    Error: 200% text at 844 × 390: Create shows after Shift+Tab
+    Expected: true  Received: false
+    Error: 150% text at 740 × 360: never in full view
+    +   "Create",
+    Error: 150% text at 740 × 360: Create shows after Tab
+    Expected: true  Received: false
+    Error: 150% text at 740 × 360: Create shows after Shift+Tab
+    Expected: true  Received: false
+
+  1 failed
+  5 passed (47.4s)
+
+The four tests "F-217 ${name} never has one scrolling box inside another" passed before the fix as well. They are only guards.
