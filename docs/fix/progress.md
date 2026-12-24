@@ -955,6 +955,17 @@ Protection of main (2026-12-22): Kristian confirmed that GitHub requires a pull 
   - Not covered: themes other than the system's, and Trends in calm mode.
   - Browser suite green in its two parts (203 and 87, sign-in counted in both), run on the final code. `measure` gave "baseline: ok, 0 lower". `npm test` 252 pass, type check and `check:ui` clean, lint 0 errors, coverage and guard pass.
 
+- CI on 0e484c1 (2026-12-24, run 51549893763, the first with F-205): **red** again on F-204 at 740 × 360 only, with the same options out of reach. `checks` and `measure` are green. So it was a steady fault and not a flaky test.
+
+- F-206, the red F-204 test on GitHub (2026-12-24): the app was at fault, not the test. The Muscle group list sprang back to its first option while a finger moved it (test 11f7660, fix 458e9d1). It was seen on a phone on its side, at 200% text every time and at 100% text now and then.
+  - Cause: when Radix shows a scroll arrow, it scrolls the option in focus back into view. Dragging the first option out of view made the arrow appear, which put the list back, which hid the arrow again. This was logged step by step in a scratch test. At normal speed the roll after the swipe usually got past it; with the browser slowed 8 times no swipe did, as on GitHub.
+  - `SelectContent` in `src/components/ui/select.tsx` now moves the focus from the option to the list when a finger moves. Radix does the same itself when a mouse leaves an option. No spring-back was left at 1, 4, 8 and 16 times slower, at 740 × 360 and 844 × 390.
+  - The test also taps an option after a swipe, and checks that an arrow key still reaches an option.
+  - Red proof in `docs/fix/red/F-206.txt`. The two pictures named `muscle-group-200-swiped.png` in `docs/fix/shots/F-206/` are the before and after, and both were looked at. The other pictures there are leftovers of trial runs and of F-204, because runs may not delete files.
+  - Not covered: a real phone, a screen reader, and Safari.
+  - F-204 has not been seen green on GitHub yet; the first CI run with 458e9d1 has to show it.
+  - Browser suite green in its two parts (187 and 104, sign-in counted in both), run on the final code. `measure` gave "baseline: ok, 0 lower". `npm test` 252 pass, type check and `check:ui` clean, lint 0 errors and the same 27 warnings, coverage and guard pass.
+
 ## Gate lines
 
 GATE 0: AWAITING KRISTIAN 2026-12-22 Not every suite is green: four browser tests fail on two real app faults (question 5), and on GitHub a fifth failed by 0.1 ms (question 7). Everything else passed: coverage 825/825 mapped; baseline committed and matched on this PC and on GitHub; both scratch commits refused and reverted (docs/fix/red/gate0-guard.txt); guard, unit tests, lint, types and check:ui green on this PC and in CI run 51154902763 on 393cf8d. Kristian must confirm: (1) the backlog grouping, question 3; (2) how the four known failures count, question 5; (3) how to treat the frame-time test, question 7; (4) in GitHub settings, that main requires a pull request and blocks force pushes and deletion, leaving `ci` not required until it is green.
@@ -990,13 +1001,10 @@ Run `node scripts/fix/coverage.mjs`. Stage the files, then run `node scripts/fix
 
 Gates 0, L and A have passed. Phase B is next. What Kristian decided for Gate A is in question 13.
 
-1. **Now, before any new row (section 8 of the plan): F-204 is red on GitHub.** Read the CI entry for 0d84425 in the run log, then the CI result of the newest pushed commit (steps below), which holds the same test.
-   - Whether it fails again, and at which sizes, tells a steady fault from a flaky one. A green second run is not a reason to leave it: section 8 wants a flaky test as a row (next free id F-206, source `flaky`; check that `causes.mjs` and `backlog.mjs` accept it) and a repair.
-   - First find out if the app or the test is at fault. Ideas, none checked: `swipeUp` starts at 70% of the height in the middle of the screen, which on Linux, with other fonts, may lie outside the list or on something that does not scroll; the finger may start before the list listens (the test waits 300 ms, and GitHub is slow); or Radix's own scroll button takes the touch.
-   - Repeat it here with `node scripts/fix/with-local-db.mjs test:e2e --project=phone large-text -g F-204 --repeat-each=5`, and with a slowed browser (`Emulation.setCPUThrottlingRate` over CDP, in an uncommitted spec).
-   - Do not raise a timeout, loosen the assertions or drop a size (R1). Making the finger start on an option that is in view, or waiting until the list is ready, is a repair of the helper.
-   - The last fully green commit is ff087e7. CI skips the frame-time test from a9f7b63 on, so any other red is new too.
-2. **After that: the phase B critic rounds.**
+1. **First, check that CI is green on the newest pushed commit (steps below).** It is the first with F-206, which should turn F-204 at 740 × 360 green on GitHub.
+   - If F-204 or F-206 is still red there, repair that before any new row (section 8 of the plan). Read the F-206 entry in the run log. To see each step of the list, log its scroll positions in a scratch spec (`e2e/zz-*.spec.ts` is gitignored) with a slowed browser (`Emulation.setCPUThrottlingRate` over CDP, rate 8). Do not raise a timeout, loosen the assertions or drop a size (R1).
+   - The last fully green commit is ff087e7. The next free row id is F-207.
+2. **Then the phase B critic rounds.**
    - F-017 to F-024 and F-026 to F-032 are fixed. F-025 is not a fault of the app and waits for question 14: skip it, and do not look for a fix.
    - Done: critic round 1, in `docs/fix/critic/B-1.md`.
    - **Next is the grader for round 1.** Read sections C and F of `B-1.md` first. Fix one cause per run, test first, in this order, and note here which are done:
@@ -1021,13 +1029,13 @@ Gates 0, L and A have passed. Phase B is next. What Kristian decided for Gate A 
    - Done: critic round 4, the last one, in `docs/fix/critic/A-4.md`.
    - Done: the grader for round 4, the "after" pictures again, and the Gate A line.
 6. Run `git add`, the guard and `git commit` as separate plain commands, and wait for the guard's answer before committing. One line that joined them with a shell variable was denied, and so was one that piped a test run through `sed` and `tee`.
-7. To save time, run the checks that do not depend on each other at the same time (unit tests, types, lint, `check:ui`, coverage, reading CI). The browser suite and the measurement each still run alone, because they share a port, a build folder and an account. The suite is faster in two parts, one after the other: first `test:e2e --workers=3 account badge calendar clock colour contrast field focus goals large-text licence scroll set-form shadow shape size spacing targets toast trends type routes`, which leave the seeded account's data as it is, then `test:e2e a11y food perf rules sheets show-more tabs today train weigh`, which write or measure time and need the PC to themselves. Add each new spec to one of the two lists. `--workers=4 --fully-parallel` splits long files too and brings the first part to under two minutes, but `routes` breaks under it (its workers open the same workout), so move `routes` to the second part then. Never give the second part more than one worker. For a row's pictures, add `-g F-NNN` to `shots.mjs` both times, so before and after hold the same set.
+7. To save time, run the checks that do not depend on each other at the same time (unit tests, types, lint, `check:ui`, coverage, reading CI). The browser suite and the measurement each still run alone, because they share a port, a build folder and an account. The suite is faster in two parts, one after the other, after a `seed`: first `test:e2e --workers=4 --fully-parallel account badge calendar clock colour contrast field focus goals large-text licence scroll set-form shadow shape size spacing targets toast type`, which leave the seeded account's data as it is (about 2 minutes; the quick checks can run beside it), then `test:e2e a11y food perf routes rules sheets show-more tabs today train trends weigh`, which write or measure time and need the PC to themselves (about 3 minutes). Add each new spec to one of the two lists. `routes` breaks when split over workers (they open the same workout), and `trends` shares the empty test user, so both stay in the second part. Never give the second part more than one worker. Runs may not delete files with `rm`, so settle a picture's name before the first `shots.mjs` run, and name only the row's own tests in it. For a row's pictures, add `-g F-NNN` to `shots.mjs` both times, so before and after hold the same set.
 
 How to read a CI result:
 
 1. Check in `docs/fix/runner/log.txt` that the push worked.
 2. Read the result with WebFetch, no login needed; this works. `git remote -v` gives OWNER/REPO. Start with `https://api.github.com/repos/OWNER/REPO/commits/HASH/check-runs`, which lists the jobs, then `.../actions/runs/RUN_ID/jobs` for each job's steps, and `.../check-runs/JOB_ID/annotations` for the failures (a job's id is also its check run's id). The next run starts seconds after the push, so CI will still be busy. WebFetch keeps an answer for 15 minutes: add something new to the address, such as `?per_page=51`, to ask again.
-3. Nothing is expected to be red from a9f7b63 on, except F-204 until it is repaired (step 1 of "Next"). Four frame-time tests show as skipped (question 10). Older commits may be red on them.
+3. Nothing is expected to be red from a9f7b63 on, except F-204 on 0d84425 to 0e484c1, before F-206. Four frame-time tests show as skipped (question 10). Older commits may be red on them.
 4. `measure` gives no higher count on Linux than on Windows. If that changes, do not raise the baseline; record what differs from the annotation.
 5. The frame-time tests in `rules.spec.ts` run only on this PC. `perf.spec.ts` still runs on GitHub. Do not raise any limit without approval (R1).
 6. The email check in the guard is skipped in CI, because the address file is not committed. That is expected; the runner checks it on this PC before pushing.
@@ -1050,10 +1058,10 @@ Only `measure --save` writes `docs/fix/baseline.json`; never edit it by hand. Te
 
 ```
 Phase: B (gates 0, L and A passed)
-Rows: 47 fixed / 0 red / 158 open / 0 wontfix (of 205), grouping approved and frozen
-This run: F-205 fixed (Trends explained a bar and a goal line it did not draw, H7 of critic round B-1; failing tests 2 → 0)
+Rows: 48 fixed / 0 red / 158 open / 0 wontfix (of 206), grouping approved and frozen
+This run: F-206 fixed (the Muscle group list sprang back under a finger, which made F-204 fail on GitHub; failing tests 1 → 0)
 Baseline: no count changed
-CI: 0d84425 red on one test, F-204 at 740 × 360, which passes on this PC; not run yet on this run's commits
-Next: find out why F-204 fails on GitHub and repair it, then H8 (the cooked weight on a recipe), then critic round 2
+CI: 0e484c1 red on one test, F-204 at 740 × 360, the fault F-206 repairs; not run yet on this run's commits
+Next: check that CI is green with F-206, then H8 (the cooked weight on a recipe), then critic round 2
 Blocked: Gate B, until Kristian answers questions 14 (F-025) and 15 (the repros on the Vercel preview). The critic rounds can go on
 ```
