@@ -1,0 +1,25 @@
+F-003, red proof for the measuring helper. Run on 2026-12-24 with scripts/fix/measure/paint.mjs unchanged. Shortened by
+hand: code excerpts left out.
+Command: node scripts/fix/with-local-db.mjs test:e2e --project=phone focus targets -g "F-024|F-003"
+
+  x  [phone] > e2e\focus.spec.ts:146:5 > F-003 a ring in a scrolling list counts when scrolling brings it into sight, whatever is around the list
+
+    Error: out of sight
+    Expected: 1
+    Received: 0
+
+    Error: out of sight in two scrolling boxes
+    Expected: 1
+    Received: 0
+
+The fault as it showed in the app, once the options of Muscle group were 44 px high and the list had to scroll (the
+same three in all three themes):
+
+  x  [phone] > e2e\focus.spec.ts:242:7 > F-003 the arrow keys show the current item of musclegroup at 3:1
+
+    - Array []
+    + Array [
+    +   "Calves",
+    +   "Adductors",
+    +   "Core",
+    + ]

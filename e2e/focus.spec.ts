@@ -143,6 +143,31 @@ test("F-002 a ring that a parent cuts off does not count as seen", async ({ page
   expect(await ringsIn("overflow:hidden;padding:4px", below)).toBe(0);
 });
 
+test("F-003 a ring in a scrolling list counts when scrolling brings it into sight, whatever is around the list", async ({ page }) => {
+  await page.goto("about:blank");
+  const ringsIn = (outer: string, list: string, above = 200) =>
+    page.evaluate(
+      ([around, box, space]) => {
+        document.body.innerHTML = `<div style="width:100px;height:60px;${around}">
+          <div style="height:60px;box-sizing:border-box;${box}">
+            <button style="display:block;width:100%;height:40px;border:0;margin:${space}px 0 0;box-shadow:rgb(90,90,90) 0 0 0 3px"></button>
+          </div></div>`;
+        const { ringsOf } = globalThis as unknown as typeof paint;
+        return ringsOf(document.querySelector("button")!).length;
+      },
+      [outer, list, above] as const,
+    );
+
+  expect.soft(await ringsIn("overflow:hidden", "overflow:auto;padding:4px"), "out of sight").toBe(1);
+  expect.soft(await ringsIn("overflow:auto", "overflow:auto;padding:4px"), "out of sight in two scrolling boxes").toBe(1);
+  expect.soft(await ringsIn("overflow:hidden", "overflow:auto;padding:4px", 0), "in sight").toBe(1);
+  // Scrolling cannot help when the list cuts the ring, or when what is around it cuts the list.
+  expect.soft(await ringsIn("overflow:hidden", "overflow:auto"), "cut by the list").toBe(0);
+  expect.soft(await ringsIn("overflow:hidden;height:30px", "overflow:auto;padding:4px"), "list cut below").toBe(0);
+  expect.soft(await ringsIn("overflow:hidden;width:60px", "overflow:auto;padding:4px;width:100px"), "list cut beside").toBe(0);
+  expect.soft(await ringsIn("overflow:hidden", "overflow:hidden;padding:4px"), "a list that does not scroll").toBe(0);
+});
+
 const SHEETS = [
   "addsheet",
   "entrydrawer",
