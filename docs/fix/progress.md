@@ -1119,6 +1119,18 @@ Protection of main (2026-12-22): Kristian confirmed that GitHub requires a pull 
   - For scratch tests: `page.route` with `abort()` on POST requests stands in for a lost connection. One search of Health Canada's catalog for "chicken" went out over the internet, through the app itself.
   - No app code changed, so the normal browser suite and `measure` were not run. `npm test` 252 pass, `check:ui` clean, lint 0 errors and the same 27 warnings, coverage passes. The test users were seeded again at the end, and the scratch spec is empty.
 
+- F-214, the catalog searches without a connection, K1 of critic round B-3 (2026-12-24): the sheet stays open, the typed search stays, and "No connection. Try again." shows under the button (test bccf9d8, fix 2668bac).
+  - Cause: `reach` left out `status` and `message`, which only the two searches read. It now sends all the fields, like `post`. The other callers of `reach` read `error` or `source`, which it already sent.
+  - A failed search used to replace its button with the message, so the only way to try again was to type something else. The button now stays, keeps the focus and works again. This is so for every error of these searches, such as too many requests, but only the lost connection is tested.
+  - The message is an alert for screen readers (`SearchError` in `food-picker.tsx`). It was not tried with one.
+  - Red proof in `docs/fix/red/F-214.txt`: all six tests failed, each because the sheet was gone. `measure` does not count RES-01; the tests are the proof. In `docs/fix/shots/F-214/`, one picture before and two after the fix were looked at.
+  - The search field takes the focus 120 ms after a sheet opens. A test that presses something sooner loses its focus, so wait for the field first, as `e2e/offline.spec.ts` does.
+  - Two uses of `px-5` fell away, so the allowlist `docs/fix/off-scale.json` shrank from 18 to 16 for that file.
+  - Not covered: choosing a search result without a connection (it shows a pop-up message; by reading only), a connection lost halfway through an answer, large text, themes other than the system's, a real phone and Safari. F-172 checks the other pages and sheets.
+  - Browser suite green in its two parts (239 and 115, sign-in counted in both), run on the final code. `measure` gave "baseline: ok, 0 lower". `npm test` 252 pass, type check and `check:ui` clean, lint 0 errors and 27 warnings, coverage and guard pass.
+
+- CI on 2bbe3bc (critic round 3, no app change), read on 2026-12-24: `checks` and `measure` are green; `test:e2e` was still running when this was written, so it has to be read again.
+
 ## Gate lines
 
 GATE 0: AWAITING KRISTIAN 2026-12-22 Not every suite is green: four browser tests fail on two real app faults (question 5), and on GitHub a fifth failed by 0.1 ms (question 7). Everything else passed: coverage 825/825 mapped; baseline committed and matched on this PC and on GitHub; both scratch commits refused and reverted (docs/fix/red/gate0-guard.txt); guard, unit tests, lint, types and check:ui green on this PC and in CI run 51154902763 on 393cf8d. Kristian must confirm: (1) the backlog grouping, question 3; (2) how the four known failures count, question 5; (3) how to treat the frame-time test, question 7; (4) in GitHub settings, that main requires a pull request and blocks force pushes and deletion, leaving `ci` not required until it is green.
@@ -1155,7 +1167,7 @@ Run `node scripts/fix/coverage.mjs`. Stage the files, then run `node scripts/fix
 Gates 0, L and A have passed. Phase B is next. What Kristian decided for Gate A is in question 13.
 
 1. **First, check CI on the newest pushed commit; steps below.** If a test is red there, repair that before any new row (section 8 of the plan).
-   - The last fully green commit is bebe082. The next free row id is F-214.
+   - The last fully green commit is bebe082. The next free row id is F-215.
 2. **Then the phase B critic rounds.**
    - F-017 to F-024 and F-026 to F-032 are fixed. F-025 is not a fault of the app and is closed as `wontfix` (question 14).
    - Done: critic round 1, in `docs/fix/critic/B-1.md`.
@@ -1177,8 +1189,8 @@ Gates 0, L and A have passed. Phase B is next. What Kristian decided for Gate A 
      8. Done: the sheet for editing a food (F-213).
    - Done: critic round 3, in `docs/fix/critic/B-3.md`.
    - **Start here: the grader for round 3, K1 to K7.** One cause per run, test first. Section F of `B-3.md` says where each fault sits and what to test. New rows go into `scripts/fix/causes.mjs` with the source `critic B-3`, phase B, followed by `node scripts/fix/backlog.mjs`.
-     1. **Next: K1 (F-214)**, the catalog searches that crash the screen without a connection. `reach` in `src/lib/reach.ts` answers with `error` and `source`, but the two searches in `src/components/food-picker.tsx` look at `status` and `message`.
-     2. K2, the amount of an ingredient that loses the keyboard focus, with the two smaller points on the food search.
+     1. Done: K1, the catalog searches that crash the screen without a connection (F-214).
+     2. **Next: K2 (F-215)**, the amount of an ingredient that loses the keyboard focus. In `src/components/recipe-editor.tsx` (`updateRecipeIngredient`), leaving the field switches off the button that Tab is about to reach, and Enter drops the focus even without a change. The field should not switch its neighbours off while it saves, or only after the focus has moved on; Enter should keep the focus on the field. The same row takes two smaller points in `src/components/food-picker.tsx`: Enter in the food search calls `blur()` on purpose, to put the phone's keyboard away, and drops the focus to the page; and after a catalog search that succeeds, its button is gone and the focus goes to the sheet instead of the results. A test of the last point needs a search that succeeds, which goes out over the internet unless the answer is faked. Never let CI depend on it.
      3. K3, Add set cut off at large text.
      4. K4, Create in the New recipe sheet.
      5. K5, confirmations taller than the screen.
@@ -1200,7 +1212,7 @@ Gates 0, L and A have passed. Phase B is next. What Kristian decided for Gate A 
    - Done: critic round 4, the last one, in `docs/fix/critic/A-4.md`.
    - Done: the grader for round 4, the "after" pictures again, and the Gate A line.
 6. Run `git add`, the guard and `git commit` as separate plain commands, and wait for the guard's answer before committing. One line that joined them with a shell variable was denied, and so was one that piped a test run through `sed` and `tee`.
-7. To save time, run the checks that do not depend on each other at the same time (unit tests, types, lint, `check:ui`, coverage, reading CI). The browser suite and the measurement each still run alone, because they share a port, a build folder and an account. The suite is faster in two parts, one after the other, after a `seed`: first `test:e2e --workers=4 --fully-parallel account badge calendar clock colour contrast field focus goals large-text licence pressed scroll set-form shadow shape size spacing targets toast type`, which leave the seeded account's data as it is (about 2 minutes; the quick checks can run beside it), then `test:e2e a11y exercise food perf routes rules saved sheets show-more tabs today train trends weigh`, which write or measure time and need the PC to themselves (about 3 minutes). Add each new spec to one of the two lists. `routes` breaks when split over workers (they open the same workout), and `trends` shares the empty test user, so both stay in the second part. Never give the second part more than one worker. Runs may not delete files with `rm`, so settle a picture's name before the first `shots.mjs` run, and name only the row's own tests in it. For a row's pictures, add `-g F-NNN` to `shots.mjs` both times, so before and after hold the same set.
+7. To save time, run the checks that do not depend on each other at the same time (unit tests, types, lint, `check:ui`, coverage, reading CI). The browser suite and the measurement each still run alone, because they share a port, a build folder and an account. The suite is faster in two parts, one after the other, after a `seed`: first `test:e2e --workers=4 --fully-parallel account badge calendar clock colour contrast field focus goals large-text licence offline pressed scroll set-form shadow shape size spacing targets toast type`, which leave the seeded account's data as it is (about 2 minutes; the quick checks can run beside it), then `test:e2e a11y exercise food perf routes rules saved sheets show-more tabs today train trends weigh`, which write or measure time and need the PC to themselves (about 3 minutes). Add each new spec to one of the two lists. `routes` breaks when split over workers (they open the same workout), and `trends` shares the empty test user, so both stay in the second part. Never give the second part more than one worker. Runs may not delete files with `rm`, so settle a picture's name before the first `shots.mjs` run, and name only the row's own tests in it. For a row's pictures, add `-g F-NNN` to `shots.mjs` both times, so before and after hold the same set.
 
 How to read a CI result:
 
@@ -1229,10 +1241,10 @@ Only `measure --save` writes `docs/fix/baseline.json`; never edit it by hand. Te
 
 ```
 Phase: B (gates 0, L and A passed)
-Rows: 55 fixed / 0 red / 157 open / 1 wontfix (of 213), grouping approved and frozen
-This run: critic round 3 of phase B (docs/fix/critic/B-3.md): red proofs real, 7 missed problems, nothing fixed
-Baseline: not changed
-CI: fully green on f7d15e3 and bebe082; not run yet on this run's commit
-Next: the grader for round 3, starting with K1 as F-214 (the catalog searches that crash the screen without a connection)
+Rows: 56 fixed / 0 red / 157 open / 1 wontfix (of 214), grouping approved and frozen
+This run: F-214 fixed (K1, the catalog searches without a connection: 6 failing tests → 0)
+Baseline: not changed; no count went up
+CI: fully green on bebe082; on 2bbe3bc checks and measure green, test:e2e still running; not run yet on this run's commits
+Next: K2 of critic round 3 as F-215 (the amount of an ingredient that loses the keyboard focus)
 Blocked: none
 ```
