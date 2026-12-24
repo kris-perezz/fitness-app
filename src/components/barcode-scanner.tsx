@@ -8,6 +8,7 @@ import type { Food } from "@/lib/food";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
+import { useAnswerFocus } from "@/lib/return-focus";
 import { SHEET_PANE } from "@/lib/ui";
 import { cn } from "@/lib/utils";
 
@@ -55,6 +56,8 @@ export function BarcodeScanner({
   const [status, setStatus] = useState<Status>({ kind: "starting" });
   const [typed, setTyped] = useState("");
   const live = useRef(true);
+  const progressRef = useAnswerFocus(status.kind === "looking-up");
+  const retryRef = useAnswerFocus<HTMLButtonElement>(status.kind === "failed");
 
   async function lookup(code: string) {
     setStatus({ kind: "looking-up" });
@@ -183,7 +186,7 @@ export function BarcodeScanner({
               {status.message}
             </p>
             {status.kind === "failed" && (
-              <Button className="mt-4 h-11 w-full" onClick={() => void lookup(status.code)}>
+              <Button ref={retryRef} className="mt-4 h-11 w-full" onClick={() => void lookup(status.code)}>
                 Try again
               </Button>
             )}
@@ -234,7 +237,13 @@ export function BarcodeScanner({
               )}
             </div>
 
-            <p aria-live="polite" className="mt-4 text-center text-sm text-muted-foreground">
+            {/* Can hold the focus, because the buttons are gone until the lookup is over. */}
+            <p
+              ref={progressRef}
+              tabIndex={-1}
+              aria-live="polite"
+              className="mt-4 rounded-lg text-center text-sm text-muted-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring"
+            >
               {status.kind === "looking-up"
                 ? "Looking up that barcode"
                 : status.kind === "starting"

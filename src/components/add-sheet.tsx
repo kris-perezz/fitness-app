@@ -64,6 +64,7 @@ import {
 } from "@/components/ui/input-group";
 import { Spinner } from "@/components/ui/spinner";
 import { MACROS, rowsFrom, scaleOf, totals, type Row } from "@/lib/portion";
+import { changeAndHandOn } from "@/lib/return-focus";
 import { liftForKeyboard } from "@/lib/sheet";
 import { useSwipe } from "@/lib/swipe";
 import { SHEET_PANE } from "@/lib/ui";
@@ -852,10 +853,12 @@ function CustomStep({
             <Button
               variant="outline"
               className="h-11 flex-1"
-              onClick={() => {
-                discardInFlight();
-                setPhoto(null);
-              }}
+              onClick={(e) =>
+                changeAndHandOn(e.currentTarget, () => {
+                  discardInFlight();
+                  setPhoto(null);
+                })
+              }
               disabled={saving}
             >
               <X className="size-4" /> Remove

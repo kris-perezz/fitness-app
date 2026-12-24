@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useCallback, useEffect, useLayoutEffect, useRef, type MouseEvent } from "react";
+import { createContext, useCallback, useEffect, useLayoutEffect, useRef, type MouseEvent, type RefObject } from "react";
 import { flushSync } from "react-dom";
 
 /** Hands the close handler from an overlay's root to its content. */
@@ -76,10 +76,18 @@ export function changeAndHandOn(button: Element, change: () => void) {
   focusNearest(path);
 }
 
-/** Goes on the answer that replaces a search button: its first link or button takes the focus the button had. */
-export function useAnswerFocus(answered: boolean) {
-  // Both types, because the answer is a list or a line of text.
-  const answer = useRef<HTMLUListElement & HTMLParagraphElement>(null);
+/** Runs a change that removes the pressed button, and moves a keyboard user on to a field that came with it. */
+export function changeAndGoTo(field: RefObject<HTMLInputElement | null>, change: () => void) {
+  // After a tap, focusing a field would bring up the phone's keyboard over what has just arrived.
+  const byKeyboard = document.activeElement?.matches(":focus-visible");
+  flushSync(change);
+  if (byKeyboard && document.activeElement === document.body) field.current?.focus();
+}
+
+/** Goes on what replaces a pressed button: it, or its first link or button, takes the focus the button had. */
+export function useAnswerFocus<T extends HTMLElement = HTMLUListElement & HTMLParagraphElement>(answered: boolean) {
+  // Both types by default, because the answer to a search is a list or a line of text.
+  const answer = useRef<T>(null);
   // In a layout effect, because Radix gives a lost focus to the whole sheet right after it.
   useLayoutEffect(() => {
     if (!answered || !answer.current || document.activeElement !== document.body) return;

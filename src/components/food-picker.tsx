@@ -50,7 +50,7 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty";
 import { toast } from "sonner";
-import { useAnswerFocus, useStepFocus } from "@/lib/return-focus";
+import { changeAndGoTo, useAnswerFocus, useStepFocus } from "@/lib/return-focus";
 import { useSwipe } from "@/lib/swipe";
 import { SHEET_PANE } from "@/lib/ui";
 import { cn } from "@/lib/utils";
@@ -608,6 +608,7 @@ function LabelStep({
   // it is in front of you.
   const cameraRef = useRef<HTMLInputElement>(null);
   const uploadRef = useRef<HTMLInputElement>(null);
+  const nameRef = useRef<HTMLInputElement>(null);
 
   // Per-serving where the label was, so the numbers on screen are the numbers
   // printed on the package -- INCLUDING the count, since a panel headed "Per 2
@@ -660,8 +661,9 @@ function LabelStep({
     // Left the step while reading: there is nowhere to put the answer.
     if (res === null) return;
 
-    if (res.status === "found") loadDraft(res.draft, res.printed, res.warning);
-    else setPhase({ kind: "failed", message: res.message });
+    if (res.status === "found") {
+      changeAndGoTo(nameRef, () => loadDraft(res.draft, res.printed, res.warning));
+    } else setPhase({ kind: "failed", message: res.message });
   }
 
   function save() {
@@ -839,6 +841,7 @@ function LabelStep({
                 Name
               </FieldLabel>
               <Input
+                ref={nameRef}
                 id="label_name"
                 value={form.name ?? ""}
                 onChange={(e) => setForm({ ...form, name: e.target.value })}
