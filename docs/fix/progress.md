@@ -1397,6 +1397,24 @@ Protection of main (2026-12-22): Kristian confirmed that GitHub requires a pull 
   - Not covered: 320 and 360 px, themes other than the system's in the pictures, a real phone and Safari.
   - Browser suite green in its two parts (359 and 127, sign-in counted in both), run on the final code. `measure --save` lowered INT-01 on workout from 4 to 0 and on setform from 3 to 0, and no count rose. `npm test` 255 pass, type check and `check:ui` clean, lint 0 errors and 27 warnings, coverage and guard pass.
 
+- F-043, the buttons in confirmations and on the 404 page (2026-12-24): Cancel and the button that confirms are 44 px tall in every confirmation, and so is Go to Food (test 340b0f8, fix ff7c66e).
+  - The change is in `src/components/ui/alert-dialog.tsx`, which every confirmation uses, and in `src/app/not-found.tsx`. A caller's own classes now go through the button, so they win over its height.
+  - Red proof in `docs/fix/red/F-043.txt`: the three tests at 100% text failed. The three at 200% passed on the old code, because the buttons grow with the text; they are guards only. Part of the kept output about Cancel is missing.
+  - Pictures in `docs/fix/shots/F-043/`; one before and three after the fix were looked at. The confirmation is 24 px taller on a phone.
+  - Not covered: the two buttons side by side from 640 px, 320 px, themes other than the system's in the pictures, a real phone and Safari.
+  - Browser suite green in its two parts (365 and 127, sign-in counted in both), run on this fix. `measure --save` lowered INT-01 on deleterecipeconfirm from 2 to 0 and on notfound from 1 to 0, and no count rose. `npm test` 255 pass, type check and `check:ui` clean, lint 0 errors and 27 warnings, coverage and guard pass.
+
+- CI, read on 2026-12-24: 07a324a (F-041) is red on one test, `F-041 the rate slider answers over 44 px at 200% text`: after the tap at the top the slider had not moved. The other 474 passed.
+
+- F-227, that red test (2026-12-24): the test was at fault, not the app (test 01364cc, fix bd736e8).
+  - Cause: buttons and switches grow with a transition when the text size changes, and push down what is below them. A scratch test showed the slider moving 168 px in 130 ms. The test read its place during that time and tapped where it no longer was.
+  - The failure itself was not repeated here: 50 runs with 12 workers passed. The cause rests on the movement that was measured and on the failure being at 200% only. CI has to confirm it.
+  - `resize()` in `e2e/targets.spec.ts` now waits until every transition has ended. No assertion, limit or timeout changed. The new test compares the places of all controls on Profile right after `resize()` and 0.6 s later; it failed four times out of four before (`docs/fix/red/F-227.txt`).
+  - After it, only `targets` was run again (three times over, all green, and once on the final code), because nothing else changed. There are no pictures, because the app did not change.
+  - Not changed: `large-text`, `size`, `offline`, `offline-page`, `set-form`, `toast`, `calendar` and `field-errors` set the text size themselves, some without waiting. If one of them fails on GitHub at 200% only, look for this first.
+
+- CI, read on 2026-12-24: on 1dce9e2 (F-042) `checks` and `measure` are green; `test:e2e` was still running when this was written, so it has to be read again. It still has the old `resize()`, so the slider test can be red there too.
+
 ## Gate lines
 
 GATE 0: AWAITING KRISTIAN 2026-12-22 Not every suite is green: four browser tests fail on two real app faults (question 5), and on GitHub a fifth failed by 0.1 ms (question 7). Everything else passed: coverage 825/825 mapped; baseline committed and matched on this PC and on GitHub; both scratch commits refused and reverted (docs/fix/red/gate0-guard.txt); guard, unit tests, lint, types and check:ui green on this PC and in CI run 51154902763 on 393cf8d. Kristian must confirm: (1) the backlog grouping, question 3; (2) how the four known failures count, question 5; (3) how to treat the frame-time test, question 7; (4) in GitHub settings, that main requires a pull request and blocks force pushes and deletion, leaving `ci` not required until it is green.
@@ -1435,15 +1453,15 @@ Run `node scripts/fix/coverage.mjs`. Stage the files, then run `node scripts/fix
 Gates 0, L, A and B have passed. Phase C is next. What Kristian decided for Gate A is in question 13, and the terms for Gate C are in question 16.
 
 1. **First, check CI on the newest pushed commit; steps below.** If a test is red there, repair that before any new row (section 8 of the plan).
-   - The last fully green commit is 2e71421. On 07a324a (F-041) only `test:e2e` still has to be read; after that comes the last commit of F-042 (the docs commit after 15417cc). 66d3af2 is red only because the database could not start there; see the run log. The next free row id is F-227.
+   - The last fully green commit is 2e71421. 07a324a (F-041) is red on the rate slider test at 200% text, which F-227 repairs (bd736e8). On 1dce9e2 (F-042) `test:e2e` still has to be read; if only that slider test is red there, nothing has to be done. The first commit with the repair is the docs commit after bd736e8: the slider test must be green there. If it is not, the cause in F-227 is wrong or incomplete, so look again before any new row. 66d3af2 is red only because the database could not start there; see the run log. The next free row id is F-228.
 2. **Then phase C, one row per run, in the order of `backlog.md`** (section 7 of the plan).
-   - The 20 rows: F-033 to F-049, F-171, F-172 and F-198. F-033 to F-042 are done; the others are open and have no test yet.
-   - **Start here: F-043 (rule INT-01, S2, 2 counts): the buttons in confirmations and the only button on the 404 page are 32 px tall.**
-     - `measure` counts INT-01 as 2 on `deleterecipeconfirm` (Cancel and Delete) and 1 on `notfound` (Go to Food).
-     - Confirmations: every one uses `AlertDialogCancel` and `AlertDialogAction` in `src/components/ui/alert-dialog.tsx`, from `src/components/confirm-action.tsx` and `src/components/recipe-editor.tsx`. Repair it in `alert-dialog.tsx`, so all callers get it. Both pass `size="default"` (32 px, `h-8`) to `Button`; there is no text size of 44 px, so other buttons add `h-11`. Mind that both put `className` on the inner Radix element inside an `asChild` Button, where it is joined to the button's classes without `cn`, so `h-11` there may lose against `h-8`. Putting it on `Button` itself is safer; a caller's own classes must keep working.
-     - The 404 page: `src/app/not-found.tsx`, a `Button asChild` around a link. Give it `h-11`.
-     - The two buttons are stacked on a phone and side by side from 640 px, 8 px apart. The dialog gets about 24 px taller on a phone. F-218 keeps a confirmation inside a small phone at large text (`max-h-dvh`), and its test must stay green.
-     - Tests: `e2e/targets.spec.ts` has `open()`, `resize()`, `box()` and `missed(target, answers, sides, least)`. `OVERLAYS.deleterecipeconfirm` opens the confirmation and `SCREENS.notfound` is the 404 page. Check a second confirmation too, such as `Remove <exercise>` in a workout. Never press Delete or Remove in a test; press Cancel near its edge and check that the dialog closes. At 200% text a 32 px button is 64 px and passes on the old code, so only 100% gives a red proof. Run `measure` before the full browser suite: it takes a minute and can still change the code.
+   - The 21 rows: F-033 to F-049, F-171, F-172, F-198 and F-227. F-033 to F-043 and F-227 are done; the others are open and have no test yet.
+   - **Start here: F-044 (rule INT-01, S2, 1 count): the meal buttons in the entry drawer on Food are 40 px tall.**
+     - `measure` counts INT-01 as 5 on `entrydrawer`. Four are Breakfast, Lunch, Dinner and Snacks; which control is the fifth was not looked up. `scripts/fix/measure/out/pages.json` has the sizes. If it belongs to no open row, repair it here too, so the count reaches 0.
+     - The meal buttons are the `ToggleGroup` in the entry detail in `src/components/log-screen.tsx`, near line 636: `ToggleGroupItem` with `h-10 flex-1 text-xs`. Give it `h-11`, as the Lose, Maintain and Gain buttons in `src/components/goals-form.tsx` have (`h-11 min-w-fit flex-1 px-1`).
+     - The review measured the four 7.5 px apart. INT-02, which asks for 8 px, passes neighbours of a full 44 px (see F-039).
+     - At 200% text all four words run out of their buttons (A11Y-06 on `entrydrawer` is 8). Look in `backlog.md` for the row that names that, and leave it to that row unless this change settles it. The count may not rise.
+     - Tests: `e2e/targets.spec.ts` has `open()`, `resize()`, `box()` and `missed(target, answers, sides, least)`, and `OVERLAYS.entrydrawer` opens the drawer. Pressing another meal saves at once, and this spec has to leave the test data as it is. So check the sizes and what lies at each point with `missed()`, and tap only the meal that is already chosen, which does nothing. At 200% text a 40 px button is 80 px and passes on the old code, so only 100% gives a red proof. Run `measure` before the full browser suite: it takes a minute and can still change the code.
    - Phase C ends with its own critic rounds, at most four, and then the Gate C line. Write the phone checklist of section 10 as a list for Kristian (question 16), and add: turning a phone with its keyboard up in a sheet (F-221), and Enter in an ingredient's amount, which keeps the keyboard up (F-215), and opening the installed app in airplane mode, then Try again with the connection back (F-034), and a half-typed set after the phone has closed the app in the background (F-035), and a wrong amount in a sheet with the keyboard up, where the message has to be in sight (F-036).
    - A question only Kristian can answer goes under "Questions for Kristian"; leave that row open and go on with the next.
    - Phase B, for reference; all of it is done:
@@ -1527,10 +1545,10 @@ Only `measure --save` writes `docs/fix/baseline.json`; never edit it by hand. Te
 
 ```
 Phase: C (gates 0, L, A and B passed)
-Rows: 78 fixed / 0 red / 147 open / 1 wontfix (of 226), grouping approved and frozen
-This run: F-042 fixed (the set form's buttons and the exercise names answer over 48 px; 2 → 0, 4 failing browser tests → 0)
-Baseline: INT-01 lower on workout (4 → 0) and setform (3 → 0); no count went up
-CI: fully green on 2e71421; on 07a324a test:e2e was still running, the rest green; not run yet on this run's commits
-Next: F-043, the buttons in confirmations and on the 404 page
+Rows: 80 fixed / 0 red / 146 open / 1 wontfix (of 227), grouping approved and frozen
+This run: F-043 fixed (44 px buttons in confirmations and on the 404 page; 2 → 0, 3 failing browser tests → 0) and F-227 fixed (a tap test that failed on GitHub; tests only)
+Baseline: INT-01 lower on deleterecipeconfirm (2 → 0) and notfound (1 → 0); no count went up
+CI: fully green on 2e71421; red on 07a324a on the test F-227 repairs; on 1dce9e2 test:e2e was still running, the rest green; not run yet on this run's commits
+Next: F-044, the meal buttons in the entry drawer
 Blocked: none
 ```
