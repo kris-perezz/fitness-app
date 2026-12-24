@@ -1189,6 +1189,19 @@ Protection of main (2026-12-22): Kristian confirmed that GitHub requires a pull 
   - Not covered: large text at the first view (F-213 checks only that everything can be reached), the keyboard of a real phone, themes other than the system's, and Safari.
   - Browser suite green in its two parts (259 and 117, sign-in counted in both), run on the final code. `measure` gave "baseline: ok, 0 lower". `npm test` 252 pass, type check and `check:ui` clean, lint 0 errors and 27 warnings, coverage and guard pass.
 
+- CI on 66d3af2 (the first with F-219), read on 2026-12-24: **red, but no test failed.** `checks` and `measure` are green. `test:e2e` stopped before any browser test, because the local database could not start: "failed to bind host port 0.0.0.0:54322/tcp: address already in use". So F-219 has not been seen green on GitHub yet; the next CI run has to show it. This happened once. If it comes back, look for what holds the port on GitHub's machine; it was not looked into.
+
+- F-220, the three macros on Food at large text, K7 of critic round B-3 (2026-12-24): Protein, Carbs and Fat now stand below each other when their card has less than 16rem of room, so the headings no longer run into each other (test b219f97, fix 7472058). That was the last one for the grader of round 3.
+  - The change is in `src/components/log-screen.tsx` only, done like the fields in `recipe-editor.tsx`. At 100% text the three stay side by side at 412, 390 and 360 px.
+  - The test found a second fault the critic did not name: at 150% and 200% text, figures such as "111 / 230 g" broke over two lines. The same change solves it. It is also why the three stack at 150% already, where the headings alone still fitted.
+  - Difference from the critic: at 412 px and 200% the headings did not overlap here, only the figures broke.
+  - F-074 stays open: it is about the tool buttons above, a separate cause.
+  - Red proof in `docs/fix/red/F-220.txt`; the screen cut the middle of that output. Counts: A11Y-06 on `log` fell from 6 to 5, none up. The other five are the tool buttons (F-074).
+  - Pictures in `docs/fix/shots/F-220/`; one before and three after the fix were looked at.
+  - For a critic: the card is taller at large text. At 320 px and 100% text the three should stack too, by calculation (254 px of room, where 256 are needed); that width was not tested.
+  - Not covered: calm mode, a finished day with "over" or "short" under the figures, the loading screen's height at large text, other themes than the system's, a real phone and Safari.
+  - Browser suite green in its two parts (260 and 117, sign-in counted in both), run on the final code. `npm test` 252 pass, type check and `check:ui` clean, lint 0 errors and 27 warnings, coverage and guard pass.
+
 ## Gate lines
 
 GATE 0: AWAITING KRISTIAN 2026-12-22 Not every suite is green: four browser tests fail on two real app faults (question 5), and on GitHub a fifth failed by 0.1 ms (question 7). Everything else passed: coverage 825/825 mapped; baseline committed and matched on this PC and on GitHub; both scratch commits refused and reverted (docs/fix/red/gate0-guard.txt); guard, unit tests, lint, types and check:ui green on this PC and in CI run 51154902763 on 393cf8d. Kristian must confirm: (1) the backlog grouping, question 3; (2) how the four known failures count, question 5; (3) how to treat the frame-time test, question 7; (4) in GitHub settings, that main requires a pull request and blocks force pushes and deletion, leaving `ci` not required until it is green.
@@ -1225,7 +1238,7 @@ Run `node scripts/fix/coverage.mjs`. Stage the files, then run `node scripts/fix
 Gates 0, L and A have passed. Phase B is next. What Kristian decided for Gate A is in question 13.
 
 1. **First, check CI on the newest pushed commit; steps below.** If a test is red there, repair that before any new row (section 8 of the plan).
-   - The last fully green commit is f9acd47. The next free row id is F-220.
+   - The last fully green commit is f9acd47. 66d3af2 is red only because the database could not start there; see the run log. The next free row id is F-221.
 2. **Then the phase B critic rounds.**
    - F-017 to F-024 and F-026 to F-032 are fixed. F-025 is not a fault of the app and is closed as `wontfix` (question 14).
    - Done: critic round 1, in `docs/fix/critic/B-1.md`.
@@ -1246,20 +1259,15 @@ Gates 0, L and A have passed. Phase B is next. What Kristian decided for Gate A 
      7. Done: Shift+Tab stuck in the entry sheet and in "Which day?" (F-212).
      8. Done: the sheet for editing a food (F-213).
    - Done: critic round 3, in `docs/fix/critic/B-3.md`.
-   - **Start here: the grader for round 3, K1 to K7.** One cause per run, test first. Section F of `B-3.md` says where each fault sits and what to test. New rows go into `scripts/fix/causes.mjs` with the source `critic B-3`, phase B, followed by `node scripts/fix/backlog.mjs`.
+   - Done: the grader for round 3, K1 to K7:
      1. Done: K1, the catalog searches that crash the screen without a connection (F-214).
      2. Done: K2, the amount of an ingredient and the food search (F-215).
      3. Done: K3, the buttons of the set form (F-216).
      4. Done: K4, Create in the New recipe sheet (F-217).
      5. Done: K5, confirmations taller than a small phone (F-218).
      6. Done: K6, the sheet for editing a food on a phone on its side (F-219).
-     7. **Next: K7, the last one.** On Food at 200% text the headings Protein and Carbs run into each other: by 13 px at 390 px wide, 22 at 360 and 6 at 412. At 150% they do not.
-        - Where: `MacroMeter` in `src/components/log-screen.tsx`, and the `grid grid-cols-3 gap-2` that holds the three of them, in the first card. The headings are capitals with extra letter spacing, wider than a third of the card.
-        - F-074 (phase D, open) is about the same screen but another part of it: the three tool buttons (a `nav` with its own `grid-cols-3`, just above) and the arrows of a past day. By reading, the two are separate causes, so K7 probably gets a row of its own, F-220, with the source `critic B-3`, phase B, rule A11Y-06, screen `log`. If one change does solve both, name both rows.
-        - Suggested fix, not tried: let the three stack or use fewer columns when the card is narrow for its text, with a container query in rem like the ones in `recipe-editor.tsx` (`@2xs:grid-cols-4`). Nothing may change at 100% text at 390 and 360 px. Mind strict mode, where a figure reads "120 / 150 g" and is wider than its heading.
-        - Test in `e2e/large-text.spec.ts`: at 360, 390 and 412 px with 100, 150 and 200% text, no text of the three overlaps another or leaves its card.
-        - `measure` counts it: A11Y-06 on `log` is 6 and should fall. Write it with `measure --save`. `node scripts/fix/measure/out/large.mjs log` lists the six, on this PC only.
-   - After the grader: critic round 4, the last one, in `docs/fix/critic/B-4.md`. It judges above all the grader's work since `B-3.md`. Red proofs: put back the old `src/` with `git restore --source=bebe082 -- src` (the code round 3 judged), run the tests of the new rows, then `git restore -- src`. The critic judges only: no change in `src/` or to a committed test. It must list at least five missed problems with proof, or say that none were found. Its grader follows, and then the Gate B line. Questions 14 and 15 are answered and say on what terms it can pass.
+     7. Done: K7, the three macros on Food (F-220).
+   - **Start here: critic round 4, the last one, in `docs/fix/critic/B-4.md`.** The rows to judge are F-214 to F-220. Points left for a critic are marked "For a critic" in their run log entries. New rows of its grader go into `scripts/fix/causes.mjs` with the source `critic B-4`, phase B, followed by `node scripts/fix/backlog.mjs`. It judges above all the grader's work since `B-3.md`. Red proofs: put back the old `src/` with `git restore --source=bebe082 -- src` (the code round 3 judged), run the tests of the new rows, then `git restore -- src`. The critic judges only: no change in `src/` or to a committed test. It must list at least five missed problems with proof, or say that none were found. Its grader follows, and then the Gate B line. Questions 14 and 15 are answered and say on what terms it can pass.
    - For a row that already exists, `backlog.mjs` keeps the `test` column as it is: after changing `causes.mjs`, edit that column in `backlog.md` by hand.
    - If the F-006 test in `e2e/account.spec.ts` fails again, read its entry in the run log first.
 3. A good order of work: run the new test and keep its output, make the fix, run the test again, and only then commit the test and the fix, one after the other. That way a wrong assertion is found before it is committed. Settle how the test is split up before that first run. To see old code again, commit first, then use `git restore --source=<hash> -- src` and undo it with `git restore -- src`. `git stash`, `sed -i` and calling `eslint` directly are denied (`npm run lint` works).
@@ -1304,10 +1312,10 @@ Only `measure --save` writes `docs/fix/baseline.json`; never edit it by hand. Te
 
 ```
 Phase: B (gates 0, L and A passed)
-Rows: 61 fixed / 0 red / 157 open / 1 wontfix (of 219), grouping approved and frozen
-This run: F-219 fixed (K6, no field in view in the sheet for editing a food on a phone on its side: 2 failing tests → 0)
-Baseline: not changed; no count went up
-CI: fully green on f9acd47; not run yet on this run's commits
-Next: K7 of critic round 3 as F-220 (Protein and Carbs overlap on Food at 200% text), then critic round 4
+Rows: 62 fixed / 0 red / 157 open / 1 wontfix (of 220), grouping approved and frozen
+This run: F-220 fixed (K7, the three macros on Food at large text: A11Y-06 on log 6 → 5, 1 failing test → 0)
+Baseline: 1 count lower; no count went up
+CI: fully green on f9acd47; red on 66d3af2 because the database could not start, no test failed; not run yet on this run's commits
+Next: critic round 4 for phase B, the last one, in docs/fix/critic/B-4.md
 Blocked: none
 ```
