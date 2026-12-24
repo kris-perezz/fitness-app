@@ -6,6 +6,7 @@ import { AlertDialog as AlertDialogPrimitive } from "radix-ui"
 import { ReturnFocusContext, useReturnFocus } from "@/lib/return-focus"
 import { showFocused } from "@/lib/show-focused"
 import { cn } from "@/lib/utils"
+import { OfflineNotice } from "@/components/offline-notice"
 import { Button } from "@/components/ui/button"
 
 function AlertDialog({
@@ -63,6 +64,7 @@ function AlertDialogOverlay({
 function AlertDialogContent({
   className,
   size = "default",
+  children,
   ...props
 }: React.ComponentProps<typeof AlertDialogPrimitive.Content> & {
   size?: "default" | "sm"
@@ -82,7 +84,10 @@ function AlertDialogContent({
         onFocus={showFocused}
         onCloseAutoFocus={returnFocus}
         {...props}
-      />
+      >
+        <OfflineNotice />
+        {children}
+      </AlertDialogPrimitive.Content>
     </AlertDialogPortal>
   )
 }

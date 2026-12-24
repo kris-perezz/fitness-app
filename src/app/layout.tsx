@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { cookies } from "next/headers";
 import { Geist, Geist_Mono } from "next/font/google";
 import { BottomNav } from "@/components/bottom-nav";
+import { OfflineNotice } from "@/components/offline-notice";
 import { StrawberryOrbs } from "@/components/strawberry-orbs";
 import { ThemeColor } from "@/components/theme-color";
 import { TimeZoneCookie } from "@/components/time-zone-cookie";
@@ -65,7 +66,10 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
               one offset here rather than one in every screen's own PAGE
               container, so a screen that forgets it is not a screen that
               renders under the rail. */}
-          <div className="flex min-h-full flex-1 flex-col md:pl-20">{children}</div>
+          <div className="flex min-h-full flex-1 flex-col md:pl-20">
+            <OfflineNotice bar className="sticky top-0 z-30" />
+            {children}
+          </div>
           <BottomNav openWorkoutId={openWorkoutId} />
           <Toaster position="top-center" />
         </ThemeProvider>

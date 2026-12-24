@@ -9,6 +9,7 @@ import { useMediaQuery } from "@/lib/media-query"
 import { ReturnFocusContext, useReturnFocus } from "@/lib/return-focus"
 import { useSheetBack } from "@/lib/sheet-back"
 import { showFocused } from "@/lib/show-focused"
+import { OfflineNotice } from "@/components/offline-notice"
 
 /**
  * Set when the drawer renders as a centered modal. Title, Description, Close and
@@ -118,6 +119,7 @@ function SnappedBody({ children }: { children: React.ReactNode }) {
         data-slot="drawer-body"
         className="flex min-h-0 flex-1 flex-col short-sheet:block short-sheet:overflow-y-auto short-sheet:overscroll-contain"
       >
+        <OfflineNotice className="mx-4 mb-2" />
         {children}
       </div>
     </div>
@@ -129,6 +131,7 @@ function SnappedBody({ children }: { children: React.ReactNode }) {
 function FittedBody({ children }: { children: React.ReactNode }) {
   return (
     <div data-slot="drawer-body" className="flex min-h-0 flex-col overflow-y-auto overscroll-contain">
+      <OfflineNotice className="mx-4 mb-2" />
       {children}
     </div>
   )

@@ -3,12 +3,17 @@
 import { Toaster as Sonner, type ToasterProps } from "sonner"
 import { CircleCheckIcon, InfoIcon, TriangleAlertIcon, OctagonXIcon, Loader2Icon } from "lucide-react"
 
+import { useOffline } from "@/components/offline-notice"
 import { buttonVariants } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 
 const Toaster = ({ ...props }: ToasterProps) => {
+  // Most messages while offline are failures, and must not cover the notice that explains them.
+  const offset = useOffline() ? { top: "4rem" } : undefined
   return (
     <Sonner
+      offset={offset}
+      mobileOffset={offset}
       // Sonner's stylesheet is in no layer, so it wins over any class without the "!".
       className="toaster group font-sans!"
       gap={8}
