@@ -2106,6 +2106,23 @@ Protection of main (2026-12-22): Kristian confirmed that GitHub requires a pull 
   - Not covered: the check mark with "System" chosen in each theme, a real phone, a screen reader and Safari.
   - Browser suite green in its two parts (772 and 144, sign-in counted in both), run on this fix; they took 5.3 minutes (ten workers) and 6.6. `measure --save` changed nothing: 0 lower and 0 new. `npm test` 267 pass, type check and `check:ui` clean, lint 0 errors and 27 warnings, coverage and guard pass.
 
+- CI, read on 2026-12-25: 9d3797f (F-124) and ea0e571 (F-050) are fully green, `ci` included. Part 1 of the browser suite took 26 and 28 minutes there, close to the limit of 30; see "Next", point 1.
+
+- F-057, Delete beside a safe button (2026-12-25): on a recipe, Profile, an entry, a weigh-in and in the sheet for editing a food, Delete now has a row to itself, at least 12 px from every other button, and says what it does in words (test 9db5acb, fix f247a82).
+  - The run before this one was cut off before it committed. It left the tests, the fix, the red proof, the pictures and the lower baseline. This run read all of it, kept it, and ran every check again. The suite then showed a fault in that fix: with two rows of buttons pinned in the entry sheet, a phone on its side at 200% text left no room for the meals and the day (F-208 and F-211 failed).
+  - Repaired as in the sheet for editing a food: the whole entry sheet is one scrolling box now, with `sheet-scroll` and `sheet-actions`. On an upright phone the buttons stay pinned; on a screen at most 450 px high they come after the last figure. `scroll-pt-4` is there because a browser that moves the focus to a date field shows only its digits.
+  - Recipe: the red block in the row of Save is now "Delete recipe" in red words, below the note under Save. It is 32 px down, so that it does not slide to where "Discard changes" was once that has gone (F-257); two tests guard this.
+  - Profile: "Delete my account" is a card of its own. The loading screen is 14 px taller for it.
+  - Entry: Delete stands under Edit amount, so the sheet is 56 px taller. Weigh-in: Delete stands under Save, with words and in red; it was a grey icon beside it. A food: 12 px under Save changes, where it was 4. The review did not name that last one.
+  - One older test was changed: the F-046 test in `e2e/desktop.spec.ts` lists the cards of Profile, and "Delete my account" is one of them now. No assertion, limit or timeout changed.
+  - Red proof in `docs/fix/red/F-057.txt`: all five tests in `e2e/targets.spec.ts` failed; the two in `e2e/edits.spec.ts` are guards. `measure` does not count INT-02, LAY-08, USA-05 or VIS-10, so "9 → 0" is the review's rows about Delete, shown by the tests. A11Y-06 on the entry sheet fell from 8 to 5.
+  - **Not repaired, though the review put them in the same rows:** the 1 px between a recipe's "Ingredients" heading and its rows, the rate's right edge on Profile (both LAY-08), and the filled Gain and lb buttons that are as strong as Save on Profile (VIS-10). They are not about Delete and were not measured again. A critic round should judge them.
+  - Pictures in `docs/fix/shots/F-057/`; ten after the fix and one before were looked at. The ones in `after/` with 100, 200 or 740 in their name come from the F-208 and F-211 tests and have no picture before.
+  - For a critic: on a phone on its side the entry sheet now opens without Edit amount or Delete in view; at 740 × 360 and 200% text nothing is cut by the edge to hint that more follows. Not measured: "Delete this set" in a workout keeps its place, 8 px or more from Warm-up and Cancel (F-042).
+  - Not covered: 200% text in these tests (the F-208, F-213 and F-046 tests open some of these places), themes other than the system's, a real phone and Safari.
+  - Browser suite green in its two parts (779 and 144, sign-in counted in both), run on the final code; they took 7 and 7.3 minutes. `measure --save` gave 1 lower and 0 new on top of the drop of the run before. `npm test` 267 pass, type check and `check:ui` clean, lint 0 errors and 27 warnings, coverage and guard pass.
+  - `.github/workflows/ci.yml` now runs the browser suite in five parts, each with its own database. The limit of 30 minutes did not change.
+
 ## Gate lines
 
 GATE 0: AWAITING KRISTIAN 2026-12-22 Not every suite is green: four browser tests fail on two real app faults (question 5), and on GitHub a fifth failed by 0.1 ms (question 7). Everything else passed: coverage 825/825 mapped; baseline committed and matched on this PC and on GitHub; both scratch commits refused and reverted (docs/fix/red/gate0-guard.txt); guard, unit tests, lint, types and check:ui green on this PC and in CI run 51154902763 on 393cf8d. Kristian must confirm: (1) the backlog grouping, question 3; (2) how the four known failures count, question 5; (3) how to treat the frame-time test, question 7; (4) in GitHub settings, that main requires a pull request and blocks force pushes and deletion, leaving `ci` not required until it is green.
@@ -2145,24 +2162,22 @@ Run `node scripts/fix/coverage.mjs`. Stage the files, then run `node scripts/fix
 
 Gates 0, L, A, B and C have passed. Phase D is next. What Kristian decided for Gate A is in question 13. Kristian's phone checklist is in question 16 and is still to be done.
 
-**Start here, phase D:** one row per run, in the order of `backlog.md`, worst severity first (section 7 of the plan). There are 140 open rows. Check CI first (point 1).
+**Start here, phase D:** one row per run, in the order of `backlog.md`, worst severity first (section 7 of the plan). There are 139 open rows. Check CI first (point 1).
 
 - Done: F-124, deleting a recipe from the list.
 - F-169 is the licence of the repo. Only Kristian can choose it (question 4), so leave it `open`.
 - Done: F-050, the chosen theme in the Appearance menu. For another menu in which one item is chosen, use `DropdownMenuRadioItem`.
-- **Next row: F-057**, Delete touches a safe button (INT-02, LAY-08, USA-05, VIS-10). The review found it in four places; check each in the app first, because later rows changed some of them:
-  - a recipe: the red Delete is joined to Copy and Save at the bottom of the editor (`src/components/recipe-editor.tsx`, near line 405);
-  - Profile: "Delete my account" is the row right under "Export my data" in one card (`src/components/goals-form.tsx`);
-  - the entry sheet: Delete is joined to Edit amount in one bar;
-  - the weigh-in sheet: the delete button is an icon without words on the row of Save, about 30 px away.
-  - Read the grades of these four rules in `docs/strict-review/grades/` for the distance that is asked. Use the locked spacing for the gap. Watch out for: the tests of F-199, F-048, F-255 and F-040 to F-046 that name these buttons, the order of Tab, and F-265 (a recipe's buttons at 200% text).
-- After that F-058, the final Delete in every confirmation looks like the normal main action. It needs a red button, which plan 4.4 allows for deleting. `AlertDialogAction` takes a `variant`; it is used in `src/components/confirm-action.tsx`, which every confirmation but one shares, and in `recipe-editor.tsx`. `ConfirmAction` may also ask about things that delete nothing, so read its callers first. The `destructive` variant of `Button` is a pale red with red words, so check its contrast in all three themes.
-- F-265 is the row that critic round 4 of phase C left for this phase.
+- Done: F-057, Delete beside a safe button. A new delete button gets a full row of its own, `variant="ghost" tone="destructive"` with `mt-3 h-11 w-full`, an icon and words.
+- **Next row: F-058**, the final Delete in every confirmation looks like the normal main action (COL-04, INT-06, USA-05, VIS-03, VIS-10). It needs a red button, which plan 4.4 allows for deleting. `AlertDialogAction` takes a `variant`; it is used in `src/components/confirm-action.tsx`, which every confirmation but one shares, and in `recipe-editor.tsx`.
+  - The callers of `ConfirmAction`, read on 2026-12-25: `edit-food-sheet.tsx`, `goals-form.tsx`, `recipe-editor.tsx` (an ingredient), `swipe-to-delete.tsx`, and `train-screen.tsx` twice (the session, and an exercise). All of them delete, remove or discard something, so one red button in `ConfirmAction` fits every one.
+  - The `destructive` variant of `Button` is a pale red with red words, so check its contrast in all three themes, at rest, under a mouse and with the focus ring. The tests of F-043, F-199, F-218 and F-245 open these confirmations.
+  - The same component is the place for the second press on Delete that F-124 left for a critic (would be F-266); keep that a row of its own.
+- F-265 is the row that critic round 4 of phase C left for this phase. Since F-057 the row of Save on a recipe holds two buttons instead of three, so measure it again first.
 - When a row gets its tests, fill in its `test` column in `backlog.md` by hand. Points 2 to 7 below hold the helpers and the habits of phase C, which still apply.
 
 1. **First, check CI on the newest pushed commit; steps below.** If a test is red there, repair that before any new row (section 8 of the plan).
-   - Read 9d3797f (F-124), of which only part 1 of the browser suite was still running, and the docs commit of F-050, the first one pushed after it.
-   - 5e9590f (F-264), 1b1f202 (F-263), 60a4761 (F-262), 86e8041 (F-261), 369f39a (F-260), f0c19db (F-259), 104d4ea (critic round 4), c7d2d06 (F-257), b867df1 (F-258), 3f24026 (F-256), c044631 (F-255), 2857af9 (F-254), 07930b6 (F-253), 22c1694 (F-252), 40d8071 (critic round 3), b2400af (F-250), 7c7a5a3 (F-249), 3c95cb6 (F-248), 2d24ece (F-247), 9ce6128 (F-246), fb160d7 (F-245), 6078060 (F-244), 13f4dad (F-251), c461fe1 (F-243), 2655391 (F-242), afb6db5 (critic round 2) and 76c76b5 (F-239) are fully green, `ci` included, and so are 37c4f9a, 34de788, 872b2bc and a351cb7 before them. Older ones that were red: 07a324a (F-041) and 1dce9e2 (F-042) are red on tests at 200% text that F-227 has repaired since. 734c497 and fab6440 are red only because the browser job ran into its 30 minutes; 5f137a6 split it into three jobs, about 12 minutes each. If one part comes near 30 minutes, add a part; do not raise the limit. 66d3af2 and e033e15 are red only because the database could not start there; see the run log. The next free row id is F-266.
+   - Read the docs commit of F-057, the first one pushed after ea0e571. It is also the first with the browser suite in five parts instead of three, because part 1 had come to 28 of its 30 minutes. Check that all five are green and how long each takes. The five parts have not been tried on this PC.
+   - ea0e571 (F-050), 9d3797f (F-124), 5e9590f (F-264), 1b1f202 (F-263), 60a4761 (F-262), 86e8041 (F-261), 369f39a (F-260), f0c19db (F-259), 104d4ea (critic round 4), c7d2d06 (F-257), b867df1 (F-258), 3f24026 (F-256), c044631 (F-255), 2857af9 (F-254), 07930b6 (F-253), 22c1694 (F-252), 40d8071 (critic round 3), b2400af (F-250), 7c7a5a3 (F-249), 3c95cb6 (F-248), 2d24ece (F-247), 9ce6128 (F-246), fb160d7 (F-245), 6078060 (F-244), 13f4dad (F-251), c461fe1 (F-243), 2655391 (F-242), afb6db5 (critic round 2) and 76c76b5 (F-239) are fully green, `ci` included, and so are 37c4f9a, 34de788, 872b2bc and a351cb7 before them. Older ones that were red: 07a324a (F-041) and 1dce9e2 (F-042) are red on tests at 200% text that F-227 has repaired since. 734c497 and fab6440 are red only because the browser job ran into its 30 minutes; 5f137a6 split it into three jobs, about 12 minutes each. If one part comes near 30 minutes, add a part; do not raise the limit. 66d3af2 and e033e15 are red only because the database could not start there; see the run log. The next free row id is F-266.
 2. **Phase C, for reference; all of it is done.** What it left for later rows to use:
    - The first 21 rows, F-033 to F-049, F-171, F-172, F-198 and F-227, are all `fixed`. Critic round 1 added F-232 to F-239, the run for F-234 added F-240, and the run for F-237 added F-241.
    - Done: critic round 1, in `docs/fix/critic/C-1.md`.
@@ -2277,7 +2292,7 @@ How to read a CI result:
 
 1. Check in `docs/fix/runner/log.txt` that the push worked.
 2. Read the result with WebFetch, no login needed; this works. `git remote -v` gives OWNER/REPO. Start with `https://api.github.com/repos/OWNER/REPO/commits/HASH/check-runs`, which lists the jobs, then `.../actions/runs/RUN_ID/jobs` for each job's steps, and `.../check-runs/JOB_ID/annotations` for the failures (a job's id is also its check run's id). The next run starts seconds after the push, so CI will still be busy. WebFetch keeps an answer for 15 minutes: add something new to the address, such as `?per_page=51`, to ask again.
-3. Nothing is expected to be red from a9f7b63 on, except F-204 on 0d84425 to 0e484c1, before F-206. A `cancelled` browser job means that it ran into its time limit; its annotations say so. From 5f137a6 on the suite is three jobs, `test:e2e --shard=1/3` to `3/3`. Four frame-time tests show as skipped (question 10). Older commits may be red on them.
+3. Nothing is expected to be red from a9f7b63 on, except F-204 on 0d84425 to 0e484c1, before F-206. A `cancelled` browser job means that it ran into its time limit; its annotations say so. From 5f137a6 on the suite is three jobs, `test:e2e --shard=1/3` to `3/3`, and five since F-057. Four frame-time tests show as skipped (question 10). Older commits may be red on them.
 4. `measure` gives no higher count on Linux than on Windows. If that changes, do not raise the baseline; record what differs from the annotation.
 5. The frame-time tests in `rules.spec.ts` run only on this PC. `perf.spec.ts` still runs on GitHub. Do not raise any limit without approval (R1).
 6. The email check in the guard is skipped in CI, because the address file is not committed. That is expected; the runner checks it on this PC before pushing.
@@ -2300,10 +2315,10 @@ Only `measure --save` writes `docs/fix/baseline.json`; never edit it by hand. Te
 
 ```
 Phase: D (gates 0, L, A, B and C passed)
-Rows: 124 fixed / 0 red / 140 open / 1 wontfix (of 265), grouping approved and frozen; all open rows are in phase D
-This run: F-050 fixed, the chosen theme was marked only by a bolder word (3 failing tests → 0)
-Baseline: measured, no count went up or down
-CI: fully green on 5e9590f (F-264); on 9d3797f (F-124) green but for part 1 of the browser suite, still running; not yet run on this run's commits
-Next: read CI on 9d3797f and on this run's docs commit, then F-057, Delete that touches a safe button
+Rows: 125 fixed / 0 red / 139 open / 1 wontfix (of 265), grouping approved and frozen; all open rows are in phase D
+This run: F-057 fixed, Delete no longer touches a safe button (5 failing tests → 0); it was left uncommitted by the run before
+Baseline: A11Y-06 on the entry sheet 8 → 5; no count went up
+CI: fully green on ea0e571 (F-050); not yet run on this run's commits, which also split its browser suite into five parts
+Next: read CI on this run's docs commit, then F-058, the final Delete that looks like the normal main action
 Blocked: none; F-169 waits for Kristian's choice of a licence (question 4), and question 19 is not blocking
 ```
