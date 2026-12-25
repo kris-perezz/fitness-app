@@ -81,6 +81,10 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+      # Linux may lend these ports to any outgoing connection, such as an image download, and then
+      # the database cannot start.
+      - name: Keep the ports of local Supabase free
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
       - name: Start local Supabase
         run: |
           node scripts/fix/sync-migrations.mjs
