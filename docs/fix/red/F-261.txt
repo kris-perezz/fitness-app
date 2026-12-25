@@ -1,0 +1,63 @@
+node scripts/fix/shots.mjs F-261 before edits -g F-261 --reporter=line --trace=off --workers=1
+On the src/ of 369f39a with the new tests, on seeded data. One of the two tests failed. The other is a guard: whoever signs in
+again still finds what they typed. The third test is the sign-in. Stack traces and call logs are left out.
+
+Running 3 tests using 1 worker
+
+  1) [phone] › e2e\edits.spec.ts:895:5 › F-261 the next account finds nothing of what was typed before a login ran out
+
+    Error: expect(locator).toHaveValue(expected) failed
+
+    Locator:  getByRole('dialog').getByLabel('Description', { exact: true })
+    Expected: ""
+    Received: "Three bowls of stew"
+    Timeout:  1000ms
+
+    Error: Describe
+
+    expect(locator).toHaveCount(expected) failed
+
+    Locator:  getByRole('dialog').getByRole('status').filter({ hasText: ' back' })
+    Expected: 0
+    Received: 1
+    Timeout:  1000ms
+
+    Error: Label
+
+    expect(locator).toBeVisible() failed
+
+    Locator: getByRole('dialog').getByText('Photograph the nutrition panel')
+    Expected: visible
+    Timeout: 1000ms
+    Error: element(s) not found
+
+    Error: left in the browser
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 9
+
+    - Array []
+    + Array [
+    +   "edits:describe",
+    +   "edits:exercise",
+    +   "edits:food:seed_label_yogurt",
+    +   "edits:goals",
+    +   "edits:label:",
+    +   "edits:recipe:00000001-0000-4000-8000-000000000000",
+    +   "set-draft:00000004-0000-4000-8000-000000000029",
+    + ]
+
+    Error: a half-typed set, back on the first account
+
+    expect(locator).toHaveCount(expected) failed
+
+    Locator:  locator('main form')
+    Expected: 0
+    Received: 1
+    Timeout:  1000ms
+
+  1 failed
+    [phone] › e2e\edits.spec.ts:895:5 › F-261 the next account finds nothing of what was typed before a login ran out
+  2 passed (49.7s)

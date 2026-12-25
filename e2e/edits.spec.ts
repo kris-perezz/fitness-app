@@ -845,3 +845,89 @@ for (const what of ["a described food", "a label in the log"]) {
     await expect(keptIn(page), "nothing waits").toHaveCount(0);
   });
 }
+
+/** Without a cookie the server knows nobody, as when a login ran out. */
+async function loseLogin(page: Page) {
+  await page.context().clearCookies();
+  await page.goto("/log", { waitUntil: "networkidle" });
+  await expect(page).toHaveURL(/\/login/);
+}
+
+async function signIn(page: Page, email: string) {
+  // Signing in is a request that writes.
+  await page.unrouteAll({ behavior: "ignoreErrors" });
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password").fill(process.env.TEST_PASSWORD!);
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await page.waitForURL("**/log");
+  await page.waitForLoadState("networkidle");
+  await refuseWrites(page);
+}
+
+const setForm = (page: Page) => page.locator("main form");
+
+/** Leaves something typed in every kind of form that keeps it. */
+async function typeEverywhere(page: Page) {
+  await type(page, "goals");
+  await open(page, SCREENS.recipe);
+  await field(page, "Name").fill("Sunday stew");
+  await open(page, SCREENS.foods);
+  await openFood(page);
+  await typedIn(page, "Calories").fill("4321");
+  await open(page, SCREENS.workout);
+  await openStep(page, "exercisepicker", "Create an exercise");
+  await typedIn(page, "Name").fill("Made-up press");
+  await open(page, SCREENS.workout);
+  await page.getByRole("button", { name: "Add set" }).first().click();
+  await setForm(page).getByLabel("Reps", { exact: true }).fill("7");
+  await open(page, SCREENS.log);
+  await openDescribe(page);
+  await typedIn(page, "Description").fill("Three bowls of stew");
+  await open(page, SCREENS.log);
+  await answerLabel(page);
+  await openStep(page, "addsheet", "Label");
+  await readLabel(page);
+}
+
+const keptNames = (page: Page) =>
+  page.evaluate(() => Object.keys(localStorage).filter((name) => /^(edits|set-draft):/.test(name)).sort());
+
+test("F-261 the next account finds nothing of what was typed before a login ran out", async ({ page }) => {
+  await typeEverywhere(page);
+  expect((await keptNames(page)).length, "kinds of forms that kept something").toBe(7);
+  await loseLogin(page);
+  await signIn(page, process.env.TEST_EMPTY_EMAIL!);
+
+  await openDescribe(page);
+  await page.waitForTimeout(600);
+  await shot(page, "describe-next-account");
+  await expect.soft(typedIn(page, "Description")).toHaveValue("", { timeout: 1000 });
+  await expect.soft(keptIn(page), "Describe").toHaveCount(0, { timeout: 1000 });
+  await open(page, SCREENS.log);
+  await openStep(page, "addsheet", "Label");
+  await page.waitForTimeout(600);
+  await expect.soft(sheet(page).getByText(EMPTY_LABEL), "Label").toBeVisible({ timeout: 1000 });
+  expect.soft(await keptNames(page), "left in the browser").toEqual([]);
+
+  await loseLogin(page);
+  await signIn(page, process.env.TEST_EMAIL!);
+  await open(page, SCREENS.workout);
+  await page.waitForTimeout(600);
+  await expect.soft(setForm(page), "a half-typed set, back on the first account").toHaveCount(0, { timeout: 1000 });
+});
+
+test("F-261 whoever signs in again after a login ran out still finds what they typed", async ({ page }) => {
+  await typeEverywhere(page);
+  const kept = await keptNames(page);
+  await loseLogin(page);
+  await signIn(page, process.env.TEST_EMAIL!);
+  expect(await keptNames(page), "left in the browser").toEqual(kept);
+
+  await openDescribe(page);
+  await expect(typedIn(page, "Description")).toHaveValue("Three bowls of stew", { timeout: 2000 });
+  await expect(keptIn(page), "it says so").toBeVisible();
+  await open(page, SCREENS.workout);
+  await expect(setForm(page).getByLabel("Reps", { exact: true })).toHaveValue("7", { timeout: 2000 });
+  await open(page, SCREENS.goals);
+  await expectValues(page, FORMS.goals.typed, "Profile");
+});
