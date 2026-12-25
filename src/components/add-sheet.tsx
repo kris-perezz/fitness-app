@@ -198,7 +198,7 @@ export function AddSheet({
                   onValueChange={(next) => setPicked(next as Meal)}
                 >
                   {MEALS.map((m) => (
-                    <DropdownMenuRadioItem key={m} value={m} className="h-11">
+                    <DropdownMenuRadioItem key={m} value={m}>
                       {m}
                     </DropdownMenuRadioItem>
                   ))}
