@@ -1,7 +1,7 @@
 "use client";
 
 import { isDay, useUrlParam } from "@/lib/url-state";
-import { useEffect, useMemo, useState, useTransition } from "react";
+import { useEffect, useEffectEvent, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
   BookmarkPlus,
@@ -524,6 +524,12 @@ function MacroMeter({
   );
 }
 
+const FIRST_DAY = "2000-01-01";
+const canMoveTo = (date: string) => date >= FIRST_DAY && date <= todayDate();
+
+/** Long enough to go on from the month to the day, short enough to need no button. */
+const TYPED_DAY_MS = 1500;
+
 function EntryDetail({
   entry,
   food,
@@ -548,9 +554,12 @@ function EntryDetail({
   // the entry so opening a second one never inherits the first one's edit.
   const [amount, setAmount] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
-  // The day in the field while it cannot be moved to: still to come, or half typed.
+  // The day in the field while the entry stays where it is: still to come, or being typed.
   const [heldDay, setHeldDay] = useState<string | null>(null);
   const dayFault = heldDay !== null && heldDay > todayDate() ? "Pick a day up to today" : null;
+  // Typing "15" passes through the 1st, so a typed day only counts after a pause.
+  const waitingDay = heldDay !== null && canMoveTo(heldDay) && heldDay !== entry?.log_date ? heldDay : null;
+  const keyDown = useRef(false);
   const typed = Number(amount);
   // What the row would become. Scaling the entry rather than re-reading the
   // catalog is what keeps a one-off, an estimate and a corrected food all
@@ -590,9 +599,44 @@ function EntryDetail({
     });
   }
 
+  function moveTo(date: string) {
+    if (!entry) return;
+    setHeldDay(null);
+    startSave(async () => {
+      const res = await reach(moveEntry(entry.id, { date }));
+      if (res.error || !res.entry) {
+        toast.error(res.error ?? "Couldn't move that.");
+        return;
+      }
+      onUpdated(res.entry);
+      toast.success(`Moved to ${shortDate(date)}`);
+      onClose();
+    });
+  }
+
+  const onPause = useEffectEvent(moveTo);
+  useEffect(() => {
+    if (waitingDay === null) return;
+    const pause = setTimeout(() => onPause(waitingDay), TYPED_DAY_MS);
+    return () => clearTimeout(pause);
+  }, [waitingDay]);
+
   return (
-    <Drawer open={entry !== null} onOpenChange={(o) => !o && onClose()}>
-      <DrawerContent>
+    <Drawer
+      open={entry !== null}
+      onOpenChange={(o) => {
+        if (o) return;
+        if (waitingDay !== null) moveTo(waitingDay);
+        onClose();
+      }}
+    >
+      <DrawerContent
+        // Escape takes back a typed day, where every other way of closing sends it.
+        onEscapeKeyDown={(e) => {
+          e.preventDefault();
+          onClose();
+        }}
+      >
         <DrawerHeader className="sr-only">
           <DrawerTitle>{entry?.name ?? "Entry"}</DrawerTitle>
           <DrawerDescription>Nutrition for this entry.</DrawerDescription>
@@ -679,29 +723,29 @@ function EntryDetail({
                   id="entry_date"
                   type="date"
                   value={heldDay ?? entry.log_date}
-                  min="2000-01-01"
+                  min={FIRST_DAY}
                   max={todayDate()}
                   disabled={pending}
+                  onKeyDown={(e) => {
+                    keyDown.current = true;
+                    if (e.key === "Enter" && waitingDay !== null) moveTo(waitingDay);
+                  }}
+                  onKeyUp={() => {
+                    keyDown.current = false;
+                  }}
                   onChange={(e) => {
                     const date = e.target.value;
                     // Typing a year fires once per digit, passing through year 0002, and
                     // putting the stored day back on the way would undo each digit.
-                    const held = date < "2000-01-01" || date > todayDate();
-                    setHeldDay(held ? date : null);
-                    if (held || date === entry.log_date) return;
-                    startSave(async () => {
-                      const res = await reach(moveEntry(entry.id, { date }));
-                      if (res.error || !res.entry) {
-                        toast.error(res.error ?? "Couldn't move that.");
-                        return;
-                      }
-                      onUpdated(res.entry);
-                      toast.success(`Moved to ${shortDate(date)}`);
-                      onClose();
-                    });
+                    if (keyDown.current || !canMoveTo(date)) setHeldDay(date);
+                    else if (date === entry.log_date) setHeldDay(null);
+                    else moveTo(date);
                   }}
                   onBlur={() => {
-                    if (!dayFault) setHeldDay(null);
+                    // A key let go somewhere else would make the next chosen day look typed.
+                    keyDown.current = false;
+                    if (waitingDay !== null) moveTo(waitingDay);
+                    else if (!dayFault) setHeldDay(null);
                   }}
                   className="h-11 text-base"
                   {...refused("entry_date_error", dayFault)}
@@ -793,6 +837,10 @@ function EntryDetail({
                   tone="destructive"
                   className={cn(SHEET_BUTTON, "flex-1")}
                   disabled={pending}
+                  // Before the field loses the focus, which would send a typed day and switch this off.
+                  onPointerDown={() => {
+                    if (waitingDay !== null) setHeldDay(null);
+                  }}
                   onClick={() => {
                     onDelete(entry);
                     onClose();
