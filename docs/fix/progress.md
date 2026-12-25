@@ -1958,6 +1958,20 @@ Protection of main (2026-12-22): Kristian confirmed that GitHub requires a pull 
   - Not covered: an exercise that was never done before, whose form opens blank, a load in kg, 200% text with these two messages, a real phone, a screen reader and Safari.
   - Browser suite green in its two parts (716 and 138, sign-in counted in both), run on this fix; they took 7.2 and 6.2 minutes. `measure --save` changed nothing: 0 lower and 0 new. `npm test` 265 pass, type check and `check:ui` clean, lint 0 errors and 27 warnings, coverage and guard pass.
 
+- CI, read on 2026-12-25: c044631 (F-255) and 3f24026 (F-256) are fully green, `ci` included.
+
+- F-258, a label that was read and a half-made exercise, the rest of R3 of critic round C-3 (2026-12-25): both are now kept when their sheet closes, and shown with a `KeptNotice` when they are next opened (test 068c0de, fix fe3f0f6).
+  - A label is kept with its corrections, in all three food sheets. One read for a barcode is kept under that barcode: scanning another one starts empty and loses nothing.
+  - The Label button brings back a waiting label, one without a barcode first, then the lowest barcode (`firstKept` in `src/lib/kept.ts`). Discard behind Label goes on without that barcode, so the next photo is not saved for a packet that is no longer at hand. After a scan, Discard keeps the barcode.
+  - The arrow in the sheet still drops a label for good, as F-253 left it.
+  - Create an exercise keeps the name and both lists. The phone's Back and the arrow there go to the search, and neither drops anything.
+  - Red proof in `docs/fix/red/F-258.txt`: seven of the nine tests failed; the other two are guards. `measure` does not count RES-04, so "7 → 0" is the number of tests that failed.
+  - One test was corrected before it was committed: at 390 px the step fills the screen, so there is no outside to press. The red proof was taken again after that.
+  - Pictures in `docs/fix/shots/F-258/`; three after the fix were looked at, none from before. In `before/`, `exercise-1440.png` is from the first red run, after a press outside, and the others are from the last one.
+  - For a critic: a photo still being read when the sheet closes is lost, and so is a message that a label could not be read. A kept exercise comes back even when another name was just searched, and Discard then puts the searched name in. Back in Create an exercise empties the search, as before. Nothing on the search says that a label or an exercise waits. A label whose barcode was saved some other way since stays kept until Label is pressed. These were read in the code, not tried.
+  - Not covered: Discard after a scan, two labels waiting at once, a drag down on a phone, signing out (it clears by the same prefix as F-246), 200% text and the other themes with the notice in sight, a real camera, a real phone, a screen reader and Safari.
+  - Browser suite green in its two parts (725 and 138, sign-in counted in both), run on this fix; they took 7.3 and 6.6 minutes. `measure --save` changed nothing: 0 lower and 0 new. `npm test` 265 pass, type check and `check:ui` clean, lint 0 errors and 27 warnings, coverage and guard pass.
+
 ## Gate lines
 
 GATE 0: AWAITING KRISTIAN 2026-12-22 Not every suite is green: four browser tests fail on two real app faults (question 5), and on GitHub a fifth failed by 0.1 ms (question 7). Everything else passed: coverage 825/825 mapped; baseline committed and matched on this PC and on GitHub; both scratch commits refused and reverted (docs/fix/red/gate0-guard.txt); guard, unit tests, lint, types and check:ui green on this PC and in CI run 51154902763 on 393cf8d. Kristian must confirm: (1) the backlog grouping, question 3; (2) how the four known failures count, question 5; (3) how to treat the frame-time test, question 7; (4) in GitHub settings, that main requires a pull request and blocks force pushes and deletion, leaving `ci` not required until it is green.
@@ -1996,9 +2010,8 @@ Run `node scripts/fix/coverage.mjs`. Stage the files, then run `node scripts/fix
 Gates 0, L, A and B have passed. Phase C is next. What Kristian decided for Gate A is in question 13, and the terms for Gate C are in question 16.
 
 1. **First, check CI on the newest pushed commit; steps below.** If a test is red there, repair that before any new row (section 8 of the plan).
-   - Read the docs commit after the F-256 fix; it had not been pushed when this was written.
-   - On c044631 (F-255) read `test:e2e --shard=1/3` and `ci` again; everything else there is green.
-   - 2857af9 (F-254), 07930b6 (F-253), 22c1694 (F-252), 40d8071 (critic round 3), b2400af (F-250), 7c7a5a3 (F-249), 3c95cb6 (F-248), 2d24ece (F-247), 9ce6128 (F-246), fb160d7 (F-245), 6078060 (F-244), 13f4dad (F-251), c461fe1 (F-243), 2655391 (F-242), afb6db5 (critic round 2) and 76c76b5 (F-239) are fully green, `ci` included, and so are 37c4f9a, 34de788, 872b2bc and a351cb7 before them. Older ones that were red: 07a324a (F-041) and 1dce9e2 (F-042) are red on tests at 200% text that F-227 has repaired since. 734c497 and fab6440 are red only because the browser job ran into its 30 minutes; 5f137a6 split it into three jobs, about 12 minutes each. If one part comes near 30 minutes, add a part; do not raise the limit. 66d3af2 and e033e15 are red only because the database could not start there; see the run log. The next free row id is F-259.
+   - Read the docs commit after the F-258 fix; it had not been pushed when this was written.
+   - 3f24026 (F-256), c044631 (F-255), 2857af9 (F-254), 07930b6 (F-253), 22c1694 (F-252), 40d8071 (critic round 3), b2400af (F-250), 7c7a5a3 (F-249), 3c95cb6 (F-248), 2d24ece (F-247), 9ce6128 (F-246), fb160d7 (F-245), 6078060 (F-244), 13f4dad (F-251), c461fe1 (F-243), 2655391 (F-242), afb6db5 (critic round 2) and 76c76b5 (F-239) are fully green, `ci` included, and so are 37c4f9a, 34de788, 872b2bc and a351cb7 before them. Older ones that were red: 07a324a (F-041) and 1dce9e2 (F-042) are red on tests at 200% text that F-227 has repaired since. 734c497 and fab6440 are red only because the browser job ran into its 30 minutes; 5f137a6 split it into three jobs, about 12 minutes each. If one part comes near 30 minutes, add a part; do not raise the limit. 66d3af2 and e033e15 are red only because the database could not start there; see the run log. The next free row id is still F-259.
 2. **Then phase C, one row per run, in the order of `backlog.md`** (section 7 of the plan).
    - The first 21 rows, F-033 to F-049, F-171, F-172, F-198 and F-227, are all `fixed`. Critic round 1 added F-232 to F-239, the run for F-234 added F-240, and the run for F-237 added F-241.
    - Done: critic round 1, in `docs/fix/critic/C-1.md`.
@@ -2032,8 +2045,8 @@ Gates 0, L, A and B have passed. Phase C is next. What Kristian decided for Gate
      3. Done: R3, what was typed in a sheet that closes by accident (F-254). For another form in a sheet, use `useKeptEdits` with `inSheet: true` and show a `KeptNotice` while it returns a function. Call `forgetKept` once the form was saved.
      4. Done: R4, the second press behind a sheet or menu that has just closed (F-255). In tests, wait 600 ms before pressing the page at the place where a sheet was just closed, or the press is ignored.
      5. Done: R5, a set without load or reps (F-256). Where a message pushes buttons down, wait a moment after a field was left before showing it, as `left` in the set form does, or the press that left the field misses its button.
-     6. **Next: the rest of R3 (F-258),** test first; the tests fit in `e2e/edits.spec.ts`, beside those for F-254, whose entry in the run log explains `useKeptEdits` with `inSheet` and `KeptNotice`. It is about a label that was read and Create an exercise (F-258). `LabelStep` in `src/components/food-picker.tsx` holds the read label, its form and a barcode, so decide what brings it back when another barcode is scanned. In `src/components/exercise-picker.tsx` the form for a new exercise is taken away on its Back, and the phone's Back closes the whole sheet; `onStepBack` on its `Drawer` keeps the sheet open.
-     7. R6, no way to discard edits that came back (F-257). `KeptNotice` stays until the edits are saved or discarded and may do for Profile and recipes too, in place of the message; the F-246 tests look for a message that can be closed, so read them first.
+     6. Done: the rest of R3, a label that was read and Create an exercise (F-258). To answer a server action in a test without storing anything, use `answerAction` in `e2e/edits.spec.ts`: it sends input the server refuses and changes the refusal into the answer you give.
+     7. **Next: R6, no way to discard edits that came back (F-257),** test first; it is the last open row of phase C before critic round 4. `KeptNotice` stays until the edits are saved or discarded and may do for Profile and recipes too, in place of the message; the F-246 tests look for a message that can be closed, so read them first.
    - After that: critic round 4, the last one, in `docs/fix/critic/C-4.md`. Read `C-3.md` for the form of the report, and the "For a critic" and "Not covered" lines of the run log from F-252 on, which say where to look. It judges only and fixes nothing (section 6 of the plan), names at least 5 missed problems with proof or says none were found, and gives them rows in `scripts/fix/causes.mjs` with the source `critic C-4`, followed by `node scripts/fix/backlog.mjs`. It is done as round 3 was: put the old `src/` back with `git restore --source=b2400af -- src` for the red proofs, undo it with `git restore -- src`, and measure with `e2e/zz-critic.spec.ts`, which only this PC has. The list of failed tests is cut off in the output of a run; count the folders with an `error-context.md` in `test-results/` instead. A save that is refused at once opens the set form again before a second press; hold it back or let it through.
    - For reference, how the desktop screens of F-046 are built and tested:
      - For a screen with two columns, add it to `SPLITS` in `e2e/desktop.spec.ts`, with the blocks of the left and the right column in reading order. That gives it the tests at 1440, 1024, 768 and 390 px. Its loading screen goes in the list at the end of that file, or gets a test of its own as log has when the narrow column is on the left.
@@ -2126,10 +2139,10 @@ Only `measure --save` writes `docs/fix/baseline.json`; never edit it by hand. Te
 
 ```
 Phase: C (gates 0, L, A and B passed)
-Rows: 114 fixed / 0 red / 143 open / 1 wontfix (of 258), grouping approved and frozen; two phase C rows are open
-This run: F-256 fixed, a set without load or reps says what is missing (4 failing tests → 0)
+Rows: 115 fixed / 0 red / 142 open / 1 wontfix (of 258), grouping approved and frozen; one phase C row is open
+This run: F-258 fixed, a read label and a half-made exercise survive their sheet closing (7 failing tests → 0)
 Baseline: 0 lower and 0 new; no count went up
-CI: green on 2857af9 (F-254); on c044631 (F-255) green so far, one browser part still running
-Next: read CI on this run's last commit, then F-258, a label that was read and a half-made exercise
+CI: green on 3f24026 (F-256); not yet run on this run's commits
+Next: read CI on this run's last commit, then F-257, discarding edits that came back on Profile or a recipe
 Blocked: none (question 19 is not blocking)
 ```
