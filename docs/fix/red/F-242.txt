@@ -1,0 +1,31 @@
+F-242 red proof, 2026-12-25, run on the app code of afb6db5. The output is shortened.
+src/lib/typed-number.ts holds the old rule here, moved out of the shared Input, so that the unit tests can run.
+
+> node --test src/lib/typed-number.test.mts
+
+  x   F-242 a comma is a thousand only in front of exactly three digits
+      AssertionError: "2,200"   '2.200' !== '2200'
+  ok  F-242 any other comma is a decimal point
+  ok  F-242 commas that fit neither reading leave no number
+
+> node scripts/fix/shots.mjs F-242 before field-errors --reporter=dot -g F-242
+
+Running 20 tests using 1 worker
+.FFFFFFFFFFFFFFFFFFF      (the dot is the sign-in)
+
+  1) F-242 the goals takes a comma before three digits for a thousand
+     Error: 2,200: while it is typed      Expected: "2,200"    Received: "2.200"
+     Error: 2,200: once left              Expected: "2200"     Received: "2"
+  2) F-242 the goals still takes any other comma for a decimal point
+     Error: 72,5: while it is typed       Expected: "72,5"     Received: "72.5"
+  5) F-242 the amount of a food takes a comma before three digits for a thousand
+     Error: 1,250.5: while it is typed    Expected: "1,250.5"  Received: "1.250.5"
+     Error: 1,250.5: once left            Expected: "1250.5"   Received: "1.250.5"
+  6) F-242 the amount of a food still takes any other comma for a decimal point
+     Error: 72,5: while it is typed       Expected: "72,5"     Received: "72.5"
+     Error: 0,125: while it is typed      Expected: "0,125"    Received: "0.125"
+  7) F-242 the amount of a new ingredient takes a comma before three digits for a thousand
+     Error: 12,500: while it is typed     Expected: "12,500"   Received: "12.500"
+
+The eight "any other comma" tests fail only because the typed comma was replaced on screen at once;
+the number itself was right before, and they guard that it stays right.

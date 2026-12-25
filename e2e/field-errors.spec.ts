@@ -722,6 +722,76 @@ test("F-235 a value that cannot become right is named at once", async ({ page })
   }
 });
 
+/** Types key by key, which is how a comma comes before the digits that say what it means. */
+async function expectRead(page: Page, field: Locator, text: string, read: string, says: unknown[] = []) {
+  expect.soft(await flashed(page, field, text), `${text}: messages while it is typed`).toEqual(says);
+  await expect.soft(field, `${text}: while it is typed`).toHaveValue(text, { timeout: 1000 });
+  await field.blur();
+  await expect.soft(field, `${text}: once left`).toHaveValue(read, { timeout: 1000 });
+}
+
+// Over a thousand servings are too many for one entry, which shows that the number was read as one.
+const TOO_BIG = [expect.stringMatching(/^Too much for one entry/)];
+const WITH_COMMAS: {
+  name: string;
+  field: string | RegExp;
+  thousand: [string, string, unknown[]?];
+  /** What is left of 72,5 and 0,125 where the form keeps whole numbers only. */
+  whole?: [string, string];
+}[] = [
+  { name: "the goals", field: "Daily calories", thousand: ["2,200", "2200"], whole: ["73", "0"] },
+  { name: "the amount of an entry", field: /^Amount in/, thousand: ["1,250", "1250", TOO_BIG] },
+  { name: "the amount of a food", field: "#qty", thousand: ["1,250.5", "1250.5", TOO_BIG] },
+  { name: "the amount of a new ingredient", field: /^Amount/, thousand: ["12,500", "12500"] },
+  { name: "a recipe", field: "Cooked weight (g)", thousand: ["1,320", "1320"] },
+  { name: "a weigh-in", field: /^Weight in/, thousand: ["1,000", "1000"] },
+  { name: "a described food", field: "Sodium (mg)", thousand: ["1,200", "1200"] },
+  { name: "a food that is corrected", field: "Calories", thousand: ["1,100", "1100"] },
+];
+
+for (const { name, field, thousand, whole = ["72.5", "0.125"] } of WITH_COMMAS) {
+  test(`F-242 ${name} takes a comma before three digits for a thousand`, async ({ page }) => {
+    const place = await reach(page, FORMS[name]);
+    await expectRead(page, input(place, field), ...thousand);
+    await shot(page, `thousand-${name.replaceAll(" ", "-")}`, input(place, field));
+  });
+
+  test(`F-242 ${name} still takes any other comma for a decimal point`, async ({ page }) => {
+    const place = await reach(page, FORMS[name]);
+    await expectRead(page, input(place, field), "72,5", whole[0]);
+    await expectRead(page, input(place, field), "0,125", whole[1]);
+  });
+}
+
+test("F-242 a comma typed between two digits leaves the cursor behind it", async ({ page }) => {
+  const field = input(await reach(page, FORMS["a weigh-in"]), /^Weight in/);
+  await field.fill("725");
+  await field.press("End");
+  await field.press("ArrowLeft");
+  await field.pressSequentially(",1", { delay: 60 });
+  await expect(field).toHaveValue("72,15");
+});
+
+test("F-242 the other goals follow daily calories typed with a comma", async ({ page }) => {
+  const place = await reach(page, FORMS["the goals"]);
+  await input(place, "Daily calories").fill("2,500");
+  await input(place, "Daily calories").blur();
+  await expect
+    .poll(async () => {
+      const now = await goalsOf(place);
+      return Number(now["Protein (g)"]) * 4 + Number(now["Carbs (g)"]) * 4 + Number(now["Fat (g)"]) * 9;
+    }, { timeout: 1000 })
+    .toBe(2500);
+});
+
+test("F-242 a label takes a comma before three digits for a thousand", async ({ page }) => {
+  await answerLabel(page);
+  const sheet = await reach(page, OVERLAYS.foodsave);
+  await sheet.getByRole("button", { name: "Label", exact: true }).click();
+  await upload(page, sheet, "tap");
+  await expectRead(page, input(sheet, "Calories"), "1,100", "1100");
+});
+
 test("F-036 the messages can be read in every theme and fit at 200% text", async ({ page }) => {
   for (const [name, wrong] of [
     ["the goals", [["Daily calories", "99999"], ["Protein (g)", "2001"], ["Goal weight (lb)", "abc"]]],
