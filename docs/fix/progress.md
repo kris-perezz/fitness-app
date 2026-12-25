@@ -1498,6 +1498,17 @@ Protection of main (2026-12-22): Kristian confirmed that GitHub requires a pull 
 
 - CI, read on 2026-12-24: on 8a3b9c4 (F-046, the workout) `checks` and `measure` are green; `test:e2e` was still running when this was written, so it has to be read again.
 
+- CI, read on 2026-12-24: 8a3b9c4 (F-046, the workout) is fully green, `ci` included. On 734c497 (F-046, the recipe) `checks` and `measure` are green; `test:e2e` was still running when this was written, so it has to be read again.
+
+- F-046, the seventh of nine screens: Profile (goals) (2026-12-24): from 1024 px up the goals stand on the left and Appearance, Sign out, the two data buttons and the Privacy and Terms links on the right, as wide as Progress (test 9f4ecb4, fix 3caff37). The row stays `open` for foods and recipes.
+  - Found and repaired on the way: in the narrow column at 200% text "Delete my account" was cut off, as it already was on a phone. Its text now takes a second line. That part of F-075 is done, which lowered A11Y-06 on goals from 3 to 2; the rest of F-075 is still open.
+  - The loading picture shows the cards on the right as one block, on the phone too. `aside` of `PageSkeleton` now also works without a title bar (`back={false}`). The picture still has no room for the title, so the page moves down about 50 px when it arrives, and the goals card is taller than its block for an account with strict mode. Both were so before.
+  - Red proof in `docs/fix/red/F-046.txt`, last two parts: four of the five tests about the columns failed on the old code; the one for 390 and 768 px is a guard. The two tests about the account buttons failed with the new columns in place but without the wrapping button. On the old code only the one at 390 px should fail, because at 1024 px the text had room there. The before picture `goals-1024-account.png` therefore shows the state in between.
+  - Pictures in `docs/fix/shots/F-046/`; one before and six after the fix were looked at. The pictures at 390 and 768 px at normal text are the same files before and after. They show only the test user's address.
+  - Left as it is: with strict mode on, the page is empty under the right column.
+  - Not covered: strict mode off at this width, the Appearance menu in the narrow column (F-048 is about its width; look again before starting it, the menu is as wide as its button and so already narrower), widths over 1440 px, themes other than the system's and Safari.
+  - Browser suite green in its two parts (418 and 127, sign-in counted in both), run on this fix. `measure --save`: 1 lower, none higher. `npm test` 255 pass, type check and `check:ui` clean, lint 0 errors and 27 warnings, coverage and guard pass.
+
 ## Gate lines
 
 GATE 0: AWAITING KRISTIAN 2026-12-22 Not every suite is green: four browser tests fail on two real app faults (question 5), and on GitHub a fifth failed by 0.1 ms (question 7). Everything else passed: coverage 825/825 mapped; baseline committed and matched on this PC and on GitHub; both scratch commits refused and reverted (docs/fix/red/gate0-guard.txt); guard, unit tests, lint, types and check:ui green on this PC and in CI run 51154902763 on 393cf8d. Kristian must confirm: (1) the backlog grouping, question 3; (2) how the four known failures count, question 5; (3) how to treat the frame-time test, question 7; (4) in GitHub settings, that main requires a pull request and blocks force pushes and deletion, leaving `ci` not required until it is green.
@@ -1536,16 +1547,17 @@ Run `node scripts/fix/coverage.mjs`. Stage the files, then run `node scripts/fix
 Gates 0, L, A and B have passed. Phase C is next. What Kristian decided for Gate A is in question 13, and the terms for Gate C are in question 16.
 
 1. **First, check CI on the newest pushed commit; steps below.** If a test is red there, repair that before any new row (section 8 of the plan).
-   - The last fully green commit is 1fa0436. 07a324a (F-041) and 1dce9e2 (F-042) are red on tests at 200% text that F-227 has repaired since. Still to be read: `test:e2e` on 8a3b9c4 (F-046, the workout screen), and everything on the commits after it (the recipe screen). 66d3af2 is red only because the database could not start there; see the run log. The next free row id is F-230.
+   - The last fully green commit is 8a3b9c4. 07a324a (F-041) and 1dce9e2 (F-042) are red on tests at 200% text that F-227 has repaired since. Still to be read: `test:e2e` on 734c497 (F-046, the recipe screen), and everything on the commits after it (Profile). 66d3af2 is red only because the database could not start there; see the run log. The next free row id is F-230.
 2. **Then phase C, one row per run, in the order of `backlog.md`** (section 7 of the plan).
    - The 21 rows: F-033 to F-049, F-171, F-172, F-198 and F-227. F-033 to F-045 and F-227 are done. F-046 is partly done; the others are open and have no test yet.
-   - **Start here: F-046, Profile (goals).** Screens done: trends, exercise (24c6087, 4cd008b), log (286f319, 9d8bc2b), logmonth (46630ba, 63083b2), workout (8199e4e, af1e312), recipe (35f6d38, adcebf7). Still to do: goals, foods, recipes.
-     - Profile is `src/components/goals-form.tsx` (its `main` starts near line 437), with `src/app/goals/loading.tsx`. In page order it has a `header` with the title and the account's address, one tall card with the goals and Save, the card with the theme, the card with Sign out, the card with Export my data and Delete my account, and a line with the Privacy and Terms links. Suggestion: the goals card on the left (the wide column) and the rest in a `COLUMN` on the right. That keeps the order.
-     - Its title bar is not the one with a back arrow: it is a `header` with `pt-1`, and the page uses `PAGE`, which also gives a `header` its 8 px margin. `PAGE_SPLIT_STACKED` should fit; check the room under the title against the pictures at 390 and 768 px, which must not change.
-     - The loading screen has `back={false}` and three blocks (`h-132.5`, `h-12.5`, `h-12.5`), so it draws no title bar. `aside` of `PageSkeleton` puts its block in the second grid row, which assumes a title bar; look at it with `back={false}` before using it. The page's comments in `src/lib/ui.ts` say that Profile is `PAGE`; correct them with the change.
-     - The pictures of Profile show the account's address. It is the test user's here, but look before committing (R11).
-     - `SPLITS` gives a screen the test for larger text too; add the view to the list there of screens whose narrow column comes first only if it does.
-     - For foods and recipes, which are only lists, look at `EVEN_COLUMNS` in `src/lib/ui.ts` first (used by the workout). It is for cards; the rows there stand in one card.
+   - **Start here: F-046, foods and recipes together; they are the last two screens and need the same idea.** Screens done: trends, exercise (24c6087, 4cd008b), log (286f319, 9d8bc2b), logmonth (46630ba, 63083b2), workout (8199e4e, af1e312), recipe (35f6d38, adcebf7), goals (9f4ecb4, 3caff37).
+     - Foods is `src/components/food-shelf.tsx` (its `main` is near line 117): a title bar with Add, the search field in a `div` with `mb-2`, then one card with a `ul` of rows, `ShowMore` and the Open Food Facts notice. Recipes is `src/components/recipe-list.tsx` (near line 71): a title bar with New, then one card with a `ul` of rows, each in `SwipeToDelete`, and `ShowMore`. Both use `PAGE`.
+     - Suggestion: keep the one card, make the page as wide as Progress, and show the rows two in a row inside it from 1024 px (`lg:grid lg:grid-cols-2` on the `ul`). Row by row keeps the order of Tab. The search field, `ShowMore` and the notice keep the full width. The page has one block per row, so give it the width without the two columns of `PAGE_SPLIT`, for example with a new constant beside `PAGE` in `src/lib/ui.ts`.
+     - Watch the lines between the rows: `divide-y` on foods puts one above every row but the first, which is wrong for the second row of a pair, and an odd number of rows leaves an empty half. Look at how the line and the focus outline of a row in the second column look, and that a swipe on a recipe stays inside its half.
+     - The seeded user has 7 foods and 4 recipes, so foods covers an odd number. Test also with a search that finds one food or none, and at 200% text at 1024 px: each half must have room for the name and the calories.
+     - The loading pictures (`src/app/foods/loading.tsx`, `src/app/recipes/loading.tsx`) must get the new width too; `PageSkeleton` has no option for it yet. Their heights are the phone's.
+     - `SPLITS` in the test file is for pages with two columns of blocks and does not fit here; write tests like those of the workout.
+     - After it the row is finished: fill in its `test` column with every F-046 test in `e2e/desktop.spec.ts`, its counts and commits, and set it to `fixed`. The next row is F-047.
      - For a screen with two columns, add it to `SPLITS` in `e2e/desktop.spec.ts`, with the blocks of the left and the right column in reading order. That gives it the tests at 1440, 1024, 768 and 390 px. Its loading screen goes in the list at the end of that file, or gets a test of its own as log has when the narrow column is on the left.
      - In the screen, use `PAGE_SPLIT_STACKED` and wrap a column of several cards in `COLUMN`, as `src/components/trends-screen.tsx` does. Add `NARROW_FIRST` when the short block comes first in the page, as `src/components/log-screen.tsx` does. An empty state needs `lg:col-span-2`. The tests expect a `header` 8 px above the cards.
      - `aside` of `PageSkeleton` is one block next to at most two, of any height; `narrowFirst` goes with `NARROW_FIRST`. Keep the blocks direct children of `main`, because the F-016 test in `size.spec.ts` looks for them there.
@@ -1642,9 +1654,9 @@ Only `measure --save` writes `docs/fix/baseline.json`; never edit it by hand. Te
 ```
 Phase: C (gates 0, L, A and B passed)
 Rows: 82 fixed / 0 red / 146 open / 1 wontfix (of 229), grouping approved and frozen
-This run: F-046 partly done, six of nine screens (a recipe now has its ingredients beside its numbers on a desktop, and larger text no longer crushes the wide column of a split page); the row stays open
-Baseline: unchanged, because no count covers these rules; no count went up
-CI: fully green on 1fa0436; on 8a3b9c4 checks and measure are green and test:e2e was still running; not run yet on this run's commits
-Next: read CI on the newest pushed commit, then F-046 on Profile
+This run: F-046 partly done, seven of nine screens (Profile now has its account cards beside the goals on a desktop, and Delete my account is no longer cut off by larger text); the row stays open
+Baseline: A11Y-06 on goals 3 → 2; no count went up
+CI: fully green on 8a3b9c4; on 734c497 checks and measure are green and test:e2e was still running; not run yet on this run's commits
+Next: read CI on the newest pushed commit, then F-046 on foods and recipes
 Blocked: none
 ```
