@@ -89,7 +89,7 @@ import {
 } from "@/components/ui/empty";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
-import { PAGE, SURFACE, SURFACE_PAD } from "@/lib/ui";
+import { EVEN_COLUMNS, PAGE_SPLIT_STACKED, SURFACE, SURFACE_PAD } from "@/lib/ui";
 
 /**
  * S22-S28, S43-S46. The gym screen.
@@ -198,7 +198,7 @@ export function TrainScreen({
 
   return (
     <>
-      <main className={cn(PAGE, "touch-pan-y")} {...back}>
+      <main className={cn(PAGE_SPLIT_STACKED, EVEN_COLUMNS, "touch-pan-y")} {...back}>
         <header className="flex items-center gap-1 py-1">
           {/* ?browse=1, because /train sends you back into an open session on
               sight (S26). A replace, so the phone's back button does not walk
@@ -221,7 +221,7 @@ export function TrainScreen({
         </header>
 
         {stale && (
-          <Card className={cn(SURFACE, SURFACE_PAD)}>
+          <Card className={cn(SURFACE, SURFACE_PAD, "lg:col-span-2")}>
             <p className="text-xs text-muted-foreground">
               Left open from {shortDate(workout.log_date)}. Finishing it keeps its sets on that
               day rather than rolling them into today.
@@ -230,7 +230,7 @@ export function TrainScreen({
         )}
 
         {slots.length === 0 && (
-          <Empty className="py-14">
+          <Empty className="py-14 lg:col-span-2">
             <EmptyHeader>
               <EmptyMedia variant="icon">
                 <Dumbbell />
@@ -269,7 +269,8 @@ export function TrainScreen({
 
         <Button
           variant="outline"
-          className="mb-2 h-11 w-full text-base"
+          // Always starts a row, or with an odd number of exercises it would hang beside the last one.
+          className="mb-2 h-11 w-full text-base lg:col-start-1 lg:mb-0"
           onClick={() => setPicking(true)}
         >
           <Plus className="size-4" /> Add exercise
