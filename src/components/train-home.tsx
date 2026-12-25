@@ -2,7 +2,6 @@
 
 import { isMonth, useUrlParam } from "@/lib/url-state";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { CalendarPlus, Dumbbell, Play } from "lucide-react";
 import {
@@ -20,6 +19,7 @@ import { closeStaleWorkouts, loadTrainingWindow, openWorkoutOn } from "@/app/tra
 import { reach } from "@/lib/reach";
 import { useStretch } from "@/lib/stretch";
 import { NotLoaded } from "@/components/not-loaded";
+import { ScreenLink } from "@/components/screen-link";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ShowMore, usePaged } from "@/components/show-more";
@@ -42,6 +42,7 @@ import {
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { CALENDAR_GRID, CALENDAR_PAD, DAY_MARK, PAGE_SPLIT, SHEET_BUTTON, SURFACE, SURFACE_PAD } from "@/lib/ui";
+import { useScreenRouter } from "@/lib/offline";
 import { useSwipe } from "@/lib/swipe";
 import { leaveSheet } from "@/lib/sheet-back";
 
@@ -86,7 +87,7 @@ export function TrainHome({
   volume: DayVolume[];
   openSession: { id: string; date: string } | null;
 }) {
-  const router = useRouter();
+  const router = useScreenRouter();
   // The day the "Which day?" sheet opens on, or null when it is closed.
   const [adding, setAdding] = useState<string | null>(null);
 
@@ -237,9 +238,9 @@ export function TrainHome({
                   so the skeleton arrives instantly and the DATA still lands on
                   tap -- the same wait, better dressed. prefetch={true} pulls the
                   whole thing and holds it under the static stale time. */}
-              <Link href={`/train/${openSession.id}`} prefetch>
+              <ScreenLink href={`/train/${openSession.id}`} prefetch>
                 <Play className="size-4" /> Resume session
-              </Link>
+              </ScreenLink>
             </Button>
           ) : (
             // Side by side while both fit. The first takes all spare room there, and each its own row otherwise.
@@ -402,7 +403,7 @@ function PickDay({
   /** Selected when the sheet opens. */
   day: string;
 }) {
-  const router = useRouter();
+  const router = useScreenRouter();
   const [picked, setPicked] = useState<Date | undefined>(() => toDate(day));
   const [pending, startTransition] = useTransition();
   // Held here only so the grid can be swiped. Uncontrolled, the month is

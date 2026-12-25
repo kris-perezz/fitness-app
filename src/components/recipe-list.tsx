@@ -1,11 +1,11 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
-import Link from "next/link";
 import { ChevronLeft, CookingPot, Plus } from "lucide-react";
 import { createRecipe, deleteRecipe } from "@/app/actions";
+import { ScreenLink } from "@/components/screen-link";
 import { NAME_LENGTH, lengthFault } from "@/lib/faults";
+import { useScreenRouter } from "@/lib/offline";
 import { reach } from "@/lib/reach";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -107,7 +107,7 @@ export function RecipeList({ recipes }: { recipes: RecipeSummary[] }) {
                     onConfirm={() => remove(r)}
                   >
                     <Item asChild size="sm" className="rounded-none px-4 py-3 active:bg-accent">
-                      <Link href={`/recipes/${r.id}`}>
+                      <ScreenLink href={`/recipes/${r.id}`}>
                         {/* A width in rem, so with large text the calories move below the name. */}
                         <ItemContent className="min-w-0 basis-32">
                           <ItemTitle className="font-normal">{r.name}</ItemTitle>
@@ -120,7 +120,7 @@ export function RecipeList({ recipes }: { recipes: RecipeSummary[] }) {
                         <ItemActions className="shrink-0 text-sm tabular-nums text-muted-foreground">
                           {r.ingredientCount === 0 ? "" : `${r.kcalPerServing.toLocaleString()} cal / serving`}
                         </ItemActions>
-                      </Link>
+                      </ScreenLink>
                     </Item>
                   </SwipeToDelete>
                 </li>
@@ -148,7 +148,7 @@ function NewRecipeSheet({
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
-  const router = useRouter();
+  const router = useScreenRouter();
   const [name, setName] = useState("");
   const [pending, startTransition] = useTransition();
   const fault = lengthFault(name, "Name", NAME_LENGTH);

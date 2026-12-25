@@ -1,5 +1,4 @@
-import Link from "next/link";
-
+import { ScreenLink } from "@/components/screen-link";
 import { Button } from "@/components/ui/button";
 import {
   Empty,
@@ -20,7 +19,7 @@ export default function NotFound() {
         </EmptyHeader>
         <EmptyContent>
           <Button className="h-11" asChild>
-            <Link href="/log">Go to Food</Link>
+            <ScreenLink href="/log">Go to Food</ScreenLink>
           </Button>
         </EmptyContent>
       </Empty>

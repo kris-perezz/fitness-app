@@ -1,9 +1,9 @@
 "use client";
 
 import { Fragment, useState, useTransition } from "react";
-import Link from "next/link";
 import { deleteMyAccount, exportMyData, saveGoals, signOut } from "@/app/actions";
 import { ConfirmAction } from "@/components/confirm-action";
+import { ScreenLink } from "@/components/screen-link";
 import { reach } from "@/lib/reach";
 import { dropAllDrafts } from "@/lib/set-draft";
 import { Button } from "@/components/ui/button";
@@ -721,8 +721,8 @@ export function GoalsForm({
         </Card>
 
         <p className="flex justify-center gap-4 text-xs text-muted-foreground">
-          <Link href="/privacy" className={FOOT_LINK}>Privacy</Link>
-          <Link href="/terms" className={FOOT_LINK}>Terms</Link>
+          <ScreenLink href="/privacy" className={FOOT_LINK}>Privacy</ScreenLink>
+          <ScreenLink href="/terms" className={FOOT_LINK}>Terms</ScreenLink>
         </p>
       </div>
     </main>

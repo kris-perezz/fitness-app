@@ -3,10 +3,9 @@
 // Hand-written: the registry has no bottom navigation. `Tabs` switches panels inside a page,
 // `NavigationMenu` is for menus that drop down, and `Sidebar` hides its links on a phone.
 import { useEffect, useRef, useSyncExternalStore } from "react";
-import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Dumbbell, TrendingUp, User, UtensilsCrossed } from "lucide-react";
-import { toast } from "sonner";
+import { ScreenLink } from "@/components/screen-link";
 import { OPEN_WORKOUT_COOKIE } from "@/lib/open-workout-cookie.shared";
 import { cn } from "@/lib/utils";
 import { markNavigated } from "@/lib/back";
@@ -56,16 +55,6 @@ const TABS = [
 
 /** Routes that are not part of the signed-in app shell. */
 const CHROMELESS = ["/login", "/auth", "/reset-password"];
-
-/**
- * Offline, a page that cannot be fetched replaces the whole app, and Back cannot undo that.
- * Some tabs were fetched ahead, but nothing tells which of those copies are complete and still fresh.
- */
-function stayWhileOffline(e: { preventDefault: () => void }, label: string) {
-  if (navigator.onLine) return;
-  e.preventDefault();
-  toast.error(`${label} can't load while you're offline.`, { id: "tab-offline" });
-}
 
 export function BottomNav({ openWorkoutId: fromServer }: { openWorkoutId?: string | null }) {
   const pathname = usePathname();
@@ -126,7 +115,7 @@ export function BottomNav({ openWorkoutId: fromServer }: { openWorkoutId?: strin
       >
         {items.map(({ href, label, Icon, active, target }) => (
           <li key={href} className="flex-1">
-            <Link
+            <ScreenLink
               href={target}
               // A full prefetch, so switching is instant rather than a server
               // render behind a skeleton. It stores under the static stale time
@@ -134,7 +123,7 @@ export function BottomNav({ openWorkoutId: fromServer }: { openWorkoutId?: strin
               // and saves revalidate their paths, so nothing shown goes stale.
               // Production only -- Next does not prefetch in dev.
               prefetch
-              onNavigate={(e) => stayWhileOffline(e, label)}
+              label={label}
               aria-current={active ? "page" : undefined}
               className={cn(
                 // 44px minimum target, which is the floor on both platforms.
@@ -149,7 +138,7 @@ export function BottomNav({ openWorkoutId: fromServer }: { openWorkoutId?: strin
             >
               <Icon className="size-5" aria-hidden />
               <span className="text-xs leading-none font-medium">{label}</span>
-            </Link>
+            </ScreenLink>
           </li>
         ))}
       </ul>
@@ -166,10 +155,10 @@ export function BottomNav({ openWorkoutId: fromServer }: { openWorkoutId?: strin
       >
         {items.map(({ href, label, Icon, active, target }) => (
           <li key={href}>
-            <Link
+            <ScreenLink
               href={target}
               prefetch
-              onNavigate={(e) => stayWhileOffline(e, label)}
+              label={label}
               aria-current={active ? "page" : undefined}
               className={cn(
                 "relative flex flex-col items-center justify-center gap-1 rounded-lg py-3 transition-colors hover:bg-accent",
@@ -180,7 +169,7 @@ export function BottomNav({ openWorkoutId: fromServer }: { openWorkoutId?: strin
             >
               <Icon className="size-5" aria-hidden />
               <span className="text-xs leading-none font-medium">{label}</span>
-            </Link>
+            </ScreenLink>
           </li>
         ))}
       </ul>

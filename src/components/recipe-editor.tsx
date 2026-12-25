@@ -1,7 +1,6 @@
 "use client";
 
 import { useRef, useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
 import { ChevronLeft, Copy, Plus, Trash2, TriangleAlert } from "lucide-react";
 import { show, type Food } from "@/lib/food";
 import {
@@ -28,6 +27,7 @@ import { ConfirmAction } from "@/components/confirm-action";
 import { SwipeToDelete } from "@/components/swipe-to-delete";
 import { useSwipe } from "@/lib/swipe";
 import { useBack } from "@/lib/back";
+import { useScreenRouter } from "@/lib/offline";
 import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
 import { Card } from "@/components/ui/card";
@@ -80,7 +80,7 @@ export function RecipeEditor({
   lines: EditorLine[];
   foods: Food[];
 }) {
-  const router = useRouter();
+  const router = useScreenRouter();
   const [name, setName] = useState(recipe.name);
   const [servings, setServings] = useState(String(recipe.servings));
   const [cooked, setCooked] = useState(

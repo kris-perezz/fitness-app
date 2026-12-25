@@ -3,7 +3,6 @@
 import { isDay, useUrlParam } from "@/lib/url-state";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
 import {
   BookmarkPlus,
   CalendarDays,
@@ -38,6 +37,7 @@ import { changeAndHandOn } from "@/lib/return-focus";
 import { useStretch } from "@/lib/stretch";
 import { dayTitle, shortDate } from "@/lib/training";
 import { deleteWithUndo } from "@/lib/undo";
+import { ScreenLink } from "@/components/screen-link";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
@@ -248,10 +248,10 @@ export function LogScreen({
               asChild
               className="h-11 w-full justify-center gap-1 px-2 text-base font-semibold tracking-[-0.01em]"
             >
-              <Link href="/log/month" prefetch>
+              <ScreenLink href="/log/month" prefetch>
                 {label}
                 <CalendarDays className="size-4 text-muted-foreground" />
-              </Link>
+              </ScreenLink>
             </Button>
           </h1>
 
@@ -287,9 +287,9 @@ export function LogScreen({
             { href: "/trends", label: "Trends", Icon: ChartNoAxesColumn },
           ].map(({ href, label: text, Icon }) => (
             <Button key={href} variant="secondary" className="h-11 gap-1 px-2 text-sm" asChild>
-              <Link href={href} prefetch>
+              <ScreenLink href={href} prefetch>
                 <Icon className="size-4" /> {text}
-              </Link>
+              </ScreenLink>
             </Button>
           ))}
         </nav>
@@ -301,7 +301,7 @@ export function LogScreen({
               <p className="text-xs text-muted-foreground">Calories and protein, in Profile.</p>
             </div>
             <Button asChild className="h-11 shrink-0">
-              <Link href="/goals">Set targets</Link>
+              <ScreenLink href="/goals">Set targets</ScreenLink>
             </Button>
           </Card>
         )}

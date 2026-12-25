@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { ScreenLink } from "@/components/screen-link";
 import { PAGE_MARGIN } from "@/lib/ui";
 import { cn } from "@/lib/utils";
 
@@ -48,9 +48,9 @@ export default function TermsPage() {
       </p>
 
       <p className="pt-4">
-        <Link href="/privacy" className="underline underline-offset-4">
+        <ScreenLink href="/privacy" className="underline underline-offset-4">
           Privacy Policy
-        </Link>
+        </ScreenLink>
       </p>
     </main>
   );

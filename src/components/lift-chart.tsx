@@ -1,8 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { CartesianGrid, Line, LineChart, XAxis, YAxis } from "recharts";
 
+import { ScreenLink } from "@/components/screen-link";
 import { CHART_CLASS, MEASURE_TICKS, SERIES, TOOLTIP, X_AXIS, Y_AXIS, dayStamp, dayTick, measureDomain, stampDay } from "@/lib/chart";
 import { useFinePointer } from "@/lib/pointer";
 import { MAX_PINS, MIN_LIFT_SESSIONS, hasRepBand, repsOnly, shortDate, type LiftPoint } from "@/lib/training";
@@ -263,7 +263,7 @@ export function PinnedLiftsChart({ lifts, unit }: { lifts: PinnedLift[]; unit: D
               className="h-2.5 w-2.5 shrink-0 rounded-full"
               style={{ background: s.drawn ? s.color : "var(--muted-foreground)" }}
             />
-            <Link
+            <ScreenLink
               href={`/exercise/${s.id}`}
               className={cn(
                 "inline-flex min-h-11 min-w-11 items-center underline-offset-4 hover:underline",
@@ -271,7 +271,7 @@ export function PinnedLiftsChart({ lifts, unit }: { lifts: PinnedLift[]; unit: D
               )}
             >
               {s.name}
-            </Link>
+            </ScreenLink>
             {!s.drawn && (
               <span className="text-xs text-muted-foreground">too few sessions</span>
             )}

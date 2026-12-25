@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useScreenRouter } from "@/lib/offline";
 
 let navigatedInApp = false;
 
@@ -16,6 +16,6 @@ export function markNavigated() {
  * this replaces the entry with the parent.
  */
 export function useBack(parent: string) {
-  const router = useRouter();
+  const router = useScreenRouter();
   return () => (navigatedInApp ? router.back() : router.replace(parent));
 }

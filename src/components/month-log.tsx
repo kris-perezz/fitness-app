@@ -3,7 +3,6 @@
 import { isMonth, useUrlParam } from "@/lib/url-state";
 import { useEffect, useMemo, useState, type ComponentProps } from "react";
 import type { DayButton } from "react-day-picker";
-import { useRouter } from "next/navigation";
 import { ChevronLeft } from "lucide-react";
 import { WINDOW_BUFFER_MONTHS, WINDOW_MONTHS, shiftMonth } from "@/lib/training";
 import { loadIntakeDaysWindow, type DayLog } from "@/app/actions";
@@ -20,6 +19,7 @@ import { CALENDAR_GRID, CALENDAR_PAD, DAY_MARK, PAGE, SURFACE } from "@/lib/ui";
 import { useMediaQuery } from "@/lib/media-query";
 import { useSwipe } from "@/lib/swipe";
 import { useBack } from "@/lib/back";
+import { useScreenRouter } from "@/lib/offline";
 
 /**
  * S103. Exactly S57's shape, moved to Food: a filled day is a day with
@@ -50,7 +50,7 @@ export function MonthLog({
   dayGoals: DayGoal[];
   strictMode: boolean;
 }) {
-  const router = useRouter();
+  const router = useScreenRouter();
 
   // The month is state, not a URL parameter and not a server round trip --
   // the same contract train-home.tsx and progress-home.tsx already use, for

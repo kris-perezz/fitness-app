@@ -1,8 +1,6 @@
 "use client";
 
 import { Fragment, useEffect, useId, useOptimistic, useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
-import Link from "next/link";
 import { Check, ChevronLeft, Dumbbell, Flame, Pencil, Plus, Trash2, X } from "lucide-react";
 import {
   dayTitle,
@@ -52,7 +50,9 @@ import {
   type TypedSet,
 } from "@/lib/set-draft";
 import { deleteWithUndo } from "@/lib/undo";
+import { stayWhileOffline, useScreenRouter } from "@/lib/offline";
 import { ExercisePicker } from "@/components/exercise-picker";
+import { ScreenLink } from "@/components/screen-link";
 import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
 import { Badge } from "@/components/ui/badge";
@@ -121,7 +121,7 @@ export function TrainScreen({
   unit: DisplayUnit;
   recentExerciseIds: string[];
 }) {
-  const router = useRouter();
+  const router = useScreenRouter();
   const { lastSessions, bests } = useStreamedHistory(history);
   const [picking, setPicking] = useState(false);
   // One set form open across the whole session: `${slotId}:add` or
@@ -283,6 +283,8 @@ export function TrainScreen({
             onClick={() => {
               // Already finished: Done only leaves, rather than re-finishing it.
               if (workout.ended_at) {
+                // Before the draft goes: staying must not lose a half-typed set.
+                if (stayWhileOffline()) return;
                 dropWorkoutDraft(workout.id);
                 router.replace("/train?browse=1");
               } else {
@@ -499,13 +501,13 @@ function SlotSection({
                 be on another tab. A link rather than a button because it is
                 navigation, and it survives a long-press to open in a new tab. */}
             <h2 className="wrap-break-word text-sm font-semibold">
-              <Link
+              <ScreenLink
                 href={`/exercise/${slot.exercise_id}`}
                 // Answers over the room around the name, so the header needs no extra height.
                 className="relative inline-block min-w-12 underline-offset-4 after:absolute after:-inset-y-4 after:inset-x-0 hover:underline"
               >
                 {slot.name}
-              </Link>
+              </ScreenLink>
             </h2>
             {/* What this lift actually trains, from the log's own classification
                 rather than the older single-value column beside it. Two copies of

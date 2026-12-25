@@ -1,7 +1,6 @@
 "use client";
 
 import { useMemo, useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
 import { ChevronLeft, Package, Plus, Search } from "lucide-react";
 import { saveScannedFood } from "@/app/actions";
 import { reach } from "@/lib/reach";
@@ -33,6 +32,7 @@ import { Item, ItemContent, ItemDescription, ItemTitle } from "@/components/ui/i
 import { liftForKeyboard } from "@/lib/sheet";
 import { useSwipe } from "@/lib/swipe";
 import { useBack } from "@/lib/back";
+import { useScreenRouter } from "@/lib/offline";
 import { PAGE_WIDE, ROW_PAIRS, SURFACE } from "@/lib/ui";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
@@ -107,7 +107,7 @@ export function FoodShelf({ foods }: { foods: Food[] }) {
     });
   }
 
-  const router = useRouter();
+  const router = useScreenRouter();
   const goBack = useBack("/log");
 
   const back = useSwipe({ onRight: goBack });

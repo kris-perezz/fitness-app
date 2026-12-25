@@ -1,7 +1,7 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useState } from "react";
+import { ScreenLink } from "@/components/screen-link";
 import { createClient } from "@/lib/supabase/client";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -274,13 +274,13 @@ export default function LoginPage() {
           {mode === "signup" && (
             <p className="text-center text-xs text-muted-foreground">
               By creating an account you agree to the{" "}
-              <Link href="/terms" className="underline underline-offset-4">
+              <ScreenLink href="/terms" className="underline underline-offset-4">
                 Terms
-              </Link>{" "}
+              </ScreenLink>{" "}
               and{" "}
-              <Link href="/privacy" className="underline underline-offset-4">
+              <ScreenLink href="/privacy" className="underline underline-offset-4">
                 Privacy Policy
-              </Link>
+              </ScreenLink>
               .
             </p>
           )}
