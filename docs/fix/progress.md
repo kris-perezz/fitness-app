@@ -1509,6 +1509,19 @@ Protection of main (2026-12-22): Kristian confirmed that GitHub requires a pull 
   - Not covered: strict mode off at this width, the Appearance menu in the narrow column (F-048 is about its width; look again before starting it, the menu is as wide as its button and so already narrower), widths over 1440 px, themes other than the system's and Safari.
   - Browser suite green in its two parts (418 and 127, sign-in counted in both), run on this fix. `measure --save`: 1 lower, none higher. `npm test` 255 pass, type check and `check:ui` clean, lint 0 errors and 27 warnings, coverage and guard pass.
 
+- F-046, the last two of nine screens: My foods and Recipes (2026-12-24): from 1024 px up the rows stand two in a row in their one card, and the page is as wide as Progress (test 3d3a9fa, fix 90ab30c). All nine screens are done, so the row is `fixed`.
+  - New in `src/lib/ui.ts`: `PAGE_WIDE`, a page with one long list, and `ROW_PAIRS`, for that list. `PageSkeleton` has `wide`. Row by row keeps the order of Tab. Kristian has not seen this choice yet.
+  - `divide-y` leaves out only the last row's line, so `ROW_PAIRS` takes it from the row beside it too. An odd last row stands alone in the left half.
+  - With larger text a short food beside a tall one starts at the top of its row and can be tapped over the whole height. A short recipe can be tapped only over its own height, because the box for the swipe does not stretch.
+  - Red proof in `docs/fix/red/F-046.txt`, last part: eight of the ten tests failed on the old code; the two for 390 and 768 px are guards only. Part of the kept output is missing.
+  - Pictures in `docs/fix/shots/F-046/`; seven after the fix and one before were looked at. The pictures at 390 and 768 px are the same files before and after.
+  - Not covered: "Show more" with these pairs, a swipe on a recipe at this width, the empty states, long lists, widths over 1440 px, themes other than the system's and Safari.
+  - Browser suite green in its two parts (428 and 127, sign-in counted in both), run on this fix. `measure --save` changed nothing: 0 lower, none higher. `npm test` 255 pass, type check and `check:ui` clean, lint 0 errors and 27 warnings, coverage and guard pass.
+
+- CI, read on 2026-12-24: 734c497 (the recipe) and fab6440 (Profile) are red, but no test is reported as failed. `test:e2e` was stopped after 30 minutes, the limit of the job, because the suite has grown. `checks` and `measure` are green on both.
+  - Repaired in 5f137a6 without raising the limit: `ci.yml` runs the suite in three jobs with Playwright's `--shard`, each with its own database. On this PC each part passed on its own after a `seed`, in 7.6, 8.9 and 7.7 minutes. CI has not run on this yet.
+  - The three parts hold one test more here than the two lists in step 7, because of ignored scratch files, `e2e/zz-*.spec.ts`, which only this PC has.
+
 ## Gate lines
 
 GATE 0: AWAITING KRISTIAN 2026-12-22 Not every suite is green: four browser tests fail on two real app faults (question 5), and on GitHub a fifth failed by 0.1 ms (question 7). Everything else passed: coverage 825/825 mapped; baseline committed and matched on this PC and on GitHub; both scratch commits refused and reverted (docs/fix/red/gate0-guard.txt); guard, unit tests, lint, types and check:ui green on this PC and in CI run 51154902763 on 393cf8d. Kristian must confirm: (1) the backlog grouping, question 3; (2) how the four known failures count, question 5; (3) how to treat the frame-time test, question 7; (4) in GitHub settings, that main requires a pull request and blocks force pushes and deletion, leaving `ci` not required until it is green.
@@ -1547,28 +1560,22 @@ Run `node scripts/fix/coverage.mjs`. Stage the files, then run `node scripts/fix
 Gates 0, L, A and B have passed. Phase C is next. What Kristian decided for Gate A is in question 13, and the terms for Gate C are in question 16.
 
 1. **First, check CI on the newest pushed commit; steps below.** If a test is red there, repair that before any new row (section 8 of the plan).
-   - The last fully green commit is 8a3b9c4. 07a324a (F-041) and 1dce9e2 (F-042) are red on tests at 200% text that F-227 has repaired since. Still to be read: `test:e2e` on 734c497 (F-046, the recipe screen), and everything on the commits after it (Profile). 66d3af2 is red only because the database could not start there; see the run log. The next free row id is F-230.
+   - The last fully green commit is 8a3b9c4. 07a324a (F-041) and 1dce9e2 (F-042) are red on tests at 200% text that F-227 has repaired since. 734c497 and fab6440 are red only because the browser job ran into its 30 minutes; 5f137a6 splits it into three jobs. Still to be read: everything on the commits after fab6440. Check there that all three `test:e2e --shard` jobs and `ci` are green, and how long each part took. If one part comes near 30 minutes, add a part; do not raise the limit. 66d3af2 is red only because the database could not start there; see the run log. The next free row id is F-230.
 2. **Then phase C, one row per run, in the order of `backlog.md`** (section 7 of the plan).
-   - The 21 rows: F-033 to F-049, F-171, F-172, F-198 and F-227. F-033 to F-045 and F-227 are done. F-046 is partly done; the others are open and have no test yet.
-   - **Start here: F-046, foods and recipes together; they are the last two screens and need the same idea.** Screens done: trends, exercise (24c6087, 4cd008b), log (286f319, 9d8bc2b), logmonth (46630ba, 63083b2), workout (8199e4e, af1e312), recipe (35f6d38, adcebf7), goals (9f4ecb4, 3caff37).
-     - Foods is `src/components/food-shelf.tsx` (its `main` is near line 117): a title bar with Add, the search field in a `div` with `mb-2`, then one card with a `ul` of rows, `ShowMore` and the Open Food Facts notice. Recipes is `src/components/recipe-list.tsx` (near line 71): a title bar with New, then one card with a `ul` of rows, each in `SwipeToDelete`, and `ShowMore`. Both use `PAGE`.
-     - Suggestion: keep the one card, make the page as wide as Progress, and show the rows two in a row inside it from 1024 px (`lg:grid lg:grid-cols-2` on the `ul`). Row by row keeps the order of Tab. The search field, `ShowMore` and the notice keep the full width. The page has one block per row, so give it the width without the two columns of `PAGE_SPLIT`, for example with a new constant beside `PAGE` in `src/lib/ui.ts`.
-     - Watch the lines between the rows: `divide-y` on foods puts one above every row but the first, which is wrong for the second row of a pair, and an odd number of rows leaves an empty half. Look at how the line and the focus outline of a row in the second column look, and that a swipe on a recipe stays inside its half.
-     - The seeded user has 7 foods and 4 recipes, so foods covers an odd number. Test also with a search that finds one food or none, and at 200% text at 1024 px: each half must have room for the name and the calories.
-     - The loading pictures (`src/app/foods/loading.tsx`, `src/app/recipes/loading.tsx`) must get the new width too; `PageSkeleton` has no option for it yet. Their heights are the phone's.
-     - `SPLITS` in the test file is for pages with two columns of blocks and does not fit here; write tests like those of the workout.
-     - After it the row is finished: fill in its `test` column with every F-046 test in `e2e/desktop.spec.ts`, its counts and commits, and set it to `fixed`. The next row is F-047.
+   - The 21 rows: F-033 to F-049, F-171, F-172, F-198 and F-227. F-033 to F-046 and F-227 are done. Open, without a test yet, in the order of `backlog.md`: F-048, F-171, F-172, F-198, F-047, F-049.
+   - **Start here: F-048, the Appearance menu is as wide as its row on a desktop (LAY-03, VIS-04, S2).**
+     - The cause is one class in `src/components/theme-toggle.tsx`: `w-(--radix-dropdown-menu-trigger-width)` on `DropdownMenuContent`. The review measured 718 px for four labels, the longest about 150 px wide.
+     - Since F-046 the button stands in the narrow column of Profile from 1024 px up, so the menu should be about 350 px there; measure it first. From 768 to 1023 px Profile is one column, so the menu should still be about 720 px. Test both, and 1440 px.
+     - Suggestion: let the menu be as wide as its content from 768 px up, with a sensible minimum, and leave the phone as it is. The meal menu in `src/components/add-sheet.tsx` has no such class and shows what the component does by itself.
+     - Watch: the items stay 44 px tall (F-045), the longest label stays on one line, and at 200% text nothing is cut off. `openMenu()` in `e2e/targets.spec.ts` opens a menu in tests. `measure` does not count these rules, so the proof is the test and the pictures.
+   - After it: F-171 and F-172 are checks, not known faults; read their rows and the review's "not checked" list first. F-047: load and reps are about 310 px apart at 1440 px (see the workout entry in the run log), in the table of sets in `src/components/train-screen.tsx`.
+   - For reference, how the desktop screens of F-046 are built and tested:
      - For a screen with two columns, add it to `SPLITS` in `e2e/desktop.spec.ts`, with the blocks of the left and the right column in reading order. That gives it the tests at 1440, 1024, 768 and 390 px. Its loading screen goes in the list at the end of that file, or gets a test of its own as log has when the narrow column is on the left.
      - In the screen, use `PAGE_SPLIT_STACKED` and wrap a column of several cards in `COLUMN`, as `src/components/trends-screen.tsx` does. Add `NARROW_FIRST` when the short block comes first in the page, as `src/components/log-screen.tsx` does. An empty state needs `lg:col-span-2`. The tests expect a `header` 8 px above the cards.
      - `aside` of `PageSkeleton` is one block next to at most two, of any height; `narrowFirst` goes with `NARROW_FIRST`. Keep the blocks direct children of `main`, because the F-016 test in `size.spec.ts` looks for them there.
      - Look for words such as "below" and "above" in the text of the screen; they can be wrong once a block stands beside another.
-   - **The row as a whole (rules LAY-03, LAY-05 and CHT-09, S2, 12 counts): on a desktop, nine screens are the phone's one column made wider, and the chart pages differ in width.**
-     - LAY-03 fails a desktop screen that is only the phone column widened: log, logmonth, foods, recipes, recipe, goals, trends, workout and exercise. LAY-05 fails trends and exercise, because they show charts at 720 px while Progress and Train have 1104 px at 1440. CHT-09 fails log: the 150 px ring stands in a card of 720 px, mostly empty. The reasons per screen are in `docs/strict-review/grades/lay.md` and `cht.md`.
-     - The app already has the answer that passes: `PAGE_SPLIT` in `src/lib/ui.ts`, two columns from `lg` up (the right one 22rem), used by Progress and Train. The nine screens use `PAGE`. `src/components/page-skeleton.tsx` has `split` for the loading picture, which has to match its screen. Read the comments of `PAGE_SPLIT` first; Progress shows how `lg:order-*` and `lg:col-span-2` place the blocks.
-     - Too much for one run. Take one or two screens per run, each with its own test and fix commit, both named [F-046]. Leave the row `open` and keep a list here of the screens that are done; fill in `test` and set `fixed` with the last one. Suggested order: trends and exercise (they also settle LAY-05), log (also CHT-09), logmonth, workout, recipe, goals, then foods and recipes, which are only lists and need another idea than a side column.
-     - For each screen decide first what belongs beside what. The order in the page must stay the order in which Tab and a screen reader go, and must stay as it is on the phone. Phone pictures must not change.
-     - Test at 1440 and 1024 px, and that 390 and 768 px stay one column: that the main blocks stand side by side, that nothing overflows, and that Trends and exercise are as wide as Progress. No count in `measure` covers these rules (they are in `unmeasured.json`), so the proof is the test and the pictures. `shots.mjs` always uses the phone project, so set the width in the test with `setViewportSize`.
-     - F-047 (load and reps far apart in a workout) and F-048 (the width of the Appearance menu) are rows of their own, but both depend on these widths; do not fix them along the way.
+   - For every desktop row:
+     - The order in the page stays the order of Tab, and phone pictures must not change. `shots.mjs` always uses the phone project, so set the width in the test with `setViewportSize`.
      - Run `measure` before the full browser suite: it takes a minute and can still change the code. `spacing` checks margins and gaps at 390, 360 and 768 px and will notice a wrong one.
    - Phase C ends with its own critic rounds, at most four, and then the Gate C line. Write the phone checklist of section 10 as a list for Kristian (question 16), and add: turning a phone with its keyboard up in a sheet (F-221), and Enter in an ingredient's amount, which keeps the keyboard up (F-215), and opening the installed app in airplane mode, then Try again with the connection back (F-034), and a half-typed set after the phone has closed the app in the background (F-035), and a wrong amount in a sheet with the keyboard up, where the message has to be in sight (F-036).
    - A question only Kristian can answer goes under "Questions for Kristian"; leave that row open and go on with the next.
@@ -1630,7 +1637,7 @@ How to read a CI result:
 
 1. Check in `docs/fix/runner/log.txt` that the push worked.
 2. Read the result with WebFetch, no login needed; this works. `git remote -v` gives OWNER/REPO. Start with `https://api.github.com/repos/OWNER/REPO/commits/HASH/check-runs`, which lists the jobs, then `.../actions/runs/RUN_ID/jobs` for each job's steps, and `.../check-runs/JOB_ID/annotations` for the failures (a job's id is also its check run's id). The next run starts seconds after the push, so CI will still be busy. WebFetch keeps an answer for 15 minutes: add something new to the address, such as `?per_page=51`, to ask again.
-3. Nothing is expected to be red from a9f7b63 on, except F-204 on 0d84425 to 0e484c1, before F-206. Four frame-time tests show as skipped (question 10). Older commits may be red on them.
+3. Nothing is expected to be red from a9f7b63 on, except F-204 on 0d84425 to 0e484c1, before F-206. A `cancelled` browser job means that it ran into its time limit; its annotations say so. From 5f137a6 on the suite is three jobs, `test:e2e --shard=1/3` to `3/3`. Four frame-time tests show as skipped (question 10). Older commits may be red on them.
 4. `measure` gives no higher count on Linux than on Windows. If that changes, do not raise the baseline; record what differs from the annotation.
 5. The frame-time tests in `rules.spec.ts` run only on this PC. `perf.spec.ts` still runs on GitHub. Do not raise any limit without approval (R1).
 6. The email check in the guard is skipped in CI, because the address file is not committed. That is expected; the runner checks it on this PC before pushing.
@@ -1653,10 +1660,10 @@ Only `measure --save` writes `docs/fix/baseline.json`; never edit it by hand. Te
 
 ```
 Phase: C (gates 0, L, A and B passed)
-Rows: 82 fixed / 0 red / 146 open / 1 wontfix (of 229), grouping approved and frozen
-This run: F-046 partly done, seven of nine screens (Profile now has its account cards beside the goals on a desktop, and Delete my account is no longer cut off by larger text); the row stays open
-Baseline: A11Y-06 on goals 3 → 2; no count went up
-CI: fully green on 8a3b9c4; on 734c497 checks and measure are green and test:e2e was still running; not run yet on this run's commits
-Next: read CI on the newest pushed commit, then F-046 on foods and recipes
+Rows: 83 fixed / 0 red / 145 open / 1 wontfix (of 229), grouping approved and frozen
+This run: F-046 fixed (My foods and Recipes, the last two of nine screens, show their rows two in a row on a desktop); the browser suite on GitHub now runs in three parts
+Baseline: unchanged; no count went up
+CI: fully green on 8a3b9c4; red on 734c497 and fab6440 because the browser job ran into its 30 minute limit; not run yet on this run's commits
+Next: read CI on the newest pushed commit, then F-048 (the width of the Appearance menu)
 Blocked: none
 ```
