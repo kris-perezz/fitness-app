@@ -548,7 +548,9 @@ function EntryDetail({
   // the entry so opening a second one never inherits the first one's edit.
   const [amount, setAmount] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [dayFault, setDayFault] = useState<string | null>(null);
+  // The day in the field while it cannot be moved to: still to come, or half typed.
+  const [heldDay, setHeldDay] = useState<string | null>(null);
+  const dayFault = heldDay !== null && heldDay > todayDate() ? "Pick a day up to today" : null;
   const typed = Number(amount);
   // What the row would become. Scaling the entry rather than re-reading the
   // catalog is what keeps a one-off, an estimate and a corrected food all
@@ -573,7 +575,7 @@ function EntryDetail({
     setAmount(null);
     check.reset();
   }
-  if (!entry && dayFault) setDayFault(null);
+  if (!entry && heldDay !== null) setHeldDay(null);
 
   function save() {
     if (!entry || factor === null || fault || saving) return;
@@ -676,16 +678,17 @@ function EntryDetail({
                 <Input
                   id="entry_date"
                   type="date"
-                  value={entry.log_date}
+                  value={heldDay ?? entry.log_date}
                   min="2000-01-01"
                   max={todayDate()}
                   disabled={pending}
                   onChange={(e) => {
                     const date = e.target.value;
-                    setDayFault(date > todayDate() ? "Pick a day up to today" : null);
-                    if (date > todayDate()) return;
-                    // Typing a year fires once per digit, passing through year 0002.
-                    if (date < "2000-01-01" || date === entry.log_date) return;
+                    // Typing a year fires once per digit, passing through year 0002, and
+                    // putting the stored day back on the way would undo each digit.
+                    const held = date < "2000-01-01" || date > todayDate();
+                    setHeldDay(held ? date : null);
+                    if (held || date === entry.log_date) return;
                     startSave(async () => {
                       const res = await reach(moveEntry(entry.id, { date }));
                       if (res.error || !res.entry) {
@@ -696,6 +699,9 @@ function EntryDetail({
                       toast.success(`Moved to ${shortDate(date)}`);
                       onClose();
                     });
+                  }}
+                  onBlur={() => {
+                    if (!dayFault) setHeldDay(null);
                   }}
                   className="h-11 text-base"
                   {...refused("entry_date_error", dayFault)}
