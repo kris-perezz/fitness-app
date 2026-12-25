@@ -9,13 +9,24 @@ export const DOUBLE_CLICK_MS = 500;
 const SAME_PLACE_PX = 22;
 
 const POP_UP = "[role=dialog], [role=alertdialog], [data-slot=drawer-overlay]";
+/** What a press can close, which uncovers the page behind it. */
+const CLOSABLE = `${POP_UP}, [role=menu], [role=listbox]`;
 const CONTROL = "button, a, input, textarea, select, label, [role=button]";
 
-type Press = { at: number; x: number; y: number; control: Element; says: string | null };
+type Press = {
+  at: number;
+  x: number;
+  y: number;
+  control: Element;
+  says: string | null;
+  /** Whether something that a press can close was open. */
+  covered: boolean;
+};
 
 /**
  * Drops the second press of a double click when the first one put another control under the pointer,
- * so that it cannot add or save what nobody has looked at. A control that stayed takes every press.
+ * by opening, changing or closing a sheet or menu, so that it cannot press what nobody has looked at.
+ * A control that stayed takes every press.
  */
 export function SecondPress() {
   useEffect(() => {
@@ -28,12 +39,20 @@ export function SecondPress() {
       if (!(event.target instanceof Element)) return;
       const control = event.target.closest(CONTROL) ?? event.target;
       // React may turn one button into the next, so its words count as well.
-      const press = { at: event.timeStamp, x: event.clientX, y: event.clientY, control, says: control.textContent };
+      const press = {
+        at: event.timeStamp,
+        x: event.clientX,
+        y: event.clientY,
+        control,
+        says: control.textContent,
+        covered: document.querySelector(CLOSABLE) !== null,
+      };
       const second =
         clicked !== null &&
         press.at - clicked.at <= DOUBLE_CLICK_MS &&
         Math.hypot(press.x - clicked.x, press.y - clicked.y) <= SAME_PLACE_PX;
-      if (second && (control !== clicked!.control || press.says !== clicked!.says) && control.closest(POP_UP)) {
+      const changed = second && (control !== clicked!.control || press.says !== clicked!.says);
+      if (changed && (clicked!.covered || control.closest(POP_UP))) {
         dropping = true;
         // Still measured against the first control, or a third press would get through.
         clicked!.at = press.at;
@@ -41,6 +60,8 @@ export function SecondPress() {
         return;
       }
       pressed = press;
+      // A press beside a sheet closes it before the button is let go, and then no click may follow.
+      if (press.covered && !control.closest(CONTROL)) clicked = press;
     }
 
     function onMouseDown(event: MouseEvent) {
