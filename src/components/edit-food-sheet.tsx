@@ -4,7 +4,10 @@ import { useState, useTransition } from "react";
 import { Trash2 } from "lucide-react";
 import { deleteFood, updateFood } from "@/app/actions";
 import { ENTRY, NAME_LENGTH, lengthFault, numberFault, type Nutrient } from "@/lib/faults";
+import { forgetKept } from "@/lib/kept";
+import { useKeptEdits } from "@/lib/kept-edits";
 import { reach } from "@/lib/reach";
+import { KeptNotice } from "@/components/kept-notice";
 import { basisLabel, countLabel, measureLabel, show, sourceHint, type Food } from "@/lib/food";
 import { FoodSourceBadge } from "@/components/food-source-badge";
 import { OffNotice } from "@/components/off-notice";
@@ -103,6 +106,27 @@ function EditForm({
   const [form, setForm] = useState(initial);
   const [pending, startTransition] = useTransition();
 
+  const edits = { name, serving, weightUnit, form };
+  const [untouched] = useState(() => JSON.stringify(edits));
+  const keptKey = `edits:food:${food.id}` as const;
+  const discard = useKeptEdits(keptKey, {
+    base: JSON.stringify([
+      food.name,
+      food.grams_per_unit,
+      food.weight_unit,
+      FIELDS.map(([key]) => food[key as keyof Food]),
+    ]),
+    edits,
+    dirty: JSON.stringify(edits) !== untouched,
+    show: (kept) => {
+      setName(kept.name);
+      setServing(kept.serving);
+      setWeightUnit(kept.weightUnit);
+      setForm(kept.form);
+    },
+    inSheet: true,
+  });
+
   // A per_100g food's serving size is optional and genuinely unknown when
   // absent (lib/off.ts); a per_unit food's is how much one of whatever it is
   // counted in comes to. Blank means unknown in both cases, never zero.
@@ -150,6 +174,7 @@ function EditForm({
         toast.error(res.error ?? "Could not save that food");
         return;
       }
+      forgetKept(keptKey);
       toast.success(`Saved ${name.trim()}`);
       onSaved?.(res.food);
       onOpenChange(false);
@@ -163,6 +188,7 @@ function EditForm({
         toast.error(res.error);
         return;
       }
+      forgetKept(keptKey);
       toast.success(`Deleted ${food.name}`);
       onDeleted?.(food);
       onOpenChange(false);
@@ -179,6 +205,7 @@ function EditForm({
         </div>
         <p className="mt-1 text-xs text-muted-foreground">{sourceHint(food.source, food.derived_from)}</p>
         <OffNotice foods={[food]} className="mt-1" />
+        {discard && <KeptNotice onDiscard={discard}>Your unsaved changes are back.</KeptNotice>}
 
         <p className="mt-3 text-xs text-muted-foreground">
           Everything below is per {basisLabel(food)}. Changing it fixes every future log of

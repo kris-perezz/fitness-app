@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { forgetKept, keep, readKept, type KeptKey } from "@/lib/kept";
 
@@ -14,10 +14,24 @@ const shapeOf = (value: unknown) =>
  */
 export function useKeptEdits<T extends object>(
   key: KeptKey,
-  { base, edits, dirty, show }: { base: string; edits: T; dirty: boolean; show: (edits: T) => void },
-) {
+  {
+    base,
+    edits,
+    dirty,
+    show,
+    inSheet = false,
+  }: {
+    base: string;
+    edits: T;
+    dirty: boolean;
+    show: (edits: T) => void;
+    /** A message cannot be used behind a sheet, so what discards the edits is returned for a `KeptNotice`. */
+    inSheet?: boolean;
+  },
+): (() => void) | null {
   const text = JSON.stringify(edits);
   const wasDirty = useRef(false);
+  const [discard, setDiscard] = useState<(() => void) | null>(null);
 
   // Before the first paint, so the stored values do not flash by. The server cannot know what this browser kept.
   useLayoutEffect(() => {
@@ -28,6 +42,12 @@ export function useKeptEdits<T extends object>(
       return;
     }
     show(kept.edits);
+    if (inSheet) {
+      // `show` renders again before the first paint anyway.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setDiscard(() => () => show(edits));
+      return;
+    }
     toast("Your unsaved changes are back", { id: key, action: { label: "Discard", onClick: () => show(edits) } });
     return () => void toast.dismiss(key);
     // Only when the form opens: `edits` is then still what the server sent.
@@ -40,7 +60,10 @@ export function useKeptEdits<T extends object>(
       forgetKept(key);
       // Its Discard would bring back what was stored before the save.
       toast.dismiss(key);
+      setDiscard(null);
     }
     wasDirty.current = dirty;
   }, [key, base, text, dirty]);
+
+  return dirty ? discard : null;
 }

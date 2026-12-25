@@ -24,7 +24,11 @@ import {
 } from "@/lib/food";
 import { addEntry, saveScannedFood } from "@/app/actions";
 import type { DescribeResult } from "@/lib/describe";
+import { forgetKept } from "@/lib/kept";
+import { useKeptEdits } from "@/lib/kept-edits";
 import { post, reach } from "@/lib/reach";
+import { shortDate } from "@/lib/training";
+import { KeptNotice } from "@/components/kept-notice";
 import { FoodPicker, type PickerStep } from "@/components/food-picker";
 import { FoodSourceBadge } from "@/components/food-source-badge";
 import { OffNotice } from "@/components/off-notice";
@@ -576,6 +580,9 @@ function EstimatedItem({ row, onGrams }: { row: Row; onGrams: (grams: string) =>
   );
 }
 
+/** One for all days and meals: whichever meal is opened next, the words are found again. */
+const DESCRIBED = "edits:describe";
+
 function CustomStep({
   date,
   meal,
@@ -646,7 +653,46 @@ function CustomStep({
    * user's own words are never rewritten, and joined onto them only on save.
    */
   const [assumptions, setAssumptions] = useState<string | null>(null);
+  /**
+   * Macro boxes the user has retyped since the estimate landed. A re-derived
+   * total must not overwrite a figure somebody corrected on purpose -- they
+   * know the plate and the model does not.
+   */
+  const [corrected, setCorrected] = useState<string[]>([]);
   const num = (v: string) => (v === "" ? 0 : Number(v));
+
+  /** The day the words were typed for. They can come back on a later one, and would be added to that. */
+  const [typedFor, setTypedFor] = useState(date);
+  const [photoLost, setPhotoLost] = useState(false);
+  const discard = useKeptEdits(DESCRIBED, {
+    // Nothing on the server to compare with, so only the shape of what is kept. Raise it when that changes.
+    base: "1",
+    edits: {
+      f,
+      description,
+      typedFor,
+      // Too large to keep, so only that there was one.
+      photo: photo !== null || photoLost,
+      // As text, because lists of another length would count as another shape.
+      estimate: JSON.stringify({ rows, assumptions, corrected }),
+    },
+    dirty: description !== "" || rows.length > 0 || Object.values(f).some((text) => text !== ""),
+    show: (kept) => {
+      const estimated = JSON.parse(kept.estimate) as {
+        rows: Row[];
+        assumptions: string | null;
+        corrected: string[];
+      };
+      setF(kept.f);
+      setDescription(kept.description);
+      setTypedFor(kept.typedFor);
+      setPhotoLost(kept.photo);
+      setRows(estimated.rows);
+      setAssumptions(estimated.assumptions);
+      setCorrected(estimated.corrected);
+    },
+    inSheet: true,
+  });
 
   /** Why the last estimate gave no numbers. Vague is about the words typed, so it marks their field. */
   const [noEstimate, setNoEstimate] = useState<{ message: string; vague: boolean } | null>(null);
@@ -703,6 +749,7 @@ function CustomStep({
     discardInFlight();
     try {
       setPhoto(await downscaleToDataUrl(file));
+      setPhotoLost(false);
     } catch {
       // Reached most often by an upload rather than a capture: Android pickers
       // hand back HEICs and PDFs the canvas cannot decode.
@@ -714,28 +761,21 @@ function CustomStep({
    * The six boxes as strings, from a set of rows. Whole numbers for calories and
    * sodium and one decimal for the rest, matching what the form shows already.
    */
-  function boxesFrom(next: Row[]) {
+  function boxesFrom(next: Row[], except: string[]) {
     const sums = totals(next);
     return Object.fromEntries(
-      MACROS.filter((field) => !corrected.current.has(field)).map((field) => [
+      MACROS.filter((field) => !except.includes(field)).map((field) => [
         field,
         String(field === "kcal" || field === "sodium_mg" ? Math.round(sums[field]) : round1(sums[field])),
       ]),
     ) as Partial<Record<(typeof MACROS)[number], string>>;
   }
 
-  /**
-   * Macro boxes the user has retyped since the estimate landed. A re-derived
-   * total must not overwrite a figure somebody corrected on purpose -- they
-   * know the plate and the model does not.
-   */
-  const corrected = useRef(new Set<string>());
-
   /** A corrected mass re-derives the totals, with no second API call. */
   function reweigh(index: number, grams: string) {
     const next = rows.map((row, n) => (n === index ? { ...row, grams } : row));
     setRows(next);
-    setF((prev) => ({ ...prev, ...boxesFrom(next) }));
+    setF((prev) => ({ ...prev, ...boxesFrom(next, corrected) }));
   }
 
   function estimate() {
@@ -769,7 +809,7 @@ function CustomStep({
       const next = rowsFrom(e.components);
       // A fresh estimate is a fresh set of numbers, so nothing is being
       // protected from it any more.
-      corrected.current.clear();
+      setCorrected([]);
       setRows(next);
       setAssumptions(e.assumptions || null);
       setF((prev) => ({
@@ -782,7 +822,7 @@ function CustomStep({
         // Re-summed locally rather than read off `e`, even though nothing has
         // been corrected yet and the two agree to the digit. One path means a
         // first estimate and a re-weighed one cannot round differently.
-        ...boxesFrom(next),
+        ...boxesFrom(next, []),
       }));
     })();
   }
@@ -814,6 +854,7 @@ function CustomStep({
         toast.error(res.error ?? "Could not add that.");
         return;
       }
+      forgetKept(DESCRIBED);
       toast.success(`Added to ${meal}`);
       onDone(res.entry);
     });
@@ -840,15 +881,23 @@ function CustomStep({
         <StepBack onClick={onBack} />
 
         <h3 className="text-base font-semibold leading-tight">Describe a food</h3>
-        <p className="mt-1 mb-4 text-xs text-muted-foreground">
+        <p className="mt-1 text-xs text-muted-foreground">
           Type it, photograph it, or both. Then estimate.
         </p>
+        {discard && (
+          <KeptNotice onDiscard={discard}>
+            {typedFor === date
+              ? "What you typed is back."
+              : `What you typed on ${shortDate(typedFor)} is back. Check the day before you add it.`}
+            {photoLost && " The photo was not kept."}
+          </KeptNotice>
+        )}
 
         {/* S100. The name is the short title the log list will show; the
             description below is the fuller sentence the estimate reads --
             "korean army stew, 3 bowls x ~1.5 cups contents". Estimating fills
             the name in from the description and never the other way round. */}
-        <Field>
+        <Field className="mt-4">
           <FieldLabel htmlFor="entry_name" className="text-xs font-normal text-muted-foreground">
             Name
           </FieldLabel>
@@ -1042,7 +1091,7 @@ function CustomStep({
                 inputMode="decimal"
                 value={f[key]}
                 onChange={(e) => {
-                  corrected.current.add(key);
+                  setCorrected((prev) => (prev.includes(key) ? prev : [...prev, key]));
                   setF({ ...f, [key]: e.target.value });
                 }}
                 className="h-11 text-base tabular-nums"
