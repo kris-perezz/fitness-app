@@ -1,0 +1,30 @@
+F-233 red proof, 2026-12-24, run on the app code of 25b04c2 with the tests as committed.
+The output is shortened. The screen cut its middle, so the names for goals, progress and workout at 390 px are missing.
+
+> node scripts/fix/shots.mjs F-233 before offline -g F-233 --reporter=line
+
+  9 failed
+    F-233 going back by keyboard on log at 390 px, the offline bar covers no control
+    F-233 going back by keyboard on log at 1440 px, the offline bar covers no control
+    F-233 going back by keyboard on foods at 390 px, the offline bar covers no control
+    F-233 going back by keyboard on goals at 390 px, the offline bar covers no control
+    F-233 going back by keyboard on progress at 390 px, the offline bar covers no control
+    F-233 going back by keyboard on progress at 1440 px, the offline bar covers no control
+    F-233 going back by keyboard on workout at 390 px, the offline bar covers no control
+    F-233 going back by keyboard on workout at 1440 px, the offline bar covers no control
+    F-233 at 200% text the offline bar is higher and still covers no control
+  4 passed (50.4s): sign-in, and three guards:
+    F-233 going back by keyboard on foods at 1440 px, the offline bar covers no control
+    F-233 going back by keyboard on goals at 1440 px, the offline bar covers no control
+    F-233 a control at the top edge moves clear of the bar when the connection drops
+
+  Each failure is: expect(received).toEqual(expected), expected [], received the controls below.
+  "above" is how many px of the control the bar covers.
+
+  log at 390 px:       Whole egg (large) 16, Butter 39, Silver Hills The Big 16 39
+  log at 1440 px:      Add food to Breakfast 2, Whole egg (large) 40
+  foods at 390 px:     Northfield Crunchy Oat & Honey Granola B 38
+  workout at 1440 px:  Add set 26, All sessions 39
+  goals at 320 px and 200% text:
+    Sign out 14, Appearance 136, goal_weight_lb 93, How the macro split works 65, Use 1,980 cal 157,
+    Rate, percent of body weight a week 157, strict_mode 135, What strict mode does 158

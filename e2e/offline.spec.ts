@@ -1,7 +1,7 @@
 import { test, expect, type Locator, type Page } from "./test";
 import { MESSAGES, OVERLAYS } from "../scripts/fix/measure/overlays.mjs";
 import { SCREENS } from "../scripts/fix/measure/screens.mjs";
-import { open } from "./press";
+import { coveredFocus, open } from "./press";
 import { shot } from "./shots";
 
 const OFFLINE = "You're offline. Changes won't save.";
@@ -105,6 +105,70 @@ test("F-033 a pop-up message does not hide the offline notice", async ({ page, c
     await undo(page).click();
     await expect(area(page)).toBeHidden();
   }
+});
+
+/** The controls of the page that a bar covers when the focus goes back through them from the end. */
+async function coveredGoingBack(page: Page, picture?: { of: string; name: string }) {
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  await page.locator("main").locator("a[href], button:enabled, input:enabled").filter({ visible: true }).last().focus();
+  const covered = [];
+  let steps = 0;
+  for (; steps < 80; steps++) {
+    await page.keyboard.press("Shift+Tab");
+    // The browser scrolls to the control in its next frame.
+    await page.waitForTimeout(40);
+    if ((await page.locator("main :focus").count()) === 0) break;
+    const hidden = await coveredFocus(page);
+    if (hidden.name === picture?.of) await shot(page, picture.name);
+    if (hidden.above > 0) covered.push(hidden);
+  }
+  expect(steps, "controls passed").toBeGreaterThan(5);
+  return covered;
+}
+
+for (const view of ["log", "foods", "goals", "progress", "workout"] as const) {
+  for (const [width, height] of [[390, 700], [1440, 600]]) {
+    test(`F-233 going back by keyboard on ${view} at ${width} px, the offline bar covers no control`, async ({ page, context }) => {
+      await page.setViewportSize({ width, height });
+      await open(page, SCREENS[view]);
+      await context.setOffline(true);
+      await expectShown(notice(page));
+      const of = { goals: "How the macro split works", workout: "All sessions" }[view as string];
+      expect(await coveredGoingBack(page, of ? { of, name: `${view}-${width}` } : undefined)).toEqual([]);
+    });
+  }
+}
+
+test("F-233 at 200% text the offline bar is higher and still covers no control", async ({ page, context }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await open(page, SCREENS.goals);
+  await context.setOffline(true);
+  await expectShown(notice(page));
+  const before = (await notice(page).boundingBox())!.height;
+  // While the bar shows, so that its height changes under way.
+  await page.evaluate(() => void (document.documentElement.style.fontSize = "200%"));
+  await expect.poll(async () => (await notice(page).boundingBox())!.height).toBeGreaterThan(before * 1.5);
+  expect(await coveredGoingBack(page, { of: "How the macro split works", name: "goals-200" })).toEqual([]);
+});
+
+test("F-233 a control at the top edge moves clear of the bar when the connection drops", async ({ page, context }) => {
+  await page.setViewportSize({ width: 390, height: 700 });
+  await open(page, SCREENS.workout);
+  const edit = page.getByRole("button", { name: /^Edit set 2/ }).first();
+  await edit.focus();
+  await edit.evaluate((el) => window.scrollBy(0, el.getBoundingClientRect().top - 5));
+  await expect.poll(async () => Math.round((await edit.boundingBox())!.y)).toBe(5);
+
+  await context.setOffline(true);
+  await expectShown(notice(page));
+  await shot(page, "workout-focus");
+  await expect(edit).toBeFocused();
+  await expect.poll(async () => (await coveredFocus(page)).above, { message: "covered px", timeout: 3000 }).toBe(0);
+
+  await context.setOffline(false);
+  await expect(notice(page)).toHaveCount(0);
+  const room = () => page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0);
+  await expect.poll(room, { message: "room kept for the bar while online" }).toBe(0);
 });
 
 for (const view of ["addsheet", "foodsave", "addingredient"] as const) {
