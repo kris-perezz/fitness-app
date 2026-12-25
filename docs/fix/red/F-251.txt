@@ -1,0 +1,23 @@
+F-251, run on the code before the fix (c461fe1), phone project, 2026-12-25
+Command: node scripts/fix/shots.mjs F-251 before offline-page -g F-251
+Shortened: the two failures are the same apart from the way of opening.
+
+  ok 1 [setup] sign in and set targets
+  x  2 F-251 a finished workout opened offline by tap leaves Train open and says why, and opens with the connection
+  x  3 F-251 a finished workout opened offline by keyboard leaves Train open and says why, and opens with the connection
+
+  1) opened offline by tap
+
+    Error: the screen
+    expect(locator).toBeVisible() failed
+    Locator: locator('main[data-kept]')
+    Expected: visible
+    Timeout: 1000ms
+    Error: element(s) not found
+        at e2e/offline-page.spec.ts:48:65
+
+  2 failed
+  1 passed (22.8s)
+
+These two replace the F-034 test "a workout pressed offline that was never loaded shows a page of the app",
+which expected the error page for the same press. Kristian approved that change (question 18).

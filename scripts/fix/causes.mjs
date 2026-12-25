@@ -123,6 +123,7 @@ export const CAUSES = [
   { id: "F-248", phase: "C", source: "critic C-2", sev: "S3", title: "A right cooked weight gets a warning about the yield while it is typed, and the page jumps", rules: "FRM-04 LAY-13", screens: "recipe" },
   { id: "F-249", phase: "C", source: "critic C-2", sev: "S3", title: "Save on a set shows no progress and can be pressed again while it runs", rules: "INT-03 INT-07", screens: "workout" },
   { id: "F-250", phase: "C", source: "critic C-2", sev: "S4", title: "At 200% text on a narrow phone, a pop-up message covers part of the offline bar", rules: "A11Y-06", screens: "log foods recipes recipe goals progress trends train workout" },
+  { id: "F-251", phase: "C", source: "run F-240", sev: "S2", title: "Offline, pressing a finished workout on Train throws Train away", rules: "INT-05 RES-02", screens: "train" },
 
   // Phase D: usability
   { id: "F-050", phase: "D", title: "The current theme is marked only by a slightly bolder word", fail: { "USA-01": "thememenu", "SHP-08": "thememenu", "TYP-05": "thememenu" } },

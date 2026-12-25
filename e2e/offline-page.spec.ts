@@ -32,18 +32,32 @@ for (const view of ["log", "progress", "train", "workout", "recipe", "privacy"] 
   });
 }
 
-test("F-034 a workout pressed offline that was never loaded shows a page of the app", async ({ page, context }) => {
-  await openReady(page, "/train");
-  const workout = page.locator("main a[href^='/train/']").last();
-  const path = await workout.getAttribute("href");
-  await context.setOffline(true);
-  await workout.click();
-  await expect(failed(page), "the app's own page").toBeVisible({ timeout: 15_000 });
-  await context.setOffline(false);
-  await expect(failed(page)).toHaveCount(0);
-  await expect(page.locator("main:not([aria-busy])")).toBeVisible();
-  expect(new URL(page.url()).pathname).toBe(path);
-});
+for (const by of ["tap", "keyboard"] as const) {
+  test(`F-251 a finished workout opened offline by ${by} leaves Train open and says why, and opens with the connection`, async ({ page, context }) => {
+    await openReady(page, "/train");
+    await page.locator("main").evaluate((el) => void (el.dataset.kept = "yes"));
+    const workout = page.locator("main a[href^='/train/']").last();
+    const path = await workout.getAttribute("href");
+    const go = () => (by === "tap" ? workout.click() : workout.press("Enter"));
+
+    await context.setOffline(true);
+    await go();
+    // A page that crashes tries again after a second, and only then gives way.
+    await page.waitForTimeout(2000);
+    await shot(page, `train-workout-${by}`);
+    await expect(page.locator("main[data-kept]"), "the screen").toBeVisible({ timeout: 1000 });
+    expect(new URL(page.url()).pathname, "the address").toBe("/train");
+    await expect(page.getByText("That page can't load while you're offline."), "the message").toBeInViewport({ ratio: 1, timeout: 1000 });
+    await expect(workout, "the focus").toBeFocused();
+
+    await context.setOffline(false);
+    await go();
+    await expect(page, "with the connection").toHaveURL(new RegExp(`${path}$`));
+    await expect(failed(page)).toHaveCount(0);
+    await expect(page.locator("main:not([aria-busy], [data-kept])"), "the workout").toBeVisible();
+    expect(new URL(page.url()).pathname).toBe(path);
+  });
+}
 
 test("F-034 Try again works when the browser does not say that the connection is back", async ({ page, context }) => {
   // Registered before the page's own listener, so the page never hears it.
