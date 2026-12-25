@@ -213,6 +213,92 @@ test("F-046 the month screen stays one month at 390 and 768 px", async ({ page }
   }
 });
 
+/** The exercises of a workout, in page order. A form that is open inside one is a card too. */
+const exerciseCards = (page: Page) => page.locator("main:not([aria-busy]) > [data-slot=card]", { has: page.locator("h2") });
+
+const addExercise = (page: Page) => page.getByRole("button", { name: "Add exercise" });
+const doneButton = (page: Page) => page.getByRole("button", { name: "Done", exact: true });
+
+async function exerciseBoxes(page: Page) {
+  const all = await exerciseCards(page).all();
+  expect(all.length, "exercises in the workout").toBeGreaterThanOrEqual(3);
+  return boxesOf(all);
+}
+
+for (const width of [1440, 1024]) {
+  test(`F-046 a workout shows its exercises two in a row at ${width} px and is as wide as Progress`, async ({ page }) => {
+    await openScreen(page, "progress", width);
+    const wide = await contentWidth(page);
+    await openScreen(page, "workout", width);
+    await shot(page, `workout-${width}`);
+    expect.soft(await contentWidth(page), "width of the content").toBe(wide);
+
+    for (const text of [100, 200]) {
+      await page.evaluate((size) => void (document.documentElement.style.fontSize = `${size}%`), text);
+      await page.waitForTimeout(600);
+      if (text > 100) await shot(page, `workout-${width}-text${text}`);
+      expect.soft(await sideways(page), `${text}% text: scrolls sideways`).toBeLessThanOrEqual(0);
+      const boxes = await exerciseBoxes(page);
+      for (const [i, box] of boxes.entries()) {
+        if (i % 2 === 0) {
+          expect.soft(box.left, `${text}% text: exercise ${i + 1} starts a row`).toBeCloseTo(boxes[0].left, 0);
+          continue;
+        }
+        const partner = boxes[i - 1];
+        expect.soft(box.top, `${text}% text: exercise ${i + 1} stands beside the one before`).toBeCloseTo(partner.top, 0);
+        expect.soft(box.right - box.left, "both are as wide").toBeCloseTo(partner.right - partner.left, 0);
+        expect.soft(box.left - partner.right, "room between the columns").toBeGreaterThanOrEqual(11.5);
+        const next = boxes[i + 1];
+        if (next) expect.soft(next.top - Math.max(box.bottom, partner.bottom), "room between the rows").toBeGreaterThanOrEqual(11.5);
+      }
+    }
+  });
+
+  test(`F-046 the buttons under a workout share a row at ${width} px`, async ({ page }) => {
+    await openScreen(page, "workout", width);
+    const boxes = await exerciseBoxes(page);
+    const [add, done] = [await boxOf(addExercise(page)), await boxOf(doneButton(page))];
+    const remove = await boxOf(page.getByRole("button", { name: "Delete session" }));
+    expect.soft(add.top - Math.max(...boxes.map((box) => box.bottom)), "room above the buttons").toBeCloseTo(12, 0);
+    expect.soft(done.top - add.top, "Done stands beside Add exercise").toBeCloseTo(0, 0);
+    expect.soft(add.left, "Add exercise lines up with the left column").toBeCloseTo(boxes[0].left, 0);
+    expect.soft(add.right, "and is as wide").toBeCloseTo(boxes[0].right, 0);
+    expect.soft(done.left, "Done lines up with the right column").toBeCloseTo(boxes[1].left, 0);
+    expect.soft(remove.right, "the row ends with the right column").toBeCloseTo(boxes[1].right, 0);
+  });
+}
+
+test("F-046 opening a set form at 1440 px leaves every exercise in its column", async ({ page }) => {
+  await openScreen(page, "workout", 1440);
+  const before = await exerciseBoxes(page);
+  expect(before[1].left, "two columns").toBeGreaterThan(before[0].right);
+  await exerciseCards(page).nth(0).getByRole("button", { name: "Add set" }).click();
+  await expect(page.getByRole("button", { name: "Cancel" })).toBeVisible();
+  await page.waitForTimeout(600);
+  await shot(page, "workout-form");
+  const after = await exerciseBoxes(page);
+  expect.soft(after.map((box) => box.left), "columns").toEqual(before.map((box) => box.left));
+  expect.soft(after[1].bottom - after[1].top, "height of the exercise beside it").toBeCloseTo(before[1].bottom - before[1].top, 0);
+  expect.soft(after[2].top - Math.max(after[0].bottom, after[1].bottom), "room under the open form").toBeCloseTo(12, 0);
+});
+
+test("F-046 a workout stays one column at 390 and 768 px, in the same order", async ({ page }) => {
+  for (const width of [390, 768]) {
+    await openScreen(page, "workout", width);
+    await shot(page, `workout-${width}`);
+    expect.soft(await sideways(page), `${width} px: scrolls sideways`).toBeLessThanOrEqual(0);
+    const header = await boxOf(page.locator("main:not([aria-busy]) > header"));
+    const boxes = [...(await exerciseBoxes(page)), await boxOf(addExercise(page))];
+    expect.soft(boxes[0].top - header.bottom, `${width} px: room under the title bar`).toBeCloseTo(8, 0);
+    for (const [i, box] of boxes.slice(1).entries()) {
+      expect.soft(box.left, `${width} px: blocks line up`).toBeCloseTo(boxes[i].left, 0);
+      expect.soft(box.top - boxes[i].bottom, `${width} px: room between blocks`).toBeCloseTo(12, 0);
+    }
+    const done = await boxOf(doneButton(page));
+    expect.soft(done.top, `${width} px: Done comes last`).toBeGreaterThan(boxes.at(-1)!.bottom);
+  }
+});
+
 test.describe("loading screens", () => {
   // Without scripts the page stays on the loading screen the server sends first.
   test.use({ javaScriptEnabled: false });
@@ -239,6 +325,19 @@ test.describe("loading screens", () => {
       }
     });
   }
+
+  test("F-046 the loading screen of a workout has two blocks in a row", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(SCREENS.workout);
+    const blocks = page.locator("main[aria-busy] > [data-slot=skeleton]");
+    await blocks.first().waitFor();
+    await shot(page, "workout-loading");
+    await expect(blocks).toHaveCount(2);
+    const [first, second] = [await boxOf(blocks.nth(0)), await boxOf(blocks.nth(1))];
+    expect.soft(second.top - first.top, "the blocks start at the same height").toBeCloseTo(0, 0);
+    expect.soft(second.left - first.right, "room between the columns").toBeCloseTo(12, 0);
+    expect.soft(second.right - second.left, "both are as wide").toBeCloseTo(first.right - first.left, 0);
+  });
 
   test("F-046 the loading screen of log has the same two columns", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });

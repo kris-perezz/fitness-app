@@ -82,3 +82,39 @@ Command: node scripts/fix/shots.mjs F-046 before desktop -g "month" --workers=4 
 
   4 failed
   2 passed (29.7s)
+
+
+F-046 on the workout screen, on the old code (src/ as of 1fa0436), in two runs. Shortened: only the messages and values.
+The passing tests are the sign-in (once per run) and the guard for one column at 390 and 768 px. The kept output was cut
+at the start, so the messages of the two tests at 1440 px are missing; that they failed is in the list at its end.
+
+Command: node scripts/fix/shots.mjs F-046 before desktop -g "workout" --workers=4 --fully-parallel --reporter=dot
+
+  [phone] e2e\desktop.spec.ts:229:7 F-046 a workout shows its exercises two in a row at 1440 px and is as wide as Progress
+  [phone] e2e\desktop.spec.ts:257:7 F-046 the buttons under a workout share a row at 1440 px
+    (the messages were cut)
+
+  [phone] e2e\desktop.spec.ts:229:7 F-046 a workout shows its exercises two in a row at 1024 px and is as wide as Progress
+    (the first messages were cut)
+    Error: room between the columns                                         Expected: >= 11.5  Received: -720
+    Error: 100% text: exercise 4 stands beside the one before               Expected: 890      Received: 1258.5
+    Error: 200% text: exercise 2 stands beside the one before               Expected: 184      Received: 1037.5
+    Error: 200% text: exercise 4 stands beside the one before               Expected: 1770     Received: 2502.5
+
+  [phone] e2e\desktop.spec.ts:257:7 F-046 the buttons under a workout share a row at 1024 px
+    Error: Done stands beside Add exercise                                  Expected: 0        Received: 52
+
+  [phone] e2e\desktop.spec.ts:329:7 F-046 the loading screen of a workout has two blocks in a row
+    Error: the blocks start at the same height                              Expected: 0        Received: 247
+    Error: room between the columns                                         Expected: 12       Received: -720
+
+  5 failed
+  2 passed (19.6s)
+
+Command: node scripts/fix/shots.mjs F-046 before desktop -g "opening a set form at 1440" --reporter=dot
+
+  [phone] e2e\desktop.spec.ts:271:5 F-046 opening a set form at 1440 px leaves every exercise in its column
+    Error: two columns                                                      Expected: > 1112.5  Received: 392.5
+
+  1 failed
+  1 passed (12.7s)
