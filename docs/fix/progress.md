@@ -1582,6 +1582,17 @@ Protection of main (2026-12-22): Kristian confirmed that GitHub requires a pull 
   - Not covered: the scan step (its controls are 44 px high in the code), Back in the recipe's ingredient step (the same component), the estimate step's other faults at 200% text (F-077), widths other than 390 px, themes other than the system's, a real phone and Safari.
   - Browser suite green in its two parts (475 and 127, sign-in counted in both), run on this fix. `npm test` 256 pass, type check and `check:ui` clean, lint 0 errors and 27 warnings, coverage and guard pass.
 
+- CI, read on 2026-12-24: b00e6bd (F-198 and the reserved ports) is fully green, `ci` included; the three browser parts took 11 to 13 minutes each. The database started in every job. One green run does not prove that the reserved ports were the cause.
+
+- F-047, load and reps of one set on wide screens (2026-12-24): load and reps of a set now start 144 px apart at 1440, 1024, 844 and 768 px, where it was 312, 200, 467 and 391 px (test 39547c6, fix f3e5294).
+  - The change is two classes in the table heading in `src/components/train-screen.tsx`. In a card at least 24rem wide Load has a width of its own (9rem) and the spare room goes to the column of Edit, whose pencil stays at the right edge.
+  - Narrower cards, those of a 390 px phone included, keep the old widths. The columns line up from one exercise to the next, as before.
+  - Red proof in `docs/fix/red/F-047.txt`: four of the five tests failed on the old code; the one for the phone is a guard only. The checks at 200% text passed before too.
+  - `measure` does not count VIS-02 or VIS-08, so "2 → 0" rests on the tests and the pictures in `docs/fix/shots/F-047/`; three after the fix were looked at.
+  - For a critic: at 768 px and 200% text "120 lb" breaks over two lines although there is spare room in the row. Such a narrow card shares the room out by itself, and this row did not change that. In a wide card the pencil now stands far from RIR.
+  - Not covered: loads long enough to wrap beside "Warm-up", themes other than the system's, a real phone on its side and Safari.
+  - Browser suite green in its two parts (480 and 127, sign-in counted in both), run on this fix. `measure` gave "baseline: ok, 0 lower". `npm test` 256 pass, type check and `check:ui` clean, lint 0 errors and 27 warnings, coverage and guard pass.
+
 ## Gate lines
 
 GATE 0: AWAITING KRISTIAN 2026-12-22 Not every suite is green: four browser tests fail on two real app faults (question 5), and on GitHub a fifth failed by 0.1 ms (question 7). Everything else passed: coverage 825/825 mapped; baseline committed and matched on this PC and on GitHub; both scratch commits refused and reverted (docs/fix/red/gate0-guard.txt); guard, unit tests, lint, types and check:ui green on this PC and in CI run 51154902763 on 393cf8d. Kristian must confirm: (1) the backlog grouping, question 3; (2) how the four known failures count, question 5; (3) how to treat the frame-time test, question 7; (4) in GitHub settings, that main requires a pull request and blocks force pushes and deletion, leaving `ci` not required until it is green.
@@ -1620,15 +1631,15 @@ Run `node scripts/fix/coverage.mjs`. Stage the files, then run `node scripts/fix
 Gates 0, L, A and B have passed. Phase C is next. What Kristian decided for Gate A is in question 13, and the terms for Gate C are in question 16.
 
 1. **First, check CI on the newest pushed commit; steps below.** If a test is red there, repair that before any new row (section 8 of the plan).
-   - The last fully green commit is 351bccc. Older ones that were red: 07a324a (F-041) and 1dce9e2 (F-042) are red on tests at 200% text that F-227 has repaired since. 734c497 and fab6440 are red only because the browser job ran into its 30 minutes; 5f137a6 split it into three jobs, about 12 minutes each. Still to be read: the commits after e033e15 (F-198 and the reserved ports). If one part comes near 30 minutes, add a part; do not raise the limit. 66d3af2 and e033e15 are red only because the database could not start there; see the run log. The next free row id is F-232.
+   - The last fully green commit is b00e6bd. Older ones that were red: 07a324a (F-041) and 1dce9e2 (F-042) are red on tests at 200% text that F-227 has repaired since. 734c497 and fab6440 are red only because the browser job ran into its 30 minutes; 5f137a6 split it into three jobs, about 12 minutes each. Still to be read: the commits after b00e6bd (F-047). If one part comes near 30 minutes, add a part; do not raise the limit. 66d3af2 and e033e15 are red only because the database could not start there; see the run log. The next free row id is F-232.
 2. **Then phase C, one row per run, in the order of `backlog.md`** (section 7 of the plan).
-   - The 21 rows: F-033 to F-049, F-171, F-172, F-198 and F-227. F-033 to F-046, F-048, F-171, F-172, F-198 and F-227 are done. Open, without a test yet, in the order of `backlog.md`: F-047, F-049.
-   - **Start here: F-047, load and reps of one set sit far apart on wide screens (VIS-02 and VIS-08, S3).** They are about 310 px apart at 1440 px (see the workout entry in the run log).
-     - The cause, by reading: the table of sets in `src/components/train-screen.tsx` has a fixed layout (`@xs/sets:table-fixed`). #, Reps, RIR and Edit have a width of their own, so Load takes everything that is left.
-     - The columns have to line up from one exercise to the next, and at 390 px nothing may move. A width for Load in a wide card (the table has the container `@container/sets`), with the spare room after RIR or shared out, is one way; it was not tried.
-     - Look up what the two rules ask for in `docs/strict-review/` first, without copying its text into committed files.
-     - Put the tests in `e2e/desktop.spec.ts`, beside those of F-046 for a workout; `openScreen` and `exerciseCards` are there. Look at 1440, 1024 and 768 px, because the one column of 768 px is wide too. The F-017 and F-216 tests in `large-text.spec.ts` guard the same table at large text.
-   - After it: F-049, the picker dialogs on desktop, the last row of phase C before its critic rounds.
+   - The 21 rows: F-033 to F-049, F-171, F-172, F-198 and F-227. All are done but F-049, which is open and has no test yet.
+   - **Start here: F-049, picker dialogs keep full height on desktop and stay partly empty (VIS-04, S3).** It is the last row of phase C before its critic rounds. The four are the add sheet, Save a food on My foods, Add ingredient, and the exercise picker.
+     - The cause, by reading: from 768 px up `DrawerContent` in `src/components/ui/drawer.tsx` gives every `snapped` sheet `h-[85dvh]`, whatever is in it. At 1440 px the review found 67% of the box empty in Save a food and Add ingredient, 22% in the exercise picker and 17% in the add sheet.
+     - Taking the height off is probably not enough: `SnappedBody` there is a size container (`[container:sheet/size]`), which gets no height from its content, and `short-sheet` in `src/app/globals.css` reads that container. The `SHEET_PANE` lists inside (`src/lib/ui.ts`) use `flex-1` to fill it. Nothing was tried yet.
+     - Watch for: a dialog centred on the screen moves its search field when its height changes while typing, so a fixed top or a minimum height may be needed. Long lists still have to scroll inside, and the phone sheet must not change.
+     - Put the tests in `e2e/desktop.spec.ts`; `OVERLAYS` from `scripts/fix/measure/overlays.mjs` opens the sheets. Look at 1440, 1024 and 768 px, before and after typing a search, and at 200% text. `sheets.spec.ts`, `large-text.spec.ts` and `focus.spec.ts` guard these sheets.
+     - Look up what the rule asks for in `docs/strict-review/` first, without copying its text into committed files.
    - For reference, how the desktop screens of F-046 are built and tested:
      - For a screen with two columns, add it to `SPLITS` in `e2e/desktop.spec.ts`, with the blocks of the left and the right column in reading order. That gives it the tests at 1440, 1024, 768 and 390 px. Its loading screen goes in the list at the end of that file, or gets a test of its own as log has when the narrow column is on the left.
      - In the screen, use `PAGE_SPLIT_STACKED` and wrap a column of several cards in `COLUMN`, as `src/components/trends-screen.tsx` does. Add `NARROW_FIRST` when the short block comes first in the page, as `src/components/log-screen.tsx` does. An empty state needs `lg:col-span-2`. The tests expect a `header` 8 px above the cards.
@@ -1720,10 +1731,10 @@ Only `measure --save` writes `docs/fix/baseline.json`; never edit it by hand. Te
 
 ```
 Phase: C (gates 0, L, A and B passed)
-Rows: 87 fixed / 0 red / 143 open / 1 wontfix (of 231), grouping approved and frozen
-This run: F-198 fixed (Back, the unit switches, the grams field and the vitamins button answer over 44 px); CI reserves the database's ports
+Rows: 88 fixed / 0 red / 142 open / 1 wontfix (of 231), grouping approved and frozen
+This run: F-047 fixed (load, reps and RIR of a set stand together on wide screens)
 Baseline: unchanged; no count went up
-CI: red on e033e15 because the database could not start in one job, no test failed; not run yet on this run's commits
-Next: read CI on the newest pushed commit, then F-047 (load and reps far apart on wide screens)
-Blocked: none (question 17 is new and does not block)
+CI: fully green on b00e6bd; not run yet on this run's commits
+Next: read CI on the newest pushed commit, then F-049 (picker dialogs half empty on desktop)
+Blocked: none (question 17 is open and does not block)
 ```
