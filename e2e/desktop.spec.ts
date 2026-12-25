@@ -123,6 +123,96 @@ for (const width of [1440, 1024]) {
   });
 }
 
+const calendars = (page: Page) => page.locator("main:not([aria-busy]) [data-slot=calendar]");
+
+/** The days each calendar shows, as YYYY-MM-DD. */
+const daysOf = (page: Page) =>
+  calendars(page).evaluateAll((all) =>
+    all.map((calendar) =>
+      [...calendar.querySelectorAll("td[data-day]:has(button)")].map((cell) => cell.getAttribute("data-day")!),
+    ),
+  );
+
+for (const width of [1440, 1024]) {
+  test(`F-046 the month screen has the month before beside this one at ${width} px`, async ({ page }) => {
+    await openScreen(page, "logmonth", width);
+    await shot(page, `logmonth-${width}`);
+    await expect(calendars(page).getByRole("status")).toHaveText(["November 2026", "December 2026"]);
+
+    const [before, current] = [await boxOf(calendars(page).nth(0)), await boxOf(calendars(page).nth(1))];
+    const whole = await boxOf(page.locator("main:not([aria-busy]) [data-slot=card]"));
+    expect.soft(current.top - before.top, "the months start at the same height").toBeCloseTo(0, 0);
+    expect.soft(current.bottom - before.bottom, "the months end at the same height").toBeCloseTo(0, 0);
+    expect.soft(current.left - before.right, "room between the months").toBeGreaterThanOrEqual(32);
+    expect.soft(before.left - whole.left, "the months stand in the middle of the card").toBeCloseTo(whole.right - current.right, 0);
+    const filled = (before.right - before.left + current.right - current.left) / (whole.right - whole.left);
+    expect.soft(filled, "share of the card the months fill").toBeGreaterThan(0.8);
+    expect.soft(await sideways(page), "scrolls sideways").toBeLessThanOrEqual(0);
+
+    const [left, right] = await daysOf(page);
+    expect.soft(left.filter((day) => right.includes(day)), "days shown twice").toEqual([]);
+    expect.soft([left.length, right.length], "days of November and December").toEqual([30, 31]);
+    for (const [i, month] of ["November", "December"].entries()) {
+      const rings = calendars(page).nth(i).locator("td[data-day] svg");
+      expect.soft(await rings.count(), `days of ${month} with their rings`).toBeGreaterThan(10);
+    }
+
+    for (const text of [150, 200]) {
+      await page.evaluate((size) => void (document.documentElement.style.fontSize = `${size}%`), text);
+      await page.waitForTimeout(600);
+      await shot(page, `logmonth-${width}-text${text}`);
+      const [one, two] = [await boxOf(calendars(page).nth(0)), await boxOf(calendars(page).nth(1))];
+      const around = await boxOf(page.locator("main:not([aria-busy]) [data-slot=card]"));
+      expect.soft(one.left, `${text}% text: inside the card`).toBeGreaterThan(around.left);
+      expect.soft(two.left, `${text}% text: the months do not touch`).toBeGreaterThan(one.right);
+      expect.soft(two.right, `${text}% text: inside the card`).toBeLessThan(around.right);
+      expect.soft(await sideways(page), `${text}% text: scrolls sideways`).toBeLessThanOrEqual(0);
+    }
+  });
+}
+
+test("F-046 one pair of arrows turns both months at 1440 px and keeps the focus", async ({ page }) => {
+  await openScreen(page, "logmonth", 1440);
+  const months = calendars(page).getByRole("status");
+  const previous = page.getByRole("button", { name: "Go to the Previous Month" });
+  const next = page.getByRole("button", { name: "Go to the Next Month" });
+  await expect(calendars(page).nth(0).getByRole("button", { name: /^Go to the/ })).toHaveCount(1);
+  await expect(calendars(page).nth(1).getByRole("button", { name: /^Go to the/ })).toHaveCount(1);
+  await previous.press("Enter");
+  await expect(months).toHaveText(["October 2026", "November 2026"]);
+  await expect(previous).toBeFocused();
+  await next.press("Enter");
+  await expect(months).toHaveText(["November 2026", "December 2026"]);
+  await expect(next).toBeFocused();
+
+  await calendars(page).nth(0).getByRole("button", { name: /November 10th/ }).click();
+  await expect(page).toHaveURL(/\/log\?date=2026-11-10$/);
+});
+
+test("F-046 the month screen says at 1440 px that the month before could not be loaded", async ({ page, context }) => {
+  await openScreen(page, "logmonth", 1440);
+  await context.setOffline(true);
+  // Six months come with the page, so the seventh stands beside the sixth.
+  for (let back = 0; back < 5; back++) await page.getByRole("button", { name: "Go to the Previous Month" }).click();
+  await expect(calendars(page).getByRole("status")).toHaveText(["June 2026", "July 2026"]);
+  const message = page.getByText("Couldn't load the month before");
+  await expect(message).toBeVisible();
+  await shot(page, "logmonth-failed");
+  await context.setOffline(false);
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(message).toHaveCount(0);
+});
+
+test("F-046 the month screen stays one month at 390 and 768 px", async ({ page }) => {
+  for (const width of [390, 768]) {
+    await openScreen(page, "logmonth", width);
+    await shot(page, `logmonth-${width}`);
+    await expect(calendars(page).getByRole("status")).toHaveText(["December 2026"]);
+    await expect(calendars(page).getByRole("button", { name: /^Go to the/ })).toHaveCount(2);
+    expect.soft((await daysOf(page))[0].length, `${width} px: days, with those of the months around it`).toBe(42);
+  }
+});
+
 test.describe("loading screens", () => {
   // Without scripts the page stays on the loading screen the server sends first.
   test.use({ javaScriptEnabled: false });

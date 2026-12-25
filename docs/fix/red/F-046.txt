@@ -61,3 +61,24 @@ Command: node scripts/fix/shots.mjs F-046 before desktop -g "log|Food" --workers
 
   5 failed
   2 passed (29.9s)
+
+
+F-046 on the month screen (logmonth), on the old code (src/ as of 79edc9d). Shortened: only the messages and values.
+The two passing tests are the sign-in and the guard for one month at 390 and 768 px. After this run two lines further
+down in tests 1 to 3 were corrected, because they looked for wrong button names; the lines that fail here are as committed.
+
+Command: node scripts/fix/shots.mjs F-046 before desktop -g "month" --workers=4 --fully-parallel --reporter=dot
+
+  1) [phone] e2e\desktop.spec.ts:137:7 F-046 the month screen has the month before beside this one at 1440 px
+  2) [phone] e2e\desktop.spec.ts:137:7 F-046 the month screen has the month before beside this one at 1024 px
+    Error: expect(locator).toHaveText(expected)      Expected: "November 2026", "December 2026"     Received: "December 2026"
+
+  3) [phone] e2e\desktop.spec.ts:174:5 F-046 one pair of arrows turns both months at 1440 px and keeps the focus
+    Error: expect(locator).toHaveCount(expected)     Expected: 1     Received: 2
+    (the arrows in the first calendar)
+
+  4) [phone] e2e\desktop.spec.ts:192:5 F-046 the month screen says at 1440 px that the month before could not be loaded
+    Error: expect(locator).toHaveText(expected)      Expected: "June 2026", "July 2026"     Received: one month
+
+  4 failed
+  2 passed (29.7s)
