@@ -2134,6 +2134,19 @@ Protection of main (2026-12-22): Kristian confirmed that GitHub requires a pull 
   - Not covered: "Discard this session?" (the same component, not opened in a test), 200% text with the new colour, a real phone, a screen reader and Safari. Kristian has not seen the pale red yet.
   - Browser suite green in its two parts (786 and 144, sign-in counted in both), run on this fix; they took 6.9 and 7.1 minutes. `measure --save` changed nothing: 0 lower and 0 new. `npm test` 267 pass, type check and `check:ui` clean, lint 0 errors and 27 warnings, coverage and guard pass.
 
+- CI, read on 2026-12-25: f79171f (F-058) is fully green, `ci` included. Its slowest browser part took 16 minutes.
+
+- F-059, recent foods before anything is typed (2026-12-25): Add ingredient lists the eight foods logged last, and Save a food the eight saved last (test 3897fe6, fix 21a3761).
+  - Add ingredient: under "Recent", newest day first, taken from the last 60 entries. The recipe itself and the foods it already has are left out. The recipe's page reads those entries in one more query, beside the ones it had.
+  - Save a food: under "Recently saved". It lists what is already in My foods, not what was logged, because a food that is logged is saved already, or belongs to the shared catalog and cannot be saved again. Pressing one opens it for correction, as pressing a search result there did before. Recipes are left out. Kristian has not seen this choice yet.
+  - Shared: `recentFoods` in `src/lib/food.ts` and `withLogged` in `src/lib/catalog.ts`; Food uses both now, with the same result as before. A food from Health Canada or Open Food Facts that another account added first, but that was logged here, can now also be found in Add ingredient by searching.
+  - An account that saved nothing still gets "Search your foods" in Save a food; a test guards it.
+  - Red proof in `docs/fix/red/F-059.txt`: seven of the eight tests failed; the eighth is that guard. `measure` does not count USA-06, so "2 → 0" is the review's two rows, shown by the tests.
+  - Pictures in `docs/fix/shots/F-059/`; three after the fix and one before were looked at.
+  - For a critic, read in the code and not tried: searching for a recipe in Save a food and pressing it opens the sheet for correcting a food, although the server refuses to change a recipe there; it was so before. If the query for recent entries fails, the whole recipe page shows the error page, as with its other queries.
+  - Not covered: Add ingredient for an account that logged nothing, a food logged from another account's catalog row, 200% text and the other themes in the new tests (`measure` opens both sheets in every theme and at 200%), a real phone, a screen reader and Safari.
+  - Browser suite green in its two parts (794 and 144, sign-in counted in both), run on this fix; they took 7.1 and 7.2 minutes. `measure --save` changed nothing: 0 lower and 0 new. `npm test` 267 pass, type check and `check:ui` clean, lint 0 errors and 27 warnings, coverage and guard pass.
+
 ## Gate lines
 
 GATE 0: AWAITING KRISTIAN 2026-12-22 Not every suite is green: four browser tests fail on two real app faults (question 5), and on GitHub a fifth failed by 0.1 ms (question 7). Everything else passed: coverage 825/825 mapped; baseline committed and matched on this PC and on GitHub; both scratch commits refused and reverted (docs/fix/red/gate0-guard.txt); guard, unit tests, lint, types and check:ui green on this PC and in CI run 51154902763 on 393cf8d. Kristian must confirm: (1) the backlog grouping, question 3; (2) how the four known failures count, question 5; (3) how to treat the frame-time test, question 7; (4) in GitHub settings, that main requires a pull request and blocks force pushes and deletion, leaving `ci` not required until it is green.
@@ -2173,24 +2186,25 @@ Run `node scripts/fix/coverage.mjs`. Stage the files, then run `node scripts/fix
 
 Gates 0, L, A, B and C have passed. Phase D is next. What Kristian decided for Gate A is in question 13. Kristian's phone checklist is in question 16 and is still to be done.
 
-**Start here, phase D:** one row per run, in the order of `backlog.md`, worst severity first (section 7 of the plan). There are 138 open rows. Check CI first (point 1).
+**Start here, phase D:** one row per run, in the order of `backlog.md`, worst severity first (section 7 of the plan). There are 137 open rows. Check CI first (point 1).
 
 - Done: F-124, deleting a recipe from the list.
 - F-169 is the licence of the repo. Only Kristian can choose it (question 4), so leave it `open`.
 - Done: F-050, the chosen theme in the Appearance menu. For another menu in which one item is chosen, use `DropdownMenuRadioItem`.
 - Done: F-057, Delete beside a safe button. A new delete button gets a full row of its own, `variant="ghost" tone="destructive"` with `mt-3 h-11 w-full`, an icon and words.
 - Done: F-058, the final Delete in every confirmation. A new confirmation uses `ConfirmAction`, which is red by itself; one built by hand gives `AlertDialogAction` `variant="destructive"`.
-- **Next row: F-059**, Save a food and Add ingredient show no recent foods (USA-06). Before anything is typed, both show only the empty state "Search your foods".
-  - `FoodPicker` (`src/components/food-picker.tsx`) already takes `recent` and lists it under "Recent"; the add sheet passes it. `ingredient-sheet.tsx` and `food-shelf.tsx` do not. The recent foods are worked out for `src/app/log/page.tsx`, so read there how, and see whether the pages of a recipe and of Foods can load the same list. Reading more is fine; a change under `supabase/` is not (R8).
-  - Think about Save a food first: it is for foods that are not in My foods yet, so recent foods that are already there may be of no use in it. Read `keep` in `food-shelf.tsx` before choosing what to list.
-  - Not looked at yet: which tests open these two sheets. The empty user must still get the empty state.
+- Done: F-059, recent foods in Save a food and Add ingredient. For another list of recent foods, use `recentFoods` (`src/lib/food.ts`), and `withLogged` (`src/lib/catalog.ts`) so that logged foods from another account's catalog rows are in it.
+- **Next row: F-062**, the 404 page says "It may have been deleted." even for a mistyped link (CNT-07, USA-09).
+  - The page is `src/app/not-found.tsx`, the only one. Unknown addresses reach it, and so does a recipe, workout or exercise that is gone (`notFound()` in `src/app`; look for the callers). So the words must fit both, or the pages with an id get a `not-found.tsx` of their own. Read the Next.js guide for `not-found` in `node_modules/next/dist/docs/` first.
+  - `/no-such-page` is `SCREENS.notfound`. Not looked at yet: which tests expect the present words.
+- F-060 (S3, later): since F-059 "Search your foods" shows in Save a food only while nothing but recipes, or nothing at all, is saved. The words themselves are still wrong there.
 - For a critic: the second press on Delete that F-124 left (would be F-266) belongs in `ConfirmAction` too; keep it a row of its own.
 - F-265 is the row that critic round 4 of phase C left for this phase. Since F-057 the row of Save on a recipe holds two buttons instead of three, so measure it again first.
 - When a row gets its tests, fill in its `test` column in `backlog.md` by hand. Points 2 to 7 below hold the helpers and the habits of phase C, which still apply.
 
 1. **First, check CI on the newest pushed commit; steps below.** If a test is red there, repair that before any new row (section 8 of the plan).
-   - Read the docs commit of F-058, the first one pushed after 5b19971.
-   - 5b19971 (F-057, the first with the browser suite in five parts, the slowest 16 minutes), ea0e571 (F-050), 9d3797f (F-124), 5e9590f (F-264), 1b1f202 (F-263), 60a4761 (F-262), 86e8041 (F-261), 369f39a (F-260), f0c19db (F-259), 104d4ea (critic round 4), c7d2d06 (F-257), b867df1 (F-258), 3f24026 (F-256), c044631 (F-255), 2857af9 (F-254), 07930b6 (F-253), 22c1694 (F-252), 40d8071 (critic round 3), b2400af (F-250), 7c7a5a3 (F-249), 3c95cb6 (F-248), 2d24ece (F-247), 9ce6128 (F-246), fb160d7 (F-245), 6078060 (F-244), 13f4dad (F-251), c461fe1 (F-243), 2655391 (F-242), afb6db5 (critic round 2) and 76c76b5 (F-239) are fully green, `ci` included, and so are 37c4f9a, 34de788, 872b2bc and a351cb7 before them. Older ones that were red: 07a324a (F-041) and 1dce9e2 (F-042) are red on tests at 200% text that F-227 has repaired since. 734c497 and fab6440 are red only because the browser job ran into its 30 minutes; 5f137a6 split it into three jobs, about 12 minutes each. If one part comes near 30 minutes, add a part; do not raise the limit. 66d3af2 and e033e15 are red only because the database could not start there; see the run log. The next free row id is F-266.
+   - Read the docs commit of F-059, the first one pushed after f79171f.
+   - f79171f (F-058), 5b19971 (F-057, the first with the browser suite in five parts, the slowest 16 minutes), ea0e571 (F-050), 9d3797f (F-124), 5e9590f (F-264), 1b1f202 (F-263), 60a4761 (F-262), 86e8041 (F-261), 369f39a (F-260), f0c19db (F-259), 104d4ea (critic round 4), c7d2d06 (F-257), b867df1 (F-258), 3f24026 (F-256), c044631 (F-255), 2857af9 (F-254), 07930b6 (F-253), 22c1694 (F-252), 40d8071 (critic round 3), b2400af (F-250), 7c7a5a3 (F-249), 3c95cb6 (F-248), 2d24ece (F-247), 9ce6128 (F-246), fb160d7 (F-245), 6078060 (F-244), 13f4dad (F-251), c461fe1 (F-243), 2655391 (F-242), afb6db5 (critic round 2) and 76c76b5 (F-239) are fully green, `ci` included, and so are 37c4f9a, 34de788, 872b2bc and a351cb7 before them. Older ones that were red: 07a324a (F-041) and 1dce9e2 (F-042) are red on tests at 200% text that F-227 has repaired since. 734c497 and fab6440 are red only because the browser job ran into its 30 minutes; 5f137a6 split it into three jobs, about 12 minutes each. If one part comes near 30 minutes, add a part; do not raise the limit. 66d3af2 and e033e15 are red only because the database could not start there; see the run log. The next free row id is F-266.
 2. **Phase C, for reference; all of it is done.** What it left for later rows to use:
    - The first 21 rows, F-033 to F-049, F-171, F-172, F-198 and F-227, are all `fixed`. Critic round 1 added F-232 to F-239, the run for F-234 added F-240, and the run for F-237 added F-241.
    - Done: critic round 1, in `docs/fix/critic/C-1.md`.
@@ -2299,7 +2313,7 @@ Gates 0, L, A, B and C have passed. Phase D is next. What Kristian decided for G
    - Done: critic round 4, the last one, in `docs/fix/critic/A-4.md`.
    - Done: the grader for round 4, the "after" pictures again, and the Gate A line.
 6. Run `git add`, the guard and `git commit` as separate plain commands, and wait for the guard's answer before committing. One line that joined them with a shell variable was denied, and so was one that piped a test run through `sed` and `tee`.
-7. To save time, run the checks that do not depend on each other at the same time (unit tests, types, lint, `check:ui`, coverage, reading CI). The browser suite and the measurement each still run alone, because they share a port, a build folder and an account. The suite is faster in two parts, one after the other, after a `seed`: first `test:e2e --workers=10 --reporter=dot --fully-parallel account badge calendar clock colour contrast desktop double-click edits failed field field-errors focus goals large-text licence offline pressed scroll set-form shadow shape size spacing targets toast type`, which leave the seeded account's data as it is (about 7 minutes; the quick checks can run beside it), then `test:e2e a11y exercise food perf routes rules saved sheets show-more tabs today train trends weigh`, which write or measure time and need the PC to themselves (6 to 7 minutes; run it in the background and write this file meanwhile). A row's own tests run faster with `--workers=4 --fully-parallel`, if they do not write to the same rows. Add each new spec to one of the two lists. `routes` breaks when split over workers (they open the same workout), and `trends` shares the empty test user, so both stay in the second part. Never give the second part more than one worker. A spec name matches scratch files too (`tabs` also runs `e2e/zz-tabs.spec.ts`), so empty a scratch spec before the suite. Runs may not delete files with `rm`, so settle a picture's name before the first `shots.mjs` run, and name only the row's own tests in it. For a row's pictures, add `-g F-NNN` to `shots.mjs` both times, so before and after hold the same set.
+7. To save time, run the checks that do not depend on each other at the same time (unit tests, types, lint, `check:ui`, coverage, reading CI). The browser suite and the measurement each still run alone, because they share a port, a build folder and an account. The suite is faster in two parts, one after the other, after a `seed`: first `test:e2e --workers=10 --reporter=dot --fully-parallel account badge calendar clock colour contrast desktop double-click edits failed field field-errors focus goals large-text licence offline pressed recent scroll set-form shadow shape size spacing targets toast type`, which leave the seeded account's data as it is (about 7 minutes; the quick checks can run beside it), then `test:e2e a11y exercise food perf routes rules saved sheets show-more tabs today train trends weigh`, which write or measure time and need the PC to themselves (6 to 7 minutes; run it in the background and write this file meanwhile). A row's own tests run faster with `--workers=4 --fully-parallel`, if they do not write to the same rows. Add each new spec to one of the two lists. `routes` breaks when split over workers (they open the same workout), and `trends` shares the empty test user, so both stay in the second part. Never give the second part more than one worker. A spec name matches scratch files too (`tabs` also runs `e2e/zz-tabs.spec.ts`), so empty a scratch spec before the suite. Runs may not delete files with `rm`, so settle a picture's name before the first `shots.mjs` run, and name only the row's own tests in it. For a row's pictures, add `-g F-NNN` to `shots.mjs` both times, so before and after hold the same set.
 
 How to read a CI result:
 
@@ -2328,10 +2342,10 @@ Only `measure --save` writes `docs/fix/baseline.json`; never edit it by hand. Te
 
 ```
 Phase: D (gates 0, L, A, B and C passed)
-Rows: 126 fixed / 0 red / 138 open / 1 wontfix (of 265), grouping approved and frozen; all open rows are in phase D
-This run: F-058 fixed, the last button of every confirmation is red (7 failing tests → 0)
+Rows: 127 fixed / 0 red / 137 open / 1 wontfix (of 265), grouping approved and frozen; all open rows are in phase D
+This run: F-059 fixed, recent foods in Save a food and Add ingredient (USA-06 2 → 0, shown by tests)
 Baseline: unchanged; no count went up
-CI: fully green on 5b19971 (F-057); not yet run on this run's commits
-Next: read CI on this run's docs commit, then F-059, recent foods in Save a food and Add ingredient
+CI: fully green on f79171f (F-058); not yet run on this run's commits
+Next: read CI on this run's docs commit, then F-062, the words on the 404 page
 Blocked: none; F-169 waits for Kristian's choice of a licence (question 4), and question 19 is not blocking
 ```
