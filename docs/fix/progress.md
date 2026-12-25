@@ -1695,6 +1695,19 @@ Protection of main (2026-12-22): Kristian confirmed that GitHub requires a pull 
   - Not covered: a third press more than half a second after the first, which closes the dialog; a dialog that gets shorter while someone types and is pressed at that moment; the exercise picker and Save a food, which use the same code; sheets on a phone, which are not changed; a touch screen and Safari.
   - Browser suite green in its two parts (565 and 127, sign-in counted in both), run on this fix; they took 5.4 and 5.3 minutes. `measure --save` changed nothing: 0 lower and 0 new. `npm test` 257 pass, type check and `check:ui` clean, lint 0 errors and 27 warnings, coverage and guard pass.
 
+- CI, read on 2026-12-25: 37c4f9a (F-236) is fully green, `ci` included. Its browser parts took 13 to 17 minutes of the 30 they may take.
+
+- F-237, a day marked wrong that is fine, N5 of critic round C-1 (2026-12-25): in the sheet of an entry on Food, a day still to come now stays in the field with "Pick a day up to today" under it, until a day that is fine is chosen (test 411a28c, fix 4e2eda5).
+  - The change is in `EntryDetail` in `src/components/log-screen.tsx`, the only date field in the app. `heldDay` is the day in the field while the entry cannot be moved to it; the message follows from it.
+  - It also repairs a second fault that the test found: a year could not be typed on a keyboard, because each digit was undone by the stored day. A year left half typed goes back to the stored day when the field is left.
+  - Red proof in `docs/fix/red/F-237.txt`: both tests failed. `measure` does not count USA-09, so "2 → 0" is the number of tests that failed.
+  - Pictures in `docs/fix/shots/F-237/`; one before and both after the fix were looked at. "No connection. Try again." in `day-fine.png` is there because the test lets nothing be saved.
+  - New row F-241, seen while tracing the keys and not changed here: typing the day "25" sends the move at "2", to the 2nd, and the sheet closes after it is saved.
+  - For a critic: a day before the year 2000, or an emptied field, goes back to the stored day without a word when the field is left. Emptying the field used to be undone at once.
+  - Not covered: the picker of a real phone and its Clear button, a move that is really saved, themes other than the system's, a screen reader and Safari.
+  - For tests: this PC shows a date as year, month, day, and other computers may show the year last; the F-237 test finds out which. With `isMobile` it was not settled whether a date can be typed at all, so the typing test runs without it.
+  - Browser suite green in its two parts (567 and 127, sign-in counted in both), run on this fix; they took 5.5 and 5.3 minutes. `measure --save` changed nothing: 0 lower and 0 new. `npm test` 257 pass, type check and `check:ui` clean, lint 0 errors and 27 warnings, coverage and guard pass.
+
 ## Gate lines
 
 GATE 0: AWAITING KRISTIAN 2026-12-22 Not every suite is green: four browser tests fail on two real app faults (question 5), and on GitHub a fifth failed by 0.1 ms (question 7). Everything else passed: coverage 825/825 mapped; baseline committed and matched on this PC and on GitHub; both scratch commits refused and reverted (docs/fix/red/gate0-guard.txt); guard, unit tests, lint, types and check:ui green on this PC and in CI run 51154902763 on 393cf8d. Kristian must confirm: (1) the backlog grouping, question 3; (2) how the four known failures count, question 5; (3) how to treat the frame-time test, question 7; (4) in GitHub settings, that main requires a pull request and blocks force pushes and deletion, leaving `ci` not required until it is green.
@@ -1733,9 +1746,9 @@ Run `node scripts/fix/coverage.mjs`. Stage the files, then run `node scripts/fix
 Gates 0, L, A and B have passed. Phase C is next. What Kristian decided for Gate A is in question 13, and the terms for Gate C are in question 16.
 
 1. **First, check CI on the newest pushed commit; steps below.** If a test is red there, repair that before any new row (section 8 of the plan).
-   - dbf9a4c (F-235) is fully green, `ci` included. Still to be read: the push with F-236. Older ones that were red: 07a324a (F-041) and 1dce9e2 (F-042) are red on tests at 200% text that F-227 has repaired since. 734c497 and fab6440 are red only because the browser job ran into its 30 minutes; 5f137a6 split it into three jobs, about 12 minutes each. If one part comes near 30 minutes, add a part; do not raise the limit. 66d3af2 and e033e15 are red only because the database could not start there; see the run log. The next free row id is F-241.
+   - 37c4f9a (F-236) is fully green, `ci` included. Still to be read: the push with F-237. Older ones that were red: 07a324a (F-041) and 1dce9e2 (F-042) are red on tests at 200% text that F-227 has repaired since. 734c497 and fab6440 are red only because the browser job ran into its 30 minutes; 5f137a6 split it into three jobs, about 12 minutes each. If one part comes near 30 minutes, add a part; do not raise the limit. 66d3af2 and e033e15 are red only because the database could not start there; see the run log. The next free row id is F-242.
 2. **Then phase C, one row per run, in the order of `backlog.md`** (section 7 of the plan).
-   - The first 21 rows, F-033 to F-049, F-171, F-172, F-198 and F-227, are all `fixed`. Critic round 1 added F-232 to F-239, and the run for F-234 added F-240.
+   - The first 21 rows, F-033 to F-049, F-171, F-172, F-198 and F-227, are all `fixed`. Critic round 1 added F-232 to F-239, the run for F-234 added F-240, and the run for F-237 added F-241.
    - Done: critic round 1, in `docs/fix/critic/C-1.md`.
    - **Start here: the grader for round 1, N1 to N8.** One cause per run, test first, in the order below. Section C of the report has the proof, section F what to do and what to watch.
      - All eight have a row since 2026-12-24. When a row gets its tests, fill in its `test` column in `backlog.md` by hand.
@@ -1745,7 +1758,8 @@ Gates 0, L, A and B have passed. Phase C is next. What Kristian decided for Gate
         Done: the links inside screens (F-240). For any new link to another screen use `ScreenLink` (`src/components/screen-link.tsx`), and `useScreenRouter` (`src/lib/offline.ts`) in place of `useRouter`. If Kristian says yes to question 18, `IntentLink` in `src/components/train-home.tsx` gets `ScreenLink` too, and the F-034 test changes with it.
      4. Done: N4, a right value called wrong while it is typed (F-235). For any new number field, give `CheckedInput` or `useChecked` its `range` beside its `fault`.
      5. Done: N6, a double click that closed a dialog (F-236).
-     6. **Next: N5 (F-237)**, "Pick a day up to today" beside a day that is fine, in the sheet of an entry on Food (`entrydrawer` in `scripts/fix/measure/overlays.mjs`). Keep the refused day on screen with its message, and clear both when a day that is fine is chosen. The F-036 test about the day in `e2e/field-errors.spec.ts` expects the message right after the refusal, so just taking the message away would break it. Read N5 in section C of the report first.
+     6. Done: N5, a refused day beside a day that is fine (F-237).
+        **Next: F-241**, typing the day or month of an entry on a keyboard moves it at the first digit. It is in the same field, `entry_date` in `EntryDetail` in `src/components/log-screen.tsx`: `onChange` sends the move as soon as the field holds a day that is allowed, and typing "25" passes through "02". One way: while the value comes from typed digits, keep it in `heldDay` and send it on Enter, on leaving the field or after a pause, and send a day chosen in the picker at once, as now. The F-237 test expects that typing 2025 sends the move within 5 seconds without leaving the field, so a short pause fits it and waiting for Enter alone does not. Closing the sheet with a day still waiting needs a decision too: send it or drop it, and say which in the run log. Start from the F-237 typing test in `e2e/field-errors.spec.ts`, which already finds out where the year stands.
      7. N8 (F-238), Profile jumps down when it has loaded.
      8. N7 (F-239), "the numbers above" on Trends.
    - After that comes critic round 2, in `docs/fix/critic/C-2.md`. Try there whether a double click on a food can add it at once (entry of F-236 in the run log). It is done as round 1 was: put the old `src/` back with `git restore --source=<hash> -- src` for the red proofs, undo it with `git restore -- src`, and measure with `e2e/zz-critic.spec.ts`, which only this PC has. It judges what changed after 8525ae5, and phase C as a whole again.
@@ -1840,10 +1854,10 @@ Only `measure --save` writes `docs/fix/baseline.json`; never edit it by hand. Te
 
 ```
 Phase: C (gates 0, L, A and B passed)
-Rows: 95 fixed / 0 red / 144 open / 1 wontfix (of 240), grouping approved and frozen
-This run: F-236 fixed (a double click on a food closed the dialog on a desktop, 8 → 0)
+Rows: 96 fixed / 0 red / 144 open / 1 wontfix (of 241), grouping approved and frozen
+This run: F-237 fixed (a refused day stays in the field with its message, 2 → 0); F-241 added
 Baseline: unchanged; no count went up
-CI: green on dbf9a4c; it has not run on d53d52b yet
-Next: read CI on the newest pushed commit, then F-237 (an entry's day field stays marked wrong beside a day that is fine)
+CI: green on 37c4f9a; it has not run on 4e2eda5 yet
+Next: read CI on the newest pushed commit, then F-241 (typing the day of an entry moves it at the first digit)
 Blocked: none (questions 17 and 18 are open and do not block)
 ```
