@@ -309,7 +309,7 @@ function EditForm({
         </Button>
         <ConfirmAction
           trigger={
-            <Button variant="ghost" tone="destructive" className="mt-1 h-11 w-full" disabled={pending}>
+            <Button variant="ghost" tone="destructive" className="mt-3 h-11 w-full" disabled={pending}>
               <Trash2 className="size-4" /> Delete food
             </Button>
           }

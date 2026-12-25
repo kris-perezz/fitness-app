@@ -739,6 +739,10 @@ export function GoalsForm({
           >
             <Download className="size-4" /> Export my data
           </Button>
+        </Card>
+
+        {/* Its own card, so a finger that aims at the export cannot land on it. */}
+        <Card className={SURFACE}>
           <ConfirmAction
             trigger={
               <Button

@@ -13,6 +13,7 @@ import {
   Package,
   Pencil,
   Plus,
+  Trash2,
 } from "lucide-react";
 import {
   LOG_BUFFER_DAYS,
@@ -652,8 +653,9 @@ function EntryDetail({
         </DrawerHeader>
 
         {entry && (
-          <div className="flex min-h-0 flex-1 flex-col">
-            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-4">
+          // Room above, because a browser brings only the digits of a date field into view, not its edge.
+          <div className="sheet-scroll min-h-0 flex-1 scroll-pt-4 overflow-y-auto overscroll-contain md:rounded-b-xl">
+            <div className="px-5 pb-4">
               <div className="flex items-center gap-2">
                 <h2 className="text-base font-semibold leading-tight">{entry.name}</h2>
                 {food && <FoodSourceBadge source={food.source} />}
@@ -798,7 +800,7 @@ function EntryDetail({
               {food && <OffNotice foods={[food]} className="mt-4" />}
             </div>
 
-            <div className="shrink-0 border-t border-border px-5 pt-3 pb-safe">
+            <div className="sheet-actions border-t border-border bg-popover px-5 pt-3 pb-safe">
               {/* S7 lives here rather than behind an overflow menu: the entry
                   detail IS this screen's overflow, and a drawer already open
                   under a thumb should not need a second menu inside it.
@@ -850,23 +852,23 @@ function EntryDetail({
                     <BookmarkPlus className="size-4" /> Save as food
                   </Button>
                 )}
-                <Button
-                  variant="outline"
-                  tone="destructive"
-                  className={cn(SHEET_BUTTON, "flex-1")}
-                  disabled={pending}
-                  // Before the field loses the focus, which would send a typed day and switch this off.
-                  onPointerDown={() => {
-                    if (waitingDay !== null) setHeldDay(null);
-                  }}
-                  onClick={() => {
-                    onDelete(entry);
-                    onClose();
-                  }}
-                >
-                  Delete
-                </Button>
               </ButtonGroup>
+              <Button
+                variant="ghost"
+                tone="destructive"
+                className={cn(SHEET_BUTTON, "mt-3 w-full")}
+                disabled={pending}
+                // Before the field loses the focus, which would send a typed day and switch this off.
+                onPointerDown={() => {
+                  if (waitingDay !== null) setHeldDay(null);
+                }}
+                onClick={() => {
+                  onDelete(entry);
+                  onClose();
+                }}
+              >
+                <Trash2 className="size-4" /> Delete
+              </Button>
             </div>
           </div>
         )}

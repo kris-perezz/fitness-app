@@ -400,21 +400,22 @@ export function RecipeEditor({
             >
               <Copy className="size-4" />
             </Button>
-            <Button
-              size="icon-xl"
-              variant="destructive"
-              aria-label="Delete recipe"
-              disabled={pending}
-              onClick={() => setConfirmDelete(true)}
-            >
-              <Trash2 className="size-4" />
-            </Button>
           </ButtonGroup>
           {/* Below the row, so that no other button moves under a second press once this one has gone. */}
           {discardKept && <DiscardChanges onDiscard={discardKept} disabled={pending} className="mt-2 w-full" />}
           <p className="mt-2 text-xs text-muted-foreground">
             This dish is logged like any food. Portions already logged keep their numbers.
           </p>
+          {/* Far enough down that it does not slide under a second press once Discard has gone. */}
+          <Button
+            variant="ghost"
+            tone="destructive"
+            className="mt-8 h-11 w-full"
+            disabled={pending}
+            onClick={() => setConfirmDelete(true)}
+          >
+            <Trash2 className="size-4" /> Delete recipe
+          </Button>
         </div>
         </div>
       </main>

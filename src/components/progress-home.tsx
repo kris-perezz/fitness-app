@@ -698,21 +698,15 @@ function WeighInSheet({
           )}
         </div>
 
-        <div className="flex shrink-0 items-center gap-2 border-t border-border px-5 pt-3 pb-safe">
-          {existing && (
-            <Button
-              variant="ghost"
-              size="icon-xl"
-              className="size-11 shrink-0"
-              aria-label="Delete"
-              onClick={remove}
-            >
-              <Trash2 className="size-4" />
-            </Button>
-          )}
-          <Button className="h-11 flex-1 text-base" onClick={save} disabled={pending || fault !== null || value.trim() === ""}>
+        <div className="shrink-0 border-t border-border px-5 pt-3 pb-safe">
+          <Button className="h-11 w-full text-base" onClick={save} disabled={pending || fault !== null || value.trim() === ""}>
             {saving ? "Saving" : confirming ? "Save anyway" : existing ? "Save" : "Weigh in"}
           </Button>
+          {existing && (
+            <Button variant="ghost" tone="destructive" className="mt-3 h-11 w-full" onClick={remove}>
+              <Trash2 className="size-4" /> Delete
+            </Button>
+          )}
         </div>
       </DrawerContent>
     </Drawer>
