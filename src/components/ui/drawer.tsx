@@ -10,6 +10,7 @@ import { ReturnFocusContext, useReturnFocus } from "@/lib/return-focus"
 import { useSheetBack } from "@/lib/sheet-back"
 import { showFocused } from "@/lib/show-focused"
 import { OfflineNotice } from "@/components/offline-notice"
+import { DOUBLE_CLICK_MS } from "@/components/second-press"
 
 /**
  * Set when the drawer renders as a centered modal. Title, Description, Close and
@@ -166,9 +167,6 @@ function goRoundBackwards(event: React.KeyboardEvent<HTMLElement>) {
   event.preventDefault()
   stops[stops.length - 1].focus({ preventScroll: true })
 }
-
-/** The longest pause between the two presses of a double click. */
-const DOUBLE_CLICK_MS = 500
 
 /** Tells the second press of a double click from one meant to close the modal. The first may open a
  * shorter step, and the second then lands where the modal was a moment ago. */
