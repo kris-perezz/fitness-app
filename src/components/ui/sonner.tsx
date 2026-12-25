@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils"
 
 const Toaster = ({ ...props }: ToasterProps) => {
   // Most messages while offline are failures, and must not cover the notice that explains them.
-  const offset = useOffline() ? { top: "4rem" } : undefined
+  const offset = useOffline() ? { top: "max(4rem, calc(var(--offline-bar, 0px) + 8px))" } : undefined
   return (
     <Sonner
       offset={offset}

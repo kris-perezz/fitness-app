@@ -40,11 +40,13 @@ export function OfflineNotice({ className, bar = false }: { className?: string; 
     // Watched, because the text breaks over more lines when it is large.
     const resized = new ResizeObserver(() => {
       page.style.scrollPaddingTop = `${shown.offsetHeight + focusRing}px`;
+      page.style.setProperty("--offline-bar", `${shown.offsetHeight}px`);
     });
     resized.observe(shown);
     return () => {
       resized.disconnect();
       page.style.scrollPaddingTop = "";
+      page.style.removeProperty("--offline-bar");
     };
   }, [bar, offline]);
 
