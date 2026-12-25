@@ -197,10 +197,21 @@ export function GoalsForm({
     });
   }
 
-  function deleteAccount() {
+  function endSession() {
+    // Before the answer: whoever hands the phone on may not wait for it.
     dropAllDrafts();
     startAccount(async () => {
-      const res = await reach(deleteMyAccount());
+      const res = await reach<{ error: string } | void>(signOut());
+      if (res?.error) toast.error(res.error);
+    });
+  }
+
+  function deleteAccount() {
+    startAccount(async () => {
+      const res = await reach(deleteMyAccount()).catch((redirected: unknown) => {
+        dropAllDrafts();
+        throw redirected;
+      });
       if (res?.error) toast.error(res.error);
     });
   }
@@ -649,16 +660,16 @@ export function GoalsForm({
         {/* Its own card, because ending the session is not a preference. Not red:
             signing out loses nothing, and red is kept for deleting and errors. */}
         <Card className={SURFACE}>
-          <form action={signOut} onSubmit={dropAllDrafts}>
-            <Button
-              type="submit"
-              variant="ghost"
-              size="row"
-              className="text-base font-normal"
-            >
-              <LogOut className="size-4" /> Sign out
-            </Button>
-          </form>
+          <Button
+            type="button"
+            variant="ghost"
+            size="row"
+            className="text-base font-normal"
+            onClick={endSession}
+            disabled={accountPending}
+          >
+            <LogOut className="size-4" /> Sign out
+          </Button>
         </Card>
 
         <Card className={SURFACE}>
