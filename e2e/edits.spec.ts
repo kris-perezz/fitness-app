@@ -375,6 +375,49 @@ test("F-254 an estimate comes back with its corrections, and says that the photo
   await expect(typedIn(page, "Fat (g)"), "a corrected number stays").toHaveValue("9");
 });
 
+test("F-263 Discard in Describe stops an estimate that is running", async ({ page }) => {
+  const macros = { protein_g: 10, fat_g: 5, carb_g: 40, fiber_g: 2, sodium_mg: 300 };
+  const answer = (title: string) => ({
+    status: "ok",
+    estimate: { title, assumptions: "", components: [{ item: title, grams: 200, kcal: 260, ...macros }], kcal: 260, ...macros },
+  });
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route("**/api/estimate", async (route) => {
+    const { description } = route.request().postDataJSON() as { description: string };
+    if (description !== "A bowl of rice") return route.fulfill({ json: answer("Soup") });
+    await held;
+    // The app may have given up on it by now.
+    await route.fulfill({ json: answer("Rice bowl") }).catch(() => {});
+  });
+  await open(page, SCREENS.log);
+  await openDescribe(page);
+  await typedIn(page, "Description").fill("A bowl of rice");
+  await pressIn(page, "Close");
+  await expect(sheet(page)).toHaveCount(0);
+  await page.waitForTimeout(500);
+  await openDescribe(page);
+  await expect(keptIn(page)).toBeVisible();
+
+  await pressIn(page, "Estimate");
+  await expect(sheet(page).getByRole("button", { name: "Stop" })).toBeVisible();
+  await page.waitForTimeout(700);
+  await pressIn(page, "Discard");
+  await expect(typedIn(page, "Description")).toHaveValue("");
+  await expect.soft(sheet(page).getByRole("button", { name: "Stop" }), "nothing left to stop").toHaveCount(0, { timeout: 1000 });
+  release();
+  // Long enough for an answer to show up.
+  await page.waitForTimeout(1000);
+  await shot(page, "describe-discarded");
+  await expect.soft(typedIn(page, "Name"), "after the answer").toHaveValue("", { timeout: 1000 });
+  await expect.soft(typedIn(page, "Calories"), "after the answer").toHaveValue("", { timeout: 1000 });
+  expect(await sheet(page).evaluate((el) => el.contains(document.activeElement)), "the focus stays in the sheet").toBe(true);
+
+  await typedIn(page, "Description").fill("A bowl of soup");
+  await pressIn(page, "Estimate");
+  await expect(typedIn(page, "Name"), "other words can be estimated").toHaveValue("Soup");
+});
+
 const search = (page: Page) => sheet(page).getByPlaceholder(/^Search /);
 
 /** Opens a sheet that starts with a search, and presses one of the buttons under it. */

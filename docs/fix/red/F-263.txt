@@ -1,0 +1,44 @@
+node scripts/fix/shots.mjs F-263 before edits -g F-263 --reporter=line --trace=off --workers=1
+On the src/ of 60a4761 with the new test, on seeded data. The test failed; the other one that ran is the sign-in. Stack traces
+and call logs are left out.
+
+Running 2 tests using 1 worker
+
+  1) [phone] › e2e\edits.spec.ts:378:5 › F-263 Discard in Describe stops an estimate that is running
+
+    Error: nothing left to stop
+
+    expect(locator).toHaveCount(expected) failed
+
+    Locator:  getByRole('dialog').getByRole('button', { name: 'Stop' })
+    Expected: 0
+    Received: 1
+    Timeout:  1000ms
+
+    Error: after the answer
+
+    expect(locator).toHaveValue(expected) failed
+
+    Locator:  getByRole('dialog').getByLabel('Name', { exact: true })
+    Expected: ""
+    Received: "Rice bowl"
+    Timeout:  1000ms
+
+    Error: after the answer
+
+    expect(locator).toHaveValue(expected) failed
+
+    Locator:  getByRole('dialog').getByLabel('Calories', { exact: true })
+    Expected: ""
+    Received: "260"
+    Timeout:  1000ms
+
+    Test timeout of 60000ms exceeded.
+
+    Error: locator.click: Test ended.
+    Call log:
+      - waiting for getByRole('dialog').getByRole('button', { name: 'Estimate', exact: true })
+
+  1 failed
+    [phone] › e2e\edits.spec.ts:378:5 › F-263 Discard in Describe stops an estimate that is running
+  1 passed (1.2m)
