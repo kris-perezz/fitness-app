@@ -174,6 +174,105 @@ test("F-035 the form still works where the browser refuses to keep anything", as
   expect(errors).toEqual([]);
 });
 
+const FIRST = { load: "185", reps: "17", left: "3" };
+const SECOND = { load: "95", reps: "9", left: "1" };
+
+type Values = typeof FIRST;
+
+async function expectValues(form: Locator, values: Values, when: string) {
+  await expect(form, `${when}: one form is open`).toHaveCount(1, { timeout: 5000 });
+  await expect.soft(field(form, /^Load/), `${when}: load`).toHaveValue(values.load);
+  await expect.soft(field(form, "Reps"), `${when}: reps`).toHaveValue(values.reps);
+  await expect.soft(field(form, "Reps left"), `${when}: reps left`).toHaveValue(values.left);
+}
+
+// By id, because "Add set" is also the name of the button that sends an open form.
+const addSet = (page: Page, exercise: number) => page.locator('main [id$=":add"]').nth(exercise);
+const editSet = (page: Page) => page.getByRole("button", { name: "Edit set 1" }).first();
+
+/** Types in the form for a new set of the first exercise, then in the one `other` opens. */
+async function typeInTwo(page: Page, other: Locator) {
+  const form = await openForm(page, "Add set");
+  await fill(form, FIRST);
+  await other.click();
+  await expect(field(form, "Reps"), "the other form is open").not.toHaveValue(FIRST.reps);
+  await fill(form, SECOND);
+  return form;
+}
+
+for (const [name, other] of Object.entries({
+  "a set that is edited": editSet,
+  "a new set of another exercise": (page: Page) => addSet(page, 1),
+})) {
+  test(`F-247 a half-typed set is still there after typing in the form of ${name}`, async ({ page }) => {
+    const form = await typeInTwo(page, other(page));
+    await addSet(page, 0).click();
+    await shot(page, `back-from-${name.replaceAll(" ", "-")}`, form);
+    await expectValues(form, FIRST, "back in the first form");
+    await other(page).click();
+    await expectValues(form, SECOND, "back in the second form");
+
+    await reload(page);
+    await expectValues(form, SECOND, "after a reload, the one typed in last");
+    await addSet(page, 0).click();
+    await expectValues(form, FIRST, "after a reload, the other one");
+  });
+}
+
+test("F-247 cancelling one half-typed set leaves the other", async ({ page }) => {
+  const form = await typeInTwo(page, editSet(page));
+  await form.getByRole("button", { name: "Cancel" }).click();
+  await expect(form).toHaveCount(0);
+  await reload(page);
+  await expectValues(form, FIRST, "after a reload");
+  await editSet(page).click();
+  await expect(field(form, "Reps"), "the cancelled form starts afresh").not.toHaveValue(SECOND.reps);
+
+  await addSet(page, 0).click();
+  await form.getByRole("button", { name: "Cancel" }).click();
+  await reload(page);
+  await page.waitForTimeout(500);
+  await expect(form, "nothing is left to open").toHaveCount(0);
+});
+
+test("F-247 a set that could not be saved leaves alone what was typed in another form meanwhile", async ({ page }) => {
+  const form = await openForm(page, "Add set");
+  await fill(form, FIRST);
+  let fail = () => {};
+  const failed = new Promise<void>((resolve) => (fail = resolve));
+  // Never reaches the server, so the test data stays as it is.
+  await page.route("**/*", async (route) => {
+    if (route.request().method() !== "POST") return route.continue();
+    await failed;
+    return route.abort();
+  });
+  await form.getByRole("button", { name: "Add set", exact: true }).click();
+  await expect(form).toHaveCount(0);
+  await editSet(page).click();
+  await fill(form, SECOND);
+  fail();
+  await expect(page.locator("[data-sonner-toast]")).toBeVisible();
+  await expectValues(form, FIRST, "the set that was not saved");
+  await editSet(page).click();
+  await expectValues(form, SECOND, "the set typed meanwhile");
+});
+
+test("F-247 a half-typed set kept by the version before is still there", async ({ page }) => {
+  const form = await openForm(page, "Add set");
+  await fill(form, FIRST);
+  await page.evaluate(() => {
+    for (const key of Object.keys(localStorage).filter((name) => name.startsWith("set-draft:"))) {
+      const [draft] = [JSON.parse(localStorage.getItem(key)!)].flat();
+      localStorage.setItem(key, JSON.stringify(draft));
+    }
+  });
+  await reload(page);
+  await expectValues(form, FIRST, "after the update");
+  await form.getByRole("button", { name: "Cancel" }).click();
+  const left = await page.evaluate(() => Object.keys(localStorage).filter((name) => name.startsWith("set-draft:")));
+  expect(left, "drafts left behind").toEqual([]);
+});
+
 test("F-019 a refused field, its focus and its message can be seen in every theme", async ({ page }) => {
   const form = await openForm(page, "Add set");
   await fill(form, { load: "abc", reps: "8.5", left: "11" });

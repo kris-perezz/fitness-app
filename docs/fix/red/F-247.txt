@@ -1,0 +1,37 @@
+F-247, run on the code before the fix (9ce6128), phone project, 2026-12-25
+Command: node scripts/fix/shots.mjs F-247 before set-form -g F-247
+Shortened: call logs left out, one failure shown per test at most. 4 of the 5 tests failed.
+
+  x  F-247 a half-typed set is still there after typing in the form of a set that is edited
+  x  F-247 a half-typed set is still there after typing in the form of a new set of another exercise
+  x  F-247 cancelling one half-typed set leaves the other
+  x  F-247 a set that could not be saved leaves alone what was typed in another form meanwhile
+  ok F-247 a half-typed set kept by the version before is still there (a guard)
+
+  a half-typed set is still there after typing in the form of a set that is edited
+
+    Error: back in the first form: load
+    Expected: "185"
+    Received: "120"
+
+    Error: back in the first form: reps
+    Expected: "17"
+    Received: "5"
+
+    Error: back in the first form: reps left
+    Expected: "3"
+    Received: ""
+
+  a set that could not be saved leaves alone what was typed in another form meanwhile
+
+    Error: the set typed meanwhile: load
+    Expected: "95"
+    Received: "70"
+
+    Error: the set typed meanwhile: reps
+    Expected: "9"
+    Received: "8"
+
+    Error: the set typed meanwhile: reps left
+    Expected: "1"
+    Received: ""
