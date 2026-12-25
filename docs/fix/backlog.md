@@ -259,7 +259,7 @@ The first number in `before → after` is how many review rows failed for this c
 | F-230 | A food read from a label whose serving name is over 40 characters can be saved but never logged, because the log refuses its unit | run F-171 | FRM-05 | S3 | addsheet | D |  |  | open |  |  |  |
 | F-231 | When a workout cannot load the earlier sessions, it says nothing: every lift looks new, without last time's numbers, and a record is not announced | run F-172 | INT-05 | S3 | workout | D |  |  | open |  |  |  |
 | F-265 | At 200% text, Duplicate and Delete on an edited recipe run off the screen and the page gets too wide | critic C-4 | A11Y-06 | S3 | recipe | D |  |  | open |  |  |  |
-| F-266 | A browser test deletes a food entry of the test data for good, so a later test can fail (tests only) | run F-062 |  | S3 |  | D | e2e/recent.spec.ts "F-059 Add ingredient offers the foods logged last before anything is typed at ${width} px" |  | red |  |  |  |
+| F-266 | A browser test deletes a food entry of the test data for good, so a later test can fail (tests only) | run F-062 |  | S3 |  | D | e2e/recent.spec.ts "F-059 Add ingredient offers the foods logged last before anything is typed at ${width} px" |  | fixed |  | 2 failing tests → 0 | cb41187 |
 | F-073 | Recipe amount fields start at different positions | review | VIS-08 | S4 | recipe | D |  |  | open |  | 1 → |  |
 | F-086 | Capital labels use three letter spacings, and one label is too long for capitals | review | TYP-08 | S4 | log, progress, train | D |  |  | open |  | 3 → |  |
 | F-087 | Calendar cards use three greys for text | review | TYP-09 | S4 | progress, train | D |  |  | open |  | 2 → |  |

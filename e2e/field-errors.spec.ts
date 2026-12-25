@@ -1,6 +1,6 @@
 import { test, expect, type Locator, type Page } from "./test";
 import { collectTexts, contrastOf, tooFaint } from "../scripts/fix/measure/contrast.mjs";
-import { OVERLAYS } from "../scripts/fix/measure/overlays.mjs";
+import { MESSAGES, OVERLAYS } from "../scripts/fix/measure/overlays.mjs";
 import * as paint from "../scripts/fix/measure/paint.mjs";
 import { SCREENS } from "../scripts/fix/measure/screens.mjs";
 import * as shown from "../scripts/fix/measure/shown.mjs";
@@ -361,6 +361,9 @@ test.describe("with a keyboard", () => {
       await act(page);
       await expect(sheet).toHaveCount(0);
       await page.waitForTimeout(2500);
+      // A delete still waiting is sent when the page closes, too late to be held back.
+      const undo = MESSAGES.toast.undo(page);
+      if (await undo.isVisible()) await undo.click();
       expect(asked, "the days the entry was asked to move to").toEqual([]);
     });
   }
