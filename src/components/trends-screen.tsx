@@ -135,7 +135,7 @@ export function TrendsScreen({
                 </p>
                 <p className="mt-1 text-xs text-muted-foreground">
                   Typed in by hand means no food from the catalog is behind it. It says how hard
-                  to lean on the numbers above, not that anything is wrong with them.
+                  to lean on the numbers on this page, not that anything is wrong with them.
                 </p>
               </Card>
             )}
