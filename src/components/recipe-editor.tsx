@@ -23,7 +23,7 @@ import { AMOUNT, NAME_LENGTH, lengthFault, numberFault } from "@/lib/faults";
 import { forgetKept } from "@/lib/kept";
 import { useKeptEdits } from "@/lib/kept-edits";
 import { reach } from "@/lib/reach";
-import { CheckedInput, useChecked } from "@/components/checked-input";
+import { CheckedInput, useChecked, useRested } from "@/components/checked-input";
 import { IngredientSheet } from "@/components/ingredient-sheet";
 import { ConfirmAction } from "@/components/confirm-action";
 import { SwipeToDelete } from "@/components/swipe-to-delete";
@@ -91,6 +91,7 @@ export function RecipeEditor({
   const [cooked, setCooked] = useState(
     recipe.cooked_weight_g === null ? "" : String(recipe.cooked_weight_g),
   );
+  const [restedCooked, setRestedCooked] = useRested(cooked);
   const [adding, setAdding] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [pending, startTransition] = useTransition();
@@ -111,10 +112,8 @@ export function RecipeEditor({
   // S21. Only computable with both a cooked weight and a raw weight, and the
   // two ways it can be missing are different problems with different fixes --
   // hence rawInputWeight's discriminated result rather than a nullable number.
-  const check =
-    cookedWeight !== null && cookedWeight > 0 && raw.known
-      ? yieldCheck(cookedWeight, raw.grams)
-      : null;
+  const weighed = Number(restedCooked);
+  const check = weighed > 0 && raw.known ? yieldCheck(weighed, raw.grams) : null;
 
   // What the server last accepted, so leaving or copying can save the rest.
   const [saved, setSaved] = useState({ name, servings, cooked });
@@ -129,6 +128,7 @@ export function RecipeEditor({
       setName(edits.name);
       setServings(edits.servings);
       setCooked(edits.cooked);
+      setRestedCooked(edits.cooked);
     },
   });
 
@@ -330,7 +330,7 @@ export function RecipeEditor({
           </Alert>
         )}
 
-        {cookedWeight !== null && cookedWeight > 0 && !raw.known && (
+        {weighed > 0 && !raw.known && (
           <Alert>
             <TriangleAlert />
             <AlertTitle>Cannot check the yield</AlertTitle>

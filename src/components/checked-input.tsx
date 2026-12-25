@@ -68,6 +68,17 @@ export function useChecked({ value, fault, range, required }: Check) {
   };
 }
 
+// Advice about half a number would be wrong, so it waits for a pause; the setter is for values not typed.
+// Leaving the field does not end the wait: a page that moves as a button is pressed makes the press miss.
+export function useRested(value: string) {
+  const [rested, setRested] = useState(value);
+  useEffect(() => {
+    const pause = setTimeout(() => setRested(value), PAUSE_MS);
+    return () => clearTimeout(pause);
+  }, [value]);
+  return [rested, setRested] as const;
+}
+
 /** The registry's Input with its message under it. Goes inside a Field. */
 export function CheckedInput({
   value,
