@@ -218,3 +218,41 @@ Command: node scripts/fix/shots.mjs F-046 before desktop -g "account buttons" --
 
   2 failed
   1 passed (14.5s)
+
+
+F-046 on My foods and Recipes, on the old code (src/ as of fab6440). Shortened: only the messages and values.
+Two runs. The first ran all ten tests: eight failed. The end of its output was cut off, so the count comes from the
+eight folders it left in test-results/, and only the first messages of its tests at 1440 and 1024 px were kept. The
+second ran six of the ten again and its summary is below. The two that passed are the guards for one column at 390
+and 768 px; the third pass is the sign-in.
+
+Command: node scripts/fix/shots.mjs F-046 before desktop -g "F-046.*(foods|recipes)" --workers=4 --fully-parallel --reporter=line
+
+  1) [phone] F-046 foods shows its rows two in a row at 1440 px and is as wide as Progress
+    Error: width of the content                                Expected: 1104      Received: 720
+    Error: 100% text: row 1 ends in its half                   Expected: <= 753.5  Received: 1111.5
+    Error: 100% text: row 2: px from the start of its half     Expected: <= 1.5    Received: 359
+    Error: 100% text: row 2 stands beside the one before       Expected: 145       Received: 215.25
+
+  At 1024 px, the same messages (which list it was is in the part that was cut off)
+    Error: 100% text: row 2: px from the start of its half     Expected: <= 1.5    Received: 359
+    Error: 100% text: row 3 ends in its half                   Expected: <= 545.5  Received: 903.5
+
+Command: node scripts/fix/shots.mjs F-046 before desktop -g "every pair of foods|Tab goes through the foods|(foods|recipes) is as wide|(foods|recipes) stays" --workers=4 --fully-parallel --reporter=line
+
+  1) [phone] F-046 Tab goes through the foods pair by pair at 1440 px
+    Error: the second stands beside the first                  Expected: >= 1110.5 Received: 393.5
+
+  2) [phone] F-046 the loading screen of foods is as wide as the page
+    Error: width of the first block                            Expected: 1104      Received: 720
+
+  3) [phone] F-046 every pair of foods but the last has a line under it at 1440 px
+    Error: "": row 1 ends in its half                          Expected: <= 753.5  Received: 1111.5
+    Error: "yogurt": rows with a line under them               Expected: [false, false]  Received: [true, false]
+    Error: "Harbour": row 1 ends in its half                   Expected: <= 753.5  Received: 1111.5
+
+  4) [phone] F-046 the loading screen of recipes is as wide as the page
+    Error: width of the first block                            Expected: 1104      Received: 720
+
+  4 failed
+  3 passed (17.6s)

@@ -395,6 +395,99 @@ test("F-046 a workout stays one column at 390 and 768 px, in the same order", as
   }
 });
 
+const LISTS = { foods: 7, recipes: 4 } as const;
+const LIST_NAMES = Object.keys(LISTS) as (keyof typeof LISTS)[];
+
+/** The rows of My foods or Recipes, in page order. */
+const listRows = (page: Page) => page.locator("main:not([aria-busy]) [data-slot=card] li");
+
+/** Each row in the left half starts a pair, and the next one stands beside it. */
+async function expectPairs(page: Page, rows: number, when: string) {
+  await expect(listRows(page)).toHaveCount(rows);
+  const boxes = await boxesOf(await listRows(page).all());
+  const whole = await boxOf(page.locator("main:not([aria-busy]) [data-slot=card]"));
+  const middle = (whole.left + whole.right) / 2;
+  for (const [i, box] of boxes.entries()) {
+    const from = Math.abs(box.left - (i % 2 ? middle : whole.left));
+    expect.soft(from, `${when}: row ${i + 1}: px from the start of its half`).toBeLessThanOrEqual(1.5);
+    expect.soft(box.right, `${when}: row ${i + 1} ends in its half`).toBeLessThanOrEqual((i % 2 ? whole.right : middle) + 1);
+    if (i % 2) expect.soft(box.top, `${when}: row ${i + 1} stands beside the one before`).toBeCloseTo(boxes[i - 1].top, 0);
+    else if (i > 0) expect.soft(box.top, `${when}: row ${i + 1} is under the pair before`).toBeGreaterThanOrEqual(boxes[i - 1].bottom - 1);
+  }
+}
+
+/** What is wider than its own box, apart from icons and fields, which scroll inside themselves. */
+const cutIn = (block: Locator) =>
+  block.evaluate((el) =>
+    [...el.querySelectorAll("*")]
+      .filter((node) => !node.closest("svg, input") && node.clientWidth > 1 && node.scrollWidth > node.clientWidth + 1)
+      .map((node) => node.textContent),
+  );
+
+for (const view of LIST_NAMES) {
+  for (const width of [1440, 1024]) {
+    test(`F-046 ${view} shows its rows two in a row at ${width} px and is as wide as Progress`, async ({ page }) => {
+      await openScreen(page, "progress", width);
+      const wide = await contentWidth(page);
+      await openScreen(page, view, width);
+      await shot(page, `${view}-${width}`);
+      expect.soft(await contentWidth(page), "width of the content").toBe(wide);
+
+      for (const text of [100, 200]) {
+        await page.evaluate((size) => void (document.documentElement.style.fontSize = `${size}%`), text);
+        await page.waitForTimeout(600);
+        if (text > 100) await shot(page, `${view}-${width}-text${text}`);
+        expect.soft(await sideways(page), `${text}% text: scrolls sideways`).toBeLessThanOrEqual(0);
+        await expectPairs(page, LISTS[view], `${text}% text`);
+        expect.soft(await cutIn(page.locator("main [data-slot=card]")), `${text}% text: wider than its room`).toEqual([]);
+      }
+    });
+  }
+
+  test(`F-046 ${view} stays one column at 390 and 768 px, in the same order`, async ({ page }) => {
+    for (const width of [390, 768]) {
+      await openScreen(page, view, width);
+      await shot(page, `${view}-${width}`);
+      expect.soft(await sideways(page), `${width} px: scrolls sideways`).toBeLessThanOrEqual(0);
+      await expect(listRows(page)).toHaveCount(LISTS[view]);
+      const boxes = await boxesOf(await listRows(page).all());
+      for (const [i, box] of boxes.slice(1).entries()) {
+        expect.soft(box.left, `${width} px: rows line up`).toBeCloseTo(boxes[i].left, 0);
+        expect.soft(box.top, `${width} px: rows follow each other`).toBeCloseTo(boxes[i].bottom, 0);
+      }
+    }
+  });
+}
+
+test("F-046 every pair of foods but the last has a line under it at 1440 px", async ({ page }) => {
+  await openScreen(page, "foods", 1440);
+  const search = page.getByPlaceholder("Search 7 saved");
+  // An odd number of rows, a full pair, and one row alone.
+  for (const [query, rows] of [["", 7], ["yogurt", 2], ["Harbour", 1]] as const) {
+    await search.fill(query);
+    await expectPairs(page, rows, `"${query}"`);
+    const lines = await listRows(page).evaluateAll((all) => all.map((row) => parseFloat(getComputedStyle(row).borderBottomWidth) > 0));
+    const lastPair = Math.floor((rows - 1) / 2);
+    expect.soft(lines, `"${query}": rows with a line under them`).toEqual(lines.map((_, i) => Math.floor(i / 2) < lastPair));
+    await shot(page, `foods-found-${rows}`);
+  }
+  await search.fill("zzzz");
+  await expect(page.getByText("No match for")).toBeVisible();
+  await shot(page, "foods-found-none");
+});
+
+test("F-046 Tab goes through the foods pair by pair at 1440 px", async ({ page }) => {
+  await openScreen(page, "foods", 1440);
+  const buttons = listRows(page).getByRole("button");
+  await buttons.nth(0).focus();
+  await page.keyboard.press("Tab");
+  await expect(buttons.nth(1)).toBeFocused();
+  await shot(page, "foods-focus");
+  const [first, second] = [await boxOf(buttons.nth(0)), await boxOf(buttons.nth(1))];
+  expect.soft(second.left, "the second stands beside the first").toBeGreaterThanOrEqual(first.right - 1);
+  expect.soft(second.bottom - second.top, "both can be tapped over the height of the row").toBeCloseTo(first.bottom - first.top, 0);
+});
+
 test.describe("loading screens", () => {
   // Without scripts the page stays on the loading screen the server sends first.
   test.use({ javaScriptEnabled: false });
@@ -423,7 +516,19 @@ test.describe("loading screens", () => {
     });
   }
 
-  test("F-046 the loading screen of a workout has two blocks in a row", async ({ page }) => {
+  for (const view of LIST_NAMES) {
+    test(`F-046 the loading screen of ${view} is as wide as the page`, async ({ page }) => {
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await page.goto(SCREENS[view]);
+      const blocks = page.locator("main[aria-busy] > [data-slot=skeleton]");
+      await blocks.first().waitFor();
+      await shot(page, `${view}-loading`);
+      const block = await boxOf(blocks.first());
+      expect.soft(block.right - block.left, "width of the first block").toBeCloseTo(1104, 0);
+    });
+  }
+
+  test("F-046 the loading screen of a workout has two blocks in a row",async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(SCREENS.workout);
     const blocks = page.locator("main[aria-busy] > [data-slot=skeleton]");
