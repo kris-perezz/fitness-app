@@ -68,7 +68,7 @@ import { NotLoaded } from "@/components/not-loaded";
 import { OffNotice } from "@/components/off-notice";
 import { CalorieRing } from "@/components/calorie-ring";
 import { toast } from "sonner";
-import { PAGE, SHEET_BUTTON, SURFACE, SURFACE_PAD } from "@/lib/ui";
+import { COLUMN, NARROW_FIRST, PAGE_SPLIT_STACKED, SHEET_BUTTON, SURFACE, SURFACE_PAD } from "@/lib/ui";
 import { useSwipe } from "@/lib/swipe";
 import { SwipeToDelete } from "@/components/swipe-to-delete";
 import type { DayGoal } from "@/lib/goals";
@@ -228,8 +228,9 @@ export function LogScreen({
 
   return (
     <>
-      <main className={cn(PAGE, "touch-pan-y")} {...swipe}>
-        <header className="flex items-center gap-1 py-1">
+      <main className={cn(PAGE_SPLIT_STACKED, NARROW_FIRST, "touch-pan-y")} {...swipe}>
+        {/* The padding keeps the two arrows over the day's column instead of a screen apart. */}
+        <header className="flex items-center gap-1 py-1 lg:pr-[calc(100%-22rem)]">
           <Button
             size="icon-xl"
             variant="ghost"
@@ -276,6 +277,7 @@ export function LogScreen({
           </div>
         </header>
 
+        <div className={COLUMN}>
         {/* Food-section destinations with no tab of their own (see
             bottom-nav.tsx). Labeled, because three bare icons read as a guess. */}
         <nav aria-label="Food tools" className="grid grid-cols-3 gap-2">
@@ -301,12 +303,6 @@ export function LogScreen({
             <Button asChild className="h-11 shrink-0">
               <Link href="/goals">Set targets</Link>
             </Button>
-          </Card>
-        )}
-
-        {!held && (
-          <Card className={SURFACE}>
-            <NotLoaded what="this day" stretch={stretch} className="py-8" />
           </Card>
         )}
 
@@ -347,6 +343,14 @@ export function LogScreen({
             </div>
           </div>
         </Card>
+        )}
+        </div>
+
+        <div className={COLUMN}>
+        {!held && (
+          <Card className={SURFACE}>
+            <NotLoaded what="this day" stretch={stretch} className="py-8" />
+          </Card>
         )}
 
         {held && MEALS.map((meal) => {
@@ -410,6 +414,7 @@ export function LogScreen({
             </Card>
           );
         })}
+        </div>
       </main>
 
       <AddSheet

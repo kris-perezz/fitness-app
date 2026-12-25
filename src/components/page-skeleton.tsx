@@ -1,5 +1,5 @@
 import { Skeleton } from "@/components/ui/skeleton";
-import { PAGE, PAGE_SPLIT, PAGE_SPLIT_STACKED } from "@/lib/ui";
+import { NARROW_FIRST, PAGE, PAGE_SPLIT, PAGE_SPLIT_STACKED } from "@/lib/ui";
 import { cn } from "@/lib/utils";
 
 /**
@@ -14,6 +14,7 @@ export function PageSkeleton({
   lead,
   blocks,
   aside,
+  narrowFirst = false,
 }: {
   /** A back chevron and title, as on every stacked screen. */
   back?: boolean;
@@ -24,11 +25,21 @@ export function PageSkeleton({
   lead?: `h-${number}`;
   /** Height classes, top to bottom. Written out in full, or Tailwind does not generate them. */
   blocks: `h-${number}`[];
-  /** The side column of a stacked screen, beside at most two blocks and below them on a phone. */
+  /** The right column of a stacked screen, beside at most two blocks and below them on a phone. */
   aside?: `h-${number}`;
+  /** The left column is the narrow one. */
+  narrowFirst?: boolean;
 }) {
   return (
-    <main className={aside ? PAGE_SPLIT_STACKED : split ? PAGE_SPLIT : PAGE} aria-busy="true">
+    <main
+      className={cn(
+        aside ? PAGE_SPLIT_STACKED : split ? PAGE_SPLIT : PAGE,
+        // The last row takes what the right column is taller, or the blocks on the left drift apart.
+        aside && "lg:grid-rows-[auto_auto_auto_1fr]",
+        narrowFirst && NARROW_FIRST,
+      )}
+      aria-busy="true"
+    >
       {back && (
         <header className="flex h-13 items-center gap-2 py-1">
           <Skeleton className="size-11 rounded-lg" />
@@ -45,7 +56,7 @@ export function PageSkeleton({
         <Skeleton key={i} className={cn("w-full rounded-xl", height)} />
       ))}
       {aside && (
-        <Skeleton className={cn("w-full rounded-xl lg:col-start-2 lg:row-span-2 lg:row-start-2", aside)} />
+        <Skeleton className={cn("w-full rounded-xl lg:col-start-2 lg:row-span-3 lg:row-start-2", aside)} />
       )}
     </main>
   );

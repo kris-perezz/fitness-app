@@ -61,6 +61,12 @@ export const PAGE_SPLIT =
 export const PAGE_SPLIT_STACKED =
   `${PAGE_SPLIT} [&>header]:mb-2 lg:[&>header]:-mb-1 lg:[&>header]:col-span-2`;
 
+/**
+ * Added to a split page whose short block comes first in reading order: the narrow column moves to
+ * the left, so the order on screen stays the order of Tab and of a screen reader.
+ */
+export const NARROW_FIRST = "lg:grid-cols-[22rem_minmax(0,1fr)]";
+
 /** One column of a split page. Its blocks share a cell, so a tall neighbour cannot push them apart. */
 export const COLUMN = "min-w-0 space-y-3";
 
