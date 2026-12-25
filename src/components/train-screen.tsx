@@ -46,16 +46,19 @@ import {
 import { reach } from "@/lib/reach";
 import { useReturnFocusInline } from "@/lib/return-focus";
 import {
-  addBase,
   addForm,
   draftedForm,
-  draftFor,
+  draftFailed,
+  draftSent,
   dropDraft,
   dropWorkoutDrafts,
   editBase,
   editForm,
   keepDraft,
+  openDraft,
+  othersWait,
   type DraftPlace,
+  type FormPlace,
   type TypedSet,
 } from "@/lib/set-draft";
 import { deleteWithUndo } from "@/lib/undo";
@@ -475,7 +478,9 @@ function SlotSection({
   const setEditing = (set: WorkoutSet | null) =>
     onOpenForm(set ? editForm(slot.id, set.id) : editing ? null : openForm);
   const markOpener = useReturnFocusInline(adding || editing !== null ? openForm : null);
-  const addPlace: DraftPlace = { workoutId, form: addKey, base: addBase(sets) };
+  // Another number gives another form for a new set, which opens with the next set that waits.
+  const [round, setRound] = useState(0);
+  const nextForm = () => setRound((n) => n + 1);
 
   // One removal, reached from the X or from a swipe across the name strip.
   const removeLabel = `Remove ${slot.name}?`;
@@ -688,10 +693,10 @@ function SlotSection({
           <div className="px-5 pb-4 pt-1">
             <SetForm
               unit={unit}
-              // Re-keyed on the set count so each new set opens with a fresh
-              // suggestion rather than the previous row's edited state.
-              key={sets.length}
-              place={addPlace}
+              // Not the set count, which changes when an earlier set fails
+              // while the next one is being typed here.
+              key={round}
+              place={{ workoutId, form: addKey }}
               title={`Set ${sets.length + 1}`}
               suggestion={suggestion}
               initial={suggestion?.draft ?? { reps: null, load_lb: 0, set_type: "straight" }}
@@ -699,13 +704,14 @@ function SlotSection({
               exercise={exercise}
               confirmLabel="Add set"
               onCancel={() => setAdding(false)}
-              onSubmit={(draft, rir, place, typed) => {
+              onSubmit={(draft, rir, place) => {
                 // Collapse back to the button before the write, not after it.
-                // The form is keyed on `sets.length`, so leaving it open meant
-                // the optimistic row remounted it as the NEXT set's form -- the
-                // screen jumped straight to "Set 3" instead of coming to rest,
-                // which is the half-filled form the design note above rules out.
+                // Left open, it would jump straight to the NEXT set's form
+                // instead of coming to rest, which is the half-filled form the
+                // design note above rules out.
                 setAdding(false);
+                nextForm();
+                draftSent(place, { ...draft, rir, after: slot.sets.length });
                 startTransition(async () => {
                   const setIndex = sets.length;
                   applyOptimistic({
@@ -729,12 +735,15 @@ function SlotSection({
                   }));
                   if (res.error) {
                     toast.error(res.error);
-                    // Again, because the next set may have been typed in this form while this one was saving.
-                    keepDraft(place, typed, unit);
+                    draftFailed(place);
+                    // The next set may be half typed in this form, and must not be swapped under the thumb.
+                    if (!othersWait(place)) nextForm();
                     setAdding(true);
                     return;
                   }
                   dropDraft(place);
+                  // An earlier set that failed while this one was being typed gets its turn now.
+                  if (othersWait(place)) onOpenForm((open) => open ?? addKey);
 
                   // S33. Said at the moment it happens, not buried in a stats
                   // tab -- a best you find out about a week later is a fact,
@@ -778,11 +787,11 @@ function SetForm({
   onCancel,
   onDelete,
   unit,
-  place,
+  place: formPlace,
 }: {
   unit: DisplayUnit;
   /** Where what is typed here is kept, so that a reload or a closed tab does not lose it. */
-  place: DraftPlace;
+  place: FormPlace;
   title: string;
   suggestion: { from: string; detail: string } | null;
   initial: SetDraft;
@@ -790,7 +799,7 @@ function SetForm({
   exercise: Exercise | null;
   confirmLabel: string;
   saving?: boolean;
-  onSubmit: (draft: SetDraft, rir: number | null, place: DraftPlace, typed: TypedSet) => void;
+  onSubmit: (draft: SetDraft, rir: number | null, place: DraftPlace) => void;
   onCancel: () => void;
   onDelete?: () => void;
 }) {
@@ -798,7 +807,9 @@ function SetForm({
   // pounds go back exactly, so editing reps never nudges a kg-shown load.
   const shownLoad = initial.load_lb === 0 ? "" : trim(toDisplay(initial.load_lb, unit));
   // Safe to read while rendering: a form is only ever opened in the browser.
-  const [kept] = useState(() => draftFor(place, unit));
+  const [{ kept, place: opened }] = useState(() => openDraft(formPlace, unit));
+  // The base of a set that is edited can still change while its form is open.
+  const place: DraftPlace = formPlace.base === undefined ? opened : { ...formPlace, base: formPlace.base };
   const [load, setLoad] = useState(kept?.load ?? shownLoad);
   const [reps, setReps] = useState(kept?.reps ?? (initial.reps === null ? "" : String(initial.reps)));
   const [rir, setRir] = useState(kept?.rir ?? (initialRir === null ? "" : String(initialRir)));
@@ -867,13 +878,11 @@ function SetForm({
 
   function submit() {
     // Submitting makes the suggestion yours, so a save that fails must not swap it for another.
-    const sent = { ...typed, touched: { load: true, reps: true, rir: true } };
-    keepDraft(place, sent, unit);
+    keepDraft(place, { ...typed, touched: { load: true, reps: true, rir: true } }, unit);
     onSubmit(
       { reps: entry.reps, load_lb: entry.load_lb, set_type: warmup ? "warmup" : "straight" },
       entry.rir,
       place,
-      sent,
     );
   }
 

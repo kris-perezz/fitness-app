@@ -1,9 +1,19 @@
 import { forgetKept, keep, readKept } from "@/lib/kept";
+import { notSaved, type SentSet } from "@/lib/sent-sets";
 import { trim, type WorkoutSet, type WorkoutSlot } from "@/lib/training";
 import { fromDisplay, toDisplay, type DisplayUnit } from "@/lib/weight";
 
-/** Which form a draft belongs to, and what the server held when it was typed. */
-export type DraftPlace = { workoutId: string; form: string; base: string };
+/**
+ * Which form a draft belongs to. A set that is edited has one draft, which fits only while the
+ * server holds `base`. New sets have one each, told apart by `id`, since several can be on their way.
+ */
+export type DraftPlace = { workoutId: string; form: string } & (
+  | { base: string; id?: undefined }
+  | { base?: undefined; id: string }
+);
+
+/** The same before a form for a new set has opened and got its id. */
+export type FormPlace = { workoutId: string; form: string; base?: string };
 
 export type TypedSet = {
   load: string;
@@ -13,18 +23,28 @@ export type TypedSet = {
   touched: Record<string, boolean>;
 };
 
-type StoredDraft = TypedSet & { form: string; base: string; unit: DisplayUnit };
+type StoredDraft = TypedSet & {
+  form: string;
+  base?: string;
+  id?: string;
+  unit: DisplayUnit;
+  sent?: SentSet;
+  /** "saved" stays only as long as another sent set could be mistaken for it. */
+  state?: "sending" | "failed" | "saved";
+};
 
 const keyOf = (workoutId: string) => `set-draft:${workoutId}` as const;
 
 export const addForm = (slotId: string) => `${slotId}:add`;
 export const editForm = (slotId: string, setId: string) => `${slotId}:${setId}`;
 
-/** A set changed or added elsewhere gives another base, so an old draft cannot be saved over it. */
-export const addBase = (sets: WorkoutSet[]) => String(sets.length);
+/** A set changed elsewhere gives another base, so an old draft cannot be saved over it. */
 export const editBase = (set: WorkoutSet) => JSON.stringify([set.reps, set.load_lb, set.rir, set.set_type]);
 
-/** At most one per form, the one typed in last at the end. */
+let made = 0;
+const newId = () => `${Date.now()}-${(made += 1)}`;
+
+/** The form typed in last at the end, and the new sets of one form in the order they were started. */
 function read(workoutId: string): StoredDraft[] {
   // An older version of the app kept a single draft here, not a list.
   const drafts = [readKept(keyOf(workoutId))].flat() as (StoredDraft | null)[];
@@ -36,13 +56,40 @@ function write(workoutId: string, drafts: StoredDraft[]) {
   else forgetKept(keyOf(workoutId));
 }
 
-export function keepDraft({ workoutId, form, base }: DraftPlace, typed: TypedSet, unit: DisplayUnit) {
-  const others = read(workoutId).filter((draft) => draft.form !== form);
-  write(workoutId, [...others, { ...typed, form, base, unit }]);
+const isAt = (place: DraftPlace) => (draft: StoredDraft) =>
+  draft.form === place.form && (place.id === undefined ? draft.base === place.base : draft.id === place.id);
+
+/** Can be shown in a form: not on its way, and not saved. */
+const isWaiting = (draft: StoredDraft) => draft.state === undefined || draft.state === "failed";
+
+export function keepDraft(place: DraftPlace, typed: TypedSet, unit: DisplayUnit) {
+  const { workoutId, form, base, id } = place;
+  const drafts = read(workoutId);
+  const others = drafts.filter((draft) => draft.form !== form);
+  const draft: StoredDraft = { ...typed, form, base, id, unit };
+  if (id === undefined) return write(workoutId, [...others, draft]);
+  const same = drafts.filter((one) => one.form === form);
+  const known = same.some(isAt(place));
+  write(workoutId, [
+    ...others,
+    ...(known ? same.map((one) => (isAt(place)(one) ? draft : one)) : [...same, draft]),
+  ]);
 }
 
-export function draftFor({ workoutId, form, base }: DraftPlace, unit: DisplayUnit): TypedSet | null {
-  const draft = read(workoutId).find((one) => one.form === form && one.base === base);
+/** Moves the form to the end too, so that a set that failed is the one a reload opens. */
+function change(place: DraftPlace, changes: Partial<StoredDraft>) {
+  const drafts = read(place.workoutId).map((one) => (isAt(place)(one) ? { ...one, ...changes } : one));
+  const ofForm = (draft: StoredDraft) => draft.form === place.form;
+  write(place.workoutId, [...drafts.filter((one) => !ofForm(one)), ...drafts.filter(ofForm)]);
+}
+
+export const draftSent = (place: DraftPlace, sent: SentSet) => change(place, { sent, state: "sending" });
+export const draftFailed = (place: DraftPlace) => change(place, { state: "failed" });
+
+function draftFor({ workoutId, form, base }: FormPlace, unit: DisplayUnit) {
+  const draft = read(workoutId).find(
+    (one) => one.form === form && isWaiting(one) && (base === undefined || one.base === base),
+  );
   if (!draft) return null;
   // The unit can be switched on Profile in between, and 100 lb must not come back as 100 kg.
   const converts = draft.unit !== unit && draft.load.trim() !== "" && Number.isFinite(Number(draft.load));
@@ -51,20 +98,67 @@ export function draftFor({ workoutId, form, base }: DraftPlace, unit: DisplayUni
     : draft;
 }
 
-/** The base counts too: by now, the next set may have been started in the same form. */
-export function dropDraft({ workoutId, form, base }: DraftPlace) {
-  write(workoutId, read(workoutId).filter((draft) => draft.form !== form || draft.base !== base));
+/** A form for a new set takes over the draft it opens with, or starts one of its own. */
+export function openDraft(place: FormPlace, unit: DisplayUnit): { kept: TypedSet | null; place: DraftPlace } {
+  const { workoutId, form, base } = place;
+  const kept = draftFor(place, unit);
+  return {
+    kept,
+    place: base === undefined ? { workoutId, form, id: kept?.id ?? newId() } : { workoutId, form, base },
+  };
+}
+
+/** Is there a new set waiting in this form, other than the one at `place`? */
+export const othersWait = (place: DraftPlace) =>
+  read(place.workoutId).some((draft) => draft.form === place.form && isWaiting(draft) && !isAt(place)(draft));
+
+export function dropDraft(place: DraftPlace) {
+  const drafts = read(place.workoutId);
+  const ofForm = (draft: StoredDraft) => draft.form === place.form;
+  const dropped = drafts.find(isAt(place));
+  const mistakable = drafts.some(
+    (draft) => ofForm(draft) && draft !== dropped && draft.sent && draft.state !== "saved",
+  );
+  if (dropped?.state === "sending" && mistakable) return change(place, { state: "saved" });
+  write(
+    place.workoutId,
+    drafts.filter((draft) => draft !== dropped && (mistakable || !ofForm(draft) || draft.state !== "saved")),
+  );
+}
+
+/** The new sets of a slot that the server does not hold yet. Half-typed ones always fit. */
+function newSets(drafts: StoredDraft[], sets: WorkoutSet[]): StoredDraft[] {
+  // The saved ones first, so that none of the others is taken for one of them.
+  const tried = drafts
+    .filter((draft) => draft.sent)
+    .sort((a, b) => Number(b.state === "saved") - Number(a.state === "saved"));
+  const missing = notSaved(tried.map((draft) => draft.sent!), sets);
+  return drafts
+    .filter((draft) =>
+      draft.sent
+        ? draft.state !== "saved" && missing.includes(draft.sent)
+        : // Without an id it is from an older version, which kept the number of sets instead.
+          draft.id !== undefined || draft.base === String(sets.length),
+    )
+    .map(({ sent, ...draft }) => ({
+      ...draft,
+      base: undefined,
+      id: draft.id ?? newId(),
+      ...(sent && { sent: { ...sent, after: sets.length }, state: "failed" as const }),
+    }));
 }
 
 /** The form to open again when a workout is shown. Drafts that no longer fit their set are dropped. */
 export function draftedForm(workoutId: string, slots: WorkoutSlot[]): string | null {
-  const fitting = read(workoutId).filter((draft) =>
-    slots.some(
-      (slot) =>
-        (draft.form === addForm(slot.id) && draft.base === addBase(slot.sets)) ||
-        slot.sets.some((set) => draft.form === editForm(slot.id, set.id) && draft.base === editBase(set)),
-    ),
-  );
+  const drafts = read(workoutId);
+  const forms = [...new Set(drafts.map((draft) => draft.form))];
+  const fitting = forms.flatMap((form) => {
+    const ofForm = drafts.filter((draft) => draft.form === form);
+    const slot = slots.find((one) => form === addForm(one.id));
+    if (slot) return newSets(ofForm, slot.sets);
+    const sets = slots.flatMap((one) => one.sets.map((set) => ({ form: editForm(one.id, set.id), base: editBase(set) })));
+    return ofForm.filter((draft) => sets.some((set) => set.form === form && set.base === draft.base));
+  });
   write(workoutId, fitting);
   return fitting.at(-1)?.form ?? null;
 }
