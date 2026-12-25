@@ -544,12 +544,13 @@ function SlotSection({
           <TableHeader>
             <TableRow className="hover:bg-transparent">
               <TableHead className="w-12 pl-5">#</TableHead>
-              <TableHead>{exercise?.load_is_per_side ? "Load / side" : "Load"}</TableHead>
+              {/* In a wide card the spare room goes to Edit, so the figures of a set stay together. */}
+              <TableHead className="@sm/sets:w-36">{exercise?.load_is_per_side ? "Load / side" : "Load"}</TableHead>
               <TableHead className="w-16">Reps</TableHead>
               <TableHead className="w-14">
                 <abbr title="Reps in reserve" className="no-underline">RIR</abbr>
               </TableHead>
-              <TableHead className="w-16 pr-3">
+              <TableHead className="w-16 pr-3 @sm/sets:w-auto">
                 <span className="sr-only">Edit</span>
               </TableHead>
             </TableRow>
