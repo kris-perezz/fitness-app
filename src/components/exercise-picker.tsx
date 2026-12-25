@@ -5,7 +5,10 @@ import { Plus, Search } from "lucide-react";
 import { searchExercises, EQUIPMENT, MUSCLE_GROUPS, type Exercise } from "@/lib/training";
 import { matchedAlias } from "@/lib/search";
 import { createExercise } from "@/app/training-actions";
+import { forgetKept } from "@/lib/kept";
+import { useKeptEdits } from "@/lib/kept-edits";
 import { reach } from "@/lib/reach";
+import { KeptNotice } from "@/components/kept-notice";
 import { StepBack } from "@/components/step-back";
 import {
   Drawer,
@@ -86,6 +89,7 @@ export function ExercisePicker({
       snapPoints={[...SNAP_POINTS]}
       activeSnapPoint={snap}
       setActiveSnapPoint={setSnap}
+      onStepBack={creating === null ? undefined : () => setCreating(null)}
     >
       <DrawerContent snapped onFocusCapture={liftForKeyboard(setSnap)}>
         <DrawerHeader className="px-5 pb-2 pt-0">
@@ -250,6 +254,8 @@ function SearchStep({
   );
 }
 
+const NEW_EXERCISE = "edits:exercise";
+
 /** S28. Name, muscle group, equipment. Everything else is optional or absent. */
 function CreateStep({
   initialName,
@@ -264,6 +270,18 @@ function CreateStep({
   const [group, setGroup] = useState<string>("");
   const [equipment, setEquipment] = useState<string>("");
   const [pending, startTransition] = useTransition();
+  const discard = useKeptEdits(NEW_EXERCISE, {
+    // Nothing on the server to compare with, so only the shape of what is kept. Raise it when that changes.
+    base: "1",
+    edits: { name, group, equipment },
+    dirty: name !== initialName || group !== "" || equipment !== "",
+    show: (kept) => {
+      setName(kept.name);
+      setGroup(kept.group);
+      setEquipment(kept.equipment);
+    },
+    inSheet: true,
+  });
 
   function save() {
     startTransition(async () => {
@@ -276,6 +294,7 @@ function CreateStep({
         toast.error(res.error ?? "Could not create that exercise");
         return;
       }
+      forgetKept(NEW_EXERCISE);
       // Straight into the session: creating an exercise mid-workout is only
       // worth doing because the next thing you want is to log a set of it.
       onCreated(res.exercise);
@@ -290,8 +309,9 @@ function CreateStep({
     <div className="flex min-h-0 flex-1 flex-col touch-pan-y" {...back}>
       <div className={cn(SHEET_PANE, "px-5 pb-4")}>
         <StepBack onClick={onBack} />
+        {discard && <KeptNotice onDiscard={discard}>The exercise you started is back.</KeptNotice>}
 
-        <Field>
+        <Field className={discard ? "mt-4" : undefined}>
           <FieldLabel htmlFor="exercise_name" className="text-xs font-normal text-muted-foreground">
             Name
           </FieldLabel>

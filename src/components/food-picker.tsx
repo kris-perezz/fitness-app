@@ -30,6 +30,8 @@ import {
   searchOffFoods,
   lookupBarcode,
 } from "@/app/actions";
+import { firstKept, forgetKept } from "@/lib/kept";
+import { useKeptEdits } from "@/lib/kept-edits";
 import { post, reach } from "@/lib/reach";
 import { CNF_ATTRIBUTION, CNF_LICENCE_URL, type CnfHit } from "@/lib/cnf";
 import type { OffHit } from "@/lib/off";
@@ -38,6 +40,7 @@ import { downscaleToDataUrl } from "@/lib/image";
 import type { LabelDraft, LabelResult, PrintedServing } from "@/lib/label";
 import { BarcodeScanner } from "@/components/barcode-scanner";
 import { FoodSourceBadge } from "@/components/food-source-badge";
+import { KeptNotice } from "@/components/kept-notice";
 import { OffNotice } from "@/components/off-notice";
 import { StepBack } from "@/components/step-back";
 import { Button } from "@/components/ui/button";
@@ -82,6 +85,9 @@ export type PickerStep =
   | { kind: "scan" }
   | { kind: "label"; barcode: string | null };
 
+/** A label read for a barcode is kept under it, so that it never comes back for another packet. */
+const LABELS = "edits:label:";
+
 export function FoodPicker({
   foods,
   step,
@@ -117,13 +123,17 @@ export function FoodPicker({
     if (label?.barcode !== step.barcode) setLabel({ barcode: step.barcode, done: false });
   } else if (label?.done) setLabel(null);
   const labelDone = () => setLabel((now) => now && { ...now, done: true });
+  const [scanned, setScanned] = useState(false);
 
   return (
     <>
       {!hidden && step.kind === "scan" && (
         <BarcodeScanner
           onFood={(food) => onPick(food, true)}
-          onMiss={(barcode) => onStep({ kind: "label", barcode })}
+          onMiss={(barcode) => {
+            setScanned(true);
+            onStep({ kind: "label", barcode });
+          }}
           onBack={() => onStep({ kind: "search" })}
         />
       )}
@@ -143,6 +153,8 @@ export function FoodPicker({
               labelDone();
               onStep({ kind: "search" });
             }}
+            // Behind Label no packet was scanned, so the next photo must not go to the barcode of this one.
+            onDiscarded={() => !scanned && onStep({ kind: "label", barcode: null })}
           />
         </div>
       )}
@@ -154,7 +166,10 @@ export function FoodPicker({
           active={!hidden && step.kind === "search"}
           onPick={onPick}
           onScan={() => onStep({ kind: "scan" })}
-          onLabel={() => onStep({ kind: "label", barcode: null })}
+          onLabel={() => {
+            setScanned(false);
+            onStep({ kind: "label", barcode: firstKept(LABELS)?.slice(LABELS.length) || null });
+          }}
           onCustom={onCustom}
         />
       </div>
@@ -612,10 +627,12 @@ function LabelStep({
   barcode,
   onFood,
   onBack,
+  onDiscarded,
 }: {
   barcode: string | null;
   onFood: (food: Food) => void;
   onBack: () => void;
+  onDiscarded: () => void;
 }) {
   type Phase =
     | { kind: "idle" }
@@ -634,6 +651,21 @@ function LabelStep({
   const reading = useRef<AbortController | null>(null);
   useEffect(() => () => reading.current?.abort(), []);
   const [pending, startTransition] = useTransition();
+
+  const keptKey = `${LABELS}${barcode ?? ""}` as const;
+  const discard = useKeptEdits(keptKey, {
+    // Nothing on the server to compare with, so only the shape of what is kept. Raise it when that changes.
+    base: "1",
+    // As text, because a number the panel did not print would count as another shape.
+    edits: { label: phase.kind === "draft" ? JSON.stringify({ phase, form }) : "" },
+    dirty: phase.kind === "draft",
+    show: ({ label }) => {
+      const kept = label === "" ? null : (JSON.parse(label) as { phase: Phase; form: Record<string, string> });
+      setPhase(kept?.phase ?? { kind: "idle" });
+      setForm(kept?.form ?? {});
+    },
+    inSheet: true,
+  });
   // Two inputs rather than one: `capture` is a hint the browser cannot be asked
   // to drop per click, so a single input either always opens the camera or
   // never does. A label is as often already in the camera roll -- photographed
@@ -738,6 +770,7 @@ function LabelStep({
         toast.error(res.error ?? "Could not save that food");
         return;
       }
+      forgetKept(keptKey);
       // Straight into the existing quantity step -- extraction produces a food,
       // never an entry.
       onFood(res.food);
@@ -800,7 +833,12 @@ function LabelStep({
   return (
     <div className="flex min-h-0 flex-1 flex-col touch-pan-y" {...back}>
       <div className={cn(SHEET_PANE, "px-5 pb-4")}>
-        <StepBack onClick={onBack} />
+        <StepBack
+          onClick={() => {
+            forgetKept(keptKey);
+            onBack();
+          }}
+        />
 
         {/* Cleared on change so picking the same file again fires it again. */}
         <input
@@ -865,6 +903,18 @@ function LabelStep({
             <p className="text-xs text-muted-foreground">
               Read from the label, {basisText}. Check every number against the package.
             </p>
+            {discard && (
+              <KeptNotice
+                onDiscard={() => {
+                  discard();
+                  // Here too, because the step may be gone before it sees the change.
+                  forgetKept(keptKey);
+                  onDiscarded();
+                }}
+              >
+                The label you read is back.
+              </KeptNotice>
+            )}
 
             {phase.kind === "draft" && phase.warning && (
               <p className="mt-3 text-xs text-destructive">{phase.warning}</p>

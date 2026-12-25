@@ -32,6 +32,15 @@ export function forgetKept(key: KeptKey) {
   } catch {}
 }
 
+/** The first key in the alphabet that starts like this and has something kept. */
+export function firstKept(start: KeptKey): KeptKey | null {
+  const keys = [...memory.keys()];
+  try {
+    keys.push(...Object.keys(localStorage));
+  } catch {}
+  return (keys.filter((key) => key.startsWith(start)).sort()[0] as KeptKey | undefined) ?? null;
+}
+
 /** The next person to use this phone must not find what was typed. */
 export function forgetAllKept() {
   memory.clear();
