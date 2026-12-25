@@ -1,0 +1,31 @@
+F-232 red proof, 2026-12-24, run on the app code of f72c4f9 with the tests as committed.
+The output is shortened.
+
+> node scripts/fix/shots.mjs F-232 before field-errors -g F-232
+
+  ok  [setup] sign in and set targets (1.3s)
+  x   F-232 an emptied goal says what is missing and leaves the other goals alone (37.6s)
+  x   F-232 a goal left blank stays out of what fills in the other goals (2.2s)
+  x   F-232 Strict mode puts a goal left blank back (2.2s)
+
+  An emptied goal, first with "Daily calories, Tab", then the like for the other fields:
+    getByRole('alert') toHaveText: expected "Enter the daily calories", received nothing
+    aria-invalid: expected "true", received ""
+    accessible description: expected "Enter the daily calories", received ""
+    The field itself held value="0". The screen cut the middle of this output.
+
+> node scripts/fix/with-local-db.mjs test:e2e --project=phone field-errors -g "F-232 [aS][ t]"
+
+  x   F-232 a goal left blank stays out of what fills in the other goals (2.1s)
+    new calories beside a blank protein:
+      expected  2500 calories, protein "", carbs 229, fat 72
+      received  2500 calories, protein "0", carbs 364, fat 116
+    protein of the suggested target: expected more than 50, received 0
+
+  x   F-232 Strict mode puts a goal left blank back (2.1s)
+    shown again:
+      expected  2200 calories, protein 159, carbs 229, fat 72
+      received  2200 calories, protein 225, carbs 325, fat 0
+
+  2 failed
+  1 passed

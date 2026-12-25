@@ -103,6 +103,16 @@ export const CAUSES = [
   { id: "F-048", phase: "C", title: "The Appearance menu stretches to the width of its row on desktop", fail: { "LAY-03": "thememenu", "VIS-04": "thememenu" } },
   { id: "F-049", phase: "C", title: "Picker dialogs keep full height on desktop and stay partly empty", fail: { "VIS-04": "addsheet foodsave addingredient exercisepicker" } },
 
+  // Phase C: critic rounds
+  { id: "F-232", phase: "C", source: "critic C-1", sev: "S2", title: "An emptied goal on Profile becomes 0 without a word and moves the other goals", rules: "FRM-04 FRM-05", screens: "goals", test: 'e2e/field-errors.spec.ts "F-232 an emptied goal says what is missing and leaves the other goals alone"; e2e/field-errors.spec.ts "F-232 a goal left blank stays out of what fills in the other goals"; e2e/field-errors.spec.ts "F-232 Strict mode puts a goal left blank back"' },
+  { id: "F-233", phase: "C", source: "critic C-1", sev: "S2", title: "The offline bar covers the control that has the keyboard focus", rules: "LAY-09 A11Y-03", screens: "log foods goals progress workout" },
+  { id: "F-234", phase: "C", source: "critic C-1", sev: "S2", title: "Offline, pressing a tab throws the open screen away and Back does not bring it back", rules: "RES-02 INT-05", screens: "log foods recipes goals progress trends train workout" },
+  { id: "F-235", phase: "C", source: "critic C-1", sev: "S3", title: "A right value is called wrong while it is still being typed", rules: "FRM-04", screens: "goals addsheet entrydrawer recipe weighin" },
+  { id: "F-236", phase: "C", source: "critic C-1", sev: "S3", title: "On a desktop, a double click on a food low in the add sheet closes the sheet", rules: "INT-07", screens: "addsheet" },
+  { id: "F-237", phase: "C", source: "critic C-1", sev: "S3", title: "After a future day is refused, an entry's day field shows a day that is fine and stays marked wrong", rules: "USA-09", screens: "entrydrawer" },
+  { id: "F-238", phase: "C", source: "critic C-1", sev: "S3", title: "Profile jumps down when it has loaded, because its loading screen leaves out the title", rules: "LAY-13 INT-04", screens: "goals" },
+  { id: "F-239", phase: "C", source: "critic C-1", sev: "S4", title: "Trends speaks of the numbers above, but on a desktop the charts are beside the note", rules: "CNT-09", screens: "trends" },
+
   // Phase D: usability
   { id: "F-050", phase: "D", title: "The current theme is marked only by a slightly bolder word", fail: { "USA-01": "thememenu", "SHP-08": "thememenu", "TYP-05": "thememenu" } },
   { id: "F-051", phase: "D", title: "Food badges and search buttons show internal source names", fail: { "USA-02": "foods addsheet entrydrawer" } },

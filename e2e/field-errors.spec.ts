@@ -317,7 +317,90 @@ test("F-037 the goals refuse what the server refuses and say why", async ({ page
   await expect.soft(place.getByRole("alert"), "shown again").toHaveCount(0);
 });
 
-const TOO_LITTLE = "Amount must be 0.001 or more";
+const GOALS = {
+  "Daily calories": "Enter the daily calories",
+  "Protein (g)": "Enter the protein",
+  "Carbs (g)": "Enter the carbs",
+  "Fat (g)": "Enter the fat",
+};
+const goalsOf = async (place: Locator) =>
+  Object.fromEntries(
+    await Promise.all(Object.keys(GOALS).map(async (field) => [field, await input(place, field).inputValue()])),
+  ) as Record<keyof typeof GOALS, string>;
+
+test("F-232 an emptied goal says what is missing and leaves the other goals alone", async ({ page }) => {
+  const place = await reach(page, FORMS["the goals"]);
+  const save = place.getByRole("button", { name: "Save", exact: true });
+  const before = await goalsOf(place);
+
+  for (const [name, message] of Object.entries(GOALS)) {
+    const field = name as keyof typeof GOALS;
+    for (const leave of ["Tab", "Enter"]) {
+      const when = `${field}, ${leave}`;
+      await input(place, field).fill("");
+      await expect.soft(place.getByRole("alert"), `${when}: emptied to type again`).toHaveCount(0);
+      await input(place, field).press(leave);
+      await expectRefused(place, field, message, when);
+      expect.soft(await goalsOf(place), when).toEqual({ ...before, [field]: "" });
+      await expect.soft(save, when).toBeDisabled({ timeout: 1000 });
+      if (leave === "Tab") await shot(page, `goal-blank-${field.replace(/\W+/g, "-")}`, input(place, field));
+      await input(place, field).fill(before[field]);
+      await input(place, field).blur();
+      await expect.soft(place.getByRole("alert"), `${when}: filled in again`).toHaveCount(0);
+      expect.soft(await goalsOf(place), `${when}: filled in again`).toEqual(before);
+    }
+  }
+
+  // Zero is an answer, and so is no goal weight.
+  await input(place, "Goal weight (lb)").fill("");
+  await input(place, "Goal weight (lb)").blur();
+  await input(place, "Protein (g)").fill("0");
+  await input(place, "Protein (g)").blur();
+  await expect.soft(place.getByRole("alert"), "a typed 0 and no goal weight").toHaveCount(0);
+  await expect.soft(save, "a typed 0 and no goal weight").toBeEnabled({ timeout: 1000 });
+});
+
+test("F-232 a goal left blank stays out of what fills in the other goals", async ({ page }) => {
+  const place = await reach(page, FORMS["the goals"]);
+  const before = await goalsOf(place);
+  const spent = async () => {
+    const now = await goalsOf(place);
+    return Number(now["Protein (g)"]) * 4 + Number(now["Carbs (g)"]) * 4 + Number(now["Fat (g)"]) * 9;
+  };
+
+  await input(place, "Protein (g)").fill("");
+  await input(place, "Daily calories").fill("2500");
+  await input(place, "Daily calories").blur();
+  expect.soft(await goalsOf(place), "new calories beside a blank protein").toEqual({
+    ...before,
+    "Daily calories": "2500",
+    "Protein (g)": "",
+  });
+  await input(place, "Protein (g)").fill("170");
+  await input(place, "Protein (g)").blur();
+  await expect.soft(input(place, "Protein (g)")).toHaveValue("170");
+  await expect.poll(spent, { message: "the goals add up again", timeout: 1000 }).toBe(2500);
+
+  await input(place, "Protein (g)").fill("");
+  await input(place, "Protein (g)").blur();
+  await place.getByRole("button", { name: /^Use [\d,]+ cal$/ }).click();
+  await expect.soft(place.getByRole("alert"), "after the suggested target").toHaveCount(0);
+  expect.soft(Number(await input(place, "Protein (g)").inputValue()), "protein of the suggested target").toBeGreaterThan(50);
+});
+
+test("F-232 Strict mode puts a goal left blank back", async ({ page }) => {
+  const place = await reach(page, FORMS["the goals"]);
+  const strict = place.getByRole("switch", { name: "Strict mode" });
+  const before = await goalsOf(place);
+  await input(place, "Fat (g)").fill("");
+  await strict.click();
+  await expect.soft(place.getByRole("button", { name: "Save", exact: true }), "with the goals hidden").toBeEnabled();
+  await strict.click();
+  expect.soft(await goalsOf(place), "shown again").toEqual(before);
+  await expect.soft(place.getByRole("alert"), "shown again").toHaveCount(0);
+});
+
+const TOO_LITTLE ="Amount must be 0.001 or more";
 const TOO_MANY = "Amount must be 100,000 or less";
 const LONG = "Name must be 200 characters or fewer";
 
