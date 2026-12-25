@@ -209,6 +209,73 @@ for (const [view, width] of [["log", 390], ["goals", 390], ["progress", 390], ["
   });
 }
 
+const link = (name: string | RegExp) => (page: Page) => page.locator("main").getByRole("link", { name }).first();
+const button = (name: string | RegExp) => (page: Page) => page.locator("main").getByRole("button", { name }).first();
+const day = (key: string) => (page: Page) => page.locator(`main td[data-day="${key}"] button`);
+
+const WAYS_OUT: [view: keyof typeof SCREENS, what: string, control: (page: Page) => Locator, to: RegExp][] = [
+  ["log", "the month", (page) => page.locator("main a[href='/log/month']"), /\/log\/month$/],
+  ["log", "Foods", (page) => page.locator("main a[href='/foods']"), /\/foods$/],
+  ["log", "Recipes", (page) => page.locator("main a[href='/recipes']"), /\/recipes$/],
+  ["log", "Trends", (page) => page.locator("main a[href='/trends']"), /\/trends$/],
+  ["logmonth", "a day", day("2026-12-10"), /\/log\?date=2026-12-10$/],
+  ["logmonth", "Back", button("Back to the log"), /\/log$/],
+  ["foods", "a recipe", button(/Miso chicken/), /\/recipes\/[\w-]+$/],
+  ["foods", "Back", button("Back to the log"), /\/log$/],
+  ["recipes", "a recipe", link(/Miso chicken/), /\/recipes\/[\w-]+$/],
+  ["recipes", "Back", button("Back to the log"), /\/log$/],
+  ["recipe", "Back", button("All recipes"), /\/recipes$/],
+  ["trends", "Back", button("Back to the log"), /\/log$/],
+  ["goals", "Privacy", link("Privacy"), /\/privacy$/],
+  ["goals", "Terms", link("Terms"), /\/terms$/],
+  ["progress", "a pinned lift", (page) => page.locator("main a[href^='/exercise/']").first(), /\/exercise\/\w+$/],
+  ["train", "a trained day", day("2026-12-21"), /\/train\/[\w-]+$/],
+  ["workout", "All sessions", button("All sessions"), /\/train\?browse=1$/],
+  ["workout", "an exercise", (page) => page.locator("main h2 a[href^='/exercise/']").first(), /\/exercise\/\w+$/],
+  ["exercise", "Back", button("Back to training"), /\/train$/],
+  ["privacy", "Terms", link("Terms of Use"), /\/terms$/],
+  ["terms", "Privacy", link("Privacy Policy"), /\/privacy$/],
+  ["notfound", "Go to Food", link("Go to Food"), /\/log$/],
+];
+
+for (const [view, what, control, to] of WAYS_OUT) {
+  test(`F-240 offline, ${what} on ${view} leaves the screen open and says why, and works again with the connection`, async ({ page, context }) => {
+    await open(page, SCREENS[view]);
+    // Without its worker the app gives way to the browser's own error page instead.
+    await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+    await page.locator("main").evaluate((el) => void (el.dataset.kept = "yes"));
+
+    await context.setOffline(true);
+    await control(page).press("Enter");
+    // A page that crashes tries again after a second, and only then gives way.
+    await page.waitForTimeout(2000);
+    await shot(page, `${view}-${what.toLowerCase().replaceAll(" ", "-")}`);
+    await expect(page.locator("main[data-kept]"), "the screen").toBeVisible({ timeout: 1000 });
+    expect(new URL(page.url()).pathname, "the address").toBe(SCREENS[view]);
+    await expect(page.getByText("That page can't load while you're offline."), "the message").toBeInViewport({ ratio: 1, timeout: 1000 });
+    await expect(control(page), "the focus").toBeFocused();
+
+    await context.setOffline(false);
+    await control(page).press("Enter");
+    await expect(page, "with the connection").toHaveURL(to);
+    await expect(page.locator("main:not([aria-busy], [data-kept])"), "the other page").toBeVisible();
+  });
+}
+
+test("F-240 offline, Back still returns to the screen before it", async ({ page, context }) => {
+  await open(page, "/log");
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+  await page.locator("main a[href='/foods']").click();
+  await expect(page.getByRole("heading", { name: "My foods" })).toBeVisible();
+  await page.waitForLoadState("networkidle");
+
+  await context.setOffline(true);
+  await button("Back to the log")(page).press("Enter");
+  await page.waitForTimeout(2000);
+  await expect(page).toHaveURL(/\/log$/);
+  await expect(page.locator("main a[href='/foods']")).toBeVisible();
+});
+
 for (const view of ["addsheet", "foodsave", "addingredient"] as const) {
   for (const catalog of ["Health Canada", "Open Food Facts"]) {
     test(`F-214 without a connection, Search ${catalog} keeps ${view} open and can be tried again`, async ({ page }) => {

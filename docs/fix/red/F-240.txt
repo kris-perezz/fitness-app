@@ -1,0 +1,43 @@
+F-240 red proof, 2026-12-25, run on the app code of eda47d9 with the tests as committed.
+The output is shortened: the failures shown all read the same.
+
+> node scripts/fix/shots.mjs F-240 before offline -g F-240 --workers=5 --fully-parallel --reporter=line
+
+  Running 24 tests using 5 workers (sign-in, 22 ways out of a screen, and one guard)
+
+  Each failure is:
+
+    Error: the screen
+
+    expect(locator).toBeVisible() failed
+
+    Locator: locator('main[data-kept]')
+    Expected: visible
+    Timeout: 1000ms
+    Error: element(s) not found
+
+    > 253 |     await expect(page.locator("main[data-kept]"), "the screen").toBeVisible({ timeout: 1000 });
+
+The test fails when the screen is gone, whether the app was lost or another page opened.
+A separate look on the same code pressed each control offline and noted what was left after 4 seconds.
+
+  "Couldn't load this page", without the bottom bar (14):
+    log: Trends
+    logmonth: a day
+    foods: a recipe
+    recipes: a recipe
+    recipe: Back
+    goals: Privacy, Terms
+    progress: a pinned lift
+    train: a trained day
+    workout: All sessions, an exercise
+    privacy: Terms
+    terms: Privacy
+    notfound: Go to Food
+
+  The other page opened, from the copy fetched ahead (8):
+    log: the month, Foods, Recipes
+    logmonth, foods, recipes, trends: Back
+    exercise: Back
+
+  Back was pressed on pages opened directly, with no earlier screen in the app to return to.

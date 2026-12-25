@@ -112,7 +112,7 @@ export const CAUSES = [
   { id: "F-237", phase: "C", source: "critic C-1", sev: "S3", title: "After a future day is refused, an entry's day field shows a day that is fine and stays marked wrong", rules: "USA-09", screens: "entrydrawer" },
   { id: "F-238", phase: "C", source: "critic C-1", sev: "S3", title: "Profile jumps down when it has loaded, because its loading screen leaves out the title", rules: "LAY-13 INT-04", screens: "goals" },
   { id: "F-239", phase: "C", source: "critic C-1", sev: "S4", title: "Trends speaks of the numbers above, but on a desktop the charts are beside the note", rules: "CNT-09", screens: "trends" },
-  { id: "F-240", phase: "C", source: "run F-234", sev: "S2", title: "Offline, pressing a link inside a screen can throw the whole app away", rules: "INT-05 RES-02", screens: "log recipes goals progress train workout" },
+  { id: "F-240", phase: "C", source: "run F-234", sev: "S2", title: "Offline, pressing a link inside a screen can throw the whole app away", rules: "INT-05 RES-02", screens: "log logmonth foods recipes recipe goals progress trends train workout exercise privacy terms notfound" },
 
   // Phase D: usability
   { id: "F-050", phase: "D", title: "The current theme is marked only by a slightly bolder word", fail: { "USA-01": "thememenu", "SHP-08": "thememenu", "TYP-05": "thememenu" } },
