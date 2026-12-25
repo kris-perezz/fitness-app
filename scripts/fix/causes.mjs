@@ -130,6 +130,7 @@ export const CAUSES = [
   { id: "F-255", phase: "C", source: "critic C-3", sev: "S3", title: "The second press of a double click lands on the page behind a sheet that has just closed", rules: "INT-07", screens: "log workout addsheet entrydrawer exercisepicker" },
   { id: "F-256", phase: "C", source: "critic C-3", sev: "S3", title: "A set without load or reps switches Add set off and does not say why", rules: "FRM-04", screens: "workout" },
   { id: "F-257", phase: "C", source: "critic C-3", sev: "S4", title: "Edits that came back on Profile or a recipe can be discarded for a few seconds only", rules: "RES-04", screens: "goals recipe" },
+  { id: "F-258", phase: "C", source: "run F-254", sev: "S3", title: "A label that was read and a half-made exercise are lost without a word when their sheet closes", rules: "RES-04", screens: "addsheet foodsave addingredient exercisepicker" },
 
   // Phase D: usability
   { id: "F-050", phase: "D", title: "The current theme is marked only by a slightly bolder word", fail: { "USA-01": "thememenu", "SHP-08": "thememenu", "TYP-05": "thememenu" } },
