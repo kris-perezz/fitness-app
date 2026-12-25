@@ -1,0 +1,46 @@
+node scripts/fix/shots.mjs F-256 before set-form -g F-256 --reporter=list --trace=off
+On the code of c044631 with the new tests, on freshly seeded data. Stack traces are left out, and of
+the messages one of each kind is kept.
+Four of the six tests failed because of the fault. The other two are guards: what may stay blank gets no
+message, and a message that comes up does not push Cancel away from under a press.
+
+Running 7 tests using 1 worker
+
+  ok 1 [setup] › e2e\auth.setup.ts:3:6 › sign in and set targets (1.3s)
+  x  2 [phone] › e2e\set-form.spec.ts:475:7 › F-256 the form behind Add set says that load or reps are missing once the field is left or sent (16.7s)
+  x  3 [phone] › e2e\set-form.spec.ts:475:7 › F-256 the form behind Edit set 1 says that load or reps are missing once the field is left or sent (16.7s)
+  x  4 [phone] › e2e\set-form.spec.ts:500:5 › F-256 Enter names everything that is missing (11.4s)
+  x  5 [phone] › e2e\set-form.spec.ts:508:5 › F-256 a blank load that came back after a reload is named once a later field is left (5.0s)
+  ok 6 [phone] › e2e\set-form.spec.ts:518:5 › F-256 body weight and reps left may stay blank (2.9s)
+  ok 7 [phone] › e2e\set-form.spec.ts:533:5 › F-256 Cancel works at the first press after a field was emptied (1.0s)
+
+  1) F-256 the form behind Add set says that load or reps are missing once the field is left or sent
+
+    Error: /^Load/: left blank
+
+    expect(locator).toHaveText(expected) failed
+
+    Locator: locator('main form').getByRole('alert')
+    - Array [
+    -   "Enter the load",
+    - ]
+    + Array []
+
+    Error: /^Load/: left blank
+
+    expect(locator).toHaveAttribute(expected) failed
+
+    Locator:  locator('main form').getByLabel(/^Load/)
+    Expected: "true"
+    Received: ""
+
+    Error: /^Load/: left blank
+
+    expect(locator).toHaveAccessibleDescription(expected) failed
+
+    Locator:  locator('main form').getByLabel(/^Load/)
+    Expected: "Enter the load"
+    Received: ""
+
+  4 failed
+  3 passed

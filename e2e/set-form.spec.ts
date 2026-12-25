@@ -458,6 +458,92 @@ test("F-252 a set that could not be saved comes back in a form nothing was typed
   await expectValues(form, FIRST, "after the failure");
 });
 
+const NO_LOAD = "Enter the load";
+const NO_REPS = "Enter the reps";
+const BLANK = [
+  { name: /^Load/, message: NO_LOAD, value: "187.5" },
+  { name: "Reps", message: NO_REPS, value: "7" },
+];
+
+async function expectMissing(form: Locator, name: string | RegExp, message: string, when: string) {
+  await expect.soft(form.getByRole("alert"), when).toHaveText([message], { timeout: 1000 });
+  await expect.soft(field(form, name), when).toHaveAttribute("aria-invalid", "true", { timeout: 1000 });
+  await expect.soft(field(form, name), when).toHaveAccessibleDescription(message, { timeout: 1000 });
+}
+
+for (const opener of ["Add set", "Edit set 1"]) {
+  test(`F-256 the form behind ${opener} says that load or reps are missing once the field is left or sent`, async ({ page }) => {
+    const form = await openForm(page, opener);
+    const { sent } = await holdSaves(page);
+    const alerts = form.getByRole("alert");
+    for (const { name, message, value } of BLANK) {
+      await field(form, name).fill("");
+      await page.waitForTimeout(1000);
+      await expect.soft(alerts, `${name}: emptied to type again`).toHaveCount(0);
+      await expect.soft(submitOf(form), `${name}: blank`).toBeDisabled();
+      await field(form, name).press("Tab");
+      await expectMissing(form, name, message, `${name}: left blank`);
+      await shot(page, `blank-${opener}-${message}`.replaceAll(" ", "-").toLowerCase(), form);
+      await field(form, name).fill(value);
+      await expect.soft(alerts, `${name}: filled in`).toHaveCount(0);
+      await expect.soft(submitOf(form), `${name}: filled in`).toBeEnabled();
+
+      await field(form, name).fill("");
+      await field(form, name).press("Enter");
+      await expectMissing(form, name, message, `${name}: sent blank`);
+      await field(form, name).fill(value);
+    }
+    expect(sent, "requests sent").toEqual([]);
+  });
+}
+
+test("F-256 Enter names everything that is missing", async ({ page }) => {
+  const form = await openForm(page, "Add set");
+  await field(form, "Reps").fill("");
+  await field(form, /^Load/).fill("");
+  await field(form, "Reps left").press("Enter");
+  await expect(form.getByRole("alert")).toHaveText([NO_LOAD, NO_REPS]);
+});
+
+test("F-256 a blank load that came back after a reload is named once a later field is left", async ({ page }) => {
+  const form = await openForm(page, "Add set");
+  await field(form, /^Load/).fill("");
+  await reload(page);
+  await expect(field(form, /^Load/)).toHaveValue("");
+  await field(form, "Reps").fill("7");
+  await field(form, "Reps").press("Tab");
+  await expectMissing(form, /^Load/, NO_LOAD, "after Reps was left");
+});
+
+test("F-256 body weight and reps left may stay blank", async ({ page }) => {
+  await openForm(page, "Add set");
+  await addSet(page, 1).click();
+  const form = page.locator("main form");
+  await expect(field(form, /^Load/)).toHaveAttribute("placeholder", "BW");
+  await fill(form, { load: "10", reps: "8", left: "2" });
+  for (const name of [/^Load/, "Reps left"]) {
+    await field(form, name).fill("");
+    await field(form, name).press("Tab");
+    await page.waitForTimeout(700);
+    await expect.soft(form.getByRole("alert"), String(name)).toHaveCount(0);
+    await expect.soft(submitOf(form), String(name)).toBeEnabled();
+  }
+});
+
+test("F-256 Cancel works at the first press after a field was emptied", async ({ page }) => {
+  const form = await openForm(page, "Add set");
+  const cancel = form.getByRole("button", { name: "Cancel" });
+  await cancel.scrollIntoViewIfNeeded();
+  await field(form, /^Load/).fill("");
+  const { x, y, width } = (await cancel.boundingBox())!;
+  // Near its upper edge, where a message that pushes the button down makes the press miss.
+  await page.mouse.move(x + width / 2, y + 4);
+  await page.mouse.down();
+  await page.waitForTimeout(100);
+  await page.mouse.up();
+  await expect(form).toHaveCount(0);
+});
+
 test("F-019 a refused field, its focus and its message can be seen in every theme", async ({ page }) => {
   const form = await openForm(page, "Add set");
   await fill(form, { load: "abc", reps: "8.5", left: "11" });
