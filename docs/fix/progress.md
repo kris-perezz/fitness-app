@@ -1473,6 +1473,18 @@ Protection of main (2026-12-22): Kristian confirmed that GitHub requires a pull 
 
 - CI, read on 2026-12-24: 27c0fdf (F-046, Trends and exercise) is fully green, `ci` included. On 79edc9d (F-046, Food) `checks` and `measure` are green; `test:e2e` was still running when this was written, so it has to be read again.
 
+- F-046, the fifth of nine screens: the workout (2026-12-24): from 1024 px up the exercises stand two in a row, as wide as Progress, with Add exercise and Finish (or Done) side by side under them (test 8199e4e, fix af1e312). The row stays `open` for the other four.
+  - Why row by row and not a list with a side column: beside the list there would be only two buttons. Row by row keeps the order of Tab. A set form that opens moves only the rows under it, and a new exercise moves no card. The price is empty room under the shorter card of a row. Kristian has not seen this choice yet.
+  - New in `src/lib/ui.ts`: `EVEN_COLUMNS`, added to `PAGE_SPLIT_STACKED` for a list of equal cards. `PageSkeleton` has `even` for the loading picture. The note about a session left open and the empty session span both columns.
+  - Load and reps are now about 310 px apart at 1440 px, where it was about 485 (read from the pictures). F-047 is its own row and still open.
+  - Red proof in `docs/fix/red/F-046.txt`, last part: six of the seven tests failed. The one for 390 and 768 px passed on the old code and is a guard only. The messages of the two tests at 1440 px are missing from the kept output.
+  - Pictures in `docs/fix/shots/F-046/`; one before and three after the fix were looked at. The pictures at 390 and 768 px are the same files before and after. There is no before picture of the open form.
+  - At 200% text and 1024 px each card has the room of a phone at 200%: a load such as "120 lb" breaks over two lines there, but nothing is cut off.
+  - Not covered by a test or a picture: an odd number of exercises, an empty session, the note about a session left open, adding and removing an exercise at this width, widths over 1440 px, themes other than the system's and Safari.
+  - Browser suite green in its two parts (401 and 127, sign-in counted in both), run on this fix. `measure --save` changed nothing: 0 lower, none higher. `npm test` 255 pass, type check and `check:ui` clean, lint 0 errors and 27 warnings, coverage and guard pass.
+
+- CI, read on 2026-12-24: 79edc9d (F-046, Food) and 1fa0436 (F-046, the month screen) are fully green, `ci` included.
+
 ## Gate lines
 
 GATE 0: AWAITING KRISTIAN 2026-12-22 Not every suite is green: four browser tests fail on two real app faults (question 5), and on GitHub a fifth failed by 0.1 ms (question 7). Everything else passed: coverage 825/825 mapped; baseline committed and matched on this PC and on GitHub; both scratch commits refused and reverted (docs/fix/red/gate0-guard.txt); guard, unit tests, lint, types and check:ui green on this PC and in CI run 51154902763 on 393cf8d. Kristian must confirm: (1) the backlog grouping, question 3; (2) how the four known failures count, question 5; (3) how to treat the frame-time test, question 7; (4) in GitHub settings, that main requires a pull request and blocks force pushes and deletion, leaving `ci` not required until it is green.
@@ -1511,12 +1523,14 @@ Run `node scripts/fix/coverage.mjs`. Stage the files, then run `node scripts/fix
 Gates 0, L, A and B have passed. Phase C is next. What Kristian decided for Gate A is in question 13, and the terms for Gate C are in question 16.
 
 1. **First, check CI on the newest pushed commit; steps below.** If a test is red there, repair that before any new row (section 8 of the plan).
-   - The last fully green commit is 27c0fdf. 07a324a (F-041) and 1dce9e2 (F-042) are red on tests at 200% text that F-227 has repaired since. Still to be read: `test:e2e` on 79edc9d (F-046, Food), and everything on the commits after it (F-046, the month screen). 66d3af2 is red only because the database could not start there; see the run log. The next free row id is F-230.
+   - The last fully green commit is 1fa0436. 07a324a (F-041) and 1dce9e2 (F-042) are red on tests at 200% text that F-227 has repaired since. Still to be read: everything on the commits after 1fa0436 (F-046, the workout screen). 66d3af2 is red only because the database could not start there; see the run log. The next free row id is F-230.
 2. **Then phase C, one row per run, in the order of `backlog.md`** (section 7 of the plan).
    - The 21 rows: F-033 to F-049, F-171, F-172, F-198 and F-227. F-033 to F-045 and F-227 are done. F-046 is partly done; the others are open and have no test yet.
-   - **Start here: F-046, the workout screen.** Screens done: trends, exercise (24c6087, 4cd008b), log (286f319, 9d8bc2b), logmonth (46630ba, 63083b2). Still to do: workout, recipe, goals, foods, recipes.
-     - The workout screen is `src/components/train-screen.tsx`, with `src/app/train/[id]/loading.tsx`. In page order it has the title bar (with sets and volume), a note for a session left open, one card per exercise, Add exercise, and Finish with the delete button. Two ways to look at: the exercises on the left and the buttons in the narrow column on the right, or the exercise cards in two columns. The buttons beside the list keep the order of Tab, but alone they are a small side column. In two columns of cards the order has to run down the left column and then the right one, and a set form that opens must not push cards from one column to the other. `ExercisePicker` is outside `main`. An empty session shows `Empty`, which needs the full width.
-     - F-047 (load and reps far apart) depends on how wide the cards become; note its new distance, but fix it in its own row.
+   - **Start here: F-046, the recipe screen.** Screens done: trends, exercise (24c6087, 4cd008b), log (286f319, 9d8bc2b), logmonth (46630ba, 63083b2), workout (8199e4e, af1e312). Still to do: recipe, goals, foods, recipes.
+     - The recipe screen is `src/components/recipe-editor.tsx`, with `src/app/recipes/[id]/loading.tsx`. In page order it has the title bar, the card with name, servings and cooked weight, the card with the numbers per serving, up to two alerts about the yield, the ingredients with Add ingredient, and a block with Save, Duplicate, Delete and a sentence. Suggestion: `NARROW_FIRST`, with the first two cards and the alerts in the narrow column on the left, and the ingredients and the buttons on the right. That keeps the order. Check that the four numbers fit in 352 px, and at 200% text.
+     - `SPLITS` expects blocks 12 px apart, and the last block here is a plain `div`; give it a locator through its Save button. The sheet and the confirmation are outside `main`.
+     - The loading screen has four blocks today (`h-64.5`, `h-26`, `h-46.75`, `h-25`). With `aside` the right column is one block, so the last two become one, 12 px taller than the two together (`h-74.75`), as was done for log.
+     - For foods and recipes, which are only lists, look at `EVEN_COLUMNS` in `src/lib/ui.ts` first (used by the workout). It is for cards; the rows there stand in one card.
      - For a screen with two columns, add it to `SPLITS` in `e2e/desktop.spec.ts`, with the blocks of the left and the right column in reading order. That gives it the tests at 1440, 1024, 768 and 390 px. Its loading screen goes in the list at the end of that file, or gets a test of its own as log has when the narrow column is on the left.
      - In the screen, use `PAGE_SPLIT_STACKED` and wrap a column of several cards in `COLUMN`, as `src/components/trends-screen.tsx` does. Add `NARROW_FIRST` when the short block comes first in the page, as `src/components/log-screen.tsx` does. An empty state needs `lg:col-span-2`. The tests expect a `header` 8 px above the cards.
      - `aside` of `PageSkeleton` is one block next to at most two, of any height; `narrowFirst` goes with `NARROW_FIRST`. Keep the blocks direct children of `main`, because the F-016 test in `size.spec.ts` looks for them there.
@@ -1613,9 +1627,9 @@ Only `measure --save` writes `docs/fix/baseline.json`; never edit it by hand. Te
 ```
 Phase: C (gates 0, L, A and B passed)
 Rows: 82 fixed / 0 red / 146 open / 1 wontfix (of 229), grouping approved and frozen
-This run: F-046 partly done, four of nine screens (the month screen now has two months side by side on a desktop); the row stays open. New row F-229
+This run: F-046 partly done, five of nine screens (a workout now shows its exercises two in a row on a desktop); the row stays open
 Baseline: unchanged, because no count covers these rules; no count went up
-CI: fully green on 27c0fdf; on 79edc9d test:e2e was still running, the rest green; not run yet on this run's commits
-Next: read test:e2e on 79edc9d, then F-046 on the workout screen
+CI: fully green on 1fa0436; not run yet on this run's commits
+Next: read CI on the newest pushed commit, then F-046 on the recipe screen
 Blocked: none
 ```
