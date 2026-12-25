@@ -1892,6 +1892,20 @@ Protection of main (2026-12-22): Kristian confirmed that GitHub requires a pull 
 
 - CI, read on 2026-12-25: on b2400af (F-250) `checks` and `measure` are green; the three browser parts were still running when this run ended, so read it again.
 
+- CI, read on 2026-12-25: b2400af (F-250) and 40d8071 (critic round 3) are fully green, `ci` included.
+
+- F-252, a set lost on a slow connection, R1 of critic round C-3 (2026-12-25): every new set now has a draft of its own until it is saved, so a save that fails loses neither it nor the set after it (test e8acdda, fix 479323b).
+  - `src/lib/set-draft.ts` tells new sets apart by an id and remembers which are on their way, failed or half typed. The form for a new set opens with the oldest one that waits.
+  - A set that fails while the next one is typed in the same form does not replace it; the form, its values and the focus stay. The failed set comes after that one is saved, when no other form is open, or when Add set is pressed. In a form where nothing was typed it shows at once, as before.
+  - After a reload the failed set comes first and the half-typed one next.
+  - A save can arrive and only its answer be lost. On a reload `src/lib/sent-sets.ts` therefore compares the sent sets with the ones the server holds, and does not offer one that is there.
+  - A half-typed new set now also comes back when the number of sets has changed meanwhile; before, it was dropped. A changed set still comes back only if the server's set is the same.
+  - Red proof in `docs/fix/red/F-252.txt`: five of the six browser tests failed; the sixth is a guard. The five unit tests could not run without their file. `measure` does not count GYM-06 or RES-04, so "5 → 0" is the number of browser tests that failed.
+  - Pictures in `docs/fix/shots/F-252/`; one before and two after the fix were looked at. `after/` also holds ten pictures of other rows' tests (`back-from`, `refused`, `reloaded`, `saving`), because that run was not limited to F-252 and a run may not delete files.
+  - For a critic: after Cancel nothing says that a failed set still waits, until Add set is pressed. When the answer was lost but the set arrived, the form offers it until the page is reloaded, so it can be added twice; that was so before. While a later set is still being saved, the failed one may still show as a row in the table.
+  - Not covered: a failed set that is changed and sent again while another is on its way, a unit switched with several drafts, leaving the workout while sets are being sent, two tabs, a real phone, a screen reader and Safari. Finish session still drops failed sets too (question 19).
+  - Browser suite green in its two parts (673 and 136, sign-in counted in both), run on this fix; they took 6.6 and 6.3 minutes. `measure --save` changed nothing: 0 lower and 0 new. `npm test` 265 pass, type check and `check:ui` clean, lint 0 errors and 27 warnings, coverage and guard pass.
+
 ## Gate lines
 
 GATE 0: AWAITING KRISTIAN 2026-12-22 Not every suite is green: four browser tests fail on two real app faults (question 5), and on GitHub a fifth failed by 0.1 ms (question 7). Everything else passed: coverage 825/825 mapped; baseline committed and matched on this PC and on GitHub; both scratch commits refused and reverted (docs/fix/red/gate0-guard.txt); guard, unit tests, lint, types and check:ui green on this PC and in CI run 51154902763 on 393cf8d. Kristian must confirm: (1) the backlog grouping, question 3; (2) how the four known failures count, question 5; (3) how to treat the frame-time test, question 7; (4) in GitHub settings, that main requires a pull request and blocks force pushes and deletion, leaving `ci` not required until it is green.
@@ -1930,8 +1944,8 @@ Run `node scripts/fix/coverage.mjs`. Stage the files, then run `node scripts/fix
 Gates 0, L, A and B have passed. Phase C is next. What Kristian decided for Gate A is in question 13, and the terms for Gate C are in question 16.
 
 1. **First, check CI on the newest pushed commit; steps below.** If a test is red there, repair that before any new row (section 8 of the plan).
-   - Read b2400af (F-250) again: `checks` and `measure` are green, the browser parts were still running. The commit of critic round 3 after it changes only documents and `scripts/fix/causes.mjs`.
-   - 7c7a5a3 (F-249), 3c95cb6 (F-248), 2d24ece (F-247), 9ce6128 (F-246), fb160d7 (F-245), 6078060 (F-244), 13f4dad (F-251), c461fe1 (F-243), 2655391 (F-242), afb6db5 (critic round 2) and 76c76b5 (F-239) are fully green, `ci` included, and so are 37c4f9a, 34de788, 872b2bc and a351cb7 before them. Older ones that were red: 07a324a (F-041) and 1dce9e2 (F-042) are red on tests at 200% text that F-227 has repaired since. 734c497 and fab6440 are red only because the browser job ran into its 30 minutes; 5f137a6 split it into three jobs, about 12 minutes each. If one part comes near 30 minutes, add a part; do not raise the limit. 66d3af2 and e033e15 are red only because the database could not start there; see the run log. The next free row id is F-258.
+   - Read the docs commit after 479323b (F-252); it had not been pushed when this was written.
+   - 40d8071 (critic round 3), b2400af (F-250), 7c7a5a3 (F-249), 3c95cb6 (F-248), 2d24ece (F-247), 9ce6128 (F-246), fb160d7 (F-245), 6078060 (F-244), 13f4dad (F-251), c461fe1 (F-243), 2655391 (F-242), afb6db5 (critic round 2) and 76c76b5 (F-239) are fully green, `ci` included, and so are 37c4f9a, 34de788, 872b2bc and a351cb7 before them. Older ones that were red: 07a324a (F-041) and 1dce9e2 (F-042) are red on tests at 200% text that F-227 has repaired since. 734c497 and fab6440 are red only because the browser job ran into its 30 minutes; 5f137a6 split it into three jobs, about 12 minutes each. If one part comes near 30 minutes, add a part; do not raise the limit. 66d3af2 and e033e15 are red only because the database could not start there; see the run log. The next free row id is F-258.
 2. **Then phase C, one row per run, in the order of `backlog.md`** (section 7 of the plan).
    - The first 21 rows, F-033 to F-049, F-171, F-172, F-198 and F-227, are all `fixed`. Critic round 1 added F-232 to F-239, the run for F-234 added F-240, and the run for F-237 added F-241.
    - Done: critic round 1, in `docs/fix/critic/C-1.md`.
@@ -1960,8 +1974,8 @@ Gates 0, L, A and B have passed. Phase C is next. What Kristian decided for Gate
      9. Done: P9, a message over the offline bar at 200% text (F-250). For anything else that has to stay clear of the bar, use the CSS variable `--offline-bar`, its height in px; it is set only while the bar shows, so give it a fallback. In a test, keep the pointer on a message (`hover`), or it closes after a few seconds.
    - Done: critic round 3, in `docs/fix/critic/C-3.md`. It found six problems, R1 to R6, and all have a row.
    - **Start here: the grader for round 3, R1 to R6, one per run in this order.** Section C of the report has the proof, section F what to do and what to watch. When a row gets its tests, fill in its `test` column in `backlog.md` by hand.
-     1. **Next: R1, a set lost on a slow connection when the one before it cannot be saved (F-252).** `keepDraft` in `src/lib/set-draft.ts` keeps one draft per form, and every new set of an exercise uses the same form. Test it in `e2e/set-form.spec.ts` with `holdSaves`, in both ways the report describes: the next set only typed, and the next set sent too. After the failure, and after a reload, both sets must still be there with what was typed. The F-035 and F-247 tests must pass unchanged.
-     2. R2, the phone's Back in Describe (F-253).
+     1. Done: R1, a set lost on a slow connection (F-252). Read its entry in the run log before changing `src/lib/set-draft.ts`. Always give `shots.mjs` `-g F-NNN`, or it saves the pictures of every test it runs.
+     2. **Next: R2, the phone's Back in Describe (F-253).** `Drawer` in `src/components/ui/drawer.tsx` calls `useSheetBack` only when the sheet is `dismissible`, and on Describe it is not, so Back leaves Food and drops what was typed. Back should go to the step before, as the arrow in the sheet does; Describe then keeps its text, because it stays mounted. The label step does not stay mounted, so look at what Back should do there. `dismissible` is also used in `food-shelf.tsx` and `ingredient-sheet.tsx`. Test at 390 and 1440 px: type a description and calories, go Back, and expect to be on Food still, with the text there when Describe is opened again. A press outside and Escape must still do nothing on that step.
      3. R3, what was typed in a sheet that closes by accident (F-254).
      4. R4, the second press behind a sheet that has just closed (F-255).
      5. R5, a set without load or reps (F-256).
@@ -2058,10 +2072,10 @@ Only `measure --save` writes `docs/fix/baseline.json`; never edit it by hand. Te
 
 ```
 Phase: C (gates 0, L, A and B passed)
-Rows: 109 fixed / 0 red / 147 open / 1 wontfix (of 257), grouping approved and frozen; six phase C rows are open
-This run: critic round 3 of phase C, six missed problems (F-252 to F-257); nothing fixed
-Baseline: not measured again, because the app did not change
-CI: green on 7c7a5a3 (F-249); on b2400af (F-250) checks and measure are green, the browser parts were still running
-Next: read CI on b2400af, then F-252, a set lost on a slow connection
+Rows: 110 fixed / 0 red / 146 open / 1 wontfix (of 257), grouping approved and frozen; five phase C rows are open
+This run: F-252 fixed, a set lost on a slow connection (5 failing tests → 0)
+Baseline: 0 lower and 0 new; no count went up
+CI: green on 40d8071 (critic round 3) and b2400af (F-250)
+Next: read CI on this run's last commit, then F-253, the phone's Back in Describe
 Blocked: none (question 19 is not blocking)
 ```
