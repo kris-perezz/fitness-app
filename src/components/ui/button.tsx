@@ -22,8 +22,9 @@ const buttonVariants = cva(
           "bg-secondary text-secondary-foreground hover:bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_5%)] aria-expanded:bg-secondary aria-expanded:text-secondary-foreground",
         ghost:
           "hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50",
+        // The plain red is too faint on a tint of itself.
         destructive:
-          "bg-destructive/10 text-destructive hover:bg-destructive/20 dark:bg-destructive/20 dark:hover:bg-destructive/30",
+          "bg-destructive/10 text-[color-mix(in_oklab,var(--destructive),var(--foreground)_20%)] hover:bg-destructive/15 dark:bg-destructive/20 dark:hover:bg-destructive/25",
         link: "text-primary underline-offset-4 hover:underline",
       },
       // Laid over a quiet variant whose hover colour would replace the red. The red deepens
