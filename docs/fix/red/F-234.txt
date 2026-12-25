@@ -1,0 +1,36 @@
+F-234 red proof, 2026-12-25, run on the app code of 1e0d934 with the tests as committed.
+The output is shortened: all five failures read the same.
+
+> node scripts/fix/shots.mjs F-234 before offline -g F-234 --workers=5 --fully-parallel --reporter=line
+
+  5 failed
+    F-234 offline, the tabs leave log open at 390 px and say why, and work again with the connection
+    F-234 offline, the tabs leave goals open at 390 px and say why, and work again with the connection
+    F-234 offline, the tabs leave progress open at 390 px and say why, and work again with the connection
+    F-234 offline, the tabs leave workout open at 390 px and say why, and work again with the connection
+    F-234 offline, the tabs leave workout open at 1440 px and say why, and work again with the connection
+  1 passed (17.2s): sign-in
+
+  Each failure is:
+
+    Error: the screen after pressing Progress
+
+    expect(locator).toBeVisible() failed
+
+    Locator: locator('main[data-kept]')
+    Expected: visible
+    Timeout: 1000ms
+    Error: element(s) not found
+
+    > 194 |       await expect(screen, `the screen after pressing ${name}`).toBeVisible({ timeout: 1000 });
+
+Progress is the first tab each test presses, so these failures say nothing about the other three.
+A separate look on the same code pressed one tab at a time on a phone, offline:
+
+  from log:       Train, Progress and Food itself lose the app. Profile opens.
+  from train:     Progress and Train itself lose the app. Food and Profile open.
+  from workout:   Train and Progress lose the app. Food and Profile open.
+  from goals:     Train, Progress and Profile itself lose the app. Food opens.
+  from progress:  Train and Progress itself lose the app. Food and Profile open.
+
+  Back did not bring the screen back in any case where the app was lost.

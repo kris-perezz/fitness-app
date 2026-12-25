@@ -171,6 +171,44 @@ test("F-233 a control at the top edge moves clear of the bar when the connection
   await expect.poll(room, { message: "room kept for the bar while online" }).toBe(0);
 });
 
+const tab = (page: Page, name: string) =>
+  page.getByRole("navigation", { name: "Sections" }).getByRole("link", { name }).filter({ visible: true });
+
+for (const [view, width] of [["log", 390], ["goals", 390], ["progress", 390], ["workout", 390], ["workout", 1440]] as const) {
+  test(`F-234 offline, the tabs leave ${view} open at ${width} px and say why, and work again with the connection`, async ({ page, context }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await open(page, SCREENS[view]);
+    // Without its worker the app gives way to the browser's own error page instead.
+    await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+    const screen = page.locator("main[data-kept]");
+    await page.locator("main").evaluate((el) => void (el.dataset.kept = "yes"));
+    const field = page.getByLabel("Daily calories");
+    if (view === "goals") await field.fill("2150");
+
+    await context.setOffline(true);
+    for (const name of ["Progress", "Train", "Food", "Profile"]) {
+      await tab(page, name).press("Enter");
+      // A page that crashes tries again after a second, and only then gives way.
+      await page.waitForTimeout(2000);
+      if (name === "Progress") await shot(page, `${view}-tabs-${width}`);
+      await expect(screen, `the screen after pressing ${name}`).toBeVisible({ timeout: 1000 });
+      expect(new URL(page.url()).pathname, "the address").toBe(SCREENS[view]);
+      await expect(page.getByText(`${name} can't load while you're offline.`), "the message").toBeInViewport({ ratio: 1, timeout: 1000 });
+      await expect(tab(page, name), "the focus").toBeFocused();
+    }
+    await expectShown(notice(page));
+    if (view === "goals") await expect(field, "what was typed").toHaveValue("2150");
+
+    await context.setOffline(false);
+    const other = view === "progress" ? "Food" : "Progress";
+    await tab(page, other).click();
+    await expect(page).toHaveURL(view === "progress" ? /\/log$/ : /\/progress$/);
+    await expect(page.locator("main:not([aria-busy], [data-kept])"), "the other page").toBeVisible();
+    await page.goBack();
+    await expect(page, "Back").toHaveURL(new RegExp(`${SCREENS[view]}$`));
+  });
+}
+
 for (const view of ["addsheet", "foodsave", "addingredient"] as const) {
   for (const catalog of ["Health Canada", "Open Food Facts"]) {
     test(`F-214 without a connection, Search ${catalog} keeps ${view} open and can be tried again`, async ({ page }) => {
