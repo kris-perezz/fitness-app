@@ -1842,6 +1842,19 @@ Protection of main (2026-12-22): Kristian confirmed that GitHub requires a pull 
   - Not covered: Finish session and Done with several drafts (read in the code), a unit switched with several drafts, two tabs on one workout, a real phone, a screen reader and Safari.
   - Browser suite green in its two parts (648 and 134, sign-in counted in both), run on this fix; they took 6.5 and 6.0 minutes. `measure --save` changed nothing: 0 lower and 0 new. `npm test` 260 pass, type check and `check:ui` clean, lint 0 errors and 27 warnings, coverage and guard pass.
 
+- CI, read on 2026-12-25: 2d24ece (F-247) is fully green, `ci` included.
+
+- F-248, the advice about the yield while a cooked weight is typed, P7 of critic round C-2 (2026-12-25): it now waits until typing has paused for 0.7 seconds, and the ingredients stay where they are meanwhile (test f232333, fix d8f0966).
+  - The change is a new hook, `useRested` in `src/components/checked-input.tsx`, with the same pause as the field messages. `src/components/recipe-editor.tsx` reads the advice, "Cannot check the yield" and the raw weight from it. The grams per serving still follow every key.
+  - Advice already on screen also stays until the next pause, so correcting a weight moves the page once at most.
+  - The critic suggested showing it on leaving the field too. It does not, on purpose: the field is left as another button is pressed, and the page would move under that press. Enter does not bring it sooner either.
+  - A stored weight, and one that was typed and not saved, bring their advice at once when the recipe opens.
+  - Red proof in `docs/fix/red/F-248.txt`: three of the five tests failed; the other two are guards (the advice after a reload, and Save pressed right after typing). `measure` does not count FRM-04, so "3 → 0" is the number of tests that failed.
+  - Pictures in `docs/fix/shots/F-248/`; one before and both after the fix were looked at.
+  - For a critic: for up to 0.7 seconds the old advice stands beside a weight that is already right. Somebody who presses a button just as the pause ends can still have the page move under the press. The field messages do show on leaving the field and may move the page under a press; that was not tried.
+  - Not covered: a stored weight that is far off when the recipe opens (read in the code), a wide screen, 200% text while typing, a real phone, a screen reader and Safari.
+  - Browser suite green in its two parts (653 and 134, sign-in counted in both), run on this fix; they took 6.5 and 6.0 minutes. `measure --save` changed nothing: 0 lower and 0 new. `npm test` 260 pass, type check and `check:ui` clean, lint 0 errors and 27 warnings, coverage and guard pass.
+
 ## Gate lines
 
 GATE 0: AWAITING KRISTIAN 2026-12-22 Not every suite is green: four browser tests fail on two real app faults (question 5), and on GitHub a fifth failed by 0.1 ms (question 7). Everything else passed: coverage 825/825 mapped; baseline committed and matched on this PC and on GitHub; both scratch commits refused and reverted (docs/fix/red/gate0-guard.txt); guard, unit tests, lint, types and check:ui green on this PC and in CI run 51154902763 on 393cf8d. Kristian must confirm: (1) the backlog grouping, question 3; (2) how the four known failures count, question 5; (3) how to treat the frame-time test, question 7; (4) in GitHub settings, that main requires a pull request and blocks force pushes and deletion, leaving `ci` not required until it is green.
@@ -1880,7 +1893,7 @@ Run `node scripts/fix/coverage.mjs`. Stage the files, then run `node scripts/fix
 Gates 0, L, A and B have passed. Phase C is next. What Kristian decided for Gate A is in question 13, and the terms for Gate C are in question 16.
 
 1. **First, check CI on the newest pushed commit; steps below.** If a test is red there, repair that before any new row (section 8 of the plan).
-   - 9ce6128 (F-246), fb160d7 (F-245), 6078060 (F-244), 13f4dad (F-251), c461fe1 (F-243), 2655391 (F-242), afb6db5 (critic round 2) and 76c76b5 (F-239) are fully green, `ci` included, and so are 37c4f9a, 34de788, 872b2bc and a351cb7 before them. The push with F-247 is still to be read. Older ones that were red: 07a324a (F-041) and 1dce9e2 (F-042) are red on tests at 200% text that F-227 has repaired since. 734c497 and fab6440 are red only because the browser job ran into its 30 minutes; 5f137a6 split it into three jobs, about 12 minutes each. If one part comes near 30 minutes, add a part; do not raise the limit. 66d3af2 and e033e15 are red only because the database could not start there; see the run log. The next free row id is F-252.
+   - 2d24ece (F-247), 9ce6128 (F-246), fb160d7 (F-245), 6078060 (F-244), 13f4dad (F-251), c461fe1 (F-243), 2655391 (F-242), afb6db5 (critic round 2) and 76c76b5 (F-239) are fully green, `ci` included, and so are 37c4f9a, 34de788, 872b2bc and a351cb7 before them. The push with F-248 is still to be read. Older ones that were red: 07a324a (F-041) and 1dce9e2 (F-042) are red on tests at 200% text that F-227 has repaired since. 734c497 and fab6440 are red only because the browser job ran into its 30 minutes; 5f137a6 split it into three jobs, about 12 minutes each. If one part comes near 30 minutes, add a part; do not raise the limit. 66d3af2 and e033e15 are red only because the database could not start there; see the run log. The next free row id is F-252.
 2. **Then phase C, one row per run, in the order of `backlog.md`** (section 7 of the plan).
    - The first 21 rows, F-033 to F-049, F-171, F-172, F-198 and F-227, are all `fixed`. Critic round 1 added F-232 to F-239, the run for F-234 added F-240, and the run for F-237 added F-241.
    - Done: critic round 1, in `docs/fix/critic/C-1.md`.
@@ -1904,8 +1917,11 @@ Gates 0, L, A and B have passed. Phase C is next. What Kristian decided for Gate
      4. Done: P4, the second press of a double click (F-245). In tests, wait 600 ms before pressing a button that came up in a sheet at the place of the last press, or the press is ignored.
      5. Done: P5, edits on Profile and recipes lost at a tab press (F-246). For any other form with a Save button, use `useKeptEdits` (`src/lib/kept-edits.ts`). `src/lib/kept.ts` is the only place that stores what was typed, and signing out empties it.
      6. Done: P6, a half-typed set lost to another form (F-247).
-     7. **Next: P7, the advice about the yield while typing (F-248).** Read P7 in sections C and F of `docs/fix/critic/C-2.md` and the run log entry of F-235 first. On a recipe, typing a cooked weight of 900 shows "Only 1% of what went in came out" at 9, and the ingredients below jump down and back up. The advice comes from `yieldCheck`, called in `src/components/recipe-editor.tsx` on every key. Show it after a pause or on leaving the field, as the field messages of F-235 do in `src/components/checked-input.tsx` (`useChecked`); reuse its timing instead of writing another. "Cannot check the yield" in the same file also appears while typing; look at it too. A recipe that already has a cooked weight must show its advice at once when it opens. Test on `SCREENS.recipe`, on a phone: type key by key, read the advice and the place of the ingredients after each key, then check that a weight that really is wrong still gets its advice.
-     8. P8, Save on a set pressed twice (F-249). See also the last remark for a critic in the run log entry of F-247: a saved change seems to close another form opened meanwhile.
+     7. Done: P7, the advice about the yield while typing (F-248). For other advice that depends on a number being typed, use `useRested` (`src/components/checked-input.tsx`). To change what the server sends for a page in a test, block the service worker (`test.use({ serviceWorkers: "block" })`), or the page is loaded past `page.route`.
+     8. **Next: P8, Save on a set pressed twice (F-249).** Read P8 in sections C and F of `docs/fix/critic/C-2.md` and the run log entries of F-172, F-245 and F-247 first. In `src/components/train-screen.tsx`, `onSubmit` of the form that edits a set sends `updateSet` in a transition, and nothing in the form shows it or stops a second press.
+        - While the save runs, the form has to be off and say that it is saving, and come back on with its values when the save fails. Adding a set closes its form at once and shows the row, so it is fine. The `pending` of the card is also true while a set is added, so it does not tell by itself that this form is saving. Turning Save off takes the keyboard focus away; F-207 has how other buttons keep it.
+        - After the answer, `setEditing(null)` uses the open form as it was when Save was pressed, so it seems to close another form opened meanwhile. `onOpenForm` takes a value and not a function. Try it in a test, and repair it in the same row if it is true.
+        - Test in `e2e/set-form.spec.ts`, at 390 and 1440 px, holding back the answer with `page.route`: two presses more than 600 ms apart send one request, a failed save leaves the values, and another form opened meanwhile stays open.
      9. P9, a message over the offline bar at 200% text (F-250).
    - Then critic round 3, in `docs/fix/critic/C-3.md`; there are four rounds at most. It judges only and fixes nothing (section 6 of the plan), names at least 5 missed problems with proof or says none were found, and gives them rows in `scripts/fix/causes.mjs` with the source `critic C-3`, followed by `node scripts/fix/backlog.mjs`. It is done as round 2 was: put the old `src/` back with `git restore --source=76c76b5 -- src` for the red proofs, undo it with `git restore -- src`, and measure with `e2e/zz-critic.spec.ts`, which only this PC has. It judges what changed after 76c76b5, and phase C as a whole again.
    - For reference, how the desktop screens of F-046 are built and tested:
@@ -1999,10 +2015,10 @@ Only `measure --save` writes `docs/fix/baseline.json`; never edit it by hand. Te
 
 ```
 Phase: C (gates 0, L, A and B passed)
-Rows: 106 fixed / 0 red / 144 open / 1 wontfix (of 251), grouping approved and frozen
-This run: F-247 fixed (4 failing tests → 0)
+Rows: 107 fixed / 0 red / 143 open / 1 wontfix (of 251), grouping approved and frozen
+This run: F-248 fixed (3 failing tests → 0)
 Baseline: measured again, unchanged; no count went up
-CI: fully green on 9ce6128; has not run on F-247 yet
-Next: read CI on the newest pushed commit, then F-248, the advice about the yield while a cooked weight is typed
+CI: fully green on 2d24ece; has not run on F-248 yet
+Next: read CI on the newest pushed commit, then F-249, Save on a set that can be pressed twice
 Blocked: none
 ```
