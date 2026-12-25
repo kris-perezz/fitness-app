@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { cookies } from "next/headers";
 import { Geist, Geist_Mono } from "next/font/google";
 import { BottomNav } from "@/components/bottom-nav";
+import { KeptOwner } from "@/components/kept-owner";
 import { OfflineNotice } from "@/components/offline-notice";
 import { OfflineWorker } from "@/components/offline-worker";
 import { SecondPress } from "@/components/second-press";
@@ -11,6 +12,7 @@ import { TimeZoneCookie } from "@/components/time-zone-cookie";
 import { ThemeProvider } from "@/components/theme-provider";
 import { Toaster } from "@/components/ui/sonner";
 import { OPEN_WORKOUT_COOKIE } from "@/lib/open-workout-cookie";
+import { claimedUserId } from "@/lib/claimed-user";
 import { StartupSplash } from "@/components/startup-splash";
 import "./globals.css";
 
@@ -55,6 +57,7 @@ export const viewport: Viewport = {
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
   const openWorkoutId = (await cookies()).get(OPEN_WORKOUT_COOKIE)?.value ?? null;
+  const account = await claimedUserId();
 
   return (
     <html lang="en" suppressHydrationWarning className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
@@ -64,6 +67,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
           <TimeZoneCookie />
           <OfflineWorker />
           <SecondPress />
+          <KeptOwner account={account} />
           <StrawberryOrbs />
           <StartupSplash />
           {/* md:pl-20 clears the desktop rail BottomNav draws at that width --

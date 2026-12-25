@@ -41,6 +41,19 @@ export function firstKept(start: KeptKey): KeptKey | null {
   return (keys.filter((key) => key.startsWith(start)).sort()[0] as KeptKey | undefined) ?? null;
 }
 
+const OWNER = "kept-by";
+
+/** A login that ran out leaves everything behind, for the same person only. */
+export function keepOnlyFor(account: string) {
+  try {
+    const owner = localStorage.getItem(OWNER);
+    if (owner === account) return;
+    // Without an owner it was typed before owners were noted, most likely by this person.
+    if (owner !== null) forgetAllKept();
+    localStorage.setItem(OWNER, account);
+  } catch {}
+}
+
 /** The next person to use this phone must not find what was typed. */
 export function forgetAllKept() {
   memory.clear();
