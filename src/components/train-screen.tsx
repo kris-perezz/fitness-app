@@ -42,7 +42,7 @@ import {
   draftedForm,
   draftFor,
   dropDraft,
-  dropWorkoutDraft,
+  dropWorkoutDrafts,
   editBase,
   editForm,
   keepDraft,
@@ -283,13 +283,13 @@ export function TrainScreen({
             onClick={() => {
               // Already finished: Done only leaves, rather than re-finishing it.
               if (workout.ended_at) {
-                // Before the draft goes: staying must not lose a half-typed set.
+                // Before the drafts go: staying must not lose a half-typed set.
                 if (stayWhileOffline()) return;
-                dropWorkoutDraft(workout.id);
+                dropWorkoutDrafts(workout.id);
                 router.replace("/train?browse=1");
               } else {
                 run(() => reach(finishWorkout(workout.id)), () => {
-                  dropWorkoutDraft(workout.id);
+                  dropWorkoutDrafts(workout.id);
                   // The server deletes a session with no lifts rather than keeping it.
                   toast.success(slots.length === 0 ? "Empty session discarded" : "Session finished");
                   router.replace("/train");
@@ -316,7 +316,7 @@ export function TrainScreen({
             }
             confirmLabel={allSets === 0 ? "Discard" : "Delete"}
             onConfirm={() => run(() => reach(discardWorkout(workout.id)), () => {
-              dropWorkoutDraft(workout.id);
+              dropWorkoutDrafts(workout.id);
               router.replace("/train");
             })}
             trigger={
@@ -714,7 +714,7 @@ function SlotSection({
                   }));
                   if (res.error) {
                     toast.error(res.error);
-                    // Again, because another form may have been typed in while this one was saving.
+                    // Again, because the next set may have been typed in this form while this one was saving.
                     keepDraft(place, typed, unit);
                     setAdding(true);
                     return;

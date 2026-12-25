@@ -24,20 +24,26 @@ export const editForm = (slotId: string, setId: string) => `${slotId}:${setId}`;
 export const addBase = (sets: WorkoutSet[]) => String(sets.length);
 export const editBase = (set: WorkoutSet) => JSON.stringify([set.reps, set.load_lb, set.rir, set.set_type]);
 
-function read(workoutId: string): StoredDraft | null {
-  const draft = readKept(keyOf(workoutId)) as StoredDraft | null;
-  return typeof draft?.load === "string" ? draft : null;
+/** At most one per form, the one typed in last at the end. */
+function read(workoutId: string): StoredDraft[] {
+  // An older version of the app kept a single draft here, not a list.
+  const drafts = [readKept(keyOf(workoutId))].flat() as (StoredDraft | null)[];
+  return drafts.filter((draft) => typeof draft?.load === "string") as StoredDraft[];
 }
 
-const forget = (workoutId: string) => forgetKept(keyOf(workoutId));
+function write(workoutId: string, drafts: StoredDraft[]) {
+  if (drafts.length > 0) keep(keyOf(workoutId), drafts);
+  else forgetKept(keyOf(workoutId));
+}
 
 export function keepDraft({ workoutId, form, base }: DraftPlace, typed: TypedSet, unit: DisplayUnit) {
-  keep(keyOf(workoutId), { ...typed, form, base, unit } satisfies StoredDraft);
+  const others = read(workoutId).filter((draft) => draft.form !== form);
+  write(workoutId, [...others, { ...typed, form, base, unit }]);
 }
 
 export function draftFor({ workoutId, form, base }: DraftPlace, unit: DisplayUnit): TypedSet | null {
-  const draft = read(workoutId);
-  if (draft?.form !== form || draft.base !== base) return null;
+  const draft = read(workoutId).find((one) => one.form === form && one.base === base);
+  if (!draft) return null;
   // The unit can be switched on Profile in between, and 100 lb must not come back as 100 kg.
   const converts = draft.unit !== unit && draft.load.trim() !== "" && Number.isFinite(Number(draft.load));
   return converts
@@ -45,24 +51,22 @@ export function draftFor({ workoutId, form, base }: DraftPlace, unit: DisplayUni
     : draft;
 }
 
-/** Only the draft of this very form: by now, another may have been started. */
+/** The base counts too: by now, the next set may have been started in the same form. */
 export function dropDraft({ workoutId, form, base }: DraftPlace) {
-  const draft = read(workoutId);
-  if (draft?.form === form && draft.base === base) forget(workoutId);
+  write(workoutId, read(workoutId).filter((draft) => draft.form !== form || draft.base !== base));
 }
 
-/** The form to open again when a workout is shown. A draft that no longer fits its set is dropped. */
+/** The form to open again when a workout is shown. Drafts that no longer fit their set are dropped. */
 export function draftedForm(workoutId: string, slots: WorkoutSlot[]): string | null {
-  const draft = read(workoutId);
-  if (!draft) return null;
-  const fits = slots.some(
-    (slot) =>
-      (draft.form === addForm(slot.id) && draft.base === addBase(slot.sets)) ||
-      slot.sets.some((set) => draft.form === editForm(slot.id, set.id) && draft.base === editBase(set)),
+  const fitting = read(workoutId).filter((draft) =>
+    slots.some(
+      (slot) =>
+        (draft.form === addForm(slot.id) && draft.base === addBase(slot.sets)) ||
+        slot.sets.some((set) => draft.form === editForm(slot.id, set.id) && draft.base === editBase(set)),
+    ),
   );
-  if (fits) return draft.form;
-  forget(workoutId);
-  return null;
+  write(workoutId, fitting);
+  return fitting.at(-1)?.form ?? null;
 }
 
-export const dropWorkoutDraft = forget;
+export const dropWorkoutDrafts = (workoutId: string) => write(workoutId, []);
