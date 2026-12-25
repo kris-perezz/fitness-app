@@ -1731,6 +1731,15 @@ Protection of main (2026-12-22): Kristian confirmed that GitHub requires a pull 
   - Not covered: strict mode off, strict mode on without adaptive expenditure, 200% text against the real page, themes other than the system's, and Safari.
   - Browser suite green in its two parts (579 and 127, sign-in counted in both), run on this fix; they took 5.6 and 5.3 minutes. `measure --save` changed nothing: 0 lower and 0 new. `npm test` 257 pass, type check and `check:ui` clean, lint 0 errors and 27 warnings, coverage and guard pass.
 
+- CI, read on 2026-12-25: a351cb7 (F-238) is green in `checks`, `measure` and browser parts 1 and 3; part 2 was still running when this run ended.
+
+- F-239, "the numbers above" on Trends, N7 of critic round C-1 (2026-12-25): the note about entries typed in by hand now speaks of "the numbers on this page" (test d53dfb5, fix 83a1e04).
+  - "In the charts", as the critic suggested, was not used: the list of foods beside the note shows sums of the same entries, and with only a few logged days there is no chart.
+  - Red proof in `docs/fix/red/F-239.txt`: both tests failed. `measure` does not count CNT-09, so "2 → 0" is the number of tests that failed.
+  - Pictures in `docs/fix/shots/F-239/`; both after the fix were looked at.
+  - Not covered: the test reads only this note, not the other words on Trends or on other screens.
+  - Browser suite green in its two parts (581 and 127, sign-in counted in both), run on this fix; they took 5.6 and 5.3 minutes. `measure --save` changed nothing: 0 lower and 0 new. `npm test` 257 pass, type check and `check:ui` clean, lint 0 errors and 27 warnings, coverage and guard pass.
+
 ## Gate lines
 
 GATE 0: AWAITING KRISTIAN 2026-12-22 Not every suite is green: four browser tests fail on two real app faults (question 5), and on GitHub a fifth failed by 0.1 ms (question 7). Everything else passed: coverage 825/825 mapped; baseline committed and matched on this PC and on GitHub; both scratch commits refused and reverted (docs/fix/red/gate0-guard.txt); guard, unit tests, lint, types and check:ui green on this PC and in CI run 51154902763 on 393cf8d. Kristian must confirm: (1) the backlog grouping, question 3; (2) how the four known failures count, question 5; (3) how to treat the frame-time test, question 7; (4) in GitHub settings, that main requires a pull request and blocks force pushes and deletion, leaving `ci` not required until it is green.
@@ -1769,11 +1778,11 @@ Run `node scripts/fix/coverage.mjs`. Stage the files, then run `node scripts/fix
 Gates 0, L, A and B have passed. Phase C is next. What Kristian decided for Gate A is in question 13, and the terms for Gate C are in question 16.
 
 1. **First, check CI on the newest pushed commit; steps below.** If a test is red there, repair that before any new row (section 8 of the plan).
-   - 37c4f9a (F-236) is fully green, `ci` included. So are 34de788 (F-237) and 872b2bc (F-241). Still to be read: the push with F-238. Older ones that were red: 07a324a (F-041) and 1dce9e2 (F-042) are red on tests at 200% text that F-227 has repaired since. 734c497 and fab6440 are red only because the browser job ran into its 30 minutes; 5f137a6 split it into three jobs, about 12 minutes each. If one part comes near 30 minutes, add a part; do not raise the limit. 66d3af2 and e033e15 are red only because the database could not start there; see the run log. The next free row id is F-242.
+   - 37c4f9a (F-236) is fully green, `ci` included. So are 34de788 (F-237) and 872b2bc (F-241). Still to be read: browser part 2 of a351cb7 (F-238), whose other jobs are green, and the push with F-239. Older ones that were red: 07a324a (F-041) and 1dce9e2 (F-042) are red on tests at 200% text that F-227 has repaired since. 734c497 and fab6440 are red only because the browser job ran into its 30 minutes; 5f137a6 split it into three jobs, about 12 minutes each. If one part comes near 30 minutes, add a part; do not raise the limit. 66d3af2 and e033e15 are red only because the database could not start there; see the run log. The next free row id is F-242.
 2. **Then phase C, one row per run, in the order of `backlog.md`** (section 7 of the plan).
    - The first 21 rows, F-033 to F-049, F-171, F-172, F-198 and F-227, are all `fixed`. Critic round 1 added F-232 to F-239, the run for F-234 added F-240, and the run for F-237 added F-241.
    - Done: critic round 1, in `docs/fix/critic/C-1.md`.
-   - **Start here: the grader for round 1, N1 to N8.** One cause per run, test first, in the order below. Section C of the report has the proof, section F what to do and what to watch.
+   - Done: the grader for round 1, N1 to N8. Section C of the report has the proof, section F what to do and what to watch.
      - All eight have a row since 2026-12-24. When a row gets its tests, fill in its `test` column in `backlog.md` by hand.
      1. Done: N1, an emptied goal on Profile (F-232).
      2. Done: N3, the offline bar over the focused control (F-233). For F-069 (phase D), the same fault at the bottom bar, `coveredFocus` in `e2e/press.ts` already returns `below`.
@@ -1784,8 +1793,8 @@ Gates 0, L, A and B have passed. Phase C is next. What Kristian decided for Gate
      6. Done: N5, a refused day beside a day that is fine (F-237).
         Done: the day of an entry that moved it at the first digit (F-241).
      7. Done: N8, Profile that jumped down when it had loaded (F-238). F-067 (phase D) is the same fault on recipe, workout and exercise; the F-238 test in `e2e/desktop.spec.ts` compares a loading screen with its real page and can serve as its model.
-     8. **Next: N7 (F-239)**, "the numbers above" on Trends. The sentence is in `src/components/trends-screen.tsx`, in the note about entries typed in by hand: "how hard to lean on the numbers above". From 1024 px the two charts stand beside that note, not above it. Use words that are right in both layouts, such as "the numbers in the charts". The test opens Trends at 1440 and 390 px and checks that the note names no place (above, below, beside). `e2e/desktop.spec.ts` finds that card by "typed in by hand", so keep those words, and look for other tests that quote the sentence before changing it.
-   - After that comes critic round 2, in `docs/fix/critic/C-2.md`. Try there whether a double click on a food can add it at once (entry of F-236 in the run log). It is done as round 1 was: put the old `src/` back with `git restore --source=<hash> -- src` for the red proofs, undo it with `git restore -- src`, and measure with `e2e/zz-critic.spec.ts`, which only this PC has. It judges what changed after 8525ae5, and phase C as a whole again.
+     8. Done: N7, "the numbers above" on Trends (F-239).
+   - **Start here: critic round 2, in `docs/fix/critic/C-2.md`.** It judges only and fixes nothing (section 6 of the plan): are the red proofs real (run five of them again), was no test weakened, do the pictures match the claims, are the fixes in the shared place. It names at least 5 missed problems with proof, or says none were found. The rows new since round 1 are F-232 to F-241; the "For a critic" and "Not covered" lines of their run log entries say where to look. The problems it finds get rows from F-242 on, in `scripts/fix/causes.mjs` with the source `critic C-2`, phase C, followed by `node scripts/fix/backlog.mjs`. The run after it is the grader. Try there whether a double click on a food can add it at once (entry of F-236 in the run log). It is done as round 1 was: put the old `src/` back with `git restore --source=<hash> -- src` for the red proofs, undo it with `git restore -- src`, and measure with `e2e/zz-critic.spec.ts`, which only this PC has. It judges what changed after 8525ae5, and phase C as a whole again.
    - For reference, how the desktop screens of F-046 are built and tested:
      - For a screen with two columns, add it to `SPLITS` in `e2e/desktop.spec.ts`, with the blocks of the left and the right column in reading order. That gives it the tests at 1440, 1024, 768 and 390 px. Its loading screen goes in the list at the end of that file, or gets a test of its own as log has when the narrow column is on the left.
      - In the screen, use `PAGE_SPLIT_STACKED` and wrap a column of several cards in `COLUMN`, as `src/components/trends-screen.tsx` does. Add `NARROW_FIRST` when the short block comes first in the page, as `src/components/log-screen.tsx` does. An empty state needs `lg:col-span-2`. The tests expect a `header` 8 px above the cards.
@@ -1877,10 +1886,10 @@ Only `measure --save` writes `docs/fix/baseline.json`; never edit it by hand. Te
 
 ```
 Phase: C (gates 0, L, A and B passed)
-Rows: 98 fixed / 0 red / 142 open / 1 wontfix (of 241), grouping approved and frozen
-This run: F-238 fixed (Profile no longer jumps down when it has loaded, 4 → 0)
+Rows: 99 fixed / 0 red / 141 open / 1 wontfix (of 241), grouping approved and frozen
+This run: F-239 fixed (the note on Trends no longer speaks of numbers "above", 2 → 0)
 Baseline: unchanged; no count went up
-CI: green on 872b2bc; it has not run on 787cdf5 yet
-Next: read CI on the newest pushed commit, then F-239 ("the numbers above" on Trends)
+CI: fully green on 872b2bc; on a351cb7 all green so far, with browser part 2 still running; it has not run on 83a1e04 yet
+Next: read CI on the newest pushed commit, then critic round 2 of phase C (docs/fix/critic/C-2.md)
 Blocked: none (questions 17 and 18 are open and do not block)
 ```
