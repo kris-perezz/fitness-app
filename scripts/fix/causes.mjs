@@ -124,6 +124,12 @@ export const CAUSES = [
   { id: "F-249", phase: "C", source: "critic C-2", sev: "S3", title: "Save on a set shows no progress and can be pressed again while it runs", rules: "INT-03 INT-07", screens: "workout" },
   { id: "F-250", phase: "C", source: "critic C-2", sev: "S4", title: "At 200% text on a narrow phone, a pop-up message covers part of the offline bar", rules: "A11Y-06", screens: "log foods recipes recipe goals progress trends train workout" },
   { id: "F-251", phase: "C", source: "run F-240", sev: "S2", title: "Offline, pressing a finished workout on Train throws Train away", rules: "INT-05 RES-02", screens: "train" },
+  { id: "F-252", phase: "C", source: "critic C-3", sev: "S2", title: "On a slow connection, a set is lost when the one before it cannot be saved", rules: "GYM-06 RES-04", screens: "workout" },
+  { id: "F-253", phase: "C", source: "critic C-3", sev: "S2", title: "In Describe, the phone's Back leaves the screen and drops what was typed", rules: "RES-04", screens: "addsheet" },
+  { id: "F-254", phase: "C", source: "critic C-3", sev: "S3", title: "What was typed in a sheet is lost without a word when it closes by accident or a new day starts", rules: "RES-04", screens: "foods addsheet" },
+  { id: "F-255", phase: "C", source: "critic C-3", sev: "S3", title: "The second press of a double click lands on the page behind a sheet that has just closed", rules: "INT-07", screens: "log workout addsheet entrydrawer exercisepicker" },
+  { id: "F-256", phase: "C", source: "critic C-3", sev: "S3", title: "A set without load or reps switches Add set off and does not say why", rules: "FRM-04", screens: "workout" },
+  { id: "F-257", phase: "C", source: "critic C-3", sev: "S4", title: "Edits that came back on Profile or a recipe can be discarded for a few seconds only", rules: "RES-04", screens: "goals recipe" },
 
   // Phase D: usability
   { id: "F-050", phase: "D", title: "The current theme is marked only by a slightly bolder word", fail: { "USA-01": "thememenu", "SHP-08": "thememenu", "TYP-05": "thememenu" } },

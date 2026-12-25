@@ -107,6 +107,9 @@ Phase: C (offline, form validation, tap targets, desktop layout). Phases 0, L, A
    - Answered by Kristian (2026-12-25): "Match". Offline, a finished workout pressed on Train leaves Train open and shows "No connection. Try again.", like every other link.
    - For the next run that starts a new row: add a phase C row for this with the next free number, and put this in its `approved` column: `kristian: Match, a finished workout pressed offline leaves Train open like the other links, so the F-034 test expects the message in place of the error page (2026-12-25)`. The approval covers only that one expectation of the F-034 test. The error page itself stays for a page that is opened or reloaded offline, and so do its other tests.
 
+19. (Not blocking) Should Finish session ask first when a set is half typed? Today the half-typed set is dropped without a word, and so it is with Done on a finished workout. A test from F-035 asks for this of Finish session, so changing it needs your approval. Critic round 3 of phase C measured it for Done.
+   - Suggestion: yes, one question, "Finish without the set you typed?", only when something is half typed. Until you answer, it stays as it is.
+
 Protection of main (2026-12-22): Kristian confirmed that GitHub requires a pull request and blocks force pushes and deletion. `ci` stays not required until it is green.
 
 ## Run log
@@ -1880,6 +1883,15 @@ Protection of main (2026-12-22): Kristian confirmed that GitHub requires a pull 
   - Not covered: a message that comes up over an open sheet, several messages at once, a screen narrower than 320 px, a real phone, a screen reader and Safari.
   - Browser suite green in its two parts (669 and 134, sign-in counted in both), run on this fix; they took 6.6 and 6.1 minutes. `measure --save` changed nothing: 0 lower and 0 new. `npm test` 260 pass, type check and `check:ui` clean, lint 0 errors and 27 warnings, coverage and guard pass.
 
+- Critic round 3 of phase C (2026-12-25), in `docs/fix/critic/C-3.md`. Nothing was fixed.
+  - The red proofs are real: with `src/` put back to 76c76b5, 76 of the 96 tests for F-242 to F-251 failed, from all ten rows. The 20 that passed are guards. No test was weakened, and the baseline did not change.
+  - Six problems were missed, R1 to R6, now rows F-252 to F-257. The worst: when two sets are sent on a slow connection and both fail, both are gone. R6 comes from our own fix F-246; R1 is what F-247 left open, and R4 what F-245 left open.
+  - A seventh point is question 19, because the F-035 test asks for the behaviour.
+  - Checked and not a fault: Add set pressed twice, really saved, stores one set.
+  - `src/` and the tests did not change, so the suites were not run again. The test account was seeded again after the measurements, because some of them saved for real. Coverage and guard pass.
+
+- CI, read on 2026-12-25: on b2400af (F-250) `checks` and `measure` are green; the three browser parts were still running when this run ended, so read it again.
+
 ## Gate lines
 
 GATE 0: AWAITING KRISTIAN 2026-12-22 Not every suite is green: four browser tests fail on two real app faults (question 5), and on GitHub a fifth failed by 0.1 ms (question 7). Everything else passed: coverage 825/825 mapped; baseline committed and matched on this PC and on GitHub; both scratch commits refused and reverted (docs/fix/red/gate0-guard.txt); guard, unit tests, lint, types and check:ui green on this PC and in CI run 51154902763 on 393cf8d. Kristian must confirm: (1) the backlog grouping, question 3; (2) how the four known failures count, question 5; (3) how to treat the frame-time test, question 7; (4) in GitHub settings, that main requires a pull request and blocks force pushes and deletion, leaving `ci` not required until it is green.
@@ -1918,8 +1930,8 @@ Run `node scripts/fix/coverage.mjs`. Stage the files, then run `node scripts/fix
 Gates 0, L, A and B have passed. Phase C is next. What Kristian decided for Gate A is in question 13, and the terms for Gate C are in question 16.
 
 1. **First, check CI on the newest pushed commit; steps below.** If a test is red there, repair that before any new row (section 8 of the plan).
-   - Read the push with F-250 (038620b and the docs commit after it); it had not run at the end of that run.
-   - 7c7a5a3 (F-249), 3c95cb6 (F-248), 2d24ece (F-247), 9ce6128 (F-246), fb160d7 (F-245), 6078060 (F-244), 13f4dad (F-251), c461fe1 (F-243), 2655391 (F-242), afb6db5 (critic round 2) and 76c76b5 (F-239) are fully green, `ci` included, and so are 37c4f9a, 34de788, 872b2bc and a351cb7 before them. Older ones that were red: 07a324a (F-041) and 1dce9e2 (F-042) are red on tests at 200% text that F-227 has repaired since. 734c497 and fab6440 are red only because the browser job ran into its 30 minutes; 5f137a6 split it into three jobs, about 12 minutes each. If one part comes near 30 minutes, add a part; do not raise the limit. 66d3af2 and e033e15 are red only because the database could not start there; see the run log. The next free row id is F-252.
+   - Read b2400af (F-250) again: `checks` and `measure` are green, the browser parts were still running. The commit of critic round 3 after it changes only documents and `scripts/fix/causes.mjs`.
+   - 7c7a5a3 (F-249), 3c95cb6 (F-248), 2d24ece (F-247), 9ce6128 (F-246), fb160d7 (F-245), 6078060 (F-244), 13f4dad (F-251), c461fe1 (F-243), 2655391 (F-242), afb6db5 (critic round 2) and 76c76b5 (F-239) are fully green, `ci` included, and so are 37c4f9a, 34de788, 872b2bc and a351cb7 before them. Older ones that were red: 07a324a (F-041) and 1dce9e2 (F-042) are red on tests at 200% text that F-227 has repaired since. 734c497 and fab6440 are red only because the browser job ran into its 30 minutes; 5f137a6 split it into three jobs, about 12 minutes each. If one part comes near 30 minutes, add a part; do not raise the limit. 66d3af2 and e033e15 are red only because the database could not start there; see the run log. The next free row id is F-258.
 2. **Then phase C, one row per run, in the order of `backlog.md`** (section 7 of the plan).
    - The first 21 rows, F-033 to F-049, F-171, F-172, F-198 and F-227, are all `fixed`. Critic round 1 added F-232 to F-239, the run for F-234 added F-240, and the run for F-237 added F-241.
    - Done: critic round 1, in `docs/fix/critic/C-1.md`.
@@ -1935,7 +1947,7 @@ Gates 0, L, A and B have passed. Phase C is next. What Kristian decided for Gate
      7. Done: N8, Profile that jumped down when it had loaded (F-238). F-067 (phase D) is the same fault on recipe, workout and exercise; the F-238 test in `e2e/desktop.spec.ts` compares a loading screen with its real page and can serve as its model.
      8. Done: N7, "the numbers above" on Trends (F-239).
    - Done: critic round 2, in `docs/fix/critic/C-2.md`. It found nine problems, P1 to P9, and all have a row.
-   - Done: the grader for round 2, P1 to P9. No phase C row is open. Section C of the report has the proof, section F what to do and what to watch. When a row gets its tests, fill in its `test` column in `backlog.md` by hand.
+   - Done: the grader for round 2, P1 to P9. Section C of the report has the proof, section F what to do and what to watch. When a row gets its tests, fill in its `test` column in `backlog.md` by hand.
      1. Done: P1, "2,200" that becomes 2 (F-242). A new number field needs `inputMode="decimal"` on `Input`, and its `onChange` must read `e.target.value`, never `e.currentTarget.value`, which holds the text as typed.
      2. Done: P2, the app thrown away offline on a new day (F-243). `nextDay` and `look` in `e2e/offline.spec.ts` move a page's clock on and send the app to the back or the front.
         Done: the answer to question 18, a finished workout pressed on Train while offline (F-251).
@@ -1946,7 +1958,15 @@ Gates 0, L, A and B have passed. Phase C is next. What Kristian decided for Gate
      7. Done: P7, the advice about the yield while typing (F-248). For other advice that depends on a number being typed, use `useRested` (`src/components/checked-input.tsx`). To change what the server sends for a page in a test, block the service worker (`test.use({ serviceWorkers: "block" })`), or the page is loaded past `page.route`.
      8. Done: P8, Save on a set pressed twice (F-249). To hold back a save in a test, use `holdSaves` in `e2e/set-form.spec.ts`, and count the requests only after the answer: Next sends a second action once the first is done.
      9. Done: P9, a message over the offline bar at 200% text (F-250). For anything else that has to stay clear of the bar, use the CSS variable `--offline-bar`, its height in px; it is set only while the bar shows, so give it a fallback. In a test, keep the pointer on a message (`hover`), or it closes after a few seconds.
-   - **Start here: critic round 3, in `docs/fix/critic/C-3.md`**; there are four rounds at most. Read `docs/fix/critic/C-2.md` for the form of the report, and the "For a critic" and "Not covered" lines of the run log from F-242 to F-251, which say where to look. It judges only and fixes nothing (section 6 of the plan), names at least 5 missed problems with proof or says none were found, and gives them rows in `scripts/fix/causes.mjs` with the source `critic C-3`, followed by `node scripts/fix/backlog.mjs`. It is done as round 2 was: put the old `src/` back with `git restore --source=76c76b5 -- src` for the red proofs, undo it with `git restore -- src`, and measure with `e2e/zz-critic.spec.ts`, which only this PC has. It judges what changed after 76c76b5, and phase C as a whole again.
+   - Done: critic round 3, in `docs/fix/critic/C-3.md`. It found six problems, R1 to R6, and all have a row.
+   - **Start here: the grader for round 3, R1 to R6, one per run in this order.** Section C of the report has the proof, section F what to do and what to watch. When a row gets its tests, fill in its `test` column in `backlog.md` by hand.
+     1. **Next: R1, a set lost on a slow connection when the one before it cannot be saved (F-252).** `keepDraft` in `src/lib/set-draft.ts` keeps one draft per form, and every new set of an exercise uses the same form. Test it in `e2e/set-form.spec.ts` with `holdSaves`, in both ways the report describes: the next set only typed, and the next set sent too. After the failure, and after a reload, both sets must still be there with what was typed. The F-035 and F-247 tests must pass unchanged.
+     2. R2, the phone's Back in Describe (F-253).
+     3. R3, what was typed in a sheet that closes by accident (F-254).
+     4. R4, the second press behind a sheet that has just closed (F-255).
+     5. R5, a set without load or reps (F-256).
+     6. R6, no way to discard edits that came back (F-257).
+   - After that: critic round 4, the last one, in `docs/fix/critic/C-4.md`. Read `C-3.md` for the form of the report, and the "For a critic" and "Not covered" lines of the run log from F-252 on, which say where to look. It judges only and fixes nothing (section 6 of the plan), names at least 5 missed problems with proof or says none were found, and gives them rows in `scripts/fix/causes.mjs` with the source `critic C-4`, followed by `node scripts/fix/backlog.mjs`. It is done as round 3 was: put the old `src/` back with `git restore --source=b2400af -- src` for the red proofs, undo it with `git restore -- src`, and measure with `e2e/zz-critic.spec.ts`, which only this PC has. The list of failed tests is cut off in the output of a run; count the folders with an `error-context.md` in `test-results/` instead. A save that is refused at once opens the set form again before a second press; hold it back or let it through.
    - For reference, how the desktop screens of F-046 are built and tested:
      - For a screen with two columns, add it to `SPLITS` in `e2e/desktop.spec.ts`, with the blocks of the left and the right column in reading order. That gives it the tests at 1440, 1024, 768 and 390 px. Its loading screen goes in the list at the end of that file, or gets a test of its own as log has when the narrow column is on the left.
      - In the screen, use `PAGE_SPLIT_STACKED` and wrap a column of several cards in `COLUMN`, as `src/components/trends-screen.tsx` does. Add `NARROW_FIRST` when the short block comes first in the page, as `src/components/log-screen.tsx` does. An empty state needs `lg:col-span-2`. The tests expect a `header` 8 px above the cards.
@@ -2038,10 +2058,10 @@ Only `measure --save` writes `docs/fix/baseline.json`; never edit it by hand. Te
 
 ```
 Phase: C (gates 0, L, A and B passed)
-Rows: 109 fixed / 0 red / 141 open / 1 wontfix (of 251), grouping approved and frozen; no phase C row is open
-This run: F-250 fixed (5 failing tests → 0)
-Baseline: measured again, unchanged; no count went up
-CI: green on 7c7a5a3 (F-249); has not run on F-250 yet
-Next: read CI on the newest pushed commit, then critic round 3 of phase C
-Blocked: none
+Rows: 109 fixed / 0 red / 147 open / 1 wontfix (of 257), grouping approved and frozen; six phase C rows are open
+This run: critic round 3 of phase C, six missed problems (F-252 to F-257); nothing fixed
+Baseline: not measured again, because the app did not change
+CI: green on 7c7a5a3 (F-249); on b2400af (F-250) checks and measure are green, the browser parts were still running
+Next: read CI on b2400af, then F-252, a set lost on a slow connection
+Blocked: none (question 19 is not blocking)
 ```
