@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
  */
 export function PageSkeleton({
   back = true,
+  title = false,
   button = false,
   split = false,
   lead,
@@ -20,6 +21,8 @@ export function PageSkeleton({
 }: {
   /** A back chevron and title, as on every stacked screen. */
   back?: boolean;
+  /** A title with a small line under it, as on a tab screen that has no main button. */
+  title?: boolean;
   /** The full-width primary button the tab screens open with. */
   button?: boolean;
   split?: boolean;
@@ -53,6 +56,16 @@ export function PageSkeleton({
           <Skeleton className="h-4 w-24" />
         </header>
       )}
+      {title && (
+        <header className="pt-1">
+          <div className="flex h-6 items-center">
+            <Skeleton className="h-4 w-16" />
+          </div>
+          <div className="flex h-4 items-center">
+            <Skeleton className="h-3 w-36" />
+          </div>
+        </header>
+      )}
       {button && (
         <div className="pt-1 lg:col-span-2">
           <Skeleton className="h-12 w-full rounded-lg" />
@@ -62,11 +75,7 @@ export function PageSkeleton({
       {blocks.map((height, i) => (
         <Skeleton key={i} className={cn("w-full rounded-xl", height)} />
       ))}
-      {aside && (
-        <Skeleton
-          className={cn("w-full rounded-xl lg:col-start-2 lg:row-span-3", back ? "lg:row-start-2" : "lg:row-start-1", aside)}
-        />
-      )}
+      {aside && <Skeleton className={cn("w-full rounded-xl lg:col-start-2 lg:row-span-3 lg:row-start-2", aside)} />}
     </main>
   );
 }
