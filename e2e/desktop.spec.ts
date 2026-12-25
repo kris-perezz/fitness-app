@@ -809,6 +809,18 @@ for (const width of [1440, 1024, 768, 390]) {
   });
 }
 
+for (const width of [1440, 390]) {
+  test(`F-239 the note about typed entries on trends names no place at ${width} px`, async ({ page }) => {
+    await openScreen(page, "trends", width);
+    const note = SPLITS.trends.aside(page)[1];
+    await note.scrollIntoViewIfNeeded();
+    await shot(page, `trends-${width}`);
+    // The charts stand above the note on a phone and beside it on a desktop.
+    await expect(note).toContainText("lean on the numbers");
+    await expect(note).not.toContainText(/\b(above|below|under|beside|left|right)\b/i);
+  });
+}
+
 test.describe("loading screens", () => {
   // Without scripts the page stays on the loading screen the server sends first.
   test.use({ javaScriptEnabled: false });

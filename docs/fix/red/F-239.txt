@@ -1,0 +1,17 @@
+F-239 red proof, 2026-12-25, run on the app code of a351cb7. The output is shortened.
+
+> node scripts/fix/shots.mjs F-239 before desktop -g F-239
+
+  ok  [setup] sign in and set targets (1.4s)
+  x   F-239 the note about typed entries on trends names no place at 1440 px (12.4s)
+  x   F-239 the note about typed entries on trends names no place at 390 px (12.5s)
+
+  1) at 1440 px, and 2) at 390 px with the same message
+
+    Error: expect(locator).not.toContainText(expected) failed
+    Locator: locator('[data-slot=card]').filter({ hasText: 'typed in by hand' })
+    Expected pattern: not /\b(above|below|under|beside|left|right)\b/i
+    Received string: "1% of the 241 entries in the last 30 days were typed in by hand.Typed in by hand means no food from the catalog is behind it. It says how hard to lean on the numbers above, not that anything is wrong with them."
+
+  2 failed
+  1 passed (37.4s)
