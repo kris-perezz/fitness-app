@@ -560,6 +560,7 @@ function EntryDetail({
   // Typing "15" passes through the 1st, so a typed day only counts after a pause.
   const waitingDay = heldDay !== null && canMoveTo(heldDay) && heldDay !== entry?.log_date ? heldDay : null;
   const keyDown = useRef(false);
+  const pressingSave = useRef(false);
   const typed = Number(amount);
   // What the row would become. Scaling the entry rather than re-reading the
   // catalog is what keeps a one-off, an estimate and a corrected food all
@@ -588,6 +589,8 @@ function EntryDetail({
 
   function save() {
     if (!entry || factor === null || fault || saving) return;
+    const day = waitingDay;
+    setHeldDay(null);
     startSave(async () => {
       const res = await reach(updateEntryQty(entry.id, typed));
       if (res.error || !res.entry) {
@@ -595,22 +598,28 @@ function EntryDetail({
         return;
       }
       onUpdated(res.entry);
-      onClose();
+      if (day === null || (await sendDay(entry.id, day))) onClose();
     });
+  }
+
+  async function sendDay(id: string, date: string) {
+    const res = await reach(moveEntry(id, { date }));
+    if (res.error || !res.entry) {
+      toast.error(res.error ?? "Couldn't move that.");
+      return false;
+    }
+    onUpdated(res.entry);
+    toast.success(`Moved to ${shortDate(date)}`);
+    return true;
   }
 
   function moveTo(date: string) {
     if (!entry) return;
+    // Nobody has pressed Save yet, so a changed amount is neither sent along nor thrown away.
+    const amountWaits = amount !== null && amount !== String(entry.qty);
     setHeldDay(null);
     startSave(async () => {
-      const res = await reach(moveEntry(entry.id, { date }));
-      if (res.error || !res.entry) {
-        toast.error(res.error ?? "Couldn't move that.");
-        return;
-      }
-      onUpdated(res.entry);
-      toast.success(`Moved to ${shortDate(date)}`);
-      onClose();
+      if ((await sendDay(entry.id, date)) && !amountWaits) onClose();
     });
   }
 
@@ -725,7 +734,11 @@ function EntryDetail({
                   value={heldDay ?? entry.log_date}
                   min={FIRST_DAY}
                   max={todayDate()}
-                  disabled={pending}
+                  // Not disabled, which would drop the focus of someone still in the sheet.
+                  readOnly={pending}
+                  onFocus={() => {
+                    pressingSave.current = false;
+                  }}
                   onKeyDown={(e) => {
                     keyDown.current = true;
                     if (e.key === "Enter" && waitingDay !== null) moveTo(waitingDay);
@@ -744,6 +757,8 @@ function EntryDetail({
                   onBlur={() => {
                     // A key let go somewhere else would make the next chosen day look typed.
                     keyDown.current = false;
+                    // Moving now would switch Save off under the finger; Save sends the day itself.
+                    if (pressingSave.current) return;
                     if (waitingDay !== null) moveTo(waitingDay);
                     else if (!dayFault) setHeldDay(null);
                   }}
@@ -802,6 +817,9 @@ function EntryDetail({
                   <Button
                     className={cn(SHEET_BUTTON, "flex-1")}
                     disabled={pending || factor === null || fault !== null}
+                    onPointerDown={() => {
+                      pressingSave.current = true;
+                    }}
                     onClick={save}
                   >
                     {saving ? "Saving" : "Save"}
