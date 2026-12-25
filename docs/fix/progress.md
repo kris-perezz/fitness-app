@@ -100,9 +100,12 @@ Phase: C (offline, form validation, tap targets, desktop layout). Phases 0, L, A
 
 17. (Not blocking) Should a half-typed set survive a sign-out that fails? Today it is deleted as soon as Sign out is pressed, before the server answers. A test from F-035 asks for exactly that, so that the next person on the phone never finds it, and changing the test needs your approval. The cost is that a sign-out without a connection loses the set.
    - Suggestion: leave it as it is. Deleting the account does wait for the answer since F-172.
+   - Answered by Kristian (2026-12-25): "Leave". The behaviour and the F-035 test stay as they are; this question is closed.
 
 18. (Not blocking) Should a finished workout pressed on Train while offline also leave Train open, with a message? The tabs do so since F-234, and all other links since F-240. A test from F-034 asks for the page "Couldn't load this page" instead, and changing that test needs your approval.
    - Suggestion: yes, so that every link behaves the same offline. Until you answer, that one link stays as it is.
+   - Answered by Kristian (2026-12-25): "Match". Offline, a finished workout pressed on Train leaves Train open and shows "No connection. Try again.", like every other link.
+   - For the next run that starts a new row: add a phase C row for this with the next free number, and put this in its `approved` column: `kristian: Match, a finished workout pressed offline leaves Train open like the other links, so the F-034 test expects the message in place of the error page (2026-12-25)`. The approval covers only that one expectation of the F-034 test. The error page itself stays for a page that is opened or reloaded offline, and so do its other tests.
 
 Protection of main (2026-12-22): Kristian confirmed that GitHub requires a pull request and blocks force pushes and deletion. `ci` stays not required until it is green.
 
@@ -1761,6 +1764,19 @@ Protection of main (2026-12-22): Kristian confirmed that GitHub requires a pull 
   - Not covered: fields for whole numbers (reps, reps in reserve, the grams of an estimate), which do not use this rule, so a comma there is refused as before; the load of a set and the amount of an ingredient in a recipe, which use the same `Input` but have no test of their own for this; a value that is really saved; a real phone's keypad, a screen reader and Safari.
   - Browser suite green in its two parts (600 and 127, sign-in counted in both), run on this fix; they took 5.8 and 5.3 minutes. `measure --save` changed nothing: 0 lower and 0 new. `npm test` 260 pass, type check and `check:ui` clean, lint 0 errors and 27 warnings, coverage and guard pass.
 
+- CI, read on 2026-12-25: 2655391 (F-242) is fully green, `ci` included. Its browser parts took 12 to 15 minutes of the 30 they may take.
+
+- F-243, the app thrown away offline on a new day, P2 of critic round C-2 (2026-12-25): without a connection the open screen now stays, with what was typed in it, and the app starts the new day when the connection is back (test 5c9833f, fix c56ecb6).
+  - The change is in `src/components/time-zone-cookie.tsx`, the one place that reloads for a new day. It now checks `navigator.onLine` and also listens for `online`. When the connection returns while the app is in the background, it waits until the app is looked at.
+  - What a save would be filed under: offline nothing can be saved, and the reload comes as soon as the browser says it is online. This was reasoned from the code; no test presses a save at that moment.
+  - Red proof in `docs/fix/red/F-243.txt`: four tests failed, for Food, Profile, Progress and a workout. The other two are guards that passed before the fix. `measure` does not count INT-05 or RES-02, so "4 → 0" is the number of tests that failed.
+  - Pictures in `docs/fix/shots/F-243/`; one before and two after the fix were looked at.
+  - For a critic: the reload when the connection returns drops what was typed on Profile or in a sheet, and it can come while someone is typing. A half-typed set is kept (F-035). F-246 may repair it for Profile and recipes. An app left open past 04:00 without ever leaving the screen now also reloads when a lost connection returns; before, it did not.
+  - Not covered: a phone that says it is online before its network works, where the reload can still end on "Couldn't load this page"; Foods, recipes, Trends and Train, which use the same code; the new day itself after the reload, because the test server stays on the first day; a real phone and Safari.
+  - Browser suite green in its two parts (606 and 127, sign-in counted in both), run on this fix; they took 5.8 and 5.1 minutes. `measure --save` changed nothing: 0 lower and 0 new. `npm test` 260 pass, type check and `check:ui` clean, lint 0 errors and 27 warnings, coverage and guard pass.
+
+- Questions 17 and 18 (2026-12-25): the answers were added to this file by someone else while this run was going, and are committed as they were found. This run did not write them and did not act on them.
+
 ## Gate lines
 
 GATE 0: AWAITING KRISTIAN 2026-12-22 Not every suite is green: four browser tests fail on two real app faults (question 5), and on GitHub a fifth failed by 0.1 ms (question 7). Everything else passed: coverage 825/825 mapped; baseline committed and matched on this PC and on GitHub; both scratch commits refused and reverted (docs/fix/red/gate0-guard.txt); guard, unit tests, lint, types and check:ui green on this PC and in CI run 51154902763 on 393cf8d. Kristian must confirm: (1) the backlog grouping, question 3; (2) how the four known failures count, question 5; (3) how to treat the frame-time test, question 7; (4) in GitHub settings, that main requires a pull request and blocks force pushes and deletion, leaving `ci` not required until it is green.
@@ -1799,7 +1815,7 @@ Run `node scripts/fix/coverage.mjs`. Stage the files, then run `node scripts/fix
 Gates 0, L, A and B have passed. Phase C is next. What Kristian decided for Gate A is in question 13, and the terms for Gate C are in question 16.
 
 1. **First, check CI on the newest pushed commit; steps below.** If a test is red there, repair that before any new row (section 8 of the plan).
-   - afb6db5 (critic round 2) and 76c76b5 (F-239) are fully green, `ci` included, and so are 37c4f9a, 34de788, 872b2bc and a351cb7 before them. Still to be read: the push with F-242. Older ones that were red: 07a324a (F-041) and 1dce9e2 (F-042) are red on tests at 200% text that F-227 has repaired since. 734c497 and fab6440 are red only because the browser job ran into its 30 minutes; 5f137a6 split it into three jobs, about 12 minutes each. If one part comes near 30 minutes, add a part; do not raise the limit. 66d3af2 and e033e15 are red only because the database could not start there; see the run log. The next free row id is F-251.
+   - 2655391 (F-242), afb6db5 (critic round 2) and 76c76b5 (F-239) are fully green, `ci` included, and so are 37c4f9a, 34de788, 872b2bc and a351cb7 before them. Still to be read: the push with F-243. Older ones that were red: 07a324a (F-041) and 1dce9e2 (F-042) are red on tests at 200% text that F-227 has repaired since. 734c497 and fab6440 are red only because the browser job ran into its 30 minutes; 5f137a6 split it into three jobs, about 12 minutes each. If one part comes near 30 minutes, add a part; do not raise the limit. 66d3af2 and e033e15 are red only because the database could not start there; see the run log. The next free row id is F-251.
 2. **Then phase C, one row per run, in the order of `backlog.md`** (section 7 of the plan).
    - The first 21 rows, F-033 to F-049, F-171, F-172, F-198 and F-227, are all `fixed`. Critic round 1 added F-232 to F-239, the run for F-234 added F-240, and the run for F-237 added F-241.
    - Done: critic round 1, in `docs/fix/critic/C-1.md`.
@@ -1818,8 +1834,12 @@ Gates 0, L, A and B have passed. Phase C is next. What Kristian decided for Gate
    - Done: critic round 2, in `docs/fix/critic/C-2.md`. It found nine problems, P1 to P9, and all have a row.
    - **Start here: the grader for round 2, one cause per run, test first, in the order below.** Section C of the report has the proof, section F what to do and what to watch. When a row gets its tests, fill in its `test` column in `backlog.md` by hand.
      1. Done: P1, "2,200" that becomes 2 (F-242). A new number field needs `inputMode="decimal"` on `Input`, and its `onChange` must read `e.target.value`, never `e.currentTarget.value`, which holds the text as typed.
-     2. **Next: P2, the app thrown away offline on a new day (F-243).** `location.reload()` in `src/components/time-zone-cookie.tsx` does not ask whether there is a connection. Do not reload while offline; do it when the connection is back. The screen then still holds yesterday, so check what a save would be filed under. Read `src/lib/offline.ts` first. For the test: go offline with `context.setOffline(true)`, move the clock on by a day, and bring the app back to the front, on a workout and on Profile; see `e2e/offline.spec.ts` and `e2e/clock.spec.ts`.
-     3. P3, a typed amount lost when the day of an entry changes (F-244).
+     2. Done: P2, the app thrown away offline on a new day (F-243). `nextDay` and `look` in `e2e/offline.spec.ts` move a page's clock on and send the app to the back or the front.
+        **Next: the answer to question 18, a finished workout pressed on Train while offline.** Read that question first; it says which row to add and what its `approved` column must hold.
+        - Add the row in `scripts/fix/causes.mjs` as F-251, phase C, then run `node scripts/fix/backlog.mjs`. The approval text goes into `backlog.md` by hand, and the commit that changes the F-034 test must name the row, or the guard refuses it.
+        - The change itself: `IntentLink` in `src/components/train-home.tsx` gets `ScreenLink`. The F-034 test is in `e2e/offline-page.spec.ts` ("the app's own page", around line 37).
+        - The answer quotes "No connection. Try again.", but also says "like every other link", and the other links say "That page can't load while you're offline." Use the shared message of `ScreenLink`, and tell Kristian so in the run log.
+     3. Then P3, a typed amount lost when the day of an entry changes (F-244). The change is in `EntryDetail` in `src/components/log-screen.tsx`: a change of day must not drop a typed amount, and Save must save the amount. The F-237 and F-241 tests in `e2e/field-errors.spec.ts` must still pass.
      4. P4, the second press of a double click (F-245).
      5. P5, edits on Profile and recipes lost at a tab press (F-246).
      6. P6, a half-typed set lost to another form (F-247).
@@ -1918,10 +1938,10 @@ Only `measure --save` writes `docs/fix/baseline.json`; never edit it by hand. Te
 
 ```
 Phase: C (gates 0, L, A and B passed)
-Rows: 100 fixed / 0 red / 149 open / 1 wontfix (of 250), grouping approved and frozen
-This run: F-242 fixed (20 failing tests → 0)
+Rows: 101 fixed / 0 red / 148 open / 1 wontfix (of 250), grouping approved and frozen
+This run: F-243 fixed (4 failing tests → 0)
 Baseline: measured again, unchanged; no count went up
-CI: fully green on afb6db5; has not run on F-242 yet
-Next: read CI on the newest pushed commit, then F-243, the app thrown away offline on a new day
-Blocked: none (questions 17 and 18 are open and do not block)
+CI: fully green on 2655391; has not run on F-243 yet
+Next: read CI on the newest pushed commit, then the new row for question 18, a finished workout pressed on Train while offline
+Blocked: none (questions 17 and 18 are answered)
 ```
