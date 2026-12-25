@@ -1567,6 +1567,21 @@ Protection of main (2026-12-22): Kristian confirmed that GitHub requires a pull 
   - Not covered: the month, trends, appearance menu and goals hint send nothing when used, apart from older months (F-222); Save as food, creating an exercise, finishing a session, and deleting with Undo were only read; the failures are made up in the browser, not by a broken server; a real phone and Safari.
   - Browser suite green in its two parts (465 and 127, sign-in counted in both), run on the final code. `measure --save` changed nothing: 0 lower, none higher. `npm test` 256 pass, type check and `check:ui` clean, lint 0 errors and 27 warnings, coverage and guard pass.
 
+- CI, read on 2026-12-24: e033e15 (F-172) is red, but no test failed. `checks`, `measure` and two of the three browser parts are green. The third stopped before any test, because the local database could not start: port 54322 was already in use, as on 66d3af2.
+  - Likely cause, not proven: Linux lends ports from 32768 up to outgoing connections, and the ports of the local database (54320 to 54329) lie in that range, so one of the many connections of a job can hold one. `ci.yml` now reserves those ten ports before the database starts. It could not be tried here. If the message comes back, the cause is another one.
+  - The third part has therefore not been seen green with F-172; the next CI run has to show it.
+
+- F-198, small targets in the steps of the food sheets (2026-12-24): Back, "Vitamins and minerals" and the grams field of an estimate answer over at least 44 px (test 0691457, fix 3b1c730).
+  - Two switches of 28 px that no row named belong to the same cause and are repaired too: servings or grams on the amount step, and g or ml when a food is corrected. The row's title now names them.
+  - Back is really 44 px high, in all five steps that use it; on a very low screen it stops growing with the text, like the other buttons of a sheet (`SHEET_BUTTON`). What is below it moved down 8 px.
+  - "Vitamins and minerals" is still drawn 28 px high and has an invisible area around it. The F-226 test asks for exactly 28 px, and changing that needs Kristian's approval.
+  - At 200% text the switch on the amount step already ran past its field. Label and switch now stand below each other when they do not fit.
+  - Red proof in `docs/fix/red/F-198.txt`: six of the ten tests failed. The other four, at 200% text, are guards only.
+  - "7 → 0" is counted by the test: Back, "Vitamins and minerals", the grams field and the four buttons of the two switches. `measure` does not open these steps and changed nothing.
+  - Pictures in `docs/fix/shots/F-198/`; five after the fix and two before were looked at.
+  - Not covered: the scan step (its controls are 44 px high in the code), Back in the recipe's ingredient step (the same component), the estimate step's other faults at 200% text (F-077), widths other than 390 px, themes other than the system's, a real phone and Safari.
+  - Browser suite green in its two parts (475 and 127, sign-in counted in both), run on this fix. `npm test` 256 pass, type check and `check:ui` clean, lint 0 errors and 27 warnings, coverage and guard pass.
+
 ## Gate lines
 
 GATE 0: AWAITING KRISTIAN 2026-12-22 Not every suite is green: four browser tests fail on two real app faults (question 5), and on GitHub a fifth failed by 0.1 ms (question 7). Everything else passed: coverage 825/825 mapped; baseline committed and matched on this PC and on GitHub; both scratch commits refused and reverted (docs/fix/red/gate0-guard.txt); guard, unit tests, lint, types and check:ui green on this PC and in CI run 51154902763 on 393cf8d. Kristian must confirm: (1) the backlog grouping, question 3; (2) how the four known failures count, question 5; (3) how to treat the frame-time test, question 7; (4) in GitHub settings, that main requires a pull request and blocks force pushes and deletion, leaving `ci` not required until it is green.
@@ -1605,15 +1620,15 @@ Run `node scripts/fix/coverage.mjs`. Stage the files, then run `node scripts/fix
 Gates 0, L, A and B have passed. Phase C is next. What Kristian decided for Gate A is in question 13, and the terms for Gate C are in question 16.
 
 1. **First, check CI on the newest pushed commit; steps below.** If a test is red there, repair that before any new row (section 8 of the plan).
-   - The last fully green commit is 351bccc. Older ones that were red: 07a324a (F-041) and 1dce9e2 (F-042) are red on tests at 200% text that F-227 has repaired since. 734c497 and fab6440 are red only because the browser job ran into its 30 minutes; 5f137a6 split it into three jobs, about 12 minutes each. Still to be read: the commits after 351bccc (F-172). If one part comes near 30 minutes, add a part; do not raise the limit. 66d3af2 is red only because the database could not start there; see the run log. The next free row id is F-232.
+   - The last fully green commit is 351bccc. Older ones that were red: 07a324a (F-041) and 1dce9e2 (F-042) are red on tests at 200% text that F-227 has repaired since. 734c497 and fab6440 are red only because the browser job ran into its 30 minutes; 5f137a6 split it into three jobs, about 12 minutes each. Still to be read: the commits after e033e15 (F-198 and the reserved ports). If one part comes near 30 minutes, add a part; do not raise the limit. 66d3af2 and e033e15 are red only because the database could not start there; see the run log. The next free row id is F-232.
 2. **Then phase C, one row per run, in the order of `backlog.md`** (section 7 of the plan).
-   - The 21 rows: F-033 to F-049, F-171, F-172, F-198 and F-227. F-033 to F-046, F-048, F-171, F-172 and F-227 are done. Open, without a test yet, in the order of `backlog.md`: F-198, F-047, F-049.
-   - **Start here: F-198, small targets in the steps of the add sheet (INT-01, S2).** Back and "Vitamins and minerals" are 28 px high and the grams field of an estimate 32; each has to be at least 44 by 44 px.
-     - Back is `src/components/step-back.tsx`, which Create an exercise uses too. "Vitamins and minerals" is in `LabelStep` in `src/components/food-picker.tsx`; F-226 let it wrap at large text, and that has to keep working. The grams field is in the Describe step of `src/components/add-sheet.tsx`; the F-038 entry in the run log says that giving its group a height is enough.
-     - `measure` does not open these steps, so its count will not move. Put the tests in `e2e/targets.spec.ts`, where those of F-038 and F-040 to F-045 are; `tooSmall` in `scripts/fix/measure/targets.mjs` holds the rule.
-     - To reach the steps in a test: `e2e/field-errors.spec.ts` answers `/api/estimate` with a made-up estimate, and `e2e/label.ts` answers a label. Both run without the internet.
-     - Taller controls push the rest of the step down. Check afterwards that the F-219, F-223 and F-226 tests in `large-text.spec.ts` still pass.
-   - After it: F-047: load and reps are about 310 px apart at 1440 px (see the workout entry in the run log), in the table of sets in `src/components/train-screen.tsx`.
+   - The 21 rows: F-033 to F-049, F-171, F-172, F-198 and F-227. F-033 to F-046, F-048, F-171, F-172, F-198 and F-227 are done. Open, without a test yet, in the order of `backlog.md`: F-047, F-049.
+   - **Start here: F-047, load and reps of one set sit far apart on wide screens (VIS-02 and VIS-08, S3).** They are about 310 px apart at 1440 px (see the workout entry in the run log).
+     - The cause, by reading: the table of sets in `src/components/train-screen.tsx` has a fixed layout (`@xs/sets:table-fixed`). #, Reps, RIR and Edit have a width of their own, so Load takes everything that is left.
+     - The columns have to line up from one exercise to the next, and at 390 px nothing may move. A width for Load in a wide card (the table has the container `@container/sets`), with the spare room after RIR or shared out, is one way; it was not tried.
+     - Look up what the two rules ask for in `docs/strict-review/` first, without copying its text into committed files.
+     - Put the tests in `e2e/desktop.spec.ts`, beside those of F-046 for a workout; `openScreen` and `exerciseCards` are there. Look at 1440, 1024 and 768 px, because the one column of 768 px is wide too. The F-017 and F-216 tests in `large-text.spec.ts` guard the same table at large text.
+   - After it: F-049, the picker dialogs on desktop, the last row of phase C before its critic rounds.
    - For reference, how the desktop screens of F-046 are built and tested:
      - For a screen with two columns, add it to `SPLITS` in `e2e/desktop.spec.ts`, with the blocks of the left and the right column in reading order. That gives it the tests at 1440, 1024, 768 and 390 px. Its loading screen goes in the list at the end of that file, or gets a test of its own as log has when the narrow column is on the left.
      - In the screen, use `PAGE_SPLIT_STACKED` and wrap a column of several cards in `COLUMN`, as `src/components/trends-screen.tsx` does. Add `NARROW_FIRST` when the short block comes first in the page, as `src/components/log-screen.tsx` does. An empty state needs `lg:col-span-2`. The tests expect a `header` 8 px above the cards.
@@ -1705,10 +1720,10 @@ Only `measure --save` writes `docs/fix/baseline.json`; never edit it by hand. Te
 
 ```
 Phase: C (gates 0, L, A and B passed)
-Rows: 86 fixed / 0 red / 144 open / 1 wontfix (of 231), grouping approved and frozen
-This run: F-172 fixed (a failed request says what went wrong, and signing out or deleting the account reports the truth); new row F-231
+Rows: 87 fixed / 0 red / 143 open / 1 wontfix (of 231), grouping approved and frozen
+This run: F-198 fixed (Back, the unit switches, the grams field and the vitamins button answer over 44 px); CI reserves the database's ports
 Baseline: unchanged; no count went up
-CI: fully green on 351bccc; not run yet on this run's commits
-Next: read CI on the newest pushed commit, then F-198 (small targets in the steps of the add sheet)
+CI: red on e033e15 because the database could not start in one job, no test failed; not run yet on this run's commits
+Next: read CI on the newest pushed commit, then F-047 (load and reps far apart on wide screens)
 Blocked: none (question 17 is new and does not block)
 ```
