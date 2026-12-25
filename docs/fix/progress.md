@@ -98,6 +98,9 @@ Phase: C (offline, form validation, tap targets, desktop layout). Phases 0, L, A
    - The approval has a condition: write PASS for Gate C only when its rows are `fixed`, the critic rounds are done and every automated check passes. Say in the gate line that the phone checklist has not been done yet, and write that checklist here as a list for Kristian to go through at the end.
    - It covers no other choice. A new colour or size, a looser test, a `wontfix`, a database change or a licence is still for Kristian: write it here as a question, leave that row `open` and go on with the next row. Gate D cannot pass while such a row is open.
 
+17. (Not blocking) Should a half-typed set survive a sign-out that fails? Today it is deleted as soon as Sign out is pressed, before the server answers. A test from F-035 asks for exactly that, so that the next person on the phone never finds it, and changing the test needs your approval. The cost is that a sign-out without a connection loses the set.
+   - Suggestion: leave it as it is. Deleting the account does wait for the answer since F-172.
+
 Protection of main (2026-12-22): Kristian confirmed that GitHub requires a pull request and blocks force pushes and deletion. `ci` stays not required until it is green.
 
 ## Run log
@@ -1549,6 +1552,21 @@ Protection of main (2026-12-22): Kristian confirmed that GitHub requires a pull 
   - Not covered: the server's side of the new limits, which was only read and type-checked, because these tests save nothing; the weigh-in in kg; the shortened name of a copy; a real phone and Safari.
   - Browser suite green in its two parts (445 and 127, sign-in counted in both), run on the final code. `measure --save` changed nothing: 0 lower, none higher. `npm test` 256 pass, type check and `check:ui` clean, lint 0 errors and 27 warnings, coverage and guard pass.
 
+- CI, read on 2026-12-24: 351bccc (F-171) is fully green, `ci` included.
+
+- F-172, what happens when a request fails (2026-12-24): the check found real faults, and all of them came from one place, `src/lib/reach.ts` (test 6952a21, fix 9f01624).
+  - Every failure was called "No connection. Try again.", also when the server broke. It now says "Something went wrong. Try again." then, and "The app was updated. Reload to continue." on a page opened before a deploy, where trying again can never work.
+  - An action that ends by going to another page counted as failed. So deleting the account worked, and the sign-in page then said "No connection. Try again." (`docs/fix/shots/F-172/before/account-deleted.png`).
+  - Sign out had no way to report a failure: the page went away, came back without a message, and typed goals were lost. It now says what failed and keeps them. It is an ordinary button now, no longer a form.
+  - Delete my account threw away a half-typed set even when it failed. It now waits for the answer. Sign out still does not (question 17).
+  - Checked and right already: the other 18 actions in `e2e/failed.spec.ts` keep what was typed and stay on their page. Pages that read data when they open go to the error page when a read fails (`must` in `src/lib/supabase/server.ts`); this was only read, not tried.
+  - Found by reading, new row F-231 (phase D): `historyFor` in `src/app/train/[id]/page.tsx` drops its errors, so every lift looks new.
+  - Red proof in `docs/fix/red/F-172.txt`: all 20 tests failed. Three of them first had mistakes in the test, which that file explains.
+  - The test for the account makes its own user in the local database and deletes it. If it stops halfway, that user stays there; nothing else uses it.
+  - INT-05 is not counted by `measure`, and the review never graded these screens, so the row says "not graded → 0". It rests on the tests and the pictures in `docs/fix/shots/F-172/`; three before and three after the fix were looked at.
+  - Not covered: the month, trends, appearance menu and goals hint send nothing when used, apart from older months (F-222); Save as food, creating an exercise, finishing a session, and deleting with Undo were only read; the failures are made up in the browser, not by a broken server; a real phone and Safari.
+  - Browser suite green in its two parts (465 and 127, sign-in counted in both), run on the final code. `measure --save` changed nothing: 0 lower, none higher. `npm test` 256 pass, type check and `check:ui` clean, lint 0 errors and 27 warnings, coverage and guard pass.
+
 ## Gate lines
 
 GATE 0: AWAITING KRISTIAN 2026-12-22 Not every suite is green: four browser tests fail on two real app faults (question 5), and on GitHub a fifth failed by 0.1 ms (question 7). Everything else passed: coverage 825/825 mapped; baseline committed and matched on this PC and on GitHub; both scratch commits refused and reverted (docs/fix/red/gate0-guard.txt); guard, unit tests, lint, types and check:ui green on this PC and in CI run 51154902763 on 393cf8d. Kristian must confirm: (1) the backlog grouping, question 3; (2) how the four known failures count, question 5; (3) how to treat the frame-time test, question 7; (4) in GitHub settings, that main requires a pull request and blocks force pushes and deletion, leaving `ci` not required until it is green.
@@ -1587,16 +1605,15 @@ Run `node scripts/fix/coverage.mjs`. Stage the files, then run `node scripts/fix
 Gates 0, L, A and B have passed. Phase C is next. What Kristian decided for Gate A is in question 13, and the terms for Gate C are in question 16.
 
 1. **First, check CI on the newest pushed commit; steps below.** If a test is red there, repair that before any new row (section 8 of the plan).
-   - The last fully green commit is eb2f822. Older ones that were red: 07a324a (F-041) and 1dce9e2 (F-042) are red on tests at 200% text that F-227 has repaired since. 734c497 and fab6440 are red only because the browser job ran into its 30 minutes; 5f137a6 split it into three jobs, about 12 minutes each. Still to be read: the commits after eb2f822 (F-171). If one part comes near 30 minutes, add a part; do not raise the limit. 66d3af2 is red only because the database could not start there; see the run log. The next free row id is F-231.
+   - The last fully green commit is 351bccc. Older ones that were red: 07a324a (F-041) and 1dce9e2 (F-042) are red on tests at 200% text that F-227 has repaired since. 734c497 and fab6440 are red only because the browser job ran into its 30 minutes; 5f137a6 split it into three jobs, about 12 minutes each. Still to be read: the commits after 351bccc (F-172). If one part comes near 30 minutes, add a part; do not raise the limit. 66d3af2 is red only because the database could not start there; see the run log. The next free row id is F-232.
 2. **Then phase C, one row per run, in the order of `backlog.md`** (section 7 of the plan).
-   - The 21 rows: F-033 to F-049, F-171, F-172, F-198 and F-227. F-033 to F-046, F-048, F-171 and F-227 are done. Open, without a test yet, in the order of `backlog.md`: F-172, F-198, F-047, F-049.
-   - **Start here: F-172, check what each page and sheet does when a request fails (INT-05, S2).** It is a check, not a known fault. The review tried a lost connection only on the way from Food to Train and in the food search, so it could not grade the 19 screens in the row.
-     - Expected on every screen: the app says what failed, what was typed or chosen stays, the action can be tried again, and nothing keeps showing as saved that was not.
-     - Try two kinds of failure per action: no answer (`route.abort()` on the POST, as `e2e/field-errors.spec.ts` does for all of them), and an answer with an error from the server. `reach()` in `src/lib/reach.ts` turns the first into an error for the caller; look first for actions that are called without it, with `Grep` for the names exported by `src/app/*actions.ts`.
-     - Pages that read data when they open are another case: a failed read on the server. F-222 (days that could not be loaded) and F-034 (the page shown offline) did part of it; read their entries in the run log, so that nothing is done twice.
-     - Already covered by tests: the offline notice and page (`e2e/offline.spec.ts`, `e2e/offline-page.spec.ts`), the catalog searches (F-214), and a form that keeps its focus after an error (F-207).
-     - It may turn up several causes. Repair the first in this row, and give each other cause its own row in `scripts/fix/causes.mjs`, from F-231 on. If all is right already, `fixed` is not possible without a test that failed first (R3): write it down and ask Kristian, as question 14 did.
-   - After it: F-198 (targets in the steps of the add sheet; the F-038 entry says how the grams field can be repaired). F-047: load and reps are about 310 px apart at 1440 px (see the workout entry in the run log), in the table of sets in `src/components/train-screen.tsx`.
+   - The 21 rows: F-033 to F-049, F-171, F-172, F-198 and F-227. F-033 to F-046, F-048, F-171, F-172 and F-227 are done. Open, without a test yet, in the order of `backlog.md`: F-198, F-047, F-049.
+   - **Start here: F-198, small targets in the steps of the add sheet (INT-01, S2).** Back and "Vitamins and minerals" are 28 px high and the grams field of an estimate 32; each has to be at least 44 by 44 px.
+     - Back is `src/components/step-back.tsx`, which Create an exercise uses too. "Vitamins and minerals" is in `LabelStep` in `src/components/food-picker.tsx`; F-226 let it wrap at large text, and that has to keep working. The grams field is in the Describe step of `src/components/add-sheet.tsx`; the F-038 entry in the run log says that giving its group a height is enough.
+     - `measure` does not open these steps, so its count will not move. Put the tests in `e2e/targets.spec.ts`, where those of F-038 and F-040 to F-045 are; `tooSmall` in `scripts/fix/measure/targets.mjs` holds the rule.
+     - To reach the steps in a test: `e2e/field-errors.spec.ts` answers `/api/estimate` with a made-up estimate, and `e2e/label.ts` answers a label. Both run without the internet.
+     - Taller controls push the rest of the step down. Check afterwards that the F-219, F-223 and F-226 tests in `large-text.spec.ts` still pass.
+   - After it: F-047: load and reps are about 310 px apart at 1440 px (see the workout entry in the run log), in the table of sets in `src/components/train-screen.tsx`.
    - For reference, how the desktop screens of F-046 are built and tested:
      - For a screen with two columns, add it to `SPLITS` in `e2e/desktop.spec.ts`, with the blocks of the left and the right column in reading order. That gives it the tests at 1440, 1024, 768 and 390 px. Its loading screen goes in the list at the end of that file, or gets a test of its own as log has when the narrow column is on the left.
      - In the screen, use `PAGE_SPLIT_STACKED` and wrap a column of several cards in `COLUMN`, as `src/components/trends-screen.tsx` does. Add `NARROW_FIRST` when the short block comes first in the page, as `src/components/log-screen.tsx` does. An empty state needs `lg:col-span-2`. The tests expect a `header` 8 px above the cards.
@@ -1659,7 +1676,7 @@ Gates 0, L, A and B have passed. Phase C is next. What Kristian decided for Gate
    - Done: critic round 4, the last one, in `docs/fix/critic/A-4.md`.
    - Done: the grader for round 4, the "after" pictures again, and the Gate A line.
 6. Run `git add`, the guard and `git commit` as separate plain commands, and wait for the guard's answer before committing. One line that joined them with a shell variable was denied, and so was one that piped a test run through `sed` and `tee`.
-7. To save time, run the checks that do not depend on each other at the same time (unit tests, types, lint, `check:ui`, coverage, reading CI). The browser suite and the measurement each still run alone, because they share a port, a build folder and an account. The suite is faster in two parts, one after the other, after a `seed`: first `test:e2e --workers=6 --fully-parallel account badge calendar clock colour contrast desktop field field-errors focus goals large-text licence offline pressed scroll set-form shadow shape size spacing targets toast type`, which leave the seeded account's data as it is (2 to 4 minutes; the quick checks can run beside it), then `test:e2e a11y exercise food perf routes rules saved sheets show-more tabs today train trends weigh`, which write or measure time and need the PC to themselves (about 3 minutes). Add each new spec to one of the two lists. `routes` breaks when split over workers (they open the same workout), and `trends` shares the empty test user, so both stay in the second part. Never give the second part more than one worker. Runs may not delete files with `rm`, so settle a picture's name before the first `shots.mjs` run, and name only the row's own tests in it. For a row's pictures, add `-g F-NNN` to `shots.mjs` both times, so before and after hold the same set.
+7. To save time, run the checks that do not depend on each other at the same time (unit tests, types, lint, `check:ui`, coverage, reading CI). The browser suite and the measurement each still run alone, because they share a port, a build folder and an account. The suite is faster in two parts, one after the other, after a `seed`: first `test:e2e --workers=6 --fully-parallel account badge calendar clock colour contrast desktop failed field field-errors focus goals large-text licence offline pressed scroll set-form shadow shape size spacing targets toast type`, which leave the seeded account's data as it is (2 to 4 minutes; the quick checks can run beside it), then `test:e2e a11y exercise food perf routes rules saved sheets show-more tabs today train trends weigh`, which write or measure time and need the PC to themselves (about 3 minutes). Add each new spec to one of the two lists. `routes` breaks when split over workers (they open the same workout), and `trends` shares the empty test user, so both stay in the second part. Never give the second part more than one worker. Runs may not delete files with `rm`, so settle a picture's name before the first `shots.mjs` run, and name only the row's own tests in it. For a row's pictures, add `-g F-NNN` to `shots.mjs` both times, so before and after hold the same set.
 
 How to read a CI result:
 
@@ -1688,10 +1705,10 @@ Only `measure --save` writes `docs/fix/baseline.json`; never edit it by hand. Te
 
 ```
 Phase: C (gates 0, L, A and B passed)
-Rows: 85 fixed / 0 red / 144 open / 1 wontfix (of 230), grouping approved and frozen
-This run: F-171 fixed (amounts, weigh-ins and names have the same limits in the form and on the server); new row F-230
+Rows: 86 fixed / 0 red / 144 open / 1 wontfix (of 231), grouping approved and frozen
+This run: F-172 fixed (a failed request says what went wrong, and signing out or deleting the account reports the truth); new row F-231
 Baseline: unchanged; no count went up
-CI: fully green on eb2f822; not run yet on this run's commits
-Next: read CI on the newest pushed commit, then F-172 (what each page and sheet does when a request fails)
-Blocked: none
+CI: fully green on 351bccc; not run yet on this run's commits
+Next: read CI on the newest pushed commit, then F-198 (small targets in the steps of the add sheet)
+Blocked: none (question 17 is new and does not block)
 ```
