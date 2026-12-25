@@ -1789,6 +1789,20 @@ Protection of main (2026-12-22): Kristian confirmed that GitHub requires a pull 
   - Not covered: a phone that says it is online while its network does not work, where the press still ends on "Couldn't load this page"; wide screens; a real phone and Safari.
   - Browser suite green in its two parts (607 and 127, sign-in counted in both), run on this fix; they took 5.9 and 5.3 minutes. `measure --save` changed nothing: 0 lower and 0 new. `npm test` 260 pass, type check and `check:ui` clean, lint 0 errors and 27 warnings, coverage and guard pass.
 
+- CI, read on 2026-12-25: c461fe1 (F-243) and 13f4dad (F-251) are fully green, `ci` included.
+
+- F-244, a typed amount lost when the day of an entry changes, P3 of critic round C-2 (2026-12-25): the amount now survives, and Save sends the amount and a day that was just typed (test 84b9e67, fix 0e05c70).
+  - The change is in `EntryDetail` in `src/components/log-screen.tsx`. When a day is chosen, or a typed day is sent, the entry moves as before. If its amount was changed but not saved, the sheet now stays open with the amount in it. The amount is not saved with the day, because Save was not pressed. With an unchanged amount the sheet closes as before.
+  - Pressing Save while a typed day waits sends the amount first and then the day. If the first fails, the second is not sent. The sheet then stays open with the amount, and the Day field shows the stored day again.
+  - The Day field is now read-only and no longer disabled while something is being saved, so it keeps the keyboard focus in a sheet that stays open.
+  - Red proof in `docs/fix/red/F-244.txt`: four of the five tests failed; the fifth is a guard for an unchanged amount. `measure` does not count FRM-04 or RES-04, so "4 → 0" is the number of tests that failed.
+  - The tests are in `e2e/saved.spec.ts` (second part of the suite), because they really save. Each one puts the entry back.
+  - The tests were corrected three times before they were committed: how the order of day, month and year is found, how a row is found by its amount, and how the entry is put back. The red and the green proof were both taken again with the final tests.
+  - Pictures in `docs/fix/shots/F-244/`; `day-chosen.png` was looked at before and after the fix. The other pictures in `after/` come from tests of F-172, F-237 and F-241 that ran along. They are clutter: runs may not delete files.
+  - For a critic: a press on Edit amount or Save as food while a typed day waits probably does nothing but send the day, because leaving the field switches the button off. The sheet closes after that. This was read in the code, not tried. With the keyboard, Enter on Save is ignored while the day is still being sent; the amount stays, so a second press saves it.
+  - Not covered: Save when the amount is stored and the move then fails; closing the sheet with an amount that was not saved, which drops it as before; Save as food with a changed amount; Save pressed by touch while a typed day waits; the dialog at 768 px and wider; a real phone, a screen reader and Safari.
+  - Browser suite green in its two parts (607 and 132, sign-in counted in both), run on this fix; they took 5.9 minutes each. `measure --save` changed nothing: 0 lower and 0 new. `npm test` 260 pass, type check and `check:ui` clean, lint 0 errors and 27 warnings, coverage and guard pass.
+
 ## Gate lines
 
 GATE 0: AWAITING KRISTIAN 2026-12-22 Not every suite is green: four browser tests fail on two real app faults (question 5), and on GitHub a fifth failed by 0.1 ms (question 7). Everything else passed: coverage 825/825 mapped; baseline committed and matched on this PC and on GitHub; both scratch commits refused and reverted (docs/fix/red/gate0-guard.txt); guard, unit tests, lint, types and check:ui green on this PC and in CI run 51154902763 on 393cf8d. Kristian must confirm: (1) the backlog grouping, question 3; (2) how the four known failures count, question 5; (3) how to treat the frame-time test, question 7; (4) in GitHub settings, that main requires a pull request and blocks force pushes and deletion, leaving `ci` not required until it is green.
@@ -1827,7 +1841,7 @@ Run `node scripts/fix/coverage.mjs`. Stage the files, then run `node scripts/fix
 Gates 0, L, A and B have passed. Phase C is next. What Kristian decided for Gate A is in question 13, and the terms for Gate C are in question 16.
 
 1. **First, check CI on the newest pushed commit; steps below.** If a test is red there, repair that before any new row (section 8 of the plan).
-   - 2655391 (F-242), afb6db5 (critic round 2) and 76c76b5 (F-239) are fully green, `ci` included, and so are 37c4f9a, 34de788, 872b2bc and a351cb7 before them. On c461fe1 (F-243) only browser part 2 is still to be read, and so is the whole push with F-251. Older ones that were red: 07a324a (F-041) and 1dce9e2 (F-042) are red on tests at 200% text that F-227 has repaired since. 734c497 and fab6440 are red only because the browser job ran into its 30 minutes; 5f137a6 split it into three jobs, about 12 minutes each. If one part comes near 30 minutes, add a part; do not raise the limit. 66d3af2 and e033e15 are red only because the database could not start there; see the run log. The next free row id is F-252.
+   - 13f4dad (F-251), c461fe1 (F-243), 2655391 (F-242), afb6db5 (critic round 2) and 76c76b5 (F-239) are fully green, `ci` included, and so are 37c4f9a, 34de788, 872b2bc and a351cb7 before them. The push with F-244 is still to be read. Older ones that were red: 07a324a (F-041) and 1dce9e2 (F-042) are red on tests at 200% text that F-227 has repaired since. 734c497 and fab6440 are red only because the browser job ran into its 30 minutes; 5f137a6 split it into three jobs, about 12 minutes each. If one part comes near 30 minutes, add a part; do not raise the limit. 66d3af2 and e033e15 are red only because the database could not start there; see the run log. The next free row id is F-252.
 2. **Then phase C, one row per run, in the order of `backlog.md`** (section 7 of the plan).
    - The first 21 rows, F-033 to F-049, F-171, F-172, F-198 and F-227, are all `fixed`. Critic round 1 added F-232 to F-239, the run for F-234 added F-240, and the run for F-237 added F-241.
    - Done: critic round 1, in `docs/fix/critic/C-1.md`.
@@ -1847,8 +1861,8 @@ Gates 0, L, A and B have passed. Phase C is next. What Kristian decided for Gate
      1. Done: P1, "2,200" that becomes 2 (F-242). A new number field needs `inputMode="decimal"` on `Input`, and its `onChange` must read `e.target.value`, never `e.currentTarget.value`, which holds the text as typed.
      2. Done: P2, the app thrown away offline on a new day (F-243). `nextDay` and `look` in `e2e/offline.spec.ts` move a page's clock on and send the app to the back or the front.
         Done: the answer to question 18, a finished workout pressed on Train while offline (F-251).
-     3. **Next: P3, a typed amount lost when the day of an entry changes (F-244).** Read P3 in section C of `docs/fix/critic/C-2.md` first. The change is in `EntryDetail` in `src/components/log-screen.tsx`: a change of day must not drop a typed amount, and Save must save the amount. The F-237 and F-241 tests in `e2e/field-errors.spec.ts` must still pass.
-     4. P4, the second press of a double click (F-245).
+     3. Done: P3, a typed amount lost when the day of an entry changes (F-244).
+     4. **Next: P4, the second press of a double click (F-245).** Read P4 in sections C and F of `docs/fix/critic/C-2.md` and the run log entry of F-236 first. In the shared dialog and sheet, ignore a press that comes within half a second of the press that changed the step and at the same place. `useSecondPress` in `src/components/ui/drawer.tsx` has the timing for wide screens. Edit amount and Save in `EntryDetail` (`src/components/log-screen.tsx`) share one place, so they need it too. Somebody who presses a food and then quickly another button must not be held up. Press the first food of a list in the tests: the last one is what the F-236 tests press, and there the second press falls outside. The F-236 and F-244 tests must still pass.
      5. P5, edits on Profile and recipes lost at a tab press (F-246).
      6. P6, a half-typed set lost to another form (F-247).
      7. P7, the advice about the yield while typing (F-248).
@@ -1946,10 +1960,10 @@ Only `measure --save` writes `docs/fix/baseline.json`; never edit it by hand. Te
 
 ```
 Phase: C (gates 0, L, A and B passed)
-Rows: 102 fixed / 0 red / 148 open / 1 wontfix (of 251), grouping approved and frozen
-This run: F-251 added and fixed (2 failing tests → 0)
+Rows: 103 fixed / 0 red / 147 open / 1 wontfix (of 251), grouping approved and frozen
+This run: F-244 fixed (4 failing tests → 0)
 Baseline: measured again, unchanged; no count went up
-CI: fully green on 2655391; on c461fe1 green except browser part 2, still running; has not run on F-251 yet
-Next: read CI on the newest pushed commit, then F-244, a typed amount lost when the day of an entry changes
+CI: fully green on c461fe1 and 13f4dad; has not run on F-244 yet
+Next: read CI on the newest pushed commit, then F-245, the second press of a double click
 Blocked: none
 ```
