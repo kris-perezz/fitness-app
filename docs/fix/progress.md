@@ -1612,6 +1612,21 @@ Protection of main (2026-12-22): Kristian confirmed that GitHub requires a pull 
   - Eight missed problems, N1 to N8. The worst: an emptied goal silently becomes 0 (N1), a tab pressed offline throws the open screen away (N2), and the offline bar covers the focused control (N3).
   - `src/` is back as it was. No app code changed, so the full browser suite and `measure` were not run on it again.
 
+- CI, read on 2026-12-24: 8525ae5 (F-049) is fully green, `ci` included. On f72c4f9 (critic round 1, no app change) `checks` and `measure` are green; the three browser parts were still running when this was written, so they have to be read again.
+
+- Rows for critic round 1 of phase C (2026-12-24): N1 to N8 are F-232 (N1), F-233 (N3), F-234 (N2), F-235 (N4), F-236 (N6), F-237 (N5), F-238 (N8) and F-239 (N7), in the order the grader takes them.
+
+- F-232, an emptied goal on Profile, N1 of critic round C-1 (2026-12-24): Daily calories, Protein, Carbs and Fat now say "Enter the daily calories" and the like when they are left blank, Save stays off, and no other goal moves (test daebf25, fix a6e8a3c).
+  - The change is in `src/components/goals-form.tsx`. While any of the four is blank or wrong, the goals are not fitted to each other; that happens once all four can be used again. A typed 0 and a blank goal weight stay allowed.
+  - Two more places turned a blank goal into 0 and are repaired with it: the button for the suggested target now takes the saved split when a macro is blank or wrong, and turning Strict mode off puts a blank goal back to the saved one, as it did for a wrong one.
+  - In `src/components/checked-input.tsx`, a field that was filled in by something other than typing, such as that button, no longer shows its message at once when it is emptied again. No test covers that small change on its own.
+  - Red proof in `docs/fix/red/F-232.txt`: all three tests failed. `measure` does not count FRM-04 or FRM-05, so "4 → 0" (the four fields) rests on the tests.
+  - Pictures are the four `goal-blank-*.png` in `docs/fix/shots/F-232/before` and `after`; one before and two after the fix were looked at. The other pictures in `after/` come from the F-036, F-037 and F-129 tests, which ran along with it; runs may not delete files.
+  - For a critic: while a macro is blank, the total beside "Macros" counts only the other two. When Daily calories is left blank by pressing the button for the suggested target, the message appears and pushes that button down 28 px during the press; the test leaves the field first, so whether a press with a finger still counts was not tried.
+  - Not covered: themes other than the system's, large text with these new messages (the F-036 test covers the same places with other messages), a screen reader, a real phone and Safari.
+  - Browser suite green in its two parts (504 and 127, sign-in counted in both), run on this fix. `measure --save` changed nothing: 0 lower, none higher. `npm test` 256 pass, type check and `check:ui` clean, lint 0 errors and 27 warnings, coverage and guard pass.
+  - The first part took 4.7 minutes with six workers, the second 4.8.
+
 ## Gate lines
 
 GATE 0: AWAITING KRISTIAN 2026-12-22 Not every suite is green: four browser tests fail on two real app faults (question 5), and on GitHub a fifth failed by 0.1 ms (question 7). Everything else passed: coverage 825/825 mapped; baseline committed and matched on this PC and on GitHub; both scratch commits refused and reverted (docs/fix/red/gate0-guard.txt); guard, unit tests, lint, types and check:ui green on this PC and in CI run 51154902763 on 393cf8d. Kristian must confirm: (1) the backlog grouping, question 3; (2) how the four known failures count, question 5; (3) how to treat the frame-time test, question 7; (4) in GitHub settings, that main requires a pull request and blocks force pushes and deletion, leaving `ci` not required until it is green.
@@ -1650,20 +1665,20 @@ Run `node scripts/fix/coverage.mjs`. Stage the files, then run `node scripts/fix
 Gates 0, L, A and B have passed. Phase C is next. What Kristian decided for Gate A is in question 13, and the terms for Gate C are in question 16.
 
 1. **First, check CI on the newest pushed commit; steps below.** If a test is red there, repair that before any new row (section 8 of the plan).
-   - On bf72f40 every job is green (F-047); only the closing `ci` job was still waiting to start when it was read. Older ones that were red: 07a324a (F-041) and 1dce9e2 (F-042) are red on tests at 200% text that F-227 has repaired since. 734c497 and fab6440 are red only because the browser job ran into its 30 minutes; 5f137a6 split it into three jobs, about 12 minutes each. Still to be read: the three browser parts of 8525ae5 (F-049); its `checks` and `measure` are green. If one part comes near 30 minutes, add a part; do not raise the limit. 66d3af2 and e033e15 are red only because the database could not start there; see the run log. The next free row id is F-232.
+   - 8525ae5 (F-049) is fully green, `ci` included. Still to be read: the three browser parts of f72c4f9 (no app change); its `checks` and `measure` are green. Older ones that were red: 07a324a (F-041) and 1dce9e2 (F-042) are red on tests at 200% text that F-227 has repaired since. 734c497 and fab6440 are red only because the browser job ran into its 30 minutes; 5f137a6 split it into three jobs, about 12 minutes each. If one part comes near 30 minutes, add a part; do not raise the limit. 66d3af2 and e033e15 are red only because the database could not start there; see the run log. The next free row id is F-240.
 2. **Then phase C, one row per run, in the order of `backlog.md`** (section 7 of the plan).
-   - The 21 rows: F-033 to F-049, F-171, F-172, F-198 and F-227. All are `fixed`.
+   - The first 21 rows, F-033 to F-049, F-171, F-172, F-198 and F-227, are all `fixed`. Critic round 1 added F-232 to F-239.
    - Done: critic round 1, in `docs/fix/critic/C-1.md`.
    - **Start here: the grader for round 1, N1 to N8.** One cause per run, test first, in the order below. Section C of the report has the proof, section F what to do and what to watch.
-     - The first of these runs gives all eight a row: add them to `scripts/fix/causes.mjs` with the source `critic C-1`, phase C, and run `node scripts/fix/backlog.mjs`. Ids start at F-232.
-     1. **Next: N1**, an emptied goal on Profile becomes 0 without a word and moves the other goals. The code is `numbers()` and `reconcile()` in `src/components/goals-form.tsx`; the tests go in `e2e/field-errors.spec.ts`, where "the goals" has nothing under `blank`.
-     2. N3, the offline bar covers the control that has the focus.
-     3. N2, a tab pressed offline throws the open screen away.
-     4. N4, a right value is called wrong while it is typed. Look for a way that keeps the F-036 and F-037 assertions, or write a question.
-     5. N6, a double click in the add sheet closes it on a desktop.
-     6. N5, "Pick a day up to today" beside a day that is fine.
-     7. N8, Profile jumps down when it has loaded.
-     8. N7, "the numbers above" on Trends.
+     - All eight have a row since 2026-12-24. When a row gets its tests, fill in its `test` column in `backlog.md` by hand.
+     1. Done: N1, an emptied goal on Profile (F-232).
+     2. **Next: N3 (F-233)**, the offline bar covers the control that has the focus. The bar is `src/components/offline-notice.tsx`. The critic suggests a `scroll-padding-top` as high as the bar while the app is offline; the bar is higher at large text. The tests go in `e2e/offline.spec.ts`: go back with Shift+Tab offline at 390 and 1440 px and check that nothing covers the focused control. F-069 (phase D) is the same fault at the bottom bar, so write one helper for both edges.
+     3. N2 (F-234), a tab pressed offline throws the open screen away.
+     4. N4 (F-235), a right value is called wrong while it is typed. Look for a way that keeps the F-036 and F-037 assertions, or write a question.
+     5. N6 (F-236), a double click in the add sheet closes it on a desktop.
+     6. N5 (F-237), "Pick a day up to today" beside a day that is fine.
+     7. N8 (F-238), Profile jumps down when it has loaded.
+     8. N7 (F-239), "the numbers above" on Trends.
    - After that comes critic round 2, in `docs/fix/critic/C-2.md`, done as round 1 was: put the old `src/` back with `git restore --source=<hash> -- src` for the red proofs, undo it with `git restore -- src`, and measure with `e2e/zz-critic.spec.ts`, which only this PC has. It judges what changed after 8525ae5, and phase C as a whole again.
    - For reference, how the desktop screens of F-046 are built and tested:
      - For a screen with two columns, add it to `SPLITS` in `e2e/desktop.spec.ts`, with the blocks of the left and the right column in reading order. That gives it the tests at 1440, 1024, 768 and 390 px. Its loading screen goes in the list at the end of that file, or gets a test of its own as log has when the narrow column is on the left.
@@ -1756,10 +1771,10 @@ Only `measure --save` writes `docs/fix/baseline.json`; never edit it by hand. Te
 
 ```
 Phase: C (gates 0, L, A and B passed)
-Rows: 89 fixed / 0 red / 141 open / 1 wontfix (of 231), grouping approved and frozen
-This run: critic round 1 of phase C (8 missed problems, N1 to N8, which have no rows yet)
-Baseline: unchanged; no app code changed
-CI: on 8525ae5 checks and measure are green, the three browser parts were still running
-Next: read CI on the newest pushed commit, then the grader for round 1, starting with rows for N1 to N8 and the fix of N1
+Rows: 90 fixed / 0 red / 148 open / 1 wontfix (of 239), grouping approved and frozen
+This run: rows F-232 to F-239 for critic round 1 of phase C; F-232 fixed (emptied goals, 4 → 0)
+Baseline: unchanged; no count went up
+CI: green on 8525ae5; on f72c4f9 checks and measure are green, the three browser parts were still running
+Next: read CI on the newest pushed commit, then F-233 (the offline bar covers the focused control)
 Blocked: none (question 17 is open and does not block)
 ```
