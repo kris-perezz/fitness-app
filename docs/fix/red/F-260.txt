@@ -1,0 +1,59 @@
+node scripts/fix/shots.mjs F-260 before train -g F-260 --reporter=line --trace=off --workers=1
+On the src/ of f0c19db with the new tests, on seeded data. Three of the five browser tests failed. The other two are guards:
+an equal set that never arrived, and a set with other numbers, are both still stored. The sixth test is the sign-in.
+Stack traces and call logs are left out. The unit test was set aside for this run, because the app does not build while it
+asks for a function that is not there. A parameter of the test's helper was renamed afterwards.
+
+Running 6 tests using 1 worker
+
+  1) [phone] › e2e\train.spec.ts:216:5 › F-260 a set whose answer was lost is stored once when it is sent again
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByText('That set was already saved')
+    Expected: visible
+    Timeout: 10000ms
+    Error: element(s) not found
+
+    Error: sets on the screen
+
+    Locator:  getByRole('button', { name: /^Edit set / })
+    Expected: 1
+    Received: 2
+
+    Error: sets after a reload
+
+    Expected: 1
+    Received: 2
+
+  2) [phone] › e2e\train.spec.ts:227:5 › F-260 a set is stored once when the answer is lost twice
+
+    Error: sets on the screen
+
+    Expected: 1
+    Received: 3
+
+    Error: sets after a reload
+
+    Expected: 1
+    Received: 3
+
+  3) [phone] › e2e\train.spec.ts:238:5 › F-260 a set whose answer was lost is stored once when it was changed and changed back
+
+    Error: sets on the screen
+
+    Expected: 1
+    Received: 2
+
+    Error: sets after a reload
+
+    Expected: 1
+    Received: 2
+
+  3 failed
+  3 passed (1.8m)
+
+node --test and npx tsc --noEmit, with the unit test in place:
+
+  src/lib/sent-sets.test.mts(4,10): error TS2305: Module '"./sent-sets.ts"' has no exported member 'hasArrived'.
+  ✖ src\lib\sent-sets.test.mts

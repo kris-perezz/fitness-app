@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { notSaved, type SentSet } from "./sent-sets.ts";
+import { hasArrived, notSaved, type SentSet } from "./sent-sets.ts";
 import type { WorkoutSet } from "./training.ts";
 
 const sent = (load_lb: number, reps: number, after = 1): SentSet => ({
@@ -47,6 +47,19 @@ test("F-252 of two equal sets, one that arrived accounts for one only", () => {
 test("F-252 an equal set that was there before does not count as the one sent", () => {
   const again = [sent(45, 10)];
   assert.deepEqual(notSaved(again, saved(WARM)), again);
+});
+
+test("F-260 a set sent again has arrived only when an equal one is not accounted for", () => {
+  const again = sent(185, 5);
+  assert.equal(hasArrived(again, 0, saved(WARM)), false);
+  assert.equal(hasArrived(again, 0, saved(WARM, [185, 5])), true);
+  assert.equal(hasArrived(again, 1, saved(WARM, [185, 5])), false);
+  assert.equal(hasArrived(again, 1, saved(WARM, [185, 5], [185, 5])), true);
+});
+
+test("F-260 an equal set from before the first try does not count as the one sent again", () => {
+  assert.equal(hasArrived(sent(45, 10), 0, saved(WARM)), false);
+  assert.equal(hasArrived(sent(185, 5), 0, saved(WARM, [95, 9])), false);
 });
 
 test("F-252 a warm-up and another number of reps left are other sets", () => {

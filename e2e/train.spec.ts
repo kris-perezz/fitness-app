@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "./test";
+import { shot } from "./shots";
 
 async function discardSession(page: Page) {
   await page.getByRole("button", { name: /^(Discard|Delete) session$/ }).click();
@@ -145,6 +146,130 @@ for (const { name, arrives, left, saved } of [
     }
   });
 }
+
+/** What happens to each save, in the order they are sent. Any after these are saved as usual. */
+type Fate = "answer lost" | "fails once released" | "saved";
+
+/** Starts a session with one lift, whose saves meet these fates, and discards it afterwards. */
+async function withLift(page: Page, fates: Fate[], steps: (lift: Lift) => Promise<void>) {
+  await page.goto("/train");
+  await page.getByRole("button", { name: /Start today's workout|Open today's session/ }).click();
+  await expect(page).toHaveURL(/\/train\/[\w-]+$/);
+  try {
+    await page.getByRole("button", { name: "Add exercise" }).click();
+    await page.getByPlaceholder("Search exercises").fill("barbell bench press");
+    await page.getByRole("dialog").locator("li button").first().click();
+    await expect(page.getByRole("button", { name: /^Remove / })).toHaveCount(1);
+    let release = () => {};
+    const released = new Promise<void>((resolve) => (release = resolve));
+    await page.route("**/train/*", async (route) => {
+      if (route.request().method() !== "POST") return route.continue();
+      const fate = fates.shift() ?? "saved";
+      if (fate === "saved") return route.continue();
+      if (fate === "answer lost") await route.fetch();
+      else await released;
+      return route.abort();
+    });
+    await steps({ ...liftOn(page), release });
+  } finally {
+    await page.unroute("**/train/*");
+    await discardSession(page);
+  }
+}
+
+type Lift = ReturnType<typeof liftOn> & { release: () => void };
+function liftOn(page: Page) {
+  const form = page.locator("main form");
+  const load = form.getByLabel(/^Load/);
+  const reps = form.getByLabel("Reps", { exact: true });
+  const rows = page.getByRole("button", { name: /^Edit set / });
+  const submit = () => form.locator("button[type=submit]").click();
+  return {
+    form,
+    load,
+    reps,
+    submit,
+    async send(weight: string, count: string) {
+      await page.locator('main [id$=":add"]').click();
+      await load.fill(weight);
+      await reps.fill(count);
+      await submit();
+    },
+    async offered(weight: string, count: string, failures: number) {
+      await expect(page.locator("[data-sonner-toast]").filter({ hasText: "No connection" })).toHaveCount(failures);
+      await expect(load, "offered again").toHaveValue(weight);
+      await expect(reps, "offered again").toHaveValue(count);
+    },
+    async holds(count: number) {
+      await expect(form, "nothing left to send").toHaveCount(0);
+      await expect(rows.last()).toBeEnabled();
+      await expect.soft(rows, "sets on the screen").toHaveCount(count);
+      await page.reload({ waitUntil: "networkidle" });
+      await page.locator("main:not([aria-busy])").waitFor();
+      await page.waitForTimeout(500);
+      await expect(rows, "sets after a reload").toHaveCount(count);
+      await expect(form, "nothing left to send after a reload").toHaveCount(0);
+    },
+  };
+}
+
+test("F-260 a set whose answer was lost is stored once when it is sent again", async ({ page }) => {
+  await withLift(page, ["answer lost"], async ({ send, offered, submit, holds }) => {
+    await send("112", "4");
+    await offered("112", "4", 1);
+    await submit();
+    await expect.soft(page.getByText("That set was already saved")).toBeVisible();
+    await shot(page, "sent-again");
+    await holds(1);
+  });
+});
+
+test("F-260 a set is stored once when the answer is lost twice", async ({ page }) => {
+  await withLift(page, ["answer lost", "answer lost"], async ({ send, offered, submit, holds }) => {
+    await send("112", "4");
+    await offered("112", "4", 1);
+    await submit();
+    await offered("112", "4", 2);
+    await submit();
+    await holds(1);
+  });
+});
+
+test("F-260 a set whose answer was lost is stored once when it was changed and changed back", async ({ page }) => {
+  await withLift(page, ["answer lost"], async ({ send, offered, reps, submit, holds }) => {
+    await send("112", "4");
+    await offered("112", "4", 1);
+    await reps.fill("5");
+    await reps.fill("4");
+    await submit();
+    await holds(1);
+  });
+});
+
+test("F-260 a set that never arrived is stored beside an equal one that did", async ({ page }) => {
+  await withLift(page, ["fails once released", "saved"], async ({ form, send, load, reps, release, submit, holds }) => {
+    for (let n = 0; n < 2; n += 1) {
+      await send("112", "4");
+      await expect(form).toHaveCount(0);
+    }
+    release();
+    await expect(page.getByRole("button", { name: "Edit set 1" })).toBeEnabled();
+    await expect(load, "the one that failed").toHaveValue("112");
+    await expect(reps, "the one that failed").toHaveValue("4");
+    await submit();
+    await holds(2);
+  });
+});
+
+test("F-260 a set with other numbers is stored beside the one whose answer was lost", async ({ page }) => {
+  await withLift(page, ["answer lost"], async ({ send, offered, reps, submit, holds }) => {
+    await send("112", "4");
+    await offered("112", "4", 1);
+    await reps.fill("5");
+    await submit();
+    await holds(2);
+  });
+});
 
 test("F-035 a half-typed set comes back until it is saved, and never over a set that has changed", async ({ page, browser }) => {
   const settled = async (target: Page, path: string) => {
