@@ -114,14 +114,27 @@ function DrawerOverlay({
  * would leave a list no room. The lists inside use `SHEET_PANE`, so that they stop scrolling then. */
 function SnappedBody({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex min-h-0 flex-1 flex-col [container:sheet/size]">
-      <div
-        data-slot="drawer-body"
-        className="flex min-h-0 flex-1 flex-col short-sheet:block short-sheet:overflow-y-auto short-sheet:overscroll-contain"
-      >
-        <OfflineNotice className="mx-4 mb-2" />
-        {children}
-      </div>
+    <div
+      data-slot="drawer-body"
+      className="flex min-h-0 flex-1 flex-col short-sheet:block short-sheet:overflow-y-auto short-sheet:overscroll-contain"
+    >
+      <OfflineNotice className="mx-4 mb-2" />
+      {children}
+    </div>
+  )
+}
+
+/** The room a snapped modal may take, which `short-sheet` measures: the modal itself is as tall as its
+ * content. It hangs from the top, so that a search field stays put as its results change. */
+function ModalRoom({ ref, children }: { ref?: React.Ref<HTMLDivElement>; children: React.ReactNode }) {
+  return (
+    <div
+      ref={ref}
+      // `pb-6` leaves out the modal's own padding at the top, so that only the room of its body counts.
+      // Radix removes this box at once unless it has an animation of its own while the modal fades.
+      className="pointer-events-none fixed inset-x-0 top-[7.5dvh] z-50 h-[85dvh] pb-6 duration-150 [container:sheet/size] has-[>[data-state=closed]]:animate-out"
+    >
+      {children}
     </div>
   )
 }
@@ -170,33 +183,35 @@ function DrawerContent({
   const returnFocus = React.useContext(ReturnFocusContext)
   if (modal) {
     const block = (event: Event) => !modal.dismissible && event.preventDefault()
+    const content = (
+      <DialogPrimitive.Content
+        data-slot="drawer-content"
+        className={cn(
+          "group/drawer-content left-1/2 z-50 flex w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 flex-col rounded-xl border bg-popover pt-6 text-sm text-popover-foreground shadow-lg duration-150 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
+          snapped ? "pointer-events-auto absolute top-0 max-h-full" : "fixed top-1/2 max-h-[85dvh] -translate-y-1/2",
+          className
+        )}
+        onFocus={showFocused}
+        onKeyDown={goRoundBackwards}
+        onCloseAutoFocus={returnFocus}
+        {...props}
+        onInteractOutside={(event) => {
+          block(event)
+          props.onInteractOutside?.(event)
+        }}
+        onEscapeKeyDown={(event) => {
+          block(event)
+          props.onEscapeKeyDown?.(event)
+        }}
+      >
+        {snapped ? <SnappedBody>{children}</SnappedBody> : <FittedBody>{children}</FittedBody>}
+      </DialogPrimitive.Content>
+    )
     return (
       <DialogPrimitive.Portal data-slot="drawer-portal">
         {/* vaul's Overlay reads vaul's context, which a Dialog root lacks. */}
         <DialogPrimitive.Overlay data-slot="drawer-overlay" className={OVERLAY} />
-        <DialogPrimitive.Content
-          data-slot="drawer-content"
-          className={cn(
-            "group/drawer-content fixed top-1/2 left-1/2 z-50 flex max-h-[85dvh] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 flex-col rounded-xl border bg-popover pt-6 text-sm text-popover-foreground shadow-lg duration-150 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
-            // A snapped body is laid out to fill its sheet, so it needs a height to fill.
-            snapped && "h-[85dvh]",
-            className
-          )}
-          onFocus={showFocused}
-          onKeyDown={goRoundBackwards}
-          onCloseAutoFocus={returnFocus}
-          {...props}
-          onInteractOutside={(event) => {
-            block(event)
-            props.onInteractOutside?.(event)
-          }}
-          onEscapeKeyDown={(event) => {
-            block(event)
-            props.onEscapeKeyDown?.(event)
-          }}
-        >
-          {snapped ? <SnappedBody>{children}</SnappedBody> : <FittedBody>{children}</FittedBody>}
-        </DialogPrimitive.Content>
+        {snapped ? <ModalRoom>{content}</ModalRoom> : content}
       </DialogPrimitive.Portal>
     )
   }
@@ -220,7 +235,13 @@ function DrawerContent({
       >
         {/* vaul's own stylesheet outranks plain utilities, so size, colour and opacity have to be important. */}
         <DrawerPrimitive.Handle className="mx-auto mt-4 mb-2 hidden h-1! w-8! shrink-0 cursor-grab rounded-full bg-muted-foreground! opacity-100! group-data-[vaul-drawer-direction=bottom]/drawer-content:block" />
-        {snapped ? <SnappedBody>{children}</SnappedBody> : <FittedBody>{children}</FittedBody>}
+        {snapped ? (
+          <div className="flex min-h-0 flex-1 flex-col [container:sheet/size]">
+            <SnappedBody>{children}</SnappedBody>
+          </div>
+        ) : (
+          <FittedBody>{children}</FittedBody>
+        )}
       </DrawerPrimitive.Content>
     </DrawerPortal>
   )
