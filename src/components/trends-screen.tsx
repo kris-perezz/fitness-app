@@ -11,7 +11,7 @@ import type { ChartConfig } from "@/components/ui/chart";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { Item, ItemContent, ItemDescription, ItemTitle } from "@/components/ui/item";
 import { cn } from "@/lib/utils";
-import { PAGE, SURFACE, SURFACE_PAD } from "@/lib/ui";
+import { COLUMN, PAGE_SPLIT_STACKED, SURFACE, SURFACE_PAD } from "@/lib/ui";
 import { useSwipe } from "@/lib/swipe";
 import { useBack } from "@/lib/back";
 
@@ -73,7 +73,7 @@ export function TrendsScreen({
   const back = useSwipe({ onRight: goBack });
 
   return (
-    <main className={cn(PAGE, "touch-pan-y")} {...back}>
+    <main className={cn(PAGE_SPLIT_STACKED, "touch-pan-y")} {...back}>
       <header className="flex items-center gap-1 py-1">
         <Button size="icon-xl" variant="ghost" aria-label="Back to the log" onClick={goBack}>
             <ChevronLeft className="size-5" />
@@ -82,7 +82,7 @@ export function TrendsScreen({
       </header>
 
       {logged === 0 ? (
-        <Empty className="py-14">
+        <Empty className="py-14 lg:col-span-2">
           <EmptyHeader>
             <EmptyMedia variant="icon">
               <ChartNoAxesColumn />
@@ -95,47 +95,51 @@ export function TrendsScreen({
         </Empty>
       ) : (
         <>
-          <DayChart
-            title="Daily calories"
-            caption={`${logged} of the last 30 days logged`}
-            points={points}
-            dataKey="kcal"
-            goalKey="calorieGoal"
-            config={calorieConfig}
-            /* A day short of the goal is not a verdict, and the last bar is
-               usually TODAY, which is unfinished rather than low (S71). */
-            thin="A few more logged days and this becomes a pattern."
-            burn={burn}
-          />
+          <div className={COLUMN}>
+            <DayChart
+              title="Daily calories"
+              caption={`${logged} of the last 30 days logged`}
+              points={points}
+              dataKey="kcal"
+              goalKey="calorieGoal"
+              config={calorieConfig}
+              /* A day short of the goal is not a verdict, and the last bar is
+                 usually TODAY, which is unfinished rather than low (S71). */
+              thin="A few more logged days and this becomes a pattern."
+              burn={burn}
+            />
 
-          <DayChart
-            title="Daily protein"
-            points={points}
-            dataKey="protein_g"
-            goalKey="proteinGoal"
-            config={proteinConfig}
-            thin="A few more logged days and this becomes a pattern."
-          />
+            <DayChart
+              title="Daily protein"
+              points={points}
+              dataKey="protein_g"
+              goalKey="proteinGoal"
+              config={proteinConfig}
+              thin="A few more logged days and this becomes a pattern."
+            />
+          </div>
 
-          <TopFoods foods={topFoods} />
+          <div className={COLUMN}>
+            <TopFoods foods={topFoods} />
 
-          {/* S86. Stated flat, never coloured or graded: an estimate is a
-              legitimate entry (S35), and this is context for how hard to lean
-              on the two charts above rather than a score. */}
-          {share.estimates > 0 && (
-            <Card className={cn(SURFACE, SURFACE_PAD)}>
-              <p className="text-sm">
-                <span className="font-medium tabular-nums">{share.percent}%</span> of the{" "}
-                <span className="tabular-nums">{share.entries}</span>{" "}
-                {share.entries === 1 ? "entry" : "entries"} in the last 30 days{" "}
-                {share.estimates === 1 ? "was" : "were"} typed in by hand.
-              </p>
-              <p className="mt-1 text-xs text-muted-foreground">
-                Typed in by hand means no food from the catalog is behind it. It says how hard
-                to lean on the numbers above, not that anything is wrong with them.
-              </p>
-            </Card>
-          )}
+            {/* S86. Stated flat, never coloured or graded: an estimate is a
+                legitimate entry (S35), and this is context for how hard to lean
+                on the two charts rather than a score. */}
+            {share.estimates > 0 && (
+              <Card className={cn(SURFACE, SURFACE_PAD)}>
+                <p className="text-sm">
+                  <span className="font-medium tabular-nums">{share.percent}%</span> of the{" "}
+                  <span className="tabular-nums">{share.entries}</span>{" "}
+                  {share.entries === 1 ? "entry" : "entries"} in the last 30 days{" "}
+                  {share.estimates === 1 ? "was" : "were"} typed in by hand.
+                </p>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Typed in by hand means no food from the catalog is behind it. It says how hard
+                  to lean on the numbers above, not that anything is wrong with them.
+                </p>
+              </Card>
+            )}
+          </div>
         </>
       )}
     </main>

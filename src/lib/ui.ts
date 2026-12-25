@@ -55,6 +55,16 @@ export const PAGE_SPLIT =
   `${PAGE_MARGIN} mx-auto w-full max-w-md flex-1 space-y-3 pb-[calc(6rem+env(safe-area-inset-bottom))] pt-1 md:max-w-3xl md:pb-10 md:pt-8 lg:grid lg:max-w-6xl lg:grid-cols-[minmax(0,1fr)_22rem] lg:content-start lg:items-start lg:gap-3 lg:space-y-0`;
 
 /**
+ * `PAGE_SPLIT` for a screen with a back arrow. Its title bar belongs to what follows it, as on
+ * `PAGE`, so the negative margin takes back part of the grid's gap.
+ */
+export const PAGE_SPLIT_STACKED =
+  `${PAGE_SPLIT} [&>header]:mb-2 lg:[&>header]:-mb-1 lg:[&>header]:col-span-2`;
+
+/** One column of a split page. Its blocks share a cell, so a tall neighbour cannot push them apart. */
+export const COLUMN = "min-w-0 space-y-3";
+
+/**
  * The clipped border keeps marked days in a row from fusing into what reads as a selected range.
  * Outside the month only the fill is lighter: a digit has to stay readable. A full-strength edge
  * keeps that light fill apart from the card.

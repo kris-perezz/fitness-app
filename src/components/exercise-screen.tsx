@@ -27,7 +27,7 @@ import { CHART_CLASS } from "@/lib/chart";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { Item, ItemContent, ItemDescription, ItemTitle } from "@/components/ui/item";
 import { cn } from "@/lib/utils";
-import { PAGE, SURFACE, SURFACE_PAD } from "@/lib/ui";
+import { PAGE_SPLIT_STACKED, SURFACE, SURFACE_PAD } from "@/lib/ui";
 import { useSwipe } from "@/lib/swipe";
 import { toDisplay, type DisplayUnit } from "@/lib/weight";
 import { todayDate } from "@/lib/food";
@@ -98,7 +98,7 @@ export function ExerciseScreen({
   const back = useSwipe({ onRight: goBack });
 
   return (
-    <main className={cn(PAGE, "touch-pan-y")} {...back}>
+    <main className={cn(PAGE_SPLIT_STACKED, "touch-pan-y")} {...back}>
       <header className="flex items-center gap-1 py-1">
         <Button size="icon-xl" variant="ghost" aria-label="Back to training" onClick={goBack}>
             <ChevronLeft className="size-5" />
@@ -120,7 +120,7 @@ export function ExerciseScreen({
       </header>
 
       {sessions.length === 0 ? (
-        <Empty className="py-14">
+        <Empty className="py-14 lg:col-span-2">
           <EmptyHeader>
             <EmptyMedia variant="icon">
               <TrendingUp />
@@ -160,7 +160,7 @@ export function ExerciseScreen({
                  with an opinion. */
               <p className="mt-2 text-xs text-muted-foreground">
                 {plottable.length} of {MIN_LIFT_SESSIONS} sessions needed before this becomes a
-                trend. The sets are below in the meantime.
+                trend. The sets are listed in the meantime.
               </p>
             ) : (
               <LiftChart points={points} unit={unit} />

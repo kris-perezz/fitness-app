@@ -1,5 +1,5 @@
 import { Skeleton } from "@/components/ui/skeleton";
-import { PAGE, PAGE_SPLIT } from "@/lib/ui";
+import { PAGE, PAGE_SPLIT, PAGE_SPLIT_STACKED } from "@/lib/ui";
 import { cn } from "@/lib/utils";
 
 /**
@@ -13,6 +13,7 @@ export function PageSkeleton({
   split = false,
   lead,
   blocks,
+  aside,
 }: {
   /** A back chevron and title, as on every stacked screen. */
   back?: boolean;
@@ -23,14 +24,16 @@ export function PageSkeleton({
   lead?: `h-${number}`;
   /** Height classes, top to bottom. Written out in full, or Tailwind does not generate them. */
   blocks: `h-${number}`[];
+  /** The side column of a stacked screen, beside at most two blocks and below them on a phone. */
+  aside?: `h-${number}`;
 }) {
   return (
-    <main className={split ? PAGE_SPLIT : PAGE} aria-busy="true">
+    <main className={aside ? PAGE_SPLIT_STACKED : split ? PAGE_SPLIT : PAGE} aria-busy="true">
       {back && (
-        <div className="mb-2 flex h-13 items-center gap-2 py-1 lg:col-span-2">
+        <header className="flex h-13 items-center gap-2 py-1">
           <Skeleton className="size-11 rounded-lg" />
           <Skeleton className="h-4 w-24" />
-        </div>
+        </header>
       )}
       {button && (
         <div className="pt-1 lg:col-span-2">
@@ -41,6 +44,9 @@ export function PageSkeleton({
       {blocks.map((height, i) => (
         <Skeleton key={i} className={cn("w-full rounded-xl", height)} />
       ))}
+      {aside && (
+        <Skeleton className={cn("w-full rounded-xl lg:col-start-2 lg:row-span-2 lg:row-start-2", aside)} />
+      )}
     </main>
   );
 }
