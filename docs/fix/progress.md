@@ -1605,6 +1605,13 @@ Protection of main (2026-12-22): Kristian confirmed that GitHub requires a pull 
   - Not covered: the steps Scan, Label, Describe and the amount on wide screens, except by the older tests that open them; results from Health Canada and Open Food Facts, themes other than the system's, and Safari.
   - Browser suite green in its two parts (501 and 127, sign-in counted in both), run on this fix. `measure` gave "baseline: ok, 0 lower". `npm test` 256 pass, type check and `check:ui` clean, lint 0 errors, coverage and guard pass.
 
+- CI, read on 2026-12-24: on 8525ae5 (F-049) `checks` and `measure` are green; the three browser parts were still running when this was written, so they have to be read again.
+
+- Critic round 1 of phase C (2026-12-24), in `docs/fix/critic/C-1.md`. It judged 8525ae5 and fixed nothing.
+  - The red proofs are real: with `src/` put back to 7406105, 191 phase C tests failed. The 37 that passed are guards, or tests that do not depend on `src/`. No test was weakened.
+  - Eight missed problems, N1 to N8. The worst: an emptied goal silently becomes 0 (N1), a tab pressed offline throws the open screen away (N2), and the offline bar covers the focused control (N3).
+  - `src/` is back as it was. No app code changed, so the full browser suite and `measure` were not run on it again.
+
 ## Gate lines
 
 GATE 0: AWAITING KRISTIAN 2026-12-22 Not every suite is green: four browser tests fail on two real app faults (question 5), and on GitHub a fifth failed by 0.1 ms (question 7). Everything else passed: coverage 825/825 mapped; baseline committed and matched on this PC and on GitHub; both scratch commits refused and reverted (docs/fix/red/gate0-guard.txt); guard, unit tests, lint, types and check:ui green on this PC and in CI run 51154902763 on 393cf8d. Kristian must confirm: (1) the backlog grouping, question 3; (2) how the four known failures count, question 5; (3) how to treat the frame-time test, question 7; (4) in GitHub settings, that main requires a pull request and blocks force pushes and deletion, leaving `ci` not required until it is green.
@@ -1643,16 +1650,21 @@ Run `node scripts/fix/coverage.mjs`. Stage the files, then run `node scripts/fix
 Gates 0, L, A and B have passed. Phase C is next. What Kristian decided for Gate A is in question 13, and the terms for Gate C are in question 16.
 
 1. **First, check CI on the newest pushed commit; steps below.** If a test is red there, repair that before any new row (section 8 of the plan).
-   - On bf72f40 every job is green (F-047); only the closing `ci` job was still waiting to start when it was read. Older ones that were red: 07a324a (F-041) and 1dce9e2 (F-042) are red on tests at 200% text that F-227 has repaired since. 734c497 and fab6440 are red only because the browser job ran into its 30 minutes; 5f137a6 split it into three jobs, about 12 minutes each. Still to be read: the commits after bf72f40 (F-049). If one part comes near 30 minutes, add a part; do not raise the limit. 66d3af2 and e033e15 are red only because the database could not start there; see the run log. The next free row id is F-232.
+   - On bf72f40 every job is green (F-047); only the closing `ci` job was still waiting to start when it was read. Older ones that were red: 07a324a (F-041) and 1dce9e2 (F-042) are red on tests at 200% text that F-227 has repaired since. 734c497 and fab6440 are red only because the browser job ran into its 30 minutes; 5f137a6 split it into three jobs, about 12 minutes each. Still to be read: the three browser parts of 8525ae5 (F-049); its `checks` and `measure` are green. If one part comes near 30 minutes, add a part; do not raise the limit. 66d3af2 and e033e15 are red only because the database could not start there; see the run log. The next free row id is F-232.
 2. **Then phase C, one row per run, in the order of `backlog.md`** (section 7 of the plan).
    - The 21 rows: F-033 to F-049, F-171, F-172, F-198 and F-227. All are `fixed`.
-   - **Start here: critic round 1 of phase C** (section 6 of the plan). That run judges and fixes nothing; the run after it is the grader.
-     - Write `docs/fix/critic/C-1.md` with the same sections as `docs/fix/critic/B-1.md`: are the red proofs real, was a test weakened, do the pictures match and are the fixes in the shared place, and the missed problems with proof. Number those N1, N2 and so on.
-     - Phase C is everything after 7406105. `git diff 7406105..HEAD -- src e2e scripts` shows all of it.
-     - Red proofs: run at least five again. Commit first, put old code back with `git restore --source=7406105 -- src`, run today's tests of those rows, and undo it with `git restore -- src`. Runs may not use `git apply` or `git stash`.
-     - Find at least five missed problems with proof, or say there are none, which ends the rounds. Measure with a throwaway browser test that is not committed.
-     - Places to look first, from the run log: the entries of phase C marked "For a critic" and "Not covered". For F-049 those are the closing of a snapped dialog, dialogs between 768 and 1024 px wide on a low screen, and the difference in place between the picker dialogs (they hang from the top) and the other dialogs (in the middle).
-     - The grader then gives each accepted problem a row: add it to `scripts/fix/causes.mjs` with the source `critic C-1`, phase C, and run `node scripts/fix/backlog.mjs`. One cause per run, test first.
+   - Done: critic round 1, in `docs/fix/critic/C-1.md`.
+   - **Start here: the grader for round 1, N1 to N8.** One cause per run, test first, in the order below. Section C of the report has the proof, section F what to do and what to watch.
+     - The first of these runs gives all eight a row: add them to `scripts/fix/causes.mjs` with the source `critic C-1`, phase C, and run `node scripts/fix/backlog.mjs`. Ids start at F-232.
+     1. **Next: N1**, an emptied goal on Profile becomes 0 without a word and moves the other goals. The code is `numbers()` and `reconcile()` in `src/components/goals-form.tsx`; the tests go in `e2e/field-errors.spec.ts`, where "the goals" has nothing under `blank`.
+     2. N3, the offline bar covers the control that has the focus.
+     3. N2, a tab pressed offline throws the open screen away.
+     4. N4, a right value is called wrong while it is typed. Look for a way that keeps the F-036 and F-037 assertions, or write a question.
+     5. N6, a double click in the add sheet closes it on a desktop.
+     6. N5, "Pick a day up to today" beside a day that is fine.
+     7. N8, Profile jumps down when it has loaded.
+     8. N7, "the numbers above" on Trends.
+   - After that comes critic round 2, in `docs/fix/critic/C-2.md`, done as round 1 was: put the old `src/` back with `git restore --source=<hash> -- src` for the red proofs, undo it with `git restore -- src`, and measure with `e2e/zz-critic.spec.ts`, which only this PC has. It judges what changed after 8525ae5, and phase C as a whole again.
    - For reference, how the desktop screens of F-046 are built and tested:
      - For a screen with two columns, add it to `SPLITS` in `e2e/desktop.spec.ts`, with the blocks of the left and the right column in reading order. That gives it the tests at 1440, 1024, 768 and 390 px. Its loading screen goes in the list at the end of that file, or gets a test of its own as log has when the narrow column is on the left.
      - In the screen, use `PAGE_SPLIT_STACKED` and wrap a column of several cards in `COLUMN`, as `src/components/trends-screen.tsx` does. Add `NARROW_FIRST` when the short block comes first in the page, as `src/components/log-screen.tsx` does. An empty state needs `lg:col-span-2`. The tests expect a `header` 8 px above the cards.
@@ -1745,9 +1757,9 @@ Only `measure --save` writes `docs/fix/baseline.json`; never edit it by hand. Te
 ```
 Phase: C (gates 0, L, A and B passed)
 Rows: 89 fixed / 0 red / 141 open / 1 wontfix (of 231), grouping approved and frozen
-This run: F-049 fixed (picker dialogs on wide screens are as tall as what is in them)
-Baseline: unchanged; no count went up
-CI: every job green on bf72f40; not run yet on this run's commits
-Next: read CI on the newest pushed commit, then critic round 1 of phase C
+This run: critic round 1 of phase C (8 missed problems, N1 to N8, which have no rows yet)
+Baseline: unchanged; no app code changed
+CI: on 8525ae5 checks and measure are green, the three browser parts were still running
+Next: read CI on the newest pushed commit, then the grader for round 1, starting with rows for N1 to N8 and the fix of N1
 Blocked: none (question 17 is open and does not block)
 ```
