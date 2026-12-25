@@ -166,3 +166,14 @@ Command: node scripts/fix/shots.mjs F-046 before desktop -g "larger text leaves 
 
   3 failed
   1 passed (14.7s)
+
+The same test as committed (35f6d38), run with all of src/ as of 8a3b9c4. The messages for log, trends and exercise are
+the same as above.
+
+Command: node scripts/fix/shots.mjs F-046 before desktop -g "larger text leaves" --workers=4 --fully-parallel --reporter=dot
+
+  1) [phone] F-046 larger text leaves the wide column of recipe its room at 1024 px
+    Error: the columns stand side by side            Expected: >= 11.5  Received: -753
+
+  4 failed
+  1 passed (16.8s)
