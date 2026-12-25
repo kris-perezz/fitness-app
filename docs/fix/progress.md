@@ -2042,6 +2042,17 @@ Protection of main (2026-12-22): Kristian confirmed that GitHub requires a pull 
 
 - CI, read on 2026-12-25: 369f39a (F-260) is fully green, `ci` included. On 86e8041 (F-261) `checks`, `measure` and parts 2 and 3 of the browser suite are green; part 1 was still running when this run ended.
 
+- F-263, Discard in Describe while an estimate runs, S5 of critic round C-4 (2026-12-25): Discard now stops the estimate as well, so its answer no longer fills the emptied form (test b3278fd, fix 1934198).
+  - The fix is in `CustomStep` in `src/components/add-sheet.tsx`: Discard calls `discardInFlight`, as Stop and a new photo already did.
+  - The label step was read and does not have this fault: its Discard shows only once the label was read, and nothing is running then.
+  - Red proof in `docs/fix/red/F-263.txt`: the one test failed, with "Rice bowl" and 260 calories in the discarded form. `measure` does not count RES-04, so "1 → 0" is the number of tests that failed.
+  - Pictures in `docs/fix/shots/F-263/`; both were looked at.
+  - For a critic, read in the code and not tried: a photo added after the words came back stays when they are discarded, and so does the message of an estimate that failed.
+  - Not covered: a wide screen, the other themes, 200% text, a real phone, a screen reader and Safari.
+  - Browser suite green in its two parts (759 and 143, sign-in counted in both), run on this fix; they took 7.1 and 7 minutes. `measure --save` changed nothing: 0 lower and 0 new. `npm test` 267 pass, type check and `check:ui` clean, lint 0 errors and 27 warnings, coverage and guard pass.
+
+- CI, read on 2026-12-25: 86e8041 (F-261) is fully green, `ci` included. On 60a4761 (F-262) `checks`, `measure` and parts 2 and 3 of the browser suite are green; part 1 was still running at the last look.
+
 ## Gate lines
 
 GATE 0: AWAITING KRISTIAN 2026-12-22 Not every suite is green: four browser tests fail on two real app faults (question 5), and on GitHub a fifth failed by 0.1 ms (question 7). Everything else passed: coverage 825/825 mapped; baseline committed and matched on this PC and on GitHub; both scratch commits refused and reverted (docs/fix/red/gate0-guard.txt); guard, unit tests, lint, types and check:ui green on this PC and in CI run 51154902763 on 393cf8d. Kristian must confirm: (1) the backlog grouping, question 3; (2) how the four known failures count, question 5; (3) how to treat the frame-time test, question 7; (4) in GitHub settings, that main requires a pull request and blocks force pushes and deletion, leaving `ci` not required until it is green.
@@ -2080,8 +2091,8 @@ Run `node scripts/fix/coverage.mjs`. Stage the files, then run `node scripts/fix
 Gates 0, L, A and B have passed. Phase C is next. What Kristian decided for Gate A is in question 13, and the terms for Gate C are in question 16.
 
 1. **First, check CI on the newest pushed commit; steps below.** If a test is red there, repair that before any new row (section 8 of the plan).
-   - Read the docs commit of F-262, the first one pushed after 86e8041, and the browser suite on 86e8041 (F-261) if the last CI entry in the run log says that it was still running.
-   - 369f39a (F-260), f0c19db (F-259), 104d4ea (critic round 4), c7d2d06 (F-257), b867df1 (F-258), 3f24026 (F-256), c044631 (F-255), 2857af9 (F-254), 07930b6 (F-253), 22c1694 (F-252), 40d8071 (critic round 3), b2400af (F-250), 7c7a5a3 (F-249), 3c95cb6 (F-248), 2d24ece (F-247), 9ce6128 (F-246), fb160d7 (F-245), 6078060 (F-244), 13f4dad (F-251), c461fe1 (F-243), 2655391 (F-242), afb6db5 (critic round 2) and 76c76b5 (F-239) are fully green, `ci` included, and so are 37c4f9a, 34de788, 872b2bc and a351cb7 before them. Older ones that were red: 07a324a (F-041) and 1dce9e2 (F-042) are red on tests at 200% text that F-227 has repaired since. 734c497 and fab6440 are red only because the browser job ran into its 30 minutes; 5f137a6 split it into three jobs, about 12 minutes each. If one part comes near 30 minutes, add a part; do not raise the limit. 66d3af2 and e033e15 are red only because the database could not start there; see the run log. The next free row id is F-266.
+   - Read the docs commit of F-263, the first one pushed after 60a4761, and part 1 of the browser suite on 60a4761 (F-262), which was still running at the last look.
+   - 86e8041 (F-261), 369f39a (F-260), f0c19db (F-259), 104d4ea (critic round 4), c7d2d06 (F-257), b867df1 (F-258), 3f24026 (F-256), c044631 (F-255), 2857af9 (F-254), 07930b6 (F-253), 22c1694 (F-252), 40d8071 (critic round 3), b2400af (F-250), 7c7a5a3 (F-249), 3c95cb6 (F-248), 2d24ece (F-247), 9ce6128 (F-246), fb160d7 (F-245), 6078060 (F-244), 13f4dad (F-251), c461fe1 (F-243), 2655391 (F-242), afb6db5 (critic round 2) and 76c76b5 (F-239) are fully green, `ci` included, and so are 37c4f9a, 34de788, 872b2bc and a351cb7 before them. Older ones that were red: 07a324a (F-041) and 1dce9e2 (F-042) are red on tests at 200% text that F-227 has repaired since. 734c497 and fab6440 are red only because the browser job ran into its 30 minutes; 5f137a6 split it into three jobs, about 12 minutes each. If one part comes near 30 minutes, add a part; do not raise the limit. 66d3af2 and e033e15 are red only because the database could not start there; see the run log. The next free row id is F-266.
 2. **Then phase C, one row per run, in the order of `backlog.md`** (section 7 of the plan).
    - The first 21 rows, F-033 to F-049, F-171, F-172, F-198 and F-227, are all `fixed`. Critic round 1 added F-232 to F-239, the run for F-234 added F-240, and the run for F-237 added F-241.
    - Done: critic round 1, in `docs/fix/critic/C-1.md`.
@@ -2118,13 +2129,17 @@ Gates 0, L, A and B have passed. Phase C is next. What Kristian decided for Gate
      6. Done: the rest of R3, a label that was read and Create an exercise (F-258). To answer a server action in a test without storing anything, use `answerAction` in `e2e/edits.spec.ts`: it sends input the server refuses and changes the refusal into the answer you give.
      7. Done: R6, no way to discard edits that came back (F-257). For another whole screen that uses `useKeptEdits`, show `DiscardChanges` near its Save button while the hook returns a function.
    - Done: critic round 4, the last one, in `docs/fix/critic/C-4.md`. It found seven problems, S1 to S7, and all have a row.
-   - **Start here: the grader for round 4, S5 and S6 (S1 to S4 are done),** one cause per run, test first, in this order. Section C of the report has the proof, section F what to do and what to watch. When a row gets its tests, fill in its `test` column in `backlog.md` by hand.
+   - **Start here: the grader for round 4, S6 (S1 to S5 are done),** one cause per run, test first, in this order. Section C of the report has the proof, section F what to do and what to watch. When a row gets its tests, fill in its `test` column in `backlog.md` by hand.
      1. Done: S1, a food or an exercise saved twice (F-259). For another form in a sheet that uses `useKeptEdits` and saves something new, send it with `useKeptSave` (`src/lib/kept-edits.ts`), and hide its `KeptNotice` while it is on its way. In a test, `sendAndClose` in `e2e/edits.spec.ts` holds back a save and closes the sheet.
      2. Done: S2, a set that arrived although its answer was lost (F-260). To lose the answer of a set in a test, use `withLift` in `e2e/train.spec.ts` with the fate "answer lost"; it starts a session of its own and discards it.
      3. Done: S3, what the last account typed, after its login ran out (F-261). In a test, `loseLogin` and `signIn` in `e2e/edits.spec.ts` change the account. Anything else kept in this browser for one person belongs in `src/lib/kept.ts`, which then covers it.
      4. Done: S4, the press that misses below an emptied field (F-262). Anything that moves the page when a field is left, or a moment later, goes through `afterPress` (`src/lib/after-press.ts`). In a test, `pressTop` and `PRESSES` in `e2e/field-errors.spec.ts` press a button near its upper edge by click, long press and tap.
-     5. **Next: S5, Discard while an estimate runs (F-263).** `discardInFlight` in `CustomStep` (`src/components/add-sheet.tsx`) already stops an estimate, so Discard should call it. Look at the label step for the same. Section C of the report has the steps: Discard 0.7 seconds after Estimate, and the food comes back.
-     6. S6, a photo without words (F-264).
+     5. Done: S5, Discard while an estimate runs (F-263). In a test, the button that stops an estimate is named "Loading Stop", because its spinner has a name too, so look for "Stop" without `exact`.
+     6. **Next: S6, a photo without words (F-264).** Steps: in Describe add a photo and no words, close the sheet, open Describe again: no photo and no notice.
+        - The cause is in `CustomStep` (`src/components/add-sheet.tsx`): `dirty` of its `useKeptEdits` does not count the photo, so nothing is kept. With words, only the fact that there was a photo is kept, and the notice says "The photo was not kept."
+        - The report suggests keeping the photo in memory until the page is reloaded. If that is done, `forgetAllKept` and `keepOnlyFor` in `src/lib/kept.ts` must empty it too (F-261), and so must `forgetKept` and Discard. After a reload the notice still has to say that the photo is gone, also without words; "What you typed is back" is then the wrong sentence.
+        - The F-254 test "an estimate comes back with its corrections, and says that the photo is gone" loads the page again, so it still has to pass as it is.
+        - `upload` in `e2e/label.ts` adds a photo in a test. Discard should then take the photo away as well; today it leaves one that was added since.
      - S7 (F-265) is a phase D row and does not hold up Gate C.
      - After S6: run every check and write the Gate C line on the terms of question 16. There is no further critic round in phase C.
    - For a critic round in phase D: it is done as this one was. Put the old `src/` back with `git restore --source=<hash> -- src` for the red proofs, undo it with `git restore -- src`, and measure with `e2e/zz-critic.spec.ts`, which only this PC has and which is empty now. The list of failed tests is cut off in the output of a run; count the folders with an `error-context.md` in `test-results/` instead.
@@ -2219,10 +2234,10 @@ Only `measure --save` writes `docs/fix/baseline.json`; never edit it by hand. Te
 
 ```
 Phase: C (gates 0, L, A and B passed)
-Rows: 120 fixed / 0 red / 144 open / 1 wontfix (of 265), grouping approved and frozen; two phase C rows are open (F-263 and F-264)
-This run: F-262 fixed, the first press on a button below an emptied field missed (11 failing tests → 0)
+Rows: 121 fixed / 0 red / 143 open / 1 wontfix (of 265), grouping approved and frozen; one phase C row is open (F-264)
+This run: F-263 fixed, Discard in Describe did not stop a running estimate (1 failing test → 0)
 Baseline: measured, no count went up or down
-CI: fully green on 369f39a (F-260); on 86e8041 (F-261) green so far, browser part 1 still running; not yet run on this run's commits
-Next: read CI on 86e8041 and on this run's docs commit, then F-263, Discard in Describe while an estimate is running
+CI: fully green on 86e8041 (F-261); on 60a4761 (F-262) green so far, browser part 1 still running; not yet run on this run's commits
+Next: read CI on 60a4761 and on this run's docs commit, then F-264, a photo without words lost when Describe closes; after that the Gate C check
 Blocked: none (question 19 is not blocking)
 ```
