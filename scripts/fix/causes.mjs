@@ -131,6 +131,13 @@ export const CAUSES = [
   { id: "F-256", phase: "C", source: "critic C-3", sev: "S3", title: "A set without load or reps switches Add set off and does not say why", rules: "FRM-04", screens: "workout" },
   { id: "F-257", phase: "C", source: "critic C-3", sev: "S4", title: "Edits that came back on Profile or a recipe can be discarded for a few seconds only", rules: "RES-04", screens: "goals recipe" },
   { id: "F-258", phase: "C", source: "run F-254", sev: "S3", title: "A label that was read and a half-made exercise are lost without a word when their sheet closes", rules: "RES-04", screens: "addsheet foodsave addingredient exercisepicker" },
+  { id: "F-259", phase: "C", source: "critic C-4", sev: "S2", title: "On a slow connection, a food or an exercise can be saved twice when its sheet is closed and opened again", rules: "INT-07 RES-04", screens: "addsheet foodsave addingredient exercisepicker" },
+  { id: "F-260", phase: "C", source: "critic C-4", sev: "S2", title: "A set that was saved is offered again when its answer was lost, and can be added twice", rules: "GYM-06 INT-07", screens: "workout" },
+  { id: "F-261", phase: "C", source: "critic C-4", sev: "S2", title: "After a login ran out, the next account on the phone sees what the last one typed", rules: "RES-04", screens: "addsheet foodsave foods addingredient exercisepicker" },
+  { id: "F-262", phase: "C", source: "critic C-4", sev: "S3", title: "The first press on a button below an emptied field does nothing, because a message moves the page", rules: "FRM-04 LAY-13", screens: "goals recipe" },
+  { id: "F-263", phase: "C", source: "critic C-4", sev: "S4", title: "Discard in Describe does not stop an estimate that is running, and the food comes back", rules: "RES-04", screens: "addsheet" },
+  { id: "F-264", phase: "C", source: "critic C-4", sev: "S4", title: "A photo without words is lost without a word when Describe closes", rules: "RES-04", screens: "addsheet" },
+  { id: "F-265", phase: "D", source: "critic C-4", sev: "S3", title: "At 200% text, Duplicate and Delete on an edited recipe run off the screen and the page gets too wide", rules: "A11Y-06", screens: "recipe" },
 
   // Phase D: usability
   { id: "F-050", phase: "D", title: "The current theme is marked only by a slightly bolder word", fail: { "USA-01": "thememenu", "SHP-08": "thememenu", "TYP-05": "thememenu" } },
