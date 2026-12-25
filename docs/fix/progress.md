@@ -2092,6 +2092,20 @@ Protection of main (2026-12-22): Kristian confirmed that GitHub requires a pull 
   - Not covered: two recipes deleted at once, 200% text, the other themes, a real phone, a screen reader and Safari.
   - Browser suite green in its two parts (769 and 144, sign-in counted in both), run on this fix; they took 6.8 minutes (ten workers) and 7.3. `measure --save` changed nothing: 0 lower and 0 new. `npm test` 267 pass, type check and `check:ui` clean, lint 0 errors and 27 warnings, coverage and guard pass.
 
+- CI, read on 2026-12-25: on 9d3797f (F-124) `checks`, `measure` and parts 2 and 3 of the browser suite are green; part 1 was still running at the last look.
+
+- F-050, the chosen theme in the Appearance menu (2026-12-25): it has a check mark now, its words are as heavy as the others, and it is marked as chosen for screen readers, `role="menuitemradio"` with `aria-checked` (test 823a283, fix ebea7c3).
+  - The change is in `src/components/theme-toggle.tsx`, which uses `DropdownMenuRadioGroup` and `DropdownMenuRadioItem` now.
+  - The check mark of a `DropdownMenuRadioItem` moved from the right end to before the words (`src/components/ui/dropdown-menu.tsx`). On the right it needs more room at 200% text than the F-048 test allows, and on a phone it would be far from its word. The meal menu of the add sheet uses the same item, so its check mark moved too; Kristian has not seen that yet.
+  - The check mark is 4 px from the edge and 4 px from the icon at normal text. With more, the menu is 2 px too wide at 1024 px and 200% text, and slides away from its row.
+  - The unused `inset` of `DropdownMenuRadioItem` is gone, because its padding would lie under the check mark. That took one use off the list of allowed off-scale spacing; 86 are left.
+  - Three older tests (F-045, F-048 and F-255) looked for the role `menuitem`. They accept both roles now; no assertion changed.
+  - Red proof in `docs/fix/red/F-050.txt`: all three tests failed. `measure` does not count SHP-08, TYP-05 or USA-01, so "3 → 0" is the three review rules, shown by the tests.
+  - Pictures in `docs/fix/shots/F-050/`; one before and three after the fix were looked at. The check pictures and `addsheetmenu-100.png` have no picture before: the old code failed the tests ahead of the first, and the last was only taken after.
+  - For a critic, seen in a picture and not measured: at 200% text on a phone "Strawberry matcha" takes two lines.
+  - Not covered: the check mark with "System" chosen in each theme, a real phone, a screen reader and Safari.
+  - Browser suite green in its two parts (772 and 144, sign-in counted in both), run on this fix; they took 5.3 minutes (ten workers) and 6.6. `measure --save` changed nothing: 0 lower and 0 new. `npm test` 267 pass, type check and `check:ui` clean, lint 0 errors and 27 warnings, coverage and guard pass.
+
 ## Gate lines
 
 GATE 0: AWAITING KRISTIAN 2026-12-22 Not every suite is green: four browser tests fail on two real app faults (question 5), and on GitHub a fifth failed by 0.1 ms (question 7). Everything else passed: coverage 825/825 mapped; baseline committed and matched on this PC and on GitHub; both scratch commits refused and reverted (docs/fix/red/gate0-guard.txt); guard, unit tests, lint, types and check:ui green on this PC and in CI run 51154902763 on 393cf8d. Kristian must confirm: (1) the backlog grouping, question 3; (2) how the four known failures count, question 5; (3) how to treat the frame-time test, question 7; (4) in GitHub settings, that main requires a pull request and blocks force pushes and deletion, leaving `ci` not required until it is green.
@@ -2131,17 +2145,23 @@ Run `node scripts/fix/coverage.mjs`. Stage the files, then run `node scripts/fix
 
 Gates 0, L, A, B and C have passed. Phase D is next. What Kristian decided for Gate A is in question 13. Kristian's phone checklist is in question 16 and is still to be done.
 
-**Start here, phase D:** one row per run, in the order of `backlog.md`, worst severity first (section 7 of the plan). There are 141 open rows. Check CI first (point 1).
+**Start here, phase D:** one row per run, in the order of `backlog.md`, worst severity first (section 7 of the plan). There are 140 open rows. Check CI first (point 1).
 
 - Done: F-124, deleting a recipe from the list.
 - F-169 is the licence of the repo. Only Kristian can choose it (question 4), so leave it `open`.
-- **Next row: F-050**, the current theme in the Appearance menu is marked only by a slightly bolder word (SHP-08, TYP-05, USA-01). Steps: on Profile press Appearance. Expected: the chosen theme has a check mark, at 3:1 or more in all three themes; its text is as heavy as the others; a screen reader hears that it is chosen (`role="menuitemradio"` with `aria-checked`). The menu is in `src/components/theme-toggle.tsx`, and `DropdownMenuRadioGroup` with `DropdownMenuRadioItem` in `src/components/ui/dropdown-menu.tsx` already does this; the meal menu of the add sheet uses it. Watch out for: the tests of F-003, F-045, F-048 and F-255 and `overlays.mjs`, which may look for the role `menuitem`; the theme is known only in the browser; the check mark needs room, so look at the menu's width (F-048) and at 200% text.
-- After that F-057 and F-058, about delete buttons. Read both before starting, because their rules overlap. F-058 needs a red final button, which plan 4.4 allows for deleting.
+- Done: F-050, the chosen theme in the Appearance menu. For another menu in which one item is chosen, use `DropdownMenuRadioItem`.
+- **Next row: F-057**, Delete touches a safe button (INT-02, LAY-08, USA-05, VIS-10). The review found it in four places; check each in the app first, because later rows changed some of them:
+  - a recipe: the red Delete is joined to Copy and Save at the bottom of the editor (`src/components/recipe-editor.tsx`, near line 405);
+  - Profile: "Delete my account" is the row right under "Export my data" in one card (`src/components/goals-form.tsx`);
+  - the entry sheet: Delete is joined to Edit amount in one bar;
+  - the weigh-in sheet: the delete button is an icon without words on the row of Save, about 30 px away.
+  - Read the grades of these four rules in `docs/strict-review/grades/` for the distance that is asked. Use the locked spacing for the gap. Watch out for: the tests of F-199, F-048, F-255 and F-040 to F-046 that name these buttons, the order of Tab, and F-265 (a recipe's buttons at 200% text).
+- After that F-058, the final Delete in every confirmation looks like the normal main action. It needs a red button, which plan 4.4 allows for deleting. `AlertDialogAction` takes a `variant`; it is used in `src/components/confirm-action.tsx`, which every confirmation but one shares, and in `recipe-editor.tsx`. `ConfirmAction` may also ask about things that delete nothing, so read its callers first. The `destructive` variant of `Button` is a pale red with red words, so check its contrast in all three themes.
 - F-265 is the row that critic round 4 of phase C left for this phase.
 - When a row gets its tests, fill in its `test` column in `backlog.md` by hand. Points 2 to 7 below hold the helpers and the habits of phase C, which still apply.
 
 1. **First, check CI on the newest pushed commit; steps below.** If a test is red there, repair that before any new row (section 8 of the plan).
-   - Read the docs commit of F-124, the first one pushed after 5e9590f.
+   - Read 9d3797f (F-124), of which only part 1 of the browser suite was still running, and the docs commit of F-050, the first one pushed after it.
    - 5e9590f (F-264), 1b1f202 (F-263), 60a4761 (F-262), 86e8041 (F-261), 369f39a (F-260), f0c19db (F-259), 104d4ea (critic round 4), c7d2d06 (F-257), b867df1 (F-258), 3f24026 (F-256), c044631 (F-255), 2857af9 (F-254), 07930b6 (F-253), 22c1694 (F-252), 40d8071 (critic round 3), b2400af (F-250), 7c7a5a3 (F-249), 3c95cb6 (F-248), 2d24ece (F-247), 9ce6128 (F-246), fb160d7 (F-245), 6078060 (F-244), 13f4dad (F-251), c461fe1 (F-243), 2655391 (F-242), afb6db5 (critic round 2) and 76c76b5 (F-239) are fully green, `ci` included, and so are 37c4f9a, 34de788, 872b2bc and a351cb7 before them. Older ones that were red: 07a324a (F-041) and 1dce9e2 (F-042) are red on tests at 200% text that F-227 has repaired since. 734c497 and fab6440 are red only because the browser job ran into its 30 minutes; 5f137a6 split it into three jobs, about 12 minutes each. If one part comes near 30 minutes, add a part; do not raise the limit. 66d3af2 and e033e15 are red only because the database could not start there; see the run log. The next free row id is F-266.
 2. **Phase C, for reference; all of it is done.** What it left for later rows to use:
    - The first 21 rows, F-033 to F-049, F-171, F-172, F-198 and F-227, are all `fixed`. Critic round 1 added F-232 to F-239, the run for F-234 added F-240, and the run for F-237 added F-241.
@@ -2280,10 +2300,10 @@ Only `measure --save` writes `docs/fix/baseline.json`; never edit it by hand. Te
 
 ```
 Phase: D (gates 0, L, A, B and C passed)
-Rows: 123 fixed / 0 red / 141 open / 1 wontfix (of 265), grouping approved and frozen; all open rows are in phase D
-This run: F-124 fixed, deleting a recipe from the list showed no progress and could be confirmed again (4 failing tests → 0)
+Rows: 124 fixed / 0 red / 140 open / 1 wontfix (of 265), grouping approved and frozen; all open rows are in phase D
+This run: F-050 fixed, the chosen theme was marked only by a bolder word (3 failing tests → 0)
 Baseline: measured, no count went up or down
-CI: fully green on 5e9590f (F-264); not yet run on this run's commits
-Next: read CI on this run's docs commit, then F-050, the chosen theme that is marked only by a bolder word
+CI: fully green on 5e9590f (F-264); on 9d3797f (F-124) green but for part 1 of the browser suite, still running; not yet run on this run's commits
+Next: read CI on 9d3797f and on this run's docs commit, then F-057, Delete that touches a safe button
 Blocked: none; F-169 waits for Kristian's choice of a licence (question 4), and question 19 is not blocking
 ```
