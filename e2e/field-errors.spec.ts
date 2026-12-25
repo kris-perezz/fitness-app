@@ -293,6 +293,83 @@ test.describe("with a keyboard", () => {
     );
     await expect.soft(sheet.getByRole("alert"), "a year that is fine").toHaveCount(0, { timeout: 1000 });
   });
+
+  /** Opens the sheet with the day ready to type in, and notes each day the entry is asked to move to. */
+  async function openDay(page: Page, part: "month" | "day") {
+    // Whether the year comes first or last depends on the computer.
+    await page.setContent('<input type="date" value="2020-05-05">');
+    await page.locator("input").focus();
+    await page.keyboard.press("ArrowUp");
+    const yearFirst = (await page.locator("input").inputValue()).startsWith("2021");
+
+    const asked: string[] = [];
+    page.on("request", (request) => {
+      const date = /"date":"([\d-]+)"/.exec(request.postData() ?? "")?.[1];
+      if (date) asked.push(date);
+    });
+    const sheet = await reach(page, OVERLAYS.entrydrawer);
+    const day = sheet.getByLabel("Day");
+    const stored = await day.inputValue();
+    await day.focus();
+    const before = (yearFirst ? 1 : 0) + (part === "day" ? 1 : 0);
+    for (let i = 0; i < before; i++) await page.keyboard.press("ArrowRight");
+    return { sheet, day, asked, stored };
+  }
+
+  const TYPED = {
+    "a day of two digits": { part: "day", keys: "15", meant: (stored: string) => stored.replace(/\d+$/, "15") },
+    "a month and a day": { part: "month", keys: "1105", meant: (stored: string) => stored.replace(/-.*$/, "-11-05") },
+  } as const;
+  for (const [name, { part, keys, meant }] of Object.entries(TYPED)) {
+    test(`F-241 ${name} can be typed without moving the entry on the way`, async ({ page }) => {
+      const { day, asked, stored } = await openDay(page, part);
+      await page.keyboard.type(keys, { delay: 250 });
+      await expect.soft(day, "typed to the end").toHaveValue(meant(stored), { timeout: 1000 });
+      await shot(page, name.replaceAll(" ", "-"), day);
+      await expect.poll(() => asked.length, { timeout: 5000 }).toBeGreaterThan(0);
+      // Long enough for a second move to follow the first.
+      await page.waitForTimeout(2000);
+      expect(asked, "the days the entry was asked to move to").toEqual([meant(stored)]);
+    });
+  }
+
+  const SENT_BY = {
+    Enter: (page: Page) => page.keyboard.press("Enter"),
+    "leaving the field": (page: Page) => page.getByLabel("Day", { exact: true }).blur(),
+    "a press outside the sheet": (page: Page) => page.mouse.click(5, 5),
+  };
+  for (const [name, act] of Object.entries(SENT_BY)) {
+    test(`F-241 a typed day is sent at once by ${name}`, async ({ page }) => {
+      const { asked, stored } = await openDay(page, "day");
+      await page.keyboard.type("15", { delay: 60 });
+      expect(asked, "before").toEqual([]);
+      await act(page);
+      await expect.poll(() => asked, { timeout: 700 }).toEqual([stored.replace(/\d+$/, "15")]);
+      await page.waitForTimeout(2000);
+      expect(asked, "sent once").toHaveLength(1);
+    });
+  }
+
+  const DROPPED_BY = {
+    Escape: (page: Page) => page.keyboard.press("Escape"),
+    Delete: (page: Page) => page.getByRole("dialog").getByRole("button", { name: "Delete", exact: true }).click(),
+  };
+  for (const [name, act] of Object.entries(DROPPED_BY)) {
+    test(`F-241 a typed day is dropped by ${name}`, async ({ page }) => {
+      const { sheet, asked } = await openDay(page, "day");
+      await page.keyboard.type("15", { delay: 60 });
+      await act(page);
+      await expect(sheet).toHaveCount(0);
+      await page.waitForTimeout(2500);
+      expect(asked, "the days the entry was asked to move to").toEqual([]);
+    });
+  }
+
+  test("F-241 a day that is chosen and not typed is sent at once", async ({ page }) => {
+    const { day, asked } = await openDay(page, "day");
+    await day.fill("2025-03-04");
+    await expect.poll(() => asked, { timeout: 700 }).toEqual(["2025-03-04"]);
+  });
 });
 
 test("F-036 what the estimator answers stays beside the description",async ({ page }) => {

@@ -1,0 +1,46 @@
+F-241 red proof, 2026-12-25, run on the app code of 34de788. The output is shortened.
+
+> node scripts/fix/shots.mjs F-241 before field-errors -g F-241
+
+  ok  [setup] sign in and set targets (1.3s)
+  x   F-241 a day of two digits can be typed without moving the entry on the way (6.4s)
+  x   F-241 a month and a day can be typed without moving the entry on the way (6.8s)
+  x   F-241 a typed day is sent at once by Enter (2.3s)
+  x   F-241 a typed day is sent at once by leaving the field (2.3s)
+  x   F-241 a typed day is sent at once by a press outside the sheet (2.3s)
+  x   F-241 a typed day is dropped by Escape (4.9s)
+  x   F-241 a typed day is dropped by Delete (4.9s)
+  ok  F-241 a day that is chosen and not typed is sent at once (2.0s)
+
+  1) a day of two digits: typing 15 asked for the 1st
+
+    Error: typed to the end
+    Expected: "2026-12-15"
+    Received: "2026-12-22"
+
+    Error: the days the entry was asked to move to
+    expect(received).toEqual(expected)
+    -   "2026-12-15",
+    +   "2026-12-01",
+
+  5) sent at once by a press outside: the move had gone before anything was pressed
+
+    Error: before
+    - Array []
+    + Array [
+    +   "2026-12-01",
+    + ]
+
+  6) dropped by Escape
+
+    Error: the days the entry was asked to move to
+    - Array []
+    + Array [
+    +   "2026-12-01",
+    + ]
+
+  7 failed
+  2 passed (50.8s)
+
+Changed in the test after this run: "leaving the field" now looks for the label "Day" exactly, because
+"Previous day" and "Next day" matched too. The old code failed one line earlier, at "before".
