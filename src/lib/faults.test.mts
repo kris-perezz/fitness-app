@@ -1,7 +1,33 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { AMOUNT, ENTRY, GOAL, numberFault, tooMuch } from "./faults.ts";
+import { AMOUNT, ENTRY, GOAL, canBecomeRight, numberFault, tooMuch } from "./faults.ts";
+
+test("F-235 a refused number is unfinished only while more digits can repair it", () => {
+  const goalWeight = { name: "Goal weight", min: 40, max: 1_500 };
+  const cases: [string, Parameters<typeof numberFault>[1], boolean][] = [
+    ["1", goalWeight, true],
+    ["18", goalWeight, true],
+    ["180", goalWeight, false],
+    ["18.", goalWeight, false],
+    ["39.5", goalWeight, false],
+    ["1501", goalWeight, false],
+    [".", goalWeight, false],
+    ["0", AMOUNT, true],
+    ["0.", AMOUNT, true],
+    ["0.00", AMOUNT, true],
+    ["0.000", AMOUNT, false],
+    ["0.0009", AMOUNT, false],
+    [".", AMOUNT, true],
+    [".", ENTRY.kcal, true],
+    ["", AMOUNT, false],
+    ["-", AMOUNT, false],
+    ["-1", AMOUNT, false],
+    ["abc", AMOUNT, false],
+    ["100001", AMOUNT, false],
+  ];
+  for (const [text, range, expected] of cases) assert.equal(canBecomeRight(text, range), expected, `"${text}"`);
+});
 
 test("F-036 a typed number is refused with its own name and limits", () => {
   const cases: [string, Parameters<typeof numberFault>[1], string | null][] = [

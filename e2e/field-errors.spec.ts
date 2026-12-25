@@ -481,6 +481,95 @@ test("F-171 the name of a label that has been read stops at the limit the server
   await expect.soft(save).toBeEnabled({ timeout: 1000 });
 });
 
+const RIGHT: { name: string; opener: Opener; typed: [string | RegExp, string[]][] }[] = [
+  { name: "the goals", opener: FORMS["the goals"], typed: [["Goal weight (lb)", ["180", "95.5"]], ["Protein (g)", [".5"]]] },
+  { name: "the amount of an entry", opener: FORMS["the amount of an entry"], typed: [[/^Amount in/, ["0.5", ".5"]]] },
+  { name: "the amount of a food", opener: FORMS["the amount of a food"], typed: [["#qty", ["0.5", ".5"]]] },
+  { name: "the amount of a new ingredient", opener: FORMS["the amount of a new ingredient"], typed: [[/^Amount/, ["0.5", ".5"]]] },
+  { name: "a recipe", opener: FORMS["a recipe"], typed: [["Servings", ["0.5"]], ["Cooked weight (g)", [".5"]], [/^Amount of /, ["0.5", ".5"]]] },
+  { name: "a weigh-in", opener: FORMS["a weigh-in"], typed: [[/^Weight in/, ["0.5", ".5"]]] },
+  { name: "a described food", opener: FORMS["a described food"], typed: [["Calories", [".5"]], ["Sodium (mg)", [".5"]]] },
+  { name: "a food that is corrected", opener: FORMS["a food that is corrected"], typed: [[/^How much one/, ["0.5", ".5"]], ["Fat (g)", [".5"]]] },
+];
+
+/** Types key by key and returns every message that was on screen at any moment on the way. */
+async function flashed(page: Page, field: Locator, text: string) {
+  await field.fill("");
+  await page.evaluate(() => {
+    const seen = new Set<string>();
+    const look = () => document.querySelectorAll("[data-slot=field-error]").forEach((el) => el.textContent && seen.add(el.textContent));
+    const watch = new MutationObserver(look);
+    watch.observe(document.body, { childList: true, subtree: true, characterData: true });
+    Object.assign(globalThis, { stopWatching: () => (look(), watch.disconnect(), [...seen]) });
+  });
+  await field.pressSequentially(text, { delay: 60 });
+  return page.evaluate(() => (globalThis as unknown as { stopWatching: () => string[] }).stopWatching());
+}
+
+for (const { name, opener, typed } of RIGHT) {
+  test(`F-235 ${name} never calls a right value wrong while it is typed`, async ({ page }) => {
+    const place = await reach(page, opener);
+    for (const [label, texts] of typed) {
+      const field = input(place, label).first();
+      for (const text of texts) {
+        expect.soft(await flashed(page, field, text), `${label}: ${text}`).toEqual([]);
+        await expect.soft(field, `${label}: ${text}`).toHaveValue(text);
+      }
+    }
+  });
+}
+
+test("F-235 the grams of an estimate and the figures of a label are not called wrong while they are typed", async ({ page }) => {
+  const macros = { kcal: 200, protein_g: 5, fat_g: 5, carb_g: 30, fiber_g: 2, sodium_mg: 300 };
+  const estimate = { title: "Rice", assumptions: "", components: [{ item: "Rice", grams: 180, ...macros }], ...macros };
+  await page.route("**/api/estimate", (route) => route.fulfill({ json: { status: "ok", estimate } }));
+  const described = await reach(page, FORMS["a described food"]);
+  await described.getByLabel("Description").fill("rice");
+  await described.getByRole("button", { name: "Estimate", exact: true }).click();
+  expect.soft(await flashed(page, described.getByLabel("Grams of Rice"), ".5"), "grams").toEqual([]);
+
+  await answerLabel(page);
+  const label = await reach(page, OVERLAYS.foodsave);
+  await label.getByRole("button", { name: "Label", exact: true }).click();
+  await upload(page, label, "tap");
+  expect.soft(await flashed(page, input(label, "Calories"), ".5"), "calories of a label").toEqual([]);
+});
+
+test("F-235 a value left too low is named after a pause, on leaving and on Enter", async ({ page }) => {
+  const place = await reach(page, FORMS["the goals"]);
+  const field = input(place, "Goal weight (lb)");
+  const save = place.getByRole("button", { name: "Save", exact: true });
+  const message = "Goal weight must be a number from 40 to 1,500 lb";
+
+  await field.evaluate((el) => el.scrollIntoView({ block: "center" }));
+  expect.soft(await flashed(page, field, "18"), "still typing").toEqual([]);
+  // Not with shot(), which waits until the pause is nearly over.
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/goal-weight-typing.png` });
+  await expect.soft(save, "still typing").toBeDisabled();
+  await expectRefused(place, "Goal weight (lb)", message, "after a pause");
+  await shot(page, "goal-weight-after-a-pause", field);
+  await field.press("End");
+  await field.press("0");
+  await expect.soft(place.getByRole("alert"), "completed").toHaveCount(0);
+  await expect.soft(save, "completed").toBeEnabled();
+
+  for (const leave of ["Tab", "Enter"]) {
+    expect.soft(await flashed(page, field, "18"), `before ${leave}`).toEqual([]);
+    await field.press(leave);
+    // Shorter than the pause, so only the key itself can have brought it.
+    await expect.soft(place.getByRole("alert"), leave).toHaveText([message], { timeout: 400 });
+  }
+});
+
+test("F-235 a value that cannot become right is named at once", async ({ page }) => {
+  const place = await reach(page, FORMS["the goals"]);
+  const field = input(place, "Goal weight (lb)");
+  const message = "Goal weight must be a number from 40 to 1,500 lb";
+  for (const text of ["-1", "x", "1501", "18.5"]) {
+    expect.soft(await flashed(page, field, text), text).toEqual([message]);
+  }
+});
+
 test("F-036 the messages can be read in every theme and fit at 200% text", async ({ page }) => {
   for (const [name, wrong] of [
     ["the goals", [["Daily calories", "99999"], ["Protein (g)", "2001"], ["Goal weight (lb)", "abc"]]],

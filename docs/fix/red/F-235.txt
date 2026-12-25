@@ -1,0 +1,39 @@
+F-235 red proof, 2026-12-25, run on the app code of 8646acb. The end of the browser part says how the tests changed since.
+canBecomeRight was a stub that always answers false, so that the tests could be built.
+The output is shortened.
+
+> node scripts/fix/shots.mjs F-235 before field-errors -g F-235 --workers=4
+
+  ok  [setup] sign in and set targets (1.4s)
+  x   F-235 the goals never calls a right value wrong while it is typed
+  x   F-235 the amount of an entry never calls a right value wrong while it is typed
+  x   F-235 the amount of a food never calls a right value wrong while it is typed
+  x   F-235 the amount of a new ingredient never calls a right value wrong while it is typed
+  x   F-235 a recipe never calls a right value wrong while it is typed
+  x   F-235 a weigh-in never calls a right value wrong while it is typed
+  x   F-235 a described food never calls a right value wrong while it is typed
+  x   F-235 a food that is corrected never calls a right value wrong while it is typed
+  x   F-235 the grams of an estimate and the figures of a label are not called wrong while they are typed
+  x   F-235 a value left too low is named after a pause, on leaving and on Enter
+  ok  F-235 a value that cannot become right is named at once
+
+  Messages that were on screen on the way to a right value (expected none), among them:
+    Goal weight (lb): 180    "Goal weight must be a number from 40 to 1,500 lb"
+    Goal weight (lb): 95.5   "Goal weight must be a number from 40 to 1,500 lb"
+    Protein (g): .5          "Protein must be a number from 0 to 2,000 g"
+    Amount in ...: 0.5       "Amount must be a number above 0"
+    calories of a label: .5  "Calories must be a number, 0 or more"
+
+  10 failed
+  2 passed
+
+After that run the tests were narrowed to the messages of fields, because a recipe also shows advice
+about its yield, and the pictures were moved to another moment. The final tests were then run again
+with the stub in place: the same ten failed, with the same messages. The components already had the
+fix in that second run, which does nothing while the stub answers false.
+
+> node --test src/lib/faults.test.mts
+
+  x   F-235 a refused number is unfinished only while more digits can repair it
+      AssertionError: "1"  false !== true
+  4 passed, 1 failed

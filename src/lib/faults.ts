@@ -62,6 +62,10 @@ export function rangeFault(n: number, range: Range): string | null {
   return n > max ? `${name} must be ${count(max)} or less` : null;
 }
 
+export function canBecomeRight(text: string, range: Range): boolean {
+  return numberFault(text, range) === null && false;
+}
+
 export function lengthFault(text: string, name: string, max: number): string | null {
   return text.trim().length > max ? `${name} must be ${count(max)} characters or fewer` : null;
 }
