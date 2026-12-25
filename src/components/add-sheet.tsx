@@ -446,7 +446,7 @@ function QtyStep({
         </p>
 
         <Field className="mt-5">
-          <div className="flex items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
             <FieldLabel htmlFor="qty" className="text-xs font-normal text-muted-foreground">
               {mode === "count" ? countFieldLabel(food) : `Amount (${measureLabel(food)})`}
             </FieldLabel>
@@ -460,10 +460,10 @@ function QtyStep({
                 // again, which would leave no mode at all; ignore the empty value.
                 onValueChange={(next) => next && switchMode(next as "count" | "measure")}
               >
-                <ToggleGroupItem value="count" className="px-3 text-xs">
+                <ToggleGroupItem value="count" className="h-11 min-w-11 px-3 text-xs">
                   {countNoun(food)}
                 </ToggleGroupItem>
-                <ToggleGroupItem value="measure" className="px-3 text-xs">
+                <ToggleGroupItem value="measure" className="h-11 min-w-11 px-3 text-xs">
                   {food.weight_unit}
                 </ToggleGroupItem>
               </ToggleGroup>
@@ -982,7 +982,7 @@ function CustomStep({
                          empty box the user would try to type into. */
                       <span className="text-xs text-muted-foreground">as served</span>
                     ) : (
-                      <InputGroup className="w-24">
+                      <InputGroup className="h-11 w-24">
                         <InputGroupInput
                           type="text"
                           inputMode="numeric"

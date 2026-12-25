@@ -916,7 +916,7 @@ function LabelStep({
                 <Button
                   variant="ghost"
                   size="sm"
-                  className="-ml-2 h-auto min-h-7 py-1 text-left whitespace-normal text-muted-foreground"
+                  className="relative -ml-2 h-auto min-h-7 py-1 text-left whitespace-normal text-muted-foreground after:absolute after:inset-x-0 after:-inset-y-3"
                 >
                   <ChevronDown className="size-4" />
                   Vitamins and minerals

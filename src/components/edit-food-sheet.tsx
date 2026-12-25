@@ -198,7 +198,7 @@ function EditForm({
         </Field>
 
         <Field className="mt-4">
-          <div className="flex items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
             <FieldLabel
               htmlFor="edit_serving"
               className="text-xs font-normal text-muted-foreground"
@@ -216,10 +216,10 @@ function EditForm({
                 value={weightUnit}
                 onValueChange={(next) => next && setWeightUnit(next as "g" | "ml")}
               >
-                <ToggleGroupItem value="g" className="px-3 text-xs">
+                <ToggleGroupItem value="g" className="h-11 min-w-11 px-3 text-xs">
                   g
                 </ToggleGroupItem>
-                <ToggleGroupItem value="ml" className="px-3 text-xs">
+                <ToggleGroupItem value="ml" className="h-11 min-w-11 px-3 text-xs">
                   ml
                 </ToggleGroupItem>
               </ToggleGroup>
