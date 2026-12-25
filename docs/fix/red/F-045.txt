@@ -1,0 +1,19 @@
+F-045, the final tests on the old code (src/ as of c597075). Shortened: only the messages and values.
+One of the passing tests is the sign-in. The six other passing ones are guards and prove nothing about the fix:
+at 200% text the old items grow to 56 px, the meal menu of the add sheet had its own 44 px, the short menu fits
+on a phone on its side, and Chrome moves a tap that just misses to the nearest item.
+
+Command: node scripts/fix/shots.mjs F-045 before targets -g F-045 --workers=2 --fully-parallel --reporter=dot
+
+  1) [phone] e2e\targets.spec.ts:513:9 F-045 the items of thememenu are 44 px at 100% text
+    Error: height of Light               Expected: >= 44  Received: 28
+    Error: around Light                  Expected: []     Received: -21,-21  -21,21  0,-21  0,21  21,-21  21,21
+    Error: height of Dark                Expected: >= 44  Received: 28
+    Error: around Dark                   Expected: []     Received: the same six points
+    Error: height of Strawberry matcha   Expected: >= 44  Received: 28
+    Error: around Strawberry matcha      Expected: []     Received: the same six points
+    Error: height of System              Expected: >= 44  Received: 28
+    Error: around System                 Expected: []     Received: the same six points
+
+  1 failed
+  7 passed (24.3s)

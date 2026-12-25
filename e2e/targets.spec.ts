@@ -491,6 +491,78 @@ for (const text of [100, 200]) {
   });
 }
 
+const ITEMS = "[role=menuitem], [role=menuitemradio]";
+
+/** Larger text pushes the button of an open menu off the screen, so the text grows first. */
+async function openMenu(page: Page, name: "thememenu" | "addsheetmenu", text: number) {
+  const { on, press, area } = OVERLAYS[name];
+  await open(page, { on, press: [], area: (page) => page.locator("main") });
+  await resize(page, text);
+  for (const target of press) {
+    await target(page).click();
+    // The sheet slides in, and the menu grows as it opens.
+    await page.waitForTimeout(600);
+  }
+  const menu = area(page);
+  await expect(menu).toBeVisible();
+  return menu;
+}
+
+for (const text of [100, 200]) {
+  for (const name of ["thememenu", "addsheetmenu"] as const) {
+    test(`F-045 the items of ${name} are 44 px at ${text}% text`, async ({ page }) => {
+      const menu = await openMenu(page, name, text);
+      await shot(page, `${name}-${text}`);
+      const items = menu.locator(ITEMS);
+      await expect(items).toHaveCount(4);
+
+      for (const item of await items.all()) {
+        const label = await item.textContent();
+        const { x, width, height } = await box(item);
+        expect.soft(height, `height of ${label}`).toBeGreaterThanOrEqual(TARGET);
+        expect.soft(x, `left side of ${label}`).toBeGreaterThanOrEqual(0);
+        expect.soft(x + width, `right side of ${label}`).toBeLessThanOrEqual(page.viewportSize()!.width);
+        expect.soft(await missed(item, ITEMS), `around ${label}`).toEqual([]);
+      }
+    });
+  }
+
+  test(`F-045 every theme can be reached on a phone on its side at ${text}% text`, async ({ page }) => {
+    await page.setViewportSize({ width: 844, height: 390 });
+    const menu = await openMenu(page, "thememenu", text);
+    await shot(page, `side-${text}`);
+    const { y, height } = await box(menu);
+    expect.soft(y, "top of the menu").toBeGreaterThanOrEqual(0);
+    // The menu is placed on half pixels.
+    expect.soft(y + height, "bottom of the menu").toBeLessThan(391);
+
+    for (const [key, item] of [["End", menu.locator(ITEMS).last()], ["Home", menu.locator(ITEMS).first()]] as const) {
+      await page.keyboard.press(key);
+      await expect.soft(item, `after ${key}`).toBeFocused();
+      await expect.soft(item, `after ${key}`).toBeInViewport({ ratio: 0.99 });
+    }
+  });
+}
+
+test("F-045 a tap just inside the edge of a theme chooses that theme", async ({ page }) => {
+  const menu = await open(page, OVERLAYS.thememenu);
+  // The theme is kept in this browser only.
+  for (const [label, theme, edge] of [
+    ["Dark", "dark", "top"],
+    ["Strawberry matcha", "strawberry-matcha", "bottom"],
+    ["Light", "light", "bottom"],
+  ] as const) {
+    if (!(await menu.isVisible())) {
+      await OVERLAYS.thememenu.press[0](page).click();
+      await page.waitForTimeout(400);
+    }
+    const { x, y, width, height } = await box(menu.getByRole("menuitem", { name: label, exact: true }));
+    await page.touchscreen.tap(x + width / 2, edge === "top" ? y + 2 : y + height - 2);
+    await expect(menu).toBeHidden();
+    await expect.soft(page.locator("html"), `after a tap at the ${edge} of ${label}`).toHaveClass(new RegExp(`(^| )${theme}( |$)`));
+  }
+});
+
 test("F-041 the count of small targets takes in what answers around a control, and nothing else", async ({ page }) => {
   for (const helper of Object.values(shown)) await page.addInitScript(`globalThis.${helper.name} = ${helper}`);
   await page.goto("about:blank");
