@@ -1720,6 +1720,17 @@ Protection of main (2026-12-22): Kristian confirmed that GitHub requires a pull 
   - Not covered: the picker opened and used by keyboard, where it is not known whether every arrow key counts as a chosen day; closing by swiping or with the browser's Back; the dialog at 768 px and wider; a move that is really saved; a real phone, a screen reader and Safari.
   - Browser suite green in its two parts (575 and 127, sign-in counted in both), run on this fix; they took 5.5 and 5.3 minutes. `measure --save` changed nothing: 0 lower and 0 new. `npm test` 257 pass, type check and `check:ui` clean, lint 0 errors and 27 warnings, coverage and guard pass.
 
+- CI, read on 2026-12-25: 872b2bc (F-241) is fully green, `ci` included.
+
+- F-238, Profile that jumped down when it had loaded, N8 of critic round C-1 (2026-12-25): its loading screen now has a title with a line under it, and its two blocks are about as tall as the real ones (test a70fb05, fix 787cdf5).
+  - `PageSkeleton` has a new option `title`, which only Profile uses. `aside` now always starts in the second row, because every loading screen that has one also has a title bar.
+  - The goals block is 880 px high, between the real 869 px at 1440 px and 890 px on a phone, and the account block 278 px. That is with strict mode and adaptive expenditure on, as the test user has them.
+  - Red proof in `docs/fix/red/F-238.txt`: all four tests failed. `measure` does not count INT-04 or LAY-13, so "4 → 0" is the number of tests that failed.
+  - Pictures in `docs/fix/shots/F-238/`; three at 1440 px and one at 390 px were looked at. The other loading screens in `after/` come from the F-046 and F-016 tests, which ran along.
+  - For a critic: with strict mode off, which is the default for a new account, the real goals card is far shorter than its block, and the loading screen cannot know which it will be. The block then shrinks as the page loads. On a phone up to about 930 px high the account block starts below the screen, so nothing in sight is pushed down. This case was reasoned from the code, not measured.
+  - Not covered: strict mode off, strict mode on without adaptive expenditure, 200% text against the real page, themes other than the system's, and Safari.
+  - Browser suite green in its two parts (579 and 127, sign-in counted in both), run on this fix; they took 5.6 and 5.3 minutes. `measure --save` changed nothing: 0 lower and 0 new. `npm test` 257 pass, type check and `check:ui` clean, lint 0 errors and 27 warnings, coverage and guard pass.
+
 ## Gate lines
 
 GATE 0: AWAITING KRISTIAN 2026-12-22 Not every suite is green: four browser tests fail on two real app faults (question 5), and on GitHub a fifth failed by 0.1 ms (question 7). Everything else passed: coverage 825/825 mapped; baseline committed and matched on this PC and on GitHub; both scratch commits refused and reverted (docs/fix/red/gate0-guard.txt); guard, unit tests, lint, types and check:ui green on this PC and in CI run 51154902763 on 393cf8d. Kristian must confirm: (1) the backlog grouping, question 3; (2) how the four known failures count, question 5; (3) how to treat the frame-time test, question 7; (4) in GitHub settings, that main requires a pull request and blocks force pushes and deletion, leaving `ci` not required until it is green.
@@ -1758,7 +1769,7 @@ Run `node scripts/fix/coverage.mjs`. Stage the files, then run `node scripts/fix
 Gates 0, L, A and B have passed. Phase C is next. What Kristian decided for Gate A is in question 13, and the terms for Gate C are in question 16.
 
 1. **First, check CI on the newest pushed commit; steps below.** If a test is red there, repair that before any new row (section 8 of the plan).
-   - 37c4f9a (F-236) is fully green, `ci` included. So is 34de788 (F-237). Still to be read: the push with F-241. Older ones that were red: 07a324a (F-041) and 1dce9e2 (F-042) are red on tests at 200% text that F-227 has repaired since. 734c497 and fab6440 are red only because the browser job ran into its 30 minutes; 5f137a6 split it into three jobs, about 12 minutes each. If one part comes near 30 minutes, add a part; do not raise the limit. 66d3af2 and e033e15 are red only because the database could not start there; see the run log. The next free row id is F-242.
+   - 37c4f9a (F-236) is fully green, `ci` included. So are 34de788 (F-237) and 872b2bc (F-241). Still to be read: the push with F-238. Older ones that were red: 07a324a (F-041) and 1dce9e2 (F-042) are red on tests at 200% text that F-227 has repaired since. 734c497 and fab6440 are red only because the browser job ran into its 30 minutes; 5f137a6 split it into three jobs, about 12 minutes each. If one part comes near 30 minutes, add a part; do not raise the limit. 66d3af2 and e033e15 are red only because the database could not start there; see the run log. The next free row id is F-242.
 2. **Then phase C, one row per run, in the order of `backlog.md`** (section 7 of the plan).
    - The first 21 rows, F-033 to F-049, F-171, F-172, F-198 and F-227, are all `fixed`. Critic round 1 added F-232 to F-239, the run for F-234 added F-240, and the run for F-237 added F-241.
    - Done: critic round 1, in `docs/fix/critic/C-1.md`.
@@ -1772,8 +1783,8 @@ Gates 0, L, A and B have passed. Phase C is next. What Kristian decided for Gate
      5. Done: N6, a double click that closed a dialog (F-236).
      6. Done: N5, a refused day beside a day that is fine (F-237).
         Done: the day of an entry that moved it at the first digit (F-241).
-     7. **Next: N8 (F-238)**, Profile jumps down when it has loaded. Its loading screen leaves out the title, so at 1440 px the blocks start at 32 px and end up at 84, and the goals block is 530 px high where the real one is 869. Give the loading screen of Profile room for its title and a goals block nearer to the real height. The loading screens are built with `PageSkeleton` (see `aside` and `narrowFirst` below), and their tests are at the end of `e2e/desktop.spec.ts`; those check the columns, but not where the blocks start against the real page. Keep the blocks direct children of `main`, and check 390 px too. F-067 (phase D) is the same fault on recipe, workout and exercise and stays there.
-     8. N7 (F-239), "the numbers above" on Trends.
+     7. Done: N8, Profile that jumped down when it had loaded (F-238). F-067 (phase D) is the same fault on recipe, workout and exercise; the F-238 test in `e2e/desktop.spec.ts` compares a loading screen with its real page and can serve as its model.
+     8. **Next: N7 (F-239)**, "the numbers above" on Trends. The sentence is in `src/components/trends-screen.tsx`, in the note about entries typed in by hand: "how hard to lean on the numbers above". From 1024 px the two charts stand beside that note, not above it. Use words that are right in both layouts, such as "the numbers in the charts". The test opens Trends at 1440 and 390 px and checks that the note names no place (above, below, beside). `e2e/desktop.spec.ts` finds that card by "typed in by hand", so keep those words, and look for other tests that quote the sentence before changing it.
    - After that comes critic round 2, in `docs/fix/critic/C-2.md`. Try there whether a double click on a food can add it at once (entry of F-236 in the run log). It is done as round 1 was: put the old `src/` back with `git restore --source=<hash> -- src` for the red proofs, undo it with `git restore -- src`, and measure with `e2e/zz-critic.spec.ts`, which only this PC has. It judges what changed after 8525ae5, and phase C as a whole again.
    - For reference, how the desktop screens of F-046 are built and tested:
      - For a screen with two columns, add it to `SPLITS` in `e2e/desktop.spec.ts`, with the blocks of the left and the right column in reading order. That gives it the tests at 1440, 1024, 768 and 390 px. Its loading screen goes in the list at the end of that file, or gets a test of its own as log has when the narrow column is on the left.
@@ -1866,10 +1877,10 @@ Only `measure --save` writes `docs/fix/baseline.json`; never edit it by hand. Te
 
 ```
 Phase: C (gates 0, L, A and B passed)
-Rows: 97 fixed / 0 red / 143 open / 1 wontfix (of 241), grouping approved and frozen
-This run: F-241 fixed (a typed day moves the entry only once it is finished, 7 → 0)
+Rows: 98 fixed / 0 red / 142 open / 1 wontfix (of 241), grouping approved and frozen
+This run: F-238 fixed (Profile no longer jumps down when it has loaded, 4 → 0)
 Baseline: unchanged; no count went up
-CI: green on 34de788; it has not run on d5d38da yet
-Next: read CI on the newest pushed commit, then F-238 (Profile jumps down when it has loaded)
+CI: green on 872b2bc; it has not run on 787cdf5 yet
+Next: read CI on the newest pushed commit, then F-239 ("the numbers above" on Trends)
 Blocked: none (questions 17 and 18 are open and do not block)
 ```
