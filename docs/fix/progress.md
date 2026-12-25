@@ -1461,6 +1461,18 @@ Protection of main (2026-12-22): Kristian confirmed that GitHub requires a pull 
 
 - CI, read on 2026-12-24: 10de543 (F-045) is fully green, `ci` included. On 27c0fdf (F-046, Trends and exercise) `checks` and `measure` are green; `test:e2e` was still running when this was written, so it has to be read again.
 
+- F-046, the fourth of nine screens: the month screen (logmonth) (2026-12-24): from 1024 px up the month before stands beside the chosen month, in the same card (test 46630ba, fix 63083b2). This also settles CHT-09 there: the day marks fill the card instead of its middle. The row stays `open` for the other five.
+  - Why two months: the legend is too little for a column, and it is only there in strict mode. A card as wide as one calendar would leave the desktop emptier than before. The second month uses the days the screen already loads. The page keeps its width of 720 px, because two months with full-size days fit it. Kristian has not seen this choice yet.
+  - The chosen month is on the right, so the address and the phone work as before. The left month has the arrow back and the right one the arrow on; each turns both. The days around each month are hidden here, or the same day would show twice.
+  - If the older month could not be loaded, the message says "the month before". Both months are the shared `Calendar`; `useMediaQuery` adds the second one, so the phone does not draw it. After a full page load on a desktop it appears a moment later, in room that is kept free for it.
+  - Red proof in `docs/fix/red/F-046.txt`, last part: four of the five tests failed. The one for 390 and 768 px passed on the old code and is a guard only.
+  - Pictures in `docs/fix/shots/F-046/`; one before and three after the fix were looked at. The pictures at 390 and 768 px are the same files before and after.
+  - Found on the way, not repaired: a day's label with its ring values never reaches a screen reader, because `DayRingsButton` lets the calendar's own label replace it. It says only the date. New row F-229 (phase D).
+  - Not covered: calm mode (without rings) at this width, the loading picture with a test (it is unchanged), a swipe on a desktop, widths over 1440 px, themes other than the system's and Safari.
+  - Browser suite green in its two parts (394 and 127, sign-in counted in both), run on this fix. `measure --save` changed nothing: 0 lower, none higher. `npm test` 255 pass, type check and `check:ui` clean, lint 0 errors, coverage and guard pass.
+
+- CI, read on 2026-12-24: 27c0fdf (F-046, Trends and exercise) is fully green, `ci` included. On 79edc9d (F-046, Food) `checks` and `measure` are green; `test:e2e` was still running when this was written, so it has to be read again.
+
 ## Gate lines
 
 GATE 0: AWAITING KRISTIAN 2026-12-22 Not every suite is green: four browser tests fail on two real app faults (question 5), and on GitHub a fifth failed by 0.1 ms (question 7). Everything else passed: coverage 825/825 mapped; baseline committed and matched on this PC and on GitHub; both scratch commits refused and reverted (docs/fix/red/gate0-guard.txt); guard, unit tests, lint, types and check:ui green on this PC and in CI run 51154902763 on 393cf8d. Kristian must confirm: (1) the backlog grouping, question 3; (2) how the four known failures count, question 5; (3) how to treat the frame-time test, question 7; (4) in GitHub settings, that main requires a pull request and blocks force pushes and deletion, leaving `ci` not required until it is green.
@@ -1499,11 +1511,12 @@ Run `node scripts/fix/coverage.mjs`. Stage the files, then run `node scripts/fix
 Gates 0, L, A and B have passed. Phase C is next. What Kristian decided for Gate A is in question 13, and the terms for Gate C are in question 16.
 
 1. **First, check CI on the newest pushed commit; steps below.** If a test is red there, repair that before any new row (section 8 of the plan).
-   - The last fully green commit is 10de543. 07a324a (F-041) and 1dce9e2 (F-042) are red on tests at 200% text that F-227 has repaired since. Still to be read: `test:e2e` on 27c0fdf (F-046, Trends and exercise), and everything on the commits after it (F-046, Food). 66d3af2 is red only because the database could not start there; see the run log. The next free row id is F-229.
+   - The last fully green commit is 27c0fdf. 07a324a (F-041) and 1dce9e2 (F-042) are red on tests at 200% text that F-227 has repaired since. Still to be read: `test:e2e` on 79edc9d (F-046, Food), and everything on the commits after it (F-046, the month screen). 66d3af2 is red only because the database could not start there; see the run log. The next free row id is F-230.
 2. **Then phase C, one row per run, in the order of `backlog.md`** (section 7 of the plan).
    - The 21 rows: F-033 to F-049, F-171, F-172, F-198 and F-227. F-033 to F-045 and F-227 are done. F-046 is partly done; the others are open and have no test yet.
-   - **Start here: F-046, the month screen (logmonth), which also has CHT-09.** Screens done: trends, exercise (24c6087, 4cd008b), log (286f319, 9d8bc2b). Still to do: logmonth, workout, recipe, goals, foods, recipes.
-     - The month screen (`src/components/month-log.tsx`) has only a calendar and, in strict mode, a legend above it. CHT-09 fails it because at 1440 px small day marks sit in a 720 px card with wide gaps. Two columns need something that belongs beside the calendar, and a new summary would be a new feature. Look first at what the screen already has: the legend beside the calendar, or a card only as wide as the calendar (the other two calendars stand in a 22rem column). Decide which of these meets LAY-03 and CHT-09 (`docs/strict-review/grades/lay.md` and `cht.md`). If only a new feature would, write it as a question for Kristian and take the workout screen.
+   - **Start here: F-046, the workout screen.** Screens done: trends, exercise (24c6087, 4cd008b), log (286f319, 9d8bc2b), logmonth (46630ba, 63083b2). Still to do: workout, recipe, goals, foods, recipes.
+     - The workout screen is `src/components/train-screen.tsx`, with `src/app/train/[id]/loading.tsx`. In page order it has the title bar (with sets and volume), a note for a session left open, one card per exercise, Add exercise, and Finish with the delete button. Two ways to look at: the exercises on the left and the buttons in the narrow column on the right, or the exercise cards in two columns. The buttons beside the list keep the order of Tab, but alone they are a small side column. In two columns of cards the order has to run down the left column and then the right one, and a set form that opens must not push cards from one column to the other. `ExercisePicker` is outside `main`. An empty session shows `Empty`, which needs the full width.
+     - F-047 (load and reps far apart) depends on how wide the cards become; note its new distance, but fix it in its own row.
      - For a screen with two columns, add it to `SPLITS` in `e2e/desktop.spec.ts`, with the blocks of the left and the right column in reading order. That gives it the tests at 1440, 1024, 768 and 390 px. Its loading screen goes in the list at the end of that file, or gets a test of its own as log has when the narrow column is on the left.
      - In the screen, use `PAGE_SPLIT_STACKED` and wrap a column of several cards in `COLUMN`, as `src/components/trends-screen.tsx` does. Add `NARROW_FIRST` when the short block comes first in the page, as `src/components/log-screen.tsx` does. An empty state needs `lg:col-span-2`. The tests expect a `header` 8 px above the cards.
      - `aside` of `PageSkeleton` is one block next to at most two, of any height; `narrowFirst` goes with `NARROW_FIRST`. Keep the blocks direct children of `main`, because the F-016 test in `size.spec.ts` looks for them there.
@@ -1599,10 +1612,10 @@ Only `measure --save` writes `docs/fix/baseline.json`; never edit it by hand. Te
 
 ```
 Phase: C (gates 0, L, A and B passed)
-Rows: 82 fixed / 0 red / 145 open / 1 wontfix (of 228), grouping approved and frozen
-This run: F-046 partly done, three of nine screens (Food now has the day beside the meals on a desktop); the row stays open
+Rows: 82 fixed / 0 red / 146 open / 1 wontfix (of 229), grouping approved and frozen
+This run: F-046 partly done, four of nine screens (the month screen now has two months side by side on a desktop); the row stays open. New row F-229
 Baseline: unchanged, because no count covers these rules; no count went up
-CI: fully green on 10de543; on 27c0fdf test:e2e was still running, the rest green; not run yet on this run's commits
-Next: read test:e2e on 27c0fdf, then F-046 on the month screen (logmonth)
+CI: fully green on 27c0fdf; on 79edc9d test:e2e was still running, the rest green; not run yet on this run's commits
+Next: read test:e2e on 79edc9d, then F-046 on the workout screen
 Blocked: none
 ```

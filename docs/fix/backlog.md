@@ -145,6 +145,7 @@ The first number in `before → after` is how many review rows failed for this c
 | F-186 | Check the scan, label photo and AI estimate steps | gap |  | S2 |  | D | manual: needs a camera and a paid request | On a real phone, scan a barcode, photograph a label and describe a meal. Each step shows progress, can be cancelled, and fills in values that can be edited. | open |  |  |  |
 | F-187 | Check the app on a real phone | gap |  | S2 |  | D | manual: a simulated phone has no on-screen keyboard | Run the real phone, screen reader, gym use, 200% text and offline checks in section 10 of the plan. | open |  |  |  |
 | F-228 | At 200% text, the meal names in the entry drawer run out of their buttons | run F-044 | A11Y-06 | S2 | entrydrawer | D |  |  | open |  |  |  |
+| F-229 | Screen readers hear only the date of a day on the month page, because the calendar's own label replaces the one with the ring values | run F-046 | CHT-07 | S2 | logmonth | D |  |  | open |  |  |  |
 | F-051 | Food badges and search buttons show internal source names | review | USA-02 | S3 | foods, addsheet, entrydrawer | D |  |  | open |  | 3 → |  |
 | F-052 | Strict mode and Adaptive expenditure are internal feature names | review | USA-02 | S3 | goals | D |  |  | open |  | 1 → |  |
 | F-053 | One place is called Food, My foods and Foods | review | CNT-09, NAV-09, USA-04 | S3 | foods | D |  |  | open |  | 3 → |  |
