@@ -773,6 +773,42 @@ test("F-049 the sheets keep their height on a phone", async ({ page }) => {
   }
 });
 
+for (const width of [1440, 1024, 768, 390]) {
+  test(`F-238 the blocks of goals stay where its loading screen has them at ${width} px`, async ({ page, context, browser }) => {
+    // Without scripts the page stays on the loading screen the server sends first.
+    const still = await browser.newContext({
+      javaScriptEnabled: false,
+      storageState: await context.storageState(),
+      viewport: { width, height: 900 },
+    });
+    const waiting = await still.newPage();
+    await waiting.goto(new URL(SCREENS.goals, test.info().project.use.baseURL).href);
+    const blocks = waiting.locator("main[aria-busy] > [data-slot=skeleton]");
+    await blocks.first().waitFor();
+    await shot(waiting, `goals-${width}-loading`);
+    await expect(blocks).toHaveCount(2);
+    const before = await boxesOf(await blocks.all());
+
+    await openScreen(page, "goals", width);
+    await shot(page, `goals-${width}-loaded`);
+    const main = page.locator("main:not([aria-busy])");
+    const after = await boxesOf([main.locator("> [data-slot=card]"), main.locator("> div:not([data-slot])")]);
+    for (const [i, name] of ["goals", "account"].entries()) {
+      expect.soft(before[i].left - after[i].left, `${name}: left side`).toBeCloseTo(0, 0);
+      expect.soft(before[i].right - after[i].right, `${name}: right side`).toBeCloseTo(0, 0);
+      // Text can wrap a little differently on another computer, and one line of it is 20 px.
+      expect.soft(Math.abs(before[i].top - after[i].top), `${name}: px the top moves`).toBeLessThanOrEqual(i ? 20 : 0.5);
+      expect.soft(Math.abs(before[i].bottom - after[i].bottom), `${name}: px the bottom moves`).toBeLessThanOrEqual(20);
+    }
+
+    const title = await boxOf(waiting.locator("main[aria-busy] > header"));
+    const loadedTitle = await boxOf(main.locator("> header"));
+    expect.soft(title.top - loadedTitle.top, "top of the title").toBeCloseTo(0, 0);
+    expect.soft(title.bottom - loadedTitle.bottom, "bottom of the title").toBeCloseTo(0, 0);
+    await still.close();
+  });
+}
+
 test.describe("loading screens", () => {
   // Without scripts the page stays on the loading screen the server sends first.
   test.use({ javaScriptEnabled: false });

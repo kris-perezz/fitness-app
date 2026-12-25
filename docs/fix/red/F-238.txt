@@ -1,0 +1,54 @@
+F-238 red proof, 2026-12-25, run on the app code of 872b2bc. The output is shortened.
+
+> node scripts/fix/shots.mjs F-238 before desktop -g F-238
+
+  ok  [setup] sign in and set targets (1.4s)
+  x   F-238 the blocks of goals stay where its loading screen has them at 1440 px (13.4s)
+  x   F-238 the blocks of goals stay where its loading screen has them at 1024 px (13.3s)
+  x   F-238 the blocks of goals stay where its loading screen has them at 768 px (13.3s)
+  x   F-238 the blocks of goals stay where its loading screen has them at 390 px (13.3s)
+
+  1) at 1440 px
+
+    Error: goals: px the top moves
+    Expected: <= 0.5
+    Received:    52
+
+    Error: goals: px the bottom moves
+    Expected: <= 20
+    Received:    391
+
+    Error: account: px the top moves
+    Expected: <= 20
+    Received:    52
+
+    Error: account: px the bottom moves
+    Expected: <= 20
+    Received:    108
+
+    Error: expect(locator).toHaveCount(expected) failed
+    Locator:  locator('main[aria-busy] > header')
+    Expected: 1
+    Received: 0
+
+  4) at 390 px
+
+    Error: goals: px the bottom moves
+    Expected: <= 20
+    Received:    412
+
+    Error: account: px the top moves
+    Expected: <= 20
+    Received:    412
+
+    Error: account: px the bottom moves
+    Expected: <= 20
+    Received:    468
+
+    Error: expect(locator).toHaveCount(expected) failed
+    Locator:  locator('main[aria-busy] > header')
+    Expected: 1
+    Received: 0
+
+  4 failed
+  1 passed (1.1m)
