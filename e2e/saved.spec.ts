@@ -1,4 +1,4 @@
-import { test, expect } from "./test";
+import { test, expect, type Locator, type Page } from "./test";
 import { contrastOf } from "../scripts/fix/measure/contrast.mjs";
 import * as paint from "../scripts/fix/measure/paint.mjs";
 import { SCREENS } from "../scripts/fix/measure/screens.mjs";
@@ -81,6 +81,140 @@ for (const { view, field, button, done } of SAVES) {
     expect.soft(sent, "nothing is sent while it is switched off").toBe(before);
   });
 }
+
+test.describe("an entry whose amount and day both change", () => {
+  // A phone opens a picker; only a desktop lets the day be typed.
+  test.use({ isMobile: false, hasTouch: false });
+
+  // Whether the year comes first or last depends on the computer.
+  let yearFirst = false;
+  test.beforeEach(async ({ page }) => {
+    await page.setContent('<input type="date" value="2020-05-05">');
+    await page.locator("input").focus();
+    await page.keyboard.press("ArrowUp");
+    yearFirst = (await page.locator("input").inputValue()).startsWith("2021");
+  });
+
+  const onDay = (date: string) => `${SCREENS.log}?date=${date}`;
+  const sheetOf = (page: Page) => page.getByRole("dialog");
+  const amountOf = (page: Page) => sheetOf(page).getByLabel(/^Amount in/);
+  const dayOf = (page: Page) => sheetOf(page).getByLabel("Day", { exact: true });
+  const saveOf = (page: Page) => sheetOf(page).getByRole("button", { name: "Save", exact: true });
+
+  async function edit(page: Page, row: Locator) {
+    await row.click();
+    // The sheet slides in, and a field takes the focus a moment later.
+    await page.waitForTimeout(700);
+    await sheetOf(page).getByRole("button", { name: "Edit amount" }).click();
+    return { amount: await amountOf(page).inputValue(), day: await dayOf(page).inputValue() };
+  }
+
+  const firstRow = (page: Page) => page.locator("main li button.text-left").first();
+  const rowWith = (page: Page, amount: string) =>
+    page.locator("main li button.text-left").filter({ hasText: `${amount} ` });
+
+  /** Types the day of the month with the keyboard, and gives back the date it makes. */
+  async function typeDay(page: Page, stored: string, keys: string) {
+    await dayOf(page).focus();
+    for (let part = 0; part < (yearFirst ? 2 : 1); part++) await page.keyboard.press("ArrowRight");
+    await page.keyboard.type(keys, { delay: 60 });
+    const meant = stored.replace(/\d+$/, keys);
+    await expect(dayOf(page), "typed").toHaveValue(meant);
+    return meant;
+  }
+
+  async function putBack(page: Page, on: string, odd: string, was: { amount: string; day: string }) {
+    await open(page, onDay(on));
+    await edit(page, rowWith(page, odd));
+    if (on !== was.day) {
+      await dayOf(page).fill(was.day);
+      await expect(sheetOf(page)).toHaveCount(0);
+      await open(page, onDay(was.day));
+      await edit(page, rowWith(page, odd));
+    }
+    await amountOf(page).fill(was.amount);
+    await saveOf(page).click();
+    await expect(sheetOf(page)).toHaveCount(0);
+  }
+
+  test("F-244 a typed amount stays in the sheet when another day is chosen, and can still be saved", async ({ page }) => {
+    await open(page, SCREENS.log);
+    const was = await edit(page, firstRow(page));
+    const other = was.day.replace(/\d+$/, "14");
+    await amountOf(page).fill("1.37");
+    await dayOf(page).fill(other);
+    await expect(page.getByText(/^Moved to /)).toBeVisible();
+    // Longer than the sheet takes to slide away.
+    await page.waitForTimeout(700);
+    await shot(page, "day-chosen", amountOf(page));
+    await expect(amountOf(page), "after the move").toHaveValue("1.37", { timeout: 1000 });
+    await expect(dayOf(page), "after the move").toHaveValue(other);
+    await saveOf(page).click();
+    await expect(sheetOf(page), "after Save").toHaveCount(0);
+
+    await open(page, onDay(other));
+    await expect(rowWith(page, "1.37"), "what is stored").toHaveCount(1);
+    await putBack(page, other, "1.37", was);
+  });
+
+  test("F-244 Save sends a typed amount together with a day that was just typed", async ({ page }) => {
+    await open(page, SCREENS.log);
+    const was = await edit(page, firstRow(page));
+    await amountOf(page).fill("1.38");
+    const other = await typeDay(page, was.day, "15");
+    await saveOf(page).click();
+    await expect(sheetOf(page), "after Save").toHaveCount(0);
+    await expect(page.getByText(/^Moved to /)).toBeVisible();
+
+    await open(page, onDay(other));
+    await expect(rowWith(page, "1.38"), "what is stored").toHaveCount(1);
+    await putBack(page, other, "1.38", was);
+  });
+
+  test("F-244 a typed amount and the focus stay when a typed day is sent after a pause", async ({ page }) => {
+    await open(page, SCREENS.log);
+    const was = await edit(page, firstRow(page));
+    await amountOf(page).fill("1.39");
+    const other = await typeDay(page, was.day, "16");
+    await expect(page.getByText(/^Moved to /)).toBeVisible();
+    await page.waitForTimeout(700);
+    await expect(amountOf(page), "after the move").toHaveValue("1.39", { timeout: 1000 });
+    await expect.soft(dayOf(page), "after the move").toBeFocused();
+    await expect(dayOf(page), "after the move").toHaveValue(other);
+    await saveOf(page).click();
+    await expect(sheetOf(page), "after Save").toHaveCount(0);
+    await putBack(page, other, "1.39", was);
+  });
+
+  test("F-244 a new day still closes the sheet when the amount was not changed", async ({ page }) => {
+    await open(page, SCREENS.log);
+    const was = await edit(page, firstRow(page));
+    const other = was.day.replace(/\d+$/, "13");
+    const name = await sheetOf(page).getByRole("heading", { level: 2 }).last().innerText();
+    await dayOf(page).fill(other);
+    await expect(sheetOf(page)).toHaveCount(0);
+
+    await open(page, onDay(other));
+    const moved = page.locator("main li button.text-left").filter({ hasText: name }).last();
+    await moved.click();
+    await page.waitForTimeout(700);
+    await dayOf(page).fill(was.day);
+    await expect(sheetOf(page)).toHaveCount(0);
+  });
+
+  test("F-244 a typed amount stays when neither it nor the typed day can be saved", async ({ page }) => {
+    await open(page, SCREENS.log);
+    const was = await edit(page, firstRow(page));
+    await page.route("**/*", (route) => (route.request().method() === "POST" ? route.abort() : route.fallback()));
+    await amountOf(page).fill("1.36");
+    await typeDay(page, was.day, "15");
+    const sent = page.waitForRequest((request) => (request.postData() ?? "").includes("1.36"), { timeout: 3000 });
+    await saveOf(page).click();
+    await sent;
+    await expect(page.getByText("No connection. Try again.").first()).toBeVisible();
+    await expect(amountOf(page)).toHaveValue("1.36");
+  });
+});
 
 for (const online of [true, false]) {
   const state = online ? "that is saved" : "that cannot be saved";
