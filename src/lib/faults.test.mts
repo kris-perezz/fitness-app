@@ -21,6 +21,20 @@ test("F-036 a typed number is refused with its own name and limits", () => {
   for (const [text, range, expected] of cases) assert.equal(numberFault(text, range), expected, `"${text}"`);
 });
 
+test("F-171 a number past a limit is told which way it is wrong", () => {
+  const weight = { name: "Weight", above: 0, min: 0.1 };
+  const cases: [string, Parameters<typeof numberFault>[1], string | null][] = [
+    ["0.001", AMOUNT, null],
+    ["0.0009", AMOUNT, "Amount must be 0.001 or more"],
+    ["100000", AMOUNT, null],
+    ["100001", AMOUNT, "Amount must be 100,000 or less"],
+    ["0.1", weight, null],
+    ["0.04", weight, "Weight must be 0.1 or more"],
+    ["0", weight, "Weight must be a number above 0"],
+  ];
+  for (const [text, range, expected] of cases) assert.equal(numberFault(text, range), expected, `"${text}"`);
+});
+
 test("F-037 goals have the limits the server keeps", () => {
   assert.equal(numberFault("20000", GOAL.calorie_goal), null);
   assert.equal(numberFault("99999", GOAL.calorie_goal), "Daily calories must be a number from 0 to 20,000");

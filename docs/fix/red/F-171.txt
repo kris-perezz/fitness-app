@@ -1,0 +1,32 @@
+F-171 red proof, 2026-12-24, run on the app code of eb2f822 with the tests as committed.
+The output is shortened.
+
+> node --test src/lib/faults.test.mts
+
+  ok  F-036 a typed number is refused with its own name and limits
+  x   F-171 a number past a limit is told which way it is wrong
+      AssertionError: "0.0009": actual null, expected 'Amount must be 0.001 or more'
+  ok  F-037 goals have the limits the server keeps
+  ok  F-036 an amount that makes the entry too big says what one entry can hold
+
+> node scripts/fix/shots.mjs F-171 before field-errors -g F-171 --workers=4 --fully-parallel
+
+  ok  [setup] sign in and set targets
+  x   F-171 a weigh-in stops at the limit the server keeps (7.5s)
+  x   F-171 the amount of a food stops at the limit the server keeps (11.2s)
+  x   F-171 the amount of a new ingredient stops at the limit the server keeps (13.1s)
+  x   F-171 the amount of an entry stops at the limit the server keeps (13.3s)
+  x   F-171 a recipe stops at the limit the server keeps (6.8s)
+  x   F-171 a new recipe stops at the limit the server keeps (6.9s)
+  x   F-171 an entry cannot be changed to more than one entry holds (5.1s)
+  x   F-171 a food that is corrected stops at the limit the server keeps (6.9s)
+  x   F-171 an ingredient past the limit is not sent (9.5s)
+  x   F-171 the name of a label that has been read stops at the limit the server keeps (6.2s)
+
+  What the failures said, for example with 0.0009 as the amount of an entry:
+    getByRole('alert') toHaveText: expected "Amount must be 0.001 or more", received nothing
+    aria-invalid: expected "true", received ""
+    accessible description: expected "Amount must be 0.001 or more", received ""
+
+  10 failed
+  1 passed

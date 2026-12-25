@@ -317,6 +317,87 @@ test("F-037 the goals refuse what the server refuses and say why", async ({ page
   await expect.soft(place.getByRole("alert"), "shown again").toHaveCount(0);
 });
 
+const TOO_LITTLE = "Amount must be 0.001 or more";
+const TOO_MANY = "Amount must be 100,000 or less";
+const LONG = "Name must be 200 characters or fewer";
+
+/** What the server refuses, just past its limit, and the last value it takes where the form can hold it. */
+const LIMITS: Record<string, { field: string | RegExp; past: string; message: string; last?: string }[]> = {
+  "the amount of an entry": [
+    { field: /^Amount in/, past: "0.0009", message: TOO_LITTLE, last: "0.001" },
+    { field: /^Amount in/, past: "100001", message: TOO_MANY },
+  ],
+  "the amount of a food": [
+    { field: "#qty", past: "0.0009", message: TOO_LITTLE, last: "0.001" },
+    { field: "#qty", past: "100001", message: TOO_MANY },
+  ],
+  "the amount of a new ingredient": [
+    { field: /^Amount/, past: "0.0009", message: TOO_LITTLE, last: "0.001" },
+    { field: /^Amount/, past: "100001", message: TOO_MANY, last: "100000" },
+  ],
+  "a weigh-in": [{ field: /^Weight in/, past: "0.04", message: "Weight must be 0.1 or more", last: "0.1" }],
+  "a recipe": [{ field: "Name", past: "n".repeat(201), message: LONG, last: "n".repeat(200) }],
+  "a new recipe": [{ field: "What is the dish called?", past: "n".repeat(201), message: LONG, last: "n".repeat(200) }],
+  "a food that is corrected": [{ field: "Name", past: "n".repeat(201), message: LONG, last: "n".repeat(200) }],
+};
+
+for (const [name, limits] of Object.entries(LIMITS)) {
+  test(`F-171 ${name} stops at the limit the server keeps`, async ({ page }) => {
+    const { button, ...opener } = FORMS[name];
+    const place = await reach(page, opener);
+    const save = place.getByRole("button", { name: button, exact: true });
+    for (const { field, past, message, last } of limits) {
+      await input(place, field).fill(past);
+      await expectRefused(place, field, message, past.slice(0, 10));
+      await expect.soft(save, past.slice(0, 10)).toBeDisabled({ timeout: 1000 });
+      await shot(page, `limit-${name.replaceAll(" ", "-")}-${past.slice(0, 6)}`, input(place, field));
+      if (last === undefined) continue;
+      await input(place, field).fill(last);
+      await expect.soft(place.getByRole("alert"), `${last.slice(0, 10)} is fine`).toHaveCount(0, { timeout: 1000 });
+      await expect.soft(save, `${last.slice(0, 10)} is fine`).toBeEnabled({ timeout: 1000 });
+    }
+  });
+}
+
+test("F-171 an entry cannot be changed to more than one entry holds", async ({ page }) => {
+  const sheet = await reach(page, FORMS["the amount of an entry"]);
+  await input(sheet, /^Amount in/).fill("99999");
+  await expect.soft(sheet.getByRole("alert")).toHaveText([/^Too much for one entry, which holds up to /], { timeout: 1000 });
+  await expect.soft(sheet.getByRole("button", { name: "Save", exact: true })).toBeDisabled({ timeout: 1000 });
+});
+
+test("F-171 an ingredient past the limit is not sent", async ({ page }) => {
+  await open(page, SCREENS.recipe);
+  let sent = 0;
+  page.on("request", (request) => {
+    if (request.method() === "POST") sent++;
+  });
+  const row = page.locator("main li").filter({ has: page.getByLabel(/^Amount of /) }).first();
+  const amount = row.getByLabel(/^Amount of /);
+  for (const [value, message] of [["0.0009", TOO_LITTLE], ["100001", TOO_MANY]]) {
+    await amount.fill(value);
+    await amount.blur();
+    await expect.soft(amount, `${value} stays`).toHaveValue(value, { timeout: 1000 });
+    await expectRefused(row, /^Amount of /, message, value);
+  }
+  expect(sent, "requests").toBe(0);
+});
+
+test("F-171 the name of a label that has been read stops at the limit the server keeps", async ({ page }) => {
+  await answerLabel(page);
+  const sheet = await reach(page, OVERLAYS.foodsave);
+  await sheet.getByRole("button", { name: "Label", exact: true }).click();
+  await upload(page, sheet, "tap");
+  const save = sheet.getByRole("button", { name: "Save food" });
+  await expect(save).toBeEnabled();
+  await input(sheet, "Name").fill("n".repeat(201));
+  await expectRefused(sheet, "Name", LONG, "201 characters");
+  await expect.soft(save).toBeDisabled({ timeout: 1000 });
+  await input(sheet, "Name").fill("n".repeat(200));
+  await expect.soft(sheet.getByRole("alert")).toHaveCount(0, { timeout: 1000 });
+  await expect.soft(save).toBeEnabled({ timeout: 1000 });
+});
+
 test("F-036 the messages can be read in every theme and fit at 200% text", async ({ page }) => {
   for (const [name, wrong] of [
     ["the goals", [["Daily calories", "99999"], ["Protein (g)", "2001"], ["Goal weight (lb)", "abc"]]],
