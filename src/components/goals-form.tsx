@@ -3,6 +3,7 @@
 import { Fragment, useState, useTransition } from "react";
 import { deleteMyAccount, exportMyData, saveGoals, signOut } from "@/app/actions";
 import { ConfirmAction } from "@/components/confirm-action";
+import { DiscardChanges } from "@/components/kept-notice";
 import { ScreenLink } from "@/components/screen-link";
 import { forgetAllKept } from "@/lib/kept";
 import { useKeptEdits } from "@/lib/kept-edits";
@@ -258,7 +259,7 @@ export function GoalsForm({
   const [savedSnapshot, setSavedSnapshot] = useState(snapshot);
   const dirty = snapshot() !== savedSnapshot;
 
-  useKeptEdits("edits:goals", {
+  const discard = useKeptEdits("edits:goals", {
     // With the user's id, so that edits left behind by a login that ran out never reach another account.
     base: JSON.stringify([
       goals?.user_id,
@@ -694,13 +695,17 @@ export function GoalsForm({
           </div>
         </FieldGroup>
 
-        <Button
-          className="h-11 w-full text-base"
-          onClick={save}
-          disabled={pending || !dirty || fields.some(unusable)}
-        >
-          {pending ? "Saving" : "Save"}
-        </Button>
+        {/* Discard comes first, so that once it has gone, Save and not the card below lies under a second press. */}
+        <div className="flex flex-wrap gap-2">
+          {discard && <DiscardChanges onDiscard={discard} disabled={pending} className="flex-auto" />}
+          <Button
+            className="h-11 flex-auto text-base"
+            onClick={save}
+            disabled={pending || !dirty || fields.some(unusable)}
+          >
+            {pending ? "Saving" : "Save"}
+          </Button>
+        </div>
       </Card>
 
       <div className={COLUMN}>

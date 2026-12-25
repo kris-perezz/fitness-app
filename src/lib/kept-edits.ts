@@ -11,6 +11,7 @@ const shapeOf = (value: unknown) =>
 /**
  * Keeps the unsaved edits of a form in this browser, and shows them again when the form is next opened.
  * `base` is what the server holds: once that is another, old edits are dropped and cannot be saved over it.
+ * Returns what discards edits that came back, until they are saved or discarded.
  */
 export function useKeptEdits<T extends object>(
   key: KeptKey,
@@ -25,7 +26,7 @@ export function useKeptEdits<T extends object>(
     edits: T;
     dirty: boolean;
     show: (edits: T) => void;
-    /** A message cannot be used behind a sheet, so what discards the edits is returned for a `KeptNotice`. */
+    /** A message cannot be used behind a sheet, so a sheet says it in a `KeptNotice` of its own. */
     inSheet?: boolean;
   },
 ): (() => void) | null {
@@ -42,12 +43,10 @@ export function useKeptEdits<T extends object>(
       return;
     }
     show(kept.edits);
-    if (inSheet) {
-      // `show` renders again before the first paint anyway.
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setDiscard(() => () => show(edits));
-      return;
-    }
+    // `show` renders again before the first paint anyway.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setDiscard(() => () => show(edits));
+    if (inSheet) return;
     toast("Your unsaved changes are back", { id: key, action: { label: "Discard", onClick: () => show(edits) } });
     return () => void toast.dismiss(key);
     // Only when the form opens: `edits` is then still what the server sent.

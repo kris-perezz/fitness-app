@@ -25,6 +25,7 @@ import { useKeptEdits } from "@/lib/kept-edits";
 import { reach } from "@/lib/reach";
 import { CheckedInput, useChecked, useRested } from "@/components/checked-input";
 import { IngredientSheet } from "@/components/ingredient-sheet";
+import { DiscardChanges } from "@/components/kept-notice";
 import { ConfirmAction } from "@/components/confirm-action";
 import { SwipeToDelete } from "@/components/swipe-to-delete";
 import { useSwipe } from "@/lib/swipe";
@@ -120,7 +121,7 @@ export function RecipeEditor({
   const dirty = name !== saved.name || servings !== saved.servings || cooked !== saved.cooked;
 
   const keptKey = `edits:recipe:${recipe.id}` as const;
-  useKeptEdits(keptKey, {
+  const discardKept = useKeptEdits(keptKey, {
     base: JSON.stringify([recipe.name, recipe.servings, recipe.cooked_weight_g]),
     edits: { name, servings, cooked },
     dirty,
@@ -409,6 +410,8 @@ export function RecipeEditor({
               <Trash2 className="size-4" />
             </Button>
           </ButtonGroup>
+          {/* Below the row, so that no other button moves under a second press once this one has gone. */}
+          {discardKept && <DiscardChanges onDiscard={discardKept} disabled={pending} className="mt-2 w-full" />}
           <p className="mt-2 text-xs text-muted-foreground">
             This dish is logged like any food. Portions already logged keep their numbers.
           </p>
