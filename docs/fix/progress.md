@@ -1868,6 +1868,18 @@ Protection of main (2026-12-22): Kristian confirmed that GitHub requires a pull 
   - Not covered: Finish session, Remove and Delete session while a set is being saved, 200% text while saving, a real phone, a screen reader and Safari.
   - Browser suite green in its two parts (660 and 134, sign-in counted in both), run on this fix; they took 6.6 and 6.1 minutes. `measure --save` changed nothing: 0 lower and 0 new. `npm test` 260 pass, type check and `check:ui` clean, lint 0 errors and 27 warnings, coverage and guard pass.
 
+- CI, read on 2026-12-25: 3c95cb6 (F-248) and 7c7a5a3 (F-249) are fully green, `ci` included.
+
+- F-250, a message over the offline bar at 200% text, P9 of critic round C-2 (2026-12-25): a message now starts 8 px under the bar, however high the bar is (test b48f325, fix 038620b).
+  - The observer in `src/components/offline-notice.tsx` that keeps room for the bar (F-233) now also puts its height in the CSS variable `--offline-bar` on the page. `src/components/ui/sonner.tsx` uses it while offline: the old distance of 4rem, or the bar plus 8 px when that is more.
+  - Where the bar is lower than that, nothing moved: 64 px from the top at 100% text and 128 at 200%, at 390 × 844 and 844 × 390. Four tests guard this.
+  - Red proof in `docs/fix/red/F-250.txt`: five of the nine tests failed, each with the message starting 29 px above the bar's lower edge. The other four are the guards. `measure` does not count this part of A11Y-06, so "5 → 0" is the number of tests that failed.
+  - The tests were corrected twice before they were committed: the pointer now stays on the message, which was closing while it was measured, and one picture is taken earlier. The red proof was taken again after the first; after the second, only the test it changed was run again.
+  - Pictures in `docs/fix/shots/F-250/`; one before and two after the fix were looked at.
+  - For a critic: at 320 × 568 with 200% text, the bar and a four-line message together reach to about 390 px, above the bottom bar at about 440. On that size the word "Deleted" in the message with Undo breaks as "Delete" and "d"; that was so before this fix too.
+  - Not covered: a message that comes up over an open sheet, several messages at once, a screen narrower than 320 px, a real phone, a screen reader and Safari.
+  - Browser suite green in its two parts (669 and 134, sign-in counted in both), run on this fix; they took 6.6 and 6.1 minutes. `measure --save` changed nothing: 0 lower and 0 new. `npm test` 260 pass, type check and `check:ui` clean, lint 0 errors and 27 warnings, coverage and guard pass.
+
 ## Gate lines
 
 GATE 0: AWAITING KRISTIAN 2026-12-22 Not every suite is green: four browser tests fail on two real app faults (question 5), and on GitHub a fifth failed by 0.1 ms (question 7). Everything else passed: coverage 825/825 mapped; baseline committed and matched on this PC and on GitHub; both scratch commits refused and reverted (docs/fix/red/gate0-guard.txt); guard, unit tests, lint, types and check:ui green on this PC and in CI run 51154902763 on 393cf8d. Kristian must confirm: (1) the backlog grouping, question 3; (2) how the four known failures count, question 5; (3) how to treat the frame-time test, question 7; (4) in GitHub settings, that main requires a pull request and blocks force pushes and deletion, leaving `ci` not required until it is green.
@@ -1906,8 +1918,8 @@ Run `node scripts/fix/coverage.mjs`. Stage the files, then run `node scripts/fix
 Gates 0, L, A and B have passed. Phase C is next. What Kristian decided for Gate A is in question 13, and the terms for Gate C are in question 16.
 
 1. **First, check CI on the newest pushed commit; steps below.** If a test is red there, repair that before any new row (section 8 of the plan).
-   - 3c95cb6 (F-248) was green except for browser part 1, which was still running; read it again, and then the push with F-249.
-   - 2d24ece (F-247), 9ce6128 (F-246), fb160d7 (F-245), 6078060 (F-244), 13f4dad (F-251), c461fe1 (F-243), 2655391 (F-242), afb6db5 (critic round 2) and 76c76b5 (F-239) are fully green, `ci` included, and so are 37c4f9a, 34de788, 872b2bc and a351cb7 before them. Older ones that were red: 07a324a (F-041) and 1dce9e2 (F-042) are red on tests at 200% text that F-227 has repaired since. 734c497 and fab6440 are red only because the browser job ran into its 30 minutes; 5f137a6 split it into three jobs, about 12 minutes each. If one part comes near 30 minutes, add a part; do not raise the limit. 66d3af2 and e033e15 are red only because the database could not start there; see the run log. The next free row id is F-252.
+   - Read the push with F-250 (038620b and the docs commit after it); it had not run at the end of that run.
+   - 7c7a5a3 (F-249), 3c95cb6 (F-248), 2d24ece (F-247), 9ce6128 (F-246), fb160d7 (F-245), 6078060 (F-244), 13f4dad (F-251), c461fe1 (F-243), 2655391 (F-242), afb6db5 (critic round 2) and 76c76b5 (F-239) are fully green, `ci` included, and so are 37c4f9a, 34de788, 872b2bc and a351cb7 before them. Older ones that were red: 07a324a (F-041) and 1dce9e2 (F-042) are red on tests at 200% text that F-227 has repaired since. 734c497 and fab6440 are red only because the browser job ran into its 30 minutes; 5f137a6 split it into three jobs, about 12 minutes each. If one part comes near 30 minutes, add a part; do not raise the limit. 66d3af2 and e033e15 are red only because the database could not start there; see the run log. The next free row id is F-252.
 2. **Then phase C, one row per run, in the order of `backlog.md`** (section 7 of the plan).
    - The first 21 rows, F-033 to F-049, F-171, F-172, F-198 and F-227, are all `fixed`. Critic round 1 added F-232 to F-239, the run for F-234 added F-240, and the run for F-237 added F-241.
    - Done: critic round 1, in `docs/fix/critic/C-1.md`.
@@ -1923,7 +1935,7 @@ Gates 0, L, A and B have passed. Phase C is next. What Kristian decided for Gate
      7. Done: N8, Profile that jumped down when it had loaded (F-238). F-067 (phase D) is the same fault on recipe, workout and exercise; the F-238 test in `e2e/desktop.spec.ts` compares a loading screen with its real page and can serve as its model.
      8. Done: N7, "the numbers above" on Trends (F-239).
    - Done: critic round 2, in `docs/fix/critic/C-2.md`. It found nine problems, P1 to P9, and all have a row.
-   - **Start here: the grader for round 2, one cause per run, test first, in the order below.** Section C of the report has the proof, section F what to do and what to watch. When a row gets its tests, fill in its `test` column in `backlog.md` by hand.
+   - Done: the grader for round 2, P1 to P9. No phase C row is open. Section C of the report has the proof, section F what to do and what to watch. When a row gets its tests, fill in its `test` column in `backlog.md` by hand.
      1. Done: P1, "2,200" that becomes 2 (F-242). A new number field needs `inputMode="decimal"` on `Input`, and its `onChange` must read `e.target.value`, never `e.currentTarget.value`, which holds the text as typed.
      2. Done: P2, the app thrown away offline on a new day (F-243). `nextDay` and `look` in `e2e/offline.spec.ts` move a page's clock on and send the app to the back or the front.
         Done: the answer to question 18, a finished workout pressed on Train while offline (F-251).
@@ -1933,10 +1945,8 @@ Gates 0, L, A and B have passed. Phase C is next. What Kristian decided for Gate
      6. Done: P6, a half-typed set lost to another form (F-247).
      7. Done: P7, the advice about the yield while typing (F-248). For other advice that depends on a number being typed, use `useRested` (`src/components/checked-input.tsx`). To change what the server sends for a page in a test, block the service worker (`test.use({ serviceWorkers: "block" })`), or the page is loaded past `page.route`.
      8. Done: P8, Save on a set pressed twice (F-249). To hold back a save in a test, use `holdSaves` in `e2e/set-form.spec.ts`, and count the requests only after the answer: Next sends a second action once the first is done.
-     9. **Next: P9, a message over the offline bar at 200% text (F-250).** Read P9 in sections C and F of `docs/fix/critic/C-2.md` and the run log entries of F-033 and F-233 first. At 320 × 568 with 200% text the bar ends at 157 px and the message starts at 128, because messages have a fixed distance from the top. They should start under the bar, however high it is, and where they are now when there is no bar.
-        - The bar is `src/components/offline-notice.tsx`, where a `ResizeObserver` already reads its height for F-233. The fixed distance is `top: "4rem"` in `src/components/ui/sonner.tsx`, used while offline. Take the height from the one observer; do not add a second.
-        - Test at 320 × 568 with 200% text, and at 390 px and on a phone on its side at 100% and 200%, which must stay as they are. Also try the bar coming up while a message is shown.
-   - Then critic round 3, in `docs/fix/critic/C-3.md`; there are four rounds at most. It judges only and fixes nothing (section 6 of the plan), names at least 5 missed problems with proof or says none were found, and gives them rows in `scripts/fix/causes.mjs` with the source `critic C-3`, followed by `node scripts/fix/backlog.mjs`. It is done as round 2 was: put the old `src/` back with `git restore --source=76c76b5 -- src` for the red proofs, undo it with `git restore -- src`, and measure with `e2e/zz-critic.spec.ts`, which only this PC has. It judges what changed after 76c76b5, and phase C as a whole again.
+     9. Done: P9, a message over the offline bar at 200% text (F-250). For anything else that has to stay clear of the bar, use the CSS variable `--offline-bar`, its height in px; it is set only while the bar shows, so give it a fallback. In a test, keep the pointer on a message (`hover`), or it closes after a few seconds.
+   - **Start here: critic round 3, in `docs/fix/critic/C-3.md`**; there are four rounds at most. Read `docs/fix/critic/C-2.md` for the form of the report, and the "For a critic" and "Not covered" lines of the run log from F-242 to F-251, which say where to look. It judges only and fixes nothing (section 6 of the plan), names at least 5 missed problems with proof or says none were found, and gives them rows in `scripts/fix/causes.mjs` with the source `critic C-3`, followed by `node scripts/fix/backlog.mjs`. It is done as round 2 was: put the old `src/` back with `git restore --source=76c76b5 -- src` for the red proofs, undo it with `git restore -- src`, and measure with `e2e/zz-critic.spec.ts`, which only this PC has. It judges what changed after 76c76b5, and phase C as a whole again.
    - For reference, how the desktop screens of F-046 are built and tested:
      - For a screen with two columns, add it to `SPLITS` in `e2e/desktop.spec.ts`, with the blocks of the left and the right column in reading order. That gives it the tests at 1440, 1024, 768 and 390 px. Its loading screen goes in the list at the end of that file, or gets a test of its own as log has when the narrow column is on the left.
      - In the screen, use `PAGE_SPLIT_STACKED` and wrap a column of several cards in `COLUMN`, as `src/components/trends-screen.tsx` does. Add `NARROW_FIRST` when the short block comes first in the page, as `src/components/log-screen.tsx` does. An empty state needs `lg:col-span-2`. The tests expect a `header` 8 px above the cards.
@@ -2028,10 +2038,10 @@ Only `measure --save` writes `docs/fix/baseline.json`; never edit it by hand. Te
 
 ```
 Phase: C (gates 0, L, A and B passed)
-Rows: 108 fixed / 0 red / 142 open / 1 wontfix (of 251), grouping approved and frozen
-This run: F-249 fixed (7 failing tests → 0)
+Rows: 109 fixed / 0 red / 141 open / 1 wontfix (of 251), grouping approved and frozen; no phase C row is open
+This run: F-250 fixed (5 failing tests → 0)
 Baseline: measured again, unchanged; no count went up
-CI: on 3c95cb6 (F-248) all green but browser part 1, still running; has not run on F-249 yet
-Next: read CI on 3c95cb6 and the newest pushed commit, then F-250, a message over the offline bar at 200% text
+CI: green on 7c7a5a3 (F-249); has not run on F-250 yet
+Next: read CI on the newest pushed commit, then critic round 3 of phase C
 Blocked: none
 ```
