@@ -1426,6 +1426,17 @@ Protection of main (2026-12-22): Kristian confirmed that GitHub requires a pull 
 
 - CI, read on 2026-12-24: 1dce9e2 (F-042) is red on two tests, both at 200% text; the other 479 passed. One is the rate slider (F-227). The other is `F-042 the exercise names in a workout answer over 48 px at 200% text`: 3.6 px between Barbell overhead press and its Remove, where 8 is asked for. That commit has the old `resize()`, and the test reads the name's place before Remove's, so a Remove that is still growing in between would give this. That is the likely cause, not a proven one; the test passes here. On 321bdb5, which has the repaired `resize()`, `checks` and `measure` are green and `test:e2e` was still running.
 
+- F-045, the items of the dropdown menus (2026-12-24): every item is at least 44 px tall (test da5f738, fix e51704f).
+  - The change is in `src/components/ui/dropdown-menu.tsx`, for the plain, checkbox and radio item and the submenu trigger. The app uses only the plain and the radio item. The meal menu of the add sheet no longer needs its own height.
+  - The items still touch each other. INT-02 is taken as met by the review's own rule, which passes neighbours of a full 44 px (as for F-039).
+  - Red proof in `docs/fix/red/F-045.txt`: one of the seven tests failed, the Appearance menu at 100% text. The other six passed on the old code and are guards only.
+  - Pictures in `docs/fix/shots/F-045/`; one before and four after the fix were looked at. The Appearance menu is 64 px taller. On a phone on its side at 200% text it shows about one and a half items and scrolls.
+  - For tests with a menu: make the text larger before the menu opens (`openMenu()` in `e2e/targets.spec.ts`). Larger text moves the button off the screen, and an open menu goes with it.
+  - Not covered: turning the phone or changing the text size while a menu is open, scrolling the menu with a finger, themes other than the system's in the pictures, a real phone and Safari.
+  - Browser suite green in its two parts (375 and 127, sign-in counted in both), run on this fix. `measure --save` lowered INT-01 on thememenu from 4 to 0, so INT-01 is 0 everywhere, and no count rose. `npm test` 255 pass, type check and `check:ui` clean, lint 0 errors and 27 warnings, coverage and guard pass.
+
+- CI, read on 2026-12-24: 321bdb5 (F-043 and F-227) is fully green, `ci` included, so the repaired `resize()` works on GitHub too. On c597075 (F-044) `checks` and `measure` are green; `test:e2e` was still running when this was written, so it has to be read again.
+
 ## Gate lines
 
 GATE 0: AWAITING KRISTIAN 2026-12-22 Not every suite is green: four browser tests fail on two real app faults (question 5), and on GitHub a fifth failed by 0.1 ms (question 7). Everything else passed: coverage 825/825 mapped; baseline committed and matched on this PC and on GitHub; both scratch commits refused and reverted (docs/fix/red/gate0-guard.txt); guard, unit tests, lint, types and check:ui green on this PC and in CI run 51154902763 on 393cf8d. Kristian must confirm: (1) the backlog grouping, question 3; (2) how the four known failures count, question 5; (3) how to treat the frame-time test, question 7; (4) in GitHub settings, that main requires a pull request and blocks force pushes and deletion, leaving `ci` not required until it is green.
@@ -1464,16 +1475,17 @@ Run `node scripts/fix/coverage.mjs`. Stage the files, then run `node scripts/fix
 Gates 0, L, A and B have passed. Phase C is next. What Kristian decided for Gate A is in question 13, and the terms for Gate C are in question 16.
 
 1. **First, check CI on the newest pushed commit; steps below.** If a test is red there, repair that before any new row (section 8 of the plan).
-   - The last fully green commit is 2e71421. 07a324a (F-041) is red on the rate slider test at 200% text, which F-227 repairs (bd736e8). 1dce9e2 (F-042) is red on the slider test and on `F-042 the exercise names in a workout answer over 48 px at 200% text`, both probably from the same cause. 321bdb5 is the first pushed commit with the repair, and its `test:e2e` still has to be read: both tests must be green there. If one is not, the cause in F-227 is wrong or incomplete, so look again before any new row. 66d3af2 is red only because the database could not start there; see the run log. The next free row id is F-229.
+   - The last fully green commit is 321bdb5. 07a324a (F-041) and 1dce9e2 (F-042) are red on tests at 200% text that F-227 has repaired since. Still to be read: `test:e2e` on c597075 (F-044), and everything on the commits after it (F-045). 66d3af2 is red only because the database could not start there; see the run log. The next free row id is F-229.
 2. **Then phase C, one row per run, in the order of `backlog.md`** (section 7 of the plan).
-   - The 21 rows: F-033 to F-049, F-171, F-172, F-198 and F-227. F-033 to F-044 and F-227 are done; the others are open and have no test yet.
-   - **Start here: F-045 (rules INT-01 and INT-02, S2, 2 counts): the items of a dropdown menu are 28 px tall and touch each other.**
-     - `measure` counts INT-01 as 4 on `thememenu`: Light, Dark, Strawberry matcha and System, each 28 px. It is the only screen where INT-01 is not 0.
-     - The app has two dropdown menus. Appearance on Profile (`src/components/theme-toggle.tsx`) uses `DropdownMenuItem`. The meal menu of the add sheet (`src/components/add-sheet.tsx`, near line 201) uses `DropdownMenuRadioItem` with its own `h-11` and passes.
-     - Make the change in the shared place, `src/components/ui/dropdown-menu.tsx`: the plain, checkbox and radio item have `py-1` and no least height. Try `min-h-11` on all three, then take the `h-11` out of `add-sheet.tsx`. Look at whether the submenu trigger in the same file needs it too; the app does not use it.
-     - INT-02 asks for 8 px between targets. It passes neighbours of a full 44 px (see F-039), so the items may keep touching.
-     - Do not touch the menu's width: that is F-048. `A11Y-01` on `thememenu` is 2 in each theme and is not part of this row.
-     - Tests: `e2e/targets.spec.ts` has `open()`, `resize()`, `box()` and `missed(target, answers, sides, least)`; `OVERLAYS.thememenu` and `OVERLAYS.addsheetmenu` open the menus. Choosing a theme is stored in the browser only (`next-themes`), so a tap near the edge of an item may choose one: look at the class on `<html>`. In the meal menu, a choice only sets which meal the sheet adds to. At 200% text 28 px becomes 56 and passes on the old code, so only 100% gives a red proof. Check too that the whole menu is on screen, on a phone on its side as well, where it has to scroll. `focus`, `shadow`, `shape` and `spacing` also open this menu. Run `measure` before the full browser suite: it takes a minute and can still change the code.
+   - The 21 rows: F-033 to F-049, F-171, F-172, F-198 and F-227. F-033 to F-045 and F-227 are done; the others are open and have no test yet.
+   - **Start here: F-046 (rules LAY-03, LAY-05 and CHT-09, S2, 12 counts): on a desktop, nine screens are the phone's one column made wider, and the chart pages differ in width.**
+     - LAY-03 fails a desktop screen that is only the phone column widened: log, logmonth, foods, recipes, recipe, goals, trends, workout and exercise. LAY-05 fails trends and exercise, because they show charts at 720 px while Progress and Train have 1104 px at 1440. CHT-09 fails log: the 150 px ring stands in a card of 720 px, mostly empty. The reasons per screen are in `docs/strict-review/grades/lay.md` and `cht.md`.
+     - The app already has the answer that passes: `PAGE_SPLIT` in `src/lib/ui.ts`, two columns from `lg` up (the right one 22rem), used by Progress and Train. The nine screens use `PAGE`. `src/components/page-skeleton.tsx` has `split` for the loading picture, which has to match its screen. Read the comments of `PAGE_SPLIT` first; Progress shows how `lg:order-*` and `lg:col-span-2` place the blocks.
+     - Too much for one run. Take one or two screens per run, each with its own test and fix commit, both named [F-046]. Leave the row `open` and keep a list here of the screens that are done; fill in `test` and set `fixed` with the last one. Suggested order: trends and exercise (they also settle LAY-05), log (also CHT-09), logmonth, workout, recipe, goals, then foods and recipes, which are only lists and need another idea than a side column.
+     - For each screen decide first what belongs beside what. The order in the page must stay the order in which Tab and a screen reader go, and must stay as it is on the phone. Phone pictures must not change.
+     - Test at 1440 and 1024 px, and that 390 and 768 px stay one column: that the main blocks stand side by side, that nothing overflows, and that Trends and exercise are as wide as Progress. No count in `measure` covers these rules (they are in `unmeasured.json`), so the proof is the test and the pictures. `shots.mjs` always uses the phone project, so set the width in the test with `setViewportSize`.
+     - F-047 (load and reps far apart in a workout) and F-048 (the width of the Appearance menu) are rows of their own, but both depend on these widths; do not fix them along the way.
+     - Run `measure` before the full browser suite: it takes a minute and can still change the code. `spacing` checks margins and gaps at 390, 360 and 768 px and will notice a wrong one.
    - Phase C ends with its own critic rounds, at most four, and then the Gate C line. Write the phone checklist of section 10 as a list for Kristian (question 16), and add: turning a phone with its keyboard up in a sheet (F-221), and Enter in an ingredient's amount, which keeps the keyboard up (F-215), and opening the installed app in airplane mode, then Try again with the connection back (F-034), and a half-typed set after the phone has closed the app in the background (F-035), and a wrong amount in a sheet with the keyboard up, where the message has to be in sight (F-036).
    - A question only Kristian can answer goes under "Questions for Kristian"; leave that row open and go on with the next.
    - Phase B, for reference; all of it is done:
@@ -1557,10 +1569,10 @@ Only `measure --save` writes `docs/fix/baseline.json`; never edit it by hand. Te
 
 ```
 Phase: C (gates 0, L, A and B passed)
-Rows: 81 fixed / 0 red / 146 open / 1 wontfix (of 228), grouping approved and frozen
-This run: F-044 fixed (44 px meal buttons in the entry drawer; 1 → 0); new row F-228 (phase D): the meal names run out of these buttons at 200% text
-Baseline: INT-01 lower on entrydrawer (5 → 0); no count went up
-CI: fully green on 2e71421; red on 07a324a and 1dce9e2 on 200% text tests that F-227 should repair; on 321bdb5 test:e2e was still running, the rest green; not run yet on this run's commits
-Next: read test:e2e on 321bdb5, then F-045, the items of the dropdown menus
+Rows: 82 fixed / 0 red / 145 open / 1 wontfix (of 228), grouping approved and frozen
+This run: F-045 fixed (44 px items in the dropdown menus; 2 → 0)
+Baseline: INT-01 lower on thememenu (4 → 0), now 0 on every screen; no count went up
+CI: fully green on 321bdb5, which confirms F-227; on c597075 test:e2e was still running, the rest green; not run yet on this run's commits
+Next: read test:e2e on c597075, then F-046, the desktop layout, beginning with Trends and the exercise page
 Blocked: none
 ```
