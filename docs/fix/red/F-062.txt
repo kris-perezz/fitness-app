@@ -1,0 +1,39 @@
+node scripts/fix/shots.mjs F-062 before missing --workers=4 --fully-parallel --reporter=line -g F-062
+On the src/ of e46e946 with the new tests, on seeded data. All six F-062 tests failed (sign-in passed).
+The middle of the output was cut off on screen, so the messages of three tests are missing. The rest is shortened.
+
+  1) [phone] › e2e\missing.spec.ts:28:7 › F-062 the page of a missing recipe says what is missing and leads back to its list
+
+    Error: expect(locator).toContainText(expected) failed
+    Locator: locator('main')
+    Expected substring: "Recipe not found"
+    Received string:    "Nothing hereIt may have been deleted.Go to Food"
+
+    Error: both causes
+    Expected pattern: /deleted.*mistyped/
+    Received string:  "Nothing hereIt may have been deleted.Go to Food"
+
+    TimeoutError: locator.click: Timeout 3000ms exceeded.
+      - waiting for locator('main').getByRole('link', { name: 'Go to Recipes', exact: true })
+
+  2) [phone] › e2e\missing.spec.ts:28:7 › F-062 the page of a missing session says what is missing and leads back to its list
+
+    Expected substring: "Session not found"
+    Received string:    "Nothing hereIt may have been deleted.Go to Food"
+
+  6) [phone] › e2e\missing.spec.ts:28:7 › F-062 the page of a missing exercise says what is missing and leads back to its list
+
+    Expected substring: "Exercise not found"
+    Received string:    "Nothing hereIt may have been deleted.Go to Food"
+
+    TimeoutError: locator.click: Timeout 3000ms exceeded.
+      - waiting for locator('main').getByRole('link', { name: 'Go to Train', exact: true })
+
+  6 failed
+    [phone] › e2e\missing.spec.ts:8:5 › F-062 an unknown address is called a page that was not found, not a deleted one
+    [phone] › e2e\missing.spec.ts:28:7 › F-062 the page of a missing recipe says what is missing and leads back to its list
+    [phone] › e2e\missing.spec.ts:28:7 › F-062 the page of a missing recipe-malformed says what is missing and leads back to its list
+    [phone] › e2e\missing.spec.ts:28:7 › F-062 the page of a missing session says what is missing and leads back to its list
+    [phone] › e2e\missing.spec.ts:28:7 › F-062 the page of a missing session-malformed says what is missing and leads back to its list
+    [phone] › e2e\missing.spec.ts:28:7 › F-062 the page of a missing exercise says what is missing and leads back to its list
+  1 passed (28.2s)
