@@ -22,8 +22,8 @@ export const PAGE_MARGIN = "px-[min(--spacing(4),5vw)] md:px-6";
  * the bottom bar is gone (BottomNav becomes a side rail there) so the bottom
  * clearance is dead weight, and the column widens to `max-w-3xl` -- wide
  * enough for the two-column screens (`PAGE_SPLIT`) to actually split, narrow
- * enough that a single-column screen like Profile is not a sentence stretched
- * across a monitor.
+ * enough that a single-column screen is not a sentence stretched across a
+ * monitor.
  *
  * The title bar sits closer than the blocks do to each other: it belongs to
  * what follows it.
@@ -39,11 +39,10 @@ export const PAGE =
  * `space-y-3` still runs the phone's single column, `grid` only takes over
  * once there is room for two.
  *
- * Wider than `PAGE` at `lg`, and Profile is not the reason to hold it back --
- * that screen is `PAGE`, which stops at `md` and never reaches this cap. The
- * calendar column stops at 22rem, so every pixel added here goes to the
- * chart beside it, which is the half that gets better with room. Its share of
- * the page is capped too, or larger text would leave the chart next to none.
+ * Wider than `PAGE` at `lg`. The calendar column stops at 22rem, so every
+ * pixel added here goes to the chart beside it, which is the half that gets
+ * better with room. Its share of the page is capped too, or larger text would
+ * leave the chart next to none.
  *
  * `content-start` alongside `items-start`, and they are not the same rule.
  * `flex-1` makes this element as tall as the viewport, and a grid with room
@@ -56,7 +55,7 @@ export const PAGE_SPLIT =
   `${PAGE_MARGIN} mx-auto w-full max-w-md flex-1 space-y-3 pb-[calc(6rem+env(safe-area-inset-bottom))] pt-1 md:max-w-3xl md:pb-10 md:pt-8 lg:grid lg:max-w-6xl lg:grid-cols-[minmax(0,1fr)_min(22rem,45%)] lg:content-start lg:items-start lg:gap-3 lg:space-y-0`;
 
 /**
- * `PAGE_SPLIT` for a screen with a back arrow. Its title bar belongs to what follows it, as on
+ * `PAGE_SPLIT` for a screen that opens with its title. The title belongs to what follows it, as on
  * `PAGE`, so the negative margin takes back part of the grid's gap.
  */
 export const PAGE_SPLIT_STACKED =

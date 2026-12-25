@@ -44,7 +44,7 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { fromDisplay, toDisplay, type DisplayUnit } from "@/lib/weight";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
-import { PAGE, SURFACE, SURFACE_PAD } from "@/lib/ui";
+import { COLUMN, PAGE_SPLIT_STACKED, SURFACE, SURFACE_PAD } from "@/lib/ui";
 
 type Goals =
   | ({
@@ -434,7 +434,7 @@ export function GoalsForm({
   }
 
   return (
-    <main className={PAGE}>
+    <main className={PAGE_SPLIT_STACKED}>
       <header className="pt-1">
         <h1 className="text-base font-semibold tracking-[-0.01em]">Profile</h1>
         {email && <p className="text-xs text-muted-foreground">{email}</p>}
@@ -641,60 +641,63 @@ export function GoalsForm({
         </Button>
       </Card>
 
-      <Card className={SURFACE}>
-        <ThemeToggle />
-      </Card>
+      <div className={COLUMN}>
+        <Card className={SURFACE}>
+          <ThemeToggle />
+        </Card>
 
-      {/* Its own card, because ending the session is not a preference. Not red:
-          signing out loses nothing, and red is kept for deleting and errors. */}
-      <Card className={SURFACE}>
-        <form action={signOut} onSubmit={dropAllDrafts}>
+        {/* Its own card, because ending the session is not a preference. Not red:
+            signing out loses nothing, and red is kept for deleting and errors. */}
+        <Card className={SURFACE}>
+          <form action={signOut} onSubmit={dropAllDrafts}>
+            <Button
+              type="submit"
+              variant="ghost"
+              size="row"
+              className="text-base font-normal"
+            >
+              <LogOut className="size-4" /> Sign out
+            </Button>
+          </form>
+        </Card>
+
+        <Card className={SURFACE}>
           <Button
-            type="submit"
+            type="button"
             variant="ghost"
             size="row"
             className="text-base font-normal"
+            onClick={exportData}
+            disabled={accountPending}
           >
-            <LogOut className="size-4" /> Sign out
+            <Download className="size-4" /> Export my data
           </Button>
-        </form>
-      </Card>
+          <ConfirmAction
+            trigger={
+              <Button
+                type="button"
+                variant="ghost"
+                tone="destructive"
+                size="row"
+                // The longest label here: larger text needs a second line for it.
+                className="h-auto min-h-12 py-2 text-left text-base font-normal whitespace-normal"
+                disabled={accountPending}
+              >
+                <Trash2 className="size-4" /> Delete my account
+              </Button>
+            }
+            title="Delete your account?"
+            description="This erases your account and all your data. It cannot be undone."
+            confirmLabel="Delete account"
+            onConfirm={deleteAccount}
+          />
+        </Card>
 
-      <Card className={SURFACE}>
-        <Button
-          type="button"
-          variant="ghost"
-          size="row"
-          className="text-base font-normal"
-          onClick={exportData}
-          disabled={accountPending}
-        >
-          <Download className="size-4" /> Export my data
-        </Button>
-        <ConfirmAction
-          trigger={
-            <Button
-              type="button"
-              variant="ghost"
-              tone="destructive"
-              size="row"
-              className="text-base font-normal"
-              disabled={accountPending}
-            >
-              <Trash2 className="size-4" /> Delete my account
-            </Button>
-          }
-          title="Delete your account?"
-          description="This erases your account and all your data. It cannot be undone."
-          confirmLabel="Delete account"
-          onConfirm={deleteAccount}
-        />
-      </Card>
-
-      <p className="flex justify-center gap-4 text-xs text-muted-foreground">
-        <Link href="/privacy" className={FOOT_LINK}>Privacy</Link>
-        <Link href="/terms" className={FOOT_LINK}>Terms</Link>
-      </p>
+        <p className="flex justify-center gap-4 text-xs text-muted-foreground">
+          <Link href="/privacy" className={FOOT_LINK}>Privacy</Link>
+          <Link href="/terms" className={FOOT_LINK}>Terms</Link>
+        </p>
+      </div>
     </main>
   );
 }

@@ -60,7 +60,9 @@ export function PageSkeleton({
         <Skeleton key={i} className={cn("w-full rounded-xl", height)} />
       ))}
       {aside && (
-        <Skeleton className={cn("w-full rounded-xl lg:col-start-2 lg:row-span-3 lg:row-start-2", aside)} />
+        <Skeleton
+          className={cn("w-full rounded-xl lg:col-start-2 lg:row-span-3", back ? "lg:row-start-2" : "lg:row-start-1", aside)}
+        />
       )}
     </main>
   );
