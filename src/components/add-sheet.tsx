@@ -24,6 +24,7 @@ import {
 } from "@/lib/food";
 import { addEntry, saveScannedFood } from "@/app/actions";
 import type { DescribeResult } from "@/lib/describe";
+import { keepPhoto, keptPhoto } from "@/lib/kept";
 import { useKeptEdits, useKeptSave } from "@/lib/kept-edits";
 import { post, reach } from "@/lib/reach";
 import { shortDate } from "@/lib/training";
@@ -673,6 +674,26 @@ function CustomStep({
   /** The day the words were typed for. They can come back on a later one, and would be added to that. */
   const [typedFor, setTypedFor] = useState(date);
   const [photoLost, setPhotoLost] = useState(false);
+  /** What came back when the step was opened, for the notice. */
+  const [cameBack, setCameBack] = useState({ words: false, photo: false });
+  /** Which photo is being read. One that is read too late must not turn up in a form that moved on. */
+  const reading = useRef(0);
+  useEffect(() => () => void (reading.current += 1), []);
+
+  const hasWords = (from: { f: typeof f; description: string }, items: Row[]) =>
+    from.description !== "" || items.length > 0 || Object.values(from.f).some((text) => text !== "");
+  const typed = hasWords({ f, description }, rows);
+
+  function changePhoto(next: string | null) {
+    reading.current += 1;
+    setPhoto(next);
+    keepPhoto(DESCRIBED, next);
+    setPhotoLost(false);
+    setCameBack((prev) => ({ ...prev, photo: false }));
+    // Nothing is left of the day that was kept.
+    if (!typed) setTypedFor(date);
+  }
+
   const discard = useKeptEdits(DESCRIBED, {
     // Nothing on the server to compare with, so only the shape of what is kept. Raise it when that changes.
     base: "1",
@@ -680,28 +701,50 @@ function CustomStep({
       f,
       description,
       typedFor,
-      // Too large to keep, so only that there was one.
+      // Only that there was one: `keepPhoto` has the photo itself, until the page is loaded again.
       photo: photo !== null || photoLost,
       // As text, because lists of another length would count as another shape.
       estimate: JSON.stringify({ rows, assumptions, corrected }),
     },
-    dirty: description !== "" || rows.length > 0 || Object.values(f).some((text) => text !== ""),
+    dirty: typed || photo !== null || photoLost,
     show: (kept) => {
       const estimated = JSON.parse(kept.estimate) as {
         rows: Row[];
         assumptions: string | null;
         corrected: string[];
       };
+      const words = hasWords(kept, estimated.rows);
+      const here = kept.photo ? keptPhoto(DESCRIBED) : null;
+      reading.current += 1;
       setF(kept.f);
       setDescription(kept.description);
-      setTypedFor(kept.typedFor);
-      setPhotoLost(kept.photo);
+      // With only a lost photo there is nothing that belongs to that day.
+      setTypedFor(words || here ? kept.typedFor : date);
+      setPhoto(here);
+      setPhotoLost(kept.photo && !here);
+      setCameBack({ words, photo: here !== null });
       setRows(estimated.rows);
       setAssumptions(estimated.assumptions);
       setCorrected(estimated.corrected);
     },
     inSheet: true,
   });
+
+  function keptNotice() {
+    const lost = photoLost ? "The photo you added was not kept." : null;
+    if (!cameBack.words && !cameBack.photo) return lost;
+    const today = typedFor === date;
+    const on = today ? "" : ` on ${shortDate(typedFor)}`;
+    const what = cameBack.words ? `What you typed${on}` : today ? "Your photo" : `The photo you added${on}`;
+    return [
+      `${what} is back${cameBack.words && cameBack.photo ? ", with the photo" : ""}.`,
+      !today && "Check the day before you add it.",
+      photoLost && "The photo was not kept.",
+    ]
+      .filter(Boolean)
+      .join(" ");
+  }
+  const notice = keptNotice();
 
   /** Why the last estimate gave no numbers. Vague is about the words typed, so it marks their field. */
   const [noEstimate, setNoEstimate] = useState<{ message: string; vague: boolean } | null>(null);
@@ -756,10 +799,12 @@ function CustomStep({
     setPhotoError(null);
     setNoEstimate(null);
     discardInFlight();
+    const id = (reading.current += 1);
     try {
-      setPhoto(await downscaleToDataUrl(file));
-      setPhotoLost(false);
+      const next = await downscaleToDataUrl(file);
+      if (reading.current === id) changePhoto(next);
     } catch {
+      if (reading.current !== id) return;
       // Reached most often by an upload rather than a capture: Android pickers
       // hand back HEICs and PDFs the canvas cannot decode.
       setPhotoError("That file could not be opened as a photo.");
@@ -893,17 +938,14 @@ function CustomStep({
         <p className="mt-1 text-xs text-muted-foreground">
           Type it, photograph it, or both. Then estimate.
         </p>
-        {discard && !saving && (
+        {discard && notice && !saving && (
           <KeptNotice
             onDiscard={() => {
               discardInFlight();
               discard();
             }}
           >
-            {typedFor === date
-              ? "What you typed is back."
-              : `What you typed on ${shortDate(typedFor)} is back. Check the day before you add it.`}
-            {photoLost && " The photo was not kept."}
+            {notice}
           </KeptNotice>
         )}
 
@@ -1003,7 +1045,7 @@ function CustomStep({
               onClick={(e) =>
                 changeAndHandOn(e.currentTarget, () => {
                   discardInFlight();
-                  setPhoto(null);
+                  changePhoto(null);
                 })
               }
               disabled={saving}

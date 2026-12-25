@@ -25,7 +25,18 @@ export function keep(key: KeptKey, value: unknown) {
   }
 }
 
+// Too large for the browser's storage, so a photo lasts until the page is loaded again.
+const photos = new Map<KeptKey, string>();
+
+export const keptPhoto = (key: KeptKey) => photos.get(key) ?? null;
+
+export function keepPhoto(key: KeptKey, photo: string | null) {
+  if (photo === null) photos.delete(key);
+  else photos.set(key, photo);
+}
+
 export function forgetKept(key: KeptKey) {
+  photos.delete(key);
   memory.delete(key);
   try {
     localStorage.removeItem(key);
@@ -56,6 +67,7 @@ export function keepOnlyFor(account: string) {
 
 /** The next person to use this phone must not find what was typed. */
 export function forgetAllKept() {
+  photos.clear();
   memory.clear();
   try {
     for (const key of Object.keys(localStorage)) {
