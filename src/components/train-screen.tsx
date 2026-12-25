@@ -63,6 +63,7 @@ import {
 } from "@/lib/set-draft";
 import { deleteWithUndo } from "@/lib/undo";
 import { stayWhileOffline, useScreenRouter } from "@/lib/offline";
+import { refused, useChecked } from "@/components/checked-input";
 import { ExercisePicker } from "@/components/exercise-picker";
 import { ScreenLink } from "@/components/screen-link";
 import { Button } from "@/components/ui/button";
@@ -873,8 +874,33 @@ function SetForm({
 
   // Not built from the title like the fields' ids: a space would split the reference in two.
   const errorId = useId();
-  const refusal = (key: keyof typeof faults) =>
-    faults[key] ? { "aria-invalid": true, "aria-describedby": `${errorId}-${key}` } : {};
+  const loadCheck = useChecked({ value: load, required: bodyweight ? undefined : "Enter the load" });
+  const repsCheck = useChecked({ value: reps, required: "Enter the reps" });
+  const messages = {
+    load: faults.load ?? loadCheck.message,
+    reps: faults.reps ?? repsCheck.message,
+    rir: faults.rir,
+  };
+
+  /** Leaving a field also names the blank ones before it, which were passed by. */
+  const left = (key: keyof typeof faults) => () => {
+    if (Object.keys(touched).length === 0) return;
+    // A message pushes the buttons down, so the press that left the field has to land first.
+    setTimeout(() => {
+      loadCheck.sent();
+      if (key !== "load") repsCheck.sent();
+    }, 300);
+  };
+  const askOnEnter = (e: React.KeyboardEvent) => {
+    if (e.key !== "Enter") return;
+    loadCheck.sent();
+    repsCheck.sent();
+  };
+  const checks = (key: keyof typeof faults) => ({
+    onBlur: left(key),
+    onKeyDown: askOnEnter,
+    ...refused(`${errorId}-${key}`, messages[key]),
+  });
 
   function submit() {
     // Submitting makes the suggestion yours, so a save that fails must not swap it for another.
@@ -926,7 +952,10 @@ function SetForm({
             type="text"
             inputMode="decimal"
             value={load}
-            onChange={(e) => edit("load", setLoad)(e.target.value)}
+            onChange={(e) => {
+              loadCheck.typed(e.target.value);
+              edit("load", setLoad)(e.target.value);
+            }}
             onFocus={selectSuggested("load")}
             autoFocus
             // Not disabled, which would drop the focus of someone who sent the form with Enter.
@@ -934,7 +963,7 @@ function SetForm({
             className={`h-12 text-base tabular-nums${tone("load", load)}`}
             // "BW" is an answer, so it is only offered where it is a true one.
             placeholder={bodyweight ? "BW" : "—"}
-            {...refusal("load")}
+            {...checks("load")}
           />
         </Field>
         <Field className="min-w-15 flex-1 gap-1">
@@ -949,12 +978,15 @@ function SetForm({
             type="text"
             inputMode="numeric"
             value={reps}
-            onChange={(e) => edit("reps", setReps)(e.target.value)}
+            onChange={(e) => {
+              repsCheck.typed(e.target.value);
+              edit("reps", setReps)(e.target.value);
+            }}
             onFocus={selectSuggested("reps")}
             readOnly={saving}
             className={`h-12 text-base tabular-nums${tone("reps", reps)}`}
             placeholder="—"
-            {...refusal("reps")}
+            {...checks("reps")}
           />
         </Field>
         <Field className="w-20 shrink-0 gap-1">
@@ -973,13 +1005,13 @@ function SetForm({
             readOnly={saving}
             className="h-12 text-base tabular-nums"
             placeholder="—"
-            {...refusal("rir")}
+            {...checks("rir")}
           />
         </Field>
         {/* Below the row, because a sentence does not fit under a field this narrow. */}
         {(["load", "reps", "rir"] as const).map((key) => (
           <FieldError key={key} id={`${errorId}-${key}`} className="basis-full">
-            {faults[key]}
+            {messages[key]}
           </FieldError>
         ))}
       </CardContent>
