@@ -101,7 +101,7 @@ Phase: C (offline, form validation, tap targets, desktop layout). Phases 0, L, A
 17. (Not blocking) Should a half-typed set survive a sign-out that fails? Today it is deleted as soon as Sign out is pressed, before the server answers. A test from F-035 asks for exactly that, so that the next person on the phone never finds it, and changing the test needs your approval. The cost is that a sign-out without a connection loses the set.
    - Suggestion: leave it as it is. Deleting the account does wait for the answer since F-172.
 
-18. (Not blocking) Should a finished workout pressed on Train while offline also leave Train open, with a message? The tabs do so since F-234, and the other links follow with F-240. A test from F-034 asks for the page "Couldn't load this page" instead, and changing that test needs your approval.
+18. (Not blocking) Should a finished workout pressed on Train while offline also leave Train open, with a message? The tabs do so since F-234, and all other links since F-240. A test from F-034 asks for the page "Couldn't load this page" instead, and changing that test needs your approval.
    - Suggestion: yes, so that every link behaves the same offline. Until you answer, that one link stays as it is.
 
 Protection of main (2026-12-22): Kristian confirmed that GitHub requires a pull request and blocks force pushes and deletion. `ci` stays not required until it is green.
@@ -1654,6 +1654,21 @@ Protection of main (2026-12-22): Kristian confirmed that GitHub requires a pull 
   - Not covered: a phone on a dead network that still counts itself as connected, where a tab can still lose the app; the links inside screens (new row F-240); foods, recipes, trends and train, which use the same bar; themes other than the system's; a screen reader, a real phone and Safari.
   - Browser suite green in its two parts (521 and 127, sign-in counted in both), run on this fix. `measure --save` changed nothing: 0 lower, none higher. `npm test` 256 pass, type check and `check:ui` clean, lint 0 errors and 27 warnings, coverage and guard pass.
 
+- CI, read on 2026-12-25: eda47d9 (F-234) is fully green, `ci` included.
+
+- F-240, links and buttons inside screens, pressed offline (2026-12-25): the open screen now stays, and "That page can't load while you're offline." says why (test 1260171, fix 45dbba4). With the connection back they work again.
+  - The change is in two shared places: `ScreenLink` in `src/components/screen-link.tsx`, which the tabs use too, and `useScreenRouter` in `src/lib/offline.ts` for buttons, calendar days and the back arrows. The links on the sign-in page have it too, but no test covers them.
+  - Of the 22 ways out that were pressed, 14 lost the app before; the list is in `docs/fix/red/F-240.txt`. The other eight opened from a copy fetched ahead.
+  - What it costs: those eight no longer open offline either, among them the month, Foods and Recipes from Food. The reason is the one given for the tabs: such a copy lasts five minutes and nothing tells whether it is still good. Kristian has not seen this choice yet.
+  - Back to a screen that was open before still works offline; a guard test checks it from Foods to Food. The back arrow is stopped only on a page opened directly, where the screen before it would have to be fetched.
+  - Done on a finished workout no longer throws away a half-typed set when it cannot leave. No test covers that.
+  - Not changed: a finished workout in the list on Train still leads to "Couldn't load this page" (question 18). `src/app/error.tsx` still tries again after a second while offline; since the links are stopped, that matters only there and on a dead network.
+  - Red proof: 22 of the 24 tests failed; the two others are the sign-in and the guard. `measure` does not count INT-05 or RES-02, so "14 → 0" is the number of ways out that lost the app.
+  - Pictures in `docs/fix/shots/F-240/`; two before and seven after the fix were looked at. The pictures of the F-034 and F-234 tests in `after/` ran along. `e2e/shots.ts` now hides the contact address of the legal pages in every picture (R11).
+  - For a critic: the message does not name the page, except for the tabs. After a save that worked, a connection lost in the same moment leaves the user on the old screen with this message.
+  - Not covered: "Set targets" and "Resume session", which use the same link; the swipe back, which calls the same code as the arrow; 1440 px; a dead network that still counts as connected; themes other than the system's; a screen reader, a real phone and Safari.
+  - Browser suite green in its two parts (544 and 127, sign-in counted in both), run on this fix. `measure --save` changed nothing: 0 lower, none higher. `npm test` 256 pass, type check and `check:ui` clean, lint 0 errors and 27 warnings, coverage and guard pass.
+
 ## Gate lines
 
 GATE 0: AWAITING KRISTIAN 2026-12-22 Not every suite is green: four browser tests fail on two real app faults (question 5), and on GitHub a fifth failed by 0.1 ms (question 7). Everything else passed: coverage 825/825 mapped; baseline committed and matched on this PC and on GitHub; both scratch commits refused and reverted (docs/fix/red/gate0-guard.txt); guard, unit tests, lint, types and check:ui green on this PC and in CI run 51154902763 on 393cf8d. Kristian must confirm: (1) the backlog grouping, question 3; (2) how the four known failures count, question 5; (3) how to treat the frame-time test, question 7; (4) in GitHub settings, that main requires a pull request and blocks force pushes and deletion, leaving `ci` not required until it is green.
@@ -1692,7 +1707,7 @@ Run `node scripts/fix/coverage.mjs`. Stage the files, then run `node scripts/fix
 Gates 0, L, A and B have passed. Phase C is next. What Kristian decided for Gate A is in question 13, and the terms for Gate C are in question 16.
 
 1. **First, check CI on the newest pushed commit; steps below.** If a test is red there, repair that before any new row (section 8 of the plan).
-   - 1e0d934 (F-233) is fully green, `ci` included. Still to be read: the push with F-234. Older ones that were red: 07a324a (F-041) and 1dce9e2 (F-042) are red on tests at 200% text that F-227 has repaired since. 734c497 and fab6440 are red only because the browser job ran into its 30 minutes; 5f137a6 split it into three jobs, about 12 minutes each. If one part comes near 30 minutes, add a part; do not raise the limit. 66d3af2 and e033e15 are red only because the database could not start there; see the run log. The next free row id is F-241.
+   - eda47d9 (F-234) is fully green, `ci` included. Still to be read: the push with F-240. Older ones that were red: 07a324a (F-041) and 1dce9e2 (F-042) are red on tests at 200% text that F-227 has repaired since. 734c497 and fab6440 are red only because the browser job ran into its 30 minutes; 5f137a6 split it into three jobs, about 12 minutes each. If one part comes near 30 minutes, add a part; do not raise the limit. 66d3af2 and e033e15 are red only because the database could not start there; see the run log. The next free row id is F-241.
 2. **Then phase C, one row per run, in the order of `backlog.md`** (section 7 of the plan).
    - The first 21 rows, F-033 to F-049, F-171, F-172, F-198 and F-227, are all `fixed`. Critic round 1 added F-232 to F-239, and the run for F-234 added F-240.
    - Done: critic round 1, in `docs/fix/critic/C-1.md`.
@@ -1701,12 +1716,8 @@ Gates 0, L, A and B have passed. Phase C is next. What Kristian decided for Gate
      1. Done: N1, an emptied goal on Profile (F-232).
      2. Done: N3, the offline bar over the focused control (F-233). For F-069 (phase D), the same fault at the bottom bar, `coveredFocus` in `e2e/press.ts` already returns `below`.
      3. Done: N2, a tab pressed offline (F-234). Read its entry in the run log before F-240.
-        **Next: F-240**, the same fault in the links inside screens, found while fixing F-234. Wanted: as with the tabs, the open screen stays and a message says why.
-        - First press each link offline and note which ones lose the app: `grep` for `next/link` and `router.push` in `src/components`. Known ones are the links at the top of Food, "Set targets", a day in the month, a recipe, a pinned lift, All sessions, a finished workout, an exercise name, and Privacy and Terms on Profile. Only finished workouts have been seen to fail so far (the F-034 test below).
-        - The stop is `stayWhileOffline` in `src/components/bottom-nav.tsx`. Move it to a shared place, such as one link component that every screen uses. `router.push` has no `onNavigate`, so it needs a check of its own.
-        - One limit: the F-034 test "a workout pressed offline that was never loaded shows a page of the app" in `e2e/offline-page.spec.ts` asks that a finished workout on Train does lead to "Couldn't load this page". Changing it needs Kristian's approval (question 18). Leave that one link as it is and fix the others.
-        - `src/app/error.tsx` tries again after a second even while offline, which loses the bottom bar and Back. Waiting there for the connection would keep both when a chart's code is missing. Check whether that still happens after the links are stopped.
-     4. N4 (F-235), a right value is called wrong while it is typed. Look for a way that keeps the F-036 and F-037 assertions, or write a question.
+        Done: the links inside screens (F-240). For any new link to another screen use `ScreenLink` (`src/components/screen-link.tsx`), and `useScreenRouter` (`src/lib/offline.ts`) in place of `useRouter`. If Kristian says yes to question 18, `IntentLink` in `src/components/train-home.tsx` gets `ScreenLink` too, and the F-034 test changes with it.
+     4. **Next: N4 (F-235)**, a right value is called wrong while it is typed. Look for a way that keeps the F-036 and F-037 assertions, or write a question.
      5. N6 (F-236), a double click in the add sheet closes it on a desktop.
      6. N5 (F-237), "Pick a day up to today" beside a day that is fine.
      7. N8 (F-238), Profile jumps down when it has loaded.
@@ -1774,7 +1785,7 @@ Gates 0, L, A and B have passed. Phase C is next. What Kristian decided for Gate
    - Done: critic round 4, the last one, in `docs/fix/critic/A-4.md`.
    - Done: the grader for round 4, the "after" pictures again, and the Gate A line.
 6. Run `git add`, the guard and `git commit` as separate plain commands, and wait for the guard's answer before committing. One line that joined them with a shell variable was denied, and so was one that piped a test run through `sed` and `tee`.
-7. To save time, run the checks that do not depend on each other at the same time (unit tests, types, lint, `check:ui`, coverage, reading CI). The browser suite and the measurement each still run alone, because they share a port, a build folder and an account. The suite is faster in two parts, one after the other, after a `seed`: first `test:e2e --workers=6 --fully-parallel account badge calendar clock colour contrast desktop failed field field-errors focus goals large-text licence offline pressed scroll set-form shadow shape size spacing targets toast type`, which leave the seeded account's data as it is (2 to 4 minutes; the quick checks can run beside it), then `test:e2e a11y exercise food perf routes rules saved sheets show-more tabs today train trends weigh`, which write or measure time and need the PC to themselves (about 3 minutes). Add each new spec to one of the two lists. `routes` breaks when split over workers (they open the same workout), and `trends` shares the empty test user, so both stay in the second part. Never give the second part more than one worker. Runs may not delete files with `rm`, so settle a picture's name before the first `shots.mjs` run, and name only the row's own tests in it. For a row's pictures, add `-g F-NNN` to `shots.mjs` both times, so before and after hold the same set.
+7. To save time, run the checks that do not depend on each other at the same time (unit tests, types, lint, `check:ui`, coverage, reading CI). The browser suite and the measurement each still run alone, because they share a port, a build folder and an account. The suite is faster in two parts, one after the other, after a `seed`: first `test:e2e --workers=6 --fully-parallel account badge calendar clock colour contrast desktop failed field field-errors focus goals large-text licence offline pressed scroll set-form shadow shape size spacing targets toast type`, which leave the seeded account's data as it is (2 to 4 minutes; the quick checks can run beside it), then `test:e2e a11y exercise food perf routes rules saved sheets show-more tabs today train trends weigh`, which write or measure time and need the PC to themselves (about 3 minutes). Add each new spec to one of the two lists. `routes` breaks when split over workers (they open the same workout), and `trends` shares the empty test user, so both stay in the second part. Never give the second part more than one worker. A spec name matches scratch files too (`tabs` also runs `e2e/zz-tabs.spec.ts`), so empty a scratch spec before the suite. Runs may not delete files with `rm`, so settle a picture's name before the first `shots.mjs` run, and name only the row's own tests in it. For a row's pictures, add `-g F-NNN` to `shots.mjs` both times, so before and after hold the same set.
 
 How to read a CI result:
 
@@ -1803,10 +1814,10 @@ Only `measure --save` writes `docs/fix/baseline.json`; never edit it by hand. Te
 
 ```
 Phase: C (gates 0, L, A and B passed)
-Rows: 92 fixed / 0 red / 147 open / 1 wontfix (of 240), grouping approved and frozen
-This run: F-234 fixed (a tab pressed offline threw the open screen away, 5 → 0); F-240 added
+Rows: 93 fixed / 0 red / 146 open / 1 wontfix (of 240), grouping approved and frozen
+This run: F-240 fixed (links and buttons pressed offline threw the open screen away, 14 → 0)
 Baseline: unchanged; no count went up
-CI: green on 1e0d934; it has not run on 9448b7f yet
-Next: read CI on the newest pushed commit, then F-240 (links inside screens, pressed offline)
+CI: green on eda47d9; it has not run on 45dbba4 yet
+Next: read CI on the newest pushed commit, then F-235 (a right value is called wrong while it is typed)
 Blocked: none (questions 17 and 18 are open and do not block)
 ```

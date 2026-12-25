@@ -5,6 +5,9 @@ The output is shortened: the failures shown all read the same.
 
   Running 24 tests using 5 workers (sign-in, 22 ways out of a screen, and one guard)
 
+  Counted in a second run of the committed tests on the same app code: 22 failed, 2 passed.
+  The two are the sign-in and the guard "Back still returns to the screen before it".
+
   Each failure is:
 
     Error: the screen
