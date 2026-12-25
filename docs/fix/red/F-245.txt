@@ -1,0 +1,66 @@
+F-245, run on the code before the fix (6078060), phone project, 2026-12-25
+Command: node scripts/fix/shots.mjs F-245 before double-click
+Two runs: the first held the tests of the foods, the second every other test in its final form.
+In the second, the new component was in the folder but nothing used it.
+Shortened: failures of the same kind are shown once. 18 of the 24 tests failed.
+
+  ok F-245 a double click on a food of addsheet only opens its amount at 390 px
+  x  F-245 a double click on a food of addsheet only opens its amount at 768 px
+  x  F-245 a double click on a food of addsheet only opens its amount at 1440 px
+  x  F-245 a double click on a food of addingredient only opens its amount at 390 px
+  x  F-245 a double click on a food of addingredient only opens its amount at 768 px
+  x  F-245 a double click on a food of addingredient only opens its amount at 1440 px
+  x  F-245 a double click on Edit amount saves nothing at 390 px, 60 ms apart
+  x  F-245 a double click on Edit amount saves nothing at 390 px, 150 ms apart
+  x  F-245 a double click on Edit amount saves nothing at 390 px, 300 ms apart
+  x  F-245 a double click on Edit amount saves nothing at 768 px, 60 ms apart
+  x  F-245 a double click on Edit amount saves nothing at 768 px, 150 ms apart
+  x  F-245 a double click on Edit amount saves nothing at 768 px, 300 ms apart
+  x  F-245 a double click on Edit amount saves nothing at 1440 px, 60 ms apart
+  x  F-245 a double click on Edit amount saves nothing at 1440 px, 150 ms apart
+  x  F-245 a double click on Edit amount saves nothing at 1440 px, 300 ms apart
+  x  F-245 Save works right after a double click on Edit amount
+  ok F-245 Save works at once when an amount was typed after Edit amount
+  x  F-245 a double click on Weigh in does not answer the question about an unlikely weight
+  x  F-245 a double click on Estimate does not stop the estimate
+  ok F-245 a double click on an entry leaves its sheet open at 390 px
+  ok F-245 a double click on an entry leaves its sheet open at 768 px
+  x  F-245 a double click on an entry leaves its sheet open at 1440 px
+  ok F-245 another button works right after a food is pressed
+  ok F-245 a button that stays the same takes every press
+
+  addsheet at 768 px and at 1440 px
+
+    Error: food 2: the amount
+    expect(locator).toHaveValue(expected) failed
+    Locator:  getByRole('dialog', { name: /^Add to/ }).locator('#qty, #ingredient_qty')
+    Expected: "1"
+    Received: "2"
+    Timeout:  1000ms
+
+  Edit amount at 390 px, 60 ms apart
+
+    Error: requests sent
+    expect(received).toBe(expected) // Object.is equality
+    Expected: 0
+    Received: 1
+
+    Error: ready to type in
+    expect(locator).toBeFocused() failed
+    Expected: focused
+    Received: inactive
+    Timeout:  1000ms
+
+  Edit amount at 1440 px, 300 ms apart: only "ready to type in" failed.
+
+  Save works right after a double click on Edit amount
+
+    Error: sent
+    Expected: 1
+    Received: 2
+
+  a double click on Weigh in does not answer the question about an unlikely weight
+
+    Error: requests sent
+    Expected: 0
+    Received: 1

@@ -36,7 +36,11 @@ test("F-222 Progress says that it could not load older weigh-ins, and Try again 
   // An unlikely weight is asked about first.
   const anyway = dialog.getByRole("button", { name: "Save anyway" });
   await expect(anyway.or(row)).toBeVisible();
-  if (await anyway.isVisible()) await anyway.click();
+  if (await anyway.isVisible()) {
+    // Time to read the question: pressed at once, it counts as the second press of a double click.
+    await page.waitForTimeout(600);
+    await anyway.click();
+  }
   await expect(dialog).toBeHidden();
 
   try {
