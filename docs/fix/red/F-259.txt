@@ -1,0 +1,60 @@
+node scripts/fix/with-local-db.mjs test:e2e --project=phone edits -g F-259 --reporter=line --trace=off --workers=6 --fully-parallel
+On the src/ of 104d4ea with the new tests, on seeded data. All twelve tests failed. The thirteenth is the sign-in.
+The ten tests that open the form again failed on the same three checks, so those are kept once, for the described food;
+only the name of the button differs. Stack traces are left out. The pictures in shots/F-259/before are from the run before
+this one, with the same tests and the same src/.
+
+Running 13 tests using 6 workers
+
+  [phone] › e2e\edits.spec.ts:813:7 › F-259 a described food is saved once, and gone from the form that was opened again
+
+    Error: still on its way
+
+    expect(locator).toBeDisabled() failed
+
+    Locator: getByRole('dialog').getByRole('button', { name: 'Adding', exact: true })
+    Expected: disabled
+    Timeout: 1000ms
+    Error: element(s) not found
+
+    Error: nothing to discard yet
+
+    expect(locator).toHaveCount(expected) failed
+
+    Locator:  getByRole('dialog').getByRole('status').filter({ hasText: ' back' })
+    Expected: 0
+    Received: 1
+    Timeout:  1000ms
+
+    Error: requests sent
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 1
+    Received: 2
+
+  12) [phone] › e2e\edits.spec.ts:831:7 › F-259 a search is left alone when a label in the log was saved from the sheet before it
+
+    Error: it says so
+
+    expect(locator).toBeVisible() failed
+
+    Locator: locator('[data-sonner-toast]').filter({ hasText: 'Corrected crackers' })
+    Expected: visible
+    Timeout: 10000ms
+    Error: element(s) not found
+
+  12 failed
+    [phone] › e2e\edits.spec.ts:797:7 › F-259 a described food is sent once when its sheet is closed and opened again, and can be sent again once that failed
+    [phone] › e2e\edits.spec.ts:813:7 › F-259 a described food is saved once, and gone from the form that was opened again
+    [phone] › e2e\edits.spec.ts:797:7 › F-259 a label in the log is sent once when its sheet is closed and opened again, and can be sent again once that failed
+    [phone] › e2e\edits.spec.ts:813:7 › F-259 a label in the log is saved once, and gone from the form that was opened again
+    [phone] › e2e\edits.spec.ts:797:7 › F-259 a label in My foods is sent once when its sheet is closed and opened again, and can be sent again once that failed
+    [phone] › e2e\edits.spec.ts:813:7 › F-259 a label in My foods is saved once, and gone from the form that was opened again
+    [phone] › e2e\edits.spec.ts:797:7 › F-259 a label in a recipe is sent once when its sheet is closed and opened again, and can be sent again once that failed
+    [phone] › e2e\edits.spec.ts:813:7 › F-259 a label in a recipe is saved once, and gone from the form that was opened again
+    [phone] › e2e\edits.spec.ts:797:7 › F-259 a new exercise is sent once when its sheet is closed and opened again, and can be sent again once that failed
+    [phone] › e2e\edits.spec.ts:813:7 › F-259 a new exercise is saved once, and gone from the form that was opened again
+    [phone] › e2e\edits.spec.ts:831:7 › F-259 a search is left alone when a described food was saved from the sheet before it
+    [phone] › e2e\edits.spec.ts:831:7 › F-259 a search is left alone when a label in the log was saved from the sheet before it
+  1 passed (40.6s)

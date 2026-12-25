@@ -619,3 +619,229 @@ test("F-258 an exercise does not come back once it is created", async ({ page })
   await expect(typedIn(page, "Name")).toHaveValue("");
   await expect(keptIn(page)).toHaveCount(0);
 });
+
+const MADE_UP_FOOD = {
+  id: "label_made-up",
+  name: "Corrected crackers",
+  aliases: [],
+  basis: "per_100g",
+  unit: "g",
+  weight_unit: "g",
+  grams_per_unit: 50,
+  kcal: 246,
+  protein_g: 20,
+  fat_g: 16,
+  carb_g: 44,
+  fiber_g: 4,
+  sodium_mg: 600,
+  sugar_g: null,
+  micros: {},
+  source: "label",
+  barcode: null,
+  verified: true,
+};
+
+/** A form in a sheet that saves something new, so sending it twice stores it twice. */
+type NewForm = {
+  on: string;
+  reopen: (page: Page) => Promise<void>;
+  type: (page: Page) => Promise<void>;
+  close: (page: Page) => Promise<void>;
+  /** Tells its requests from those of the page. */
+  name: string;
+  holds: readonly [field: string, text: string];
+  save: string;
+  saving: string;
+  /** Has the server answer as if it had stored the form. */
+  store: (page: Page) => Promise<void>;
+  /** What is on the screen once it was saved. */
+  saved: (page: Page) => Promise<void>;
+};
+
+const labelOf = (view: "addsheet" | "foodsave" | "addingredient", saved: NewForm["saved"]): NewForm => ({
+  on: SCREENS[OVERLAYS[view].on as keyof typeof SCREENS],
+  reopen: (page) => openStep(page, view, "Label"),
+  type: async (page) => {
+    await answerLabel(page);
+    await readLabel(page);
+  },
+  close: backOut,
+  name: "Corrected crackers",
+  holds: ["Calories", "123"],
+  save: "Save food",
+  saving: "Saving",
+  store: (page) => answerAction(page, '[{"name":""},null]', /\{"food":null[^}]*\}/, { food: MADE_UP_FOOD, error: null }, 1),
+  saved,
+});
+
+async function asksHowMuch(page: Page) {
+  await expect(sheet(page).getByRole("heading", { name: "Corrected crackers" })).toBeVisible();
+}
+
+async function isClosed(page: Page) {
+  await expect(sheet(page)).toHaveCount(0);
+  // A press at the place of the last one is ignored for a moment.
+  await page.waitForTimeout(600);
+}
+
+const NEW: Record<string, NewForm> = {
+  "a described food": {
+    on: SCREENS.log,
+    reopen: openDescribe,
+    type: async (page) => {
+      await typedIn(page, "Name").fill("Made-up stew");
+      await typedIn(page, "Calories").fill("777");
+      // Add is away while a field has the focus.
+      await typedIn(page, "Calories").blur();
+    },
+    close: async (page) => {
+      await pressIn(page, "Close");
+      await isClosed(page);
+    },
+    name: "Made-up stew",
+    holds: ["Calories", "777"],
+    save: "Add",
+    saving: "Adding",
+    store: (page) => {
+      const none = { protein_g: 0, fat_g: 0, carb_g: 0, fiber_g: 0, sodium_mg: 0 };
+      const entry = {
+        id: "00000000-0000-4000-8000-000000000259",
+        log_date: SEED_NOW.slice(0, 10),
+        food_id: null,
+        name: "Made-up stew",
+        description: null,
+        meal: "Breakfast",
+        qty: 1,
+        unit: "serving",
+        estimate: true,
+        kcal: 777,
+        ...none,
+      };
+      return answerAction(page, '[{"name":""}]', /\{"entry":null[^}]*\}/, { entry, error: null }, 1);
+    },
+    saved: async (page) => {
+      await expect(search(page)).toBeVisible();
+      await expect(page.locator("main li").filter({ hasText: "Made-up stew" })).toHaveCount(1);
+    },
+  },
+  "a label in the log": labelOf("addsheet", asksHowMuch),
+  "a label in My foods": labelOf("foodsave", isClosed),
+  "a label in a recipe": labelOf("addingredient", asksHowMuch),
+  "a new exercise": {
+    on: SCREENS.workout,
+    reopen: (page) => openStep(page, "exercisepicker", "Create an exercise"),
+    type: async (page) => {
+      await typedIn(page, "Name").fill("Made-up press");
+      await choose(page, "Muscle group", "Chest");
+    },
+    close: async (page) => {
+      await page.keyboard.press("Escape");
+      await isClosed(page);
+    },
+    name: "Made-up press",
+    holds: ["Name", "Made-up press"],
+    save: "Create and add",
+    saving: "Creating",
+    store: (page) => {
+      const exercise = {
+        id: "made-up_press",
+        name: "Made-up press",
+        aliases: [],
+        muscle_group: "Chest",
+        primary_muscles: ["Chest"],
+        secondary_muscles: [],
+        equipment: null,
+      };
+      const nameless = '[{"name":"","muscle_group":"","equipment":null}]';
+      return answerAction(page, nameless, /\{"exercise":null[^}]*\}/, { exercise, error: null }, 1);
+    },
+    saved: isClosed,
+  },
+};
+
+/** Opens a form, sends it, and closes its sheet before the answer has come. */
+async function sendAndClose(page: Page, form: NewForm) {
+  await open(page, form.on);
+  await refuseWrites(page);
+  await form.store(page);
+  const sent: string[] = [];
+  let answer: (how: "fail" | "save") => void = () => {};
+  const answered = new Promise<"fail" | "save">((resolve) => (answer = resolve));
+  await page.route("**/*", async (route) => {
+    const body = route.request().postData() ?? "";
+    if (route.request().method() !== "POST" || !body.includes(form.name)) return route.fallback();
+    sent.push(body);
+    return (await answered) === "fail" ? route.abort() : route.fallback();
+  });
+  await form.reopen(page);
+  await form.type(page);
+  await page.waitForTimeout(600);
+  await pressIn(page, form.save);
+  await expect(sheet(page).getByRole("button", { name: form.saving, exact: true })).toBeVisible();
+  await form.close(page);
+  return { sent, answer };
+}
+
+/** Presses Save in the form that was opened again, if it lets itself be pressed. */
+async function saveAgain(page: Page, form: NewForm) {
+  await page.waitForTimeout(600);
+  await expect
+    .soft(sheet(page).getByRole("button", { name: form.saving, exact: true }), "still on its way")
+    .toBeDisabled({ timeout: 1000 });
+  await expect.soft(keptIn(page), "nothing to discard yet").toHaveCount(0, { timeout: 1000 });
+  const again = sheet(page).getByRole("button", { name: form.save, exact: true });
+  if ((await again.count()) > 0) await again.click();
+}
+
+for (const [what, form] of Object.entries(NEW)) {
+  test(`F-259 ${what} is sent once when its sheet is closed and opened again, and can be sent again once that failed`, async ({ page }) => {
+    const { sent, answer } = await sendAndClose(page, form);
+    await form.reopen(page);
+    await expect(typedIn(page, form.holds[0]), "while it is on its way").toHaveValue(form.holds[1]);
+    await shot(page, what.replaceAll(" ", "-"));
+    await saveAgain(page, form);
+    answer("fail");
+    await expect(page.locator("[data-sonner-toast]").first()).toBeVisible();
+    // Counted after the answer, because a second request leaves only once the first is done.
+    await page.waitForTimeout(700);
+    expect(sent.length, "requests sent").toBe(1);
+    await expect(typedIn(page, form.holds[0]), "after it failed").toHaveValue(form.holds[1]);
+    await expect(keptIn(page), "after it failed").toBeVisible();
+    await expect(sheet(page).getByRole("button", { name: form.save, exact: true })).toBeEnabled();
+  });
+
+  test(`F-259 ${what} is saved once, and gone from the form that was opened again`, async ({ page }) => {
+    const { sent, answer } = await sendAndClose(page, form);
+    await form.reopen(page);
+    await saveAgain(page, form);
+    answer("save");
+    await form.saved(page);
+    await page.waitForTimeout(700);
+    expect(sent.length, "requests sent").toBe(1);
+    await open(page, form.on);
+    await form.reopen(page);
+    await page.waitForTimeout(600);
+    await expect(keptIn(page), "opened once more").toHaveCount(0);
+    const left = await sheet(page).locator("input:not([type=file])").evaluateAll((all) => all.map((el) => (el as HTMLInputElement).value));
+    expect(left.join(""), "opened once more").toBe("");
+  });
+}
+
+for (const what of ["a described food", "a label in the log"]) {
+  test(`F-259 a search is left alone when ${what} was saved from the sheet before it`, async ({ page }) => {
+    const form = NEW[what];
+    const { sent, answer } = await sendAndClose(page, form);
+    await OVERLAYS.addsheet.press[0](page).click();
+    await expect(search(page)).toBeFocused();
+    await search(page).fill("yogurt");
+    answer("save");
+    await expect(page.locator("[data-sonner-toast]").filter({ hasText: form.name }), "it says so").toBeVisible();
+    await page.waitForTimeout(500);
+    await expect(search(page)).toBeVisible();
+    await expect(search(page)).toHaveValue("yogurt");
+    expect(sent.length, "requests sent").toBe(1);
+    await pressIn(page, what === "a described food" ? "Describe" : "Label");
+    await page.waitForTimeout(600);
+    await expect(keptIn(page), "nothing waits").toHaveCount(0);
+  });
+}
