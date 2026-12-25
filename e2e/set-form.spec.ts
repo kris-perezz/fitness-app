@@ -544,6 +544,19 @@ test("F-256 Cancel works at the first press after a field was emptied", async ({
   await expect(form).toHaveCount(0);
 });
 
+test("F-262 Cancel works at the first press after a field was emptied, also when it is held down", async ({ page }) => {
+  const form = await openForm(page, "Add set");
+  const cancel = form.getByRole("button", { name: "Cancel" });
+  await cancel.scrollIntoViewIfNeeded();
+  await field(form, /^Load/).fill("");
+  const { x, y, width } = (await cancel.boundingBox())!;
+  await page.mouse.move(x + width / 2, y + 4);
+  await page.mouse.down();
+  await page.waitForTimeout(1000);
+  await page.mouse.up();
+  await expect(form).toHaveCount(0);
+});
+
 test("F-019 a refused field, its focus and its message can be seen in every theme", async ({ page }) => {
   const form = await openForm(page, "Add set");
   await fill(form, { load: "abc", reps: "8.5", left: "11" });

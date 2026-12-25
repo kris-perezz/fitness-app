@@ -831,6 +831,67 @@ test("F-248 Save works at once after a cooked weight that is far off", async ({ 
   await sent;
 });
 
+type Press = (page: Page, x: number, y: number) => Promise<void>;
+const mousePress = (held: number): Press => async (page, x, y) => {
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.waitForTimeout(held);
+  await page.mouse.up();
+};
+const PRESSES: Record<string, Press> = {
+  click: mousePress(100),
+  // Longer than the pause after which a half-typed number is named.
+  "long press": mousePress(1000),
+  tap: (page, x, y) => page.touchscreen.tap(x, y),
+};
+
+/** Near its upper edge, where a message that pushes the button down makes the press miss. */
+async function pressTop(page: Page, button: Locator, press: Press) {
+  const { x, y, width } = (await button.boundingBox())!;
+  await press(page, x + width / 2, y + 4);
+}
+
+/** Tall enough to show the field and the button together, so that nothing scrolls between the two. */
+const TALL = { width: 390, height: 1600 };
+const fieldErrors = (page: Page) => page.locator("main [data-slot=field-error]").filter({ hasText: /\S/ });
+
+for (const [way, press] of Object.entries(PRESSES)) {
+  test(`F-262 the suggested calories are taken at the first ${way} after the goal was emptied`, async ({ page }) => {
+    const place = await reach(page, FORMS["the goals"]);
+    await page.setViewportSize(TALL);
+    const use = place.getByRole("button", { name: /^Use [\d,]+ cal$/ });
+    const wanted = (await use.innerText()).replace(/\D/g, "");
+    await input(place, "Daily calories").fill("");
+    await pressTop(page, use, press);
+    await expect.soft(input(place, "Daily calories")).toHaveValue(wanted, { timeout: 1000 });
+    await expect.soft(fieldErrors(page)).toHaveCount(0, { timeout: 1000 });
+    await shot(page, `suggested-calories-${way.replace(" ", "-")}`);
+  });
+
+  for (const [state, value, message] of [["emptied", "", "Enter an amount"], ["set to 0", "0", AMOUNT]]) {
+    test(`F-262 Add ingredient opens at the first ${way} after an amount was ${state}`, async ({ page }) => {
+      const place = await reach(page, FORMS["a recipe"]);
+      await page.setViewportSize(TALL);
+      const add = place.getByRole("button", { name: "Add ingredient" });
+      await input(place, /^Amount of /).last().fill(value);
+      await pressTop(page, add, press);
+      await expect.soft(page.getByRole("dialog")).toBeVisible({ timeout: 1000 });
+      await expect.soft(fieldErrors(page), "named once the press has landed").toHaveText([message], { timeout: 1000 });
+      await shot(page, `add-ingredient-${state}-${way}`.replaceAll(" ", "-"));
+    });
+  }
+}
+
+test("F-262 Add ingredient opens although advice about the yield is due during the press", async ({ page }) => {
+  const place = await reach(page, FORMS["a recipe"]);
+  await page.setViewportSize(TALL);
+  const add = place.getByRole("button", { name: "Add ingredient" });
+  await input(place, "Cooked weight (g)").fill("100");
+  await pressTop(page, add, PRESSES["long press"]);
+  await expect.soft(page.getByRole("dialog")).toBeVisible({ timeout: 1000 });
+  await expect.soft(advice(page), "given once the press has landed").toHaveCount(1, { timeout: 1500 });
+});
+
 /** Types key by key, which is how a comma comes before the digits that say what it means. */
 async function expectRead(page: Page, field: Locator, text: string, read: string, says: unknown[] = []) {
   expect.soft(await flashed(page, field, text), `${text}: messages while it is typed`).toEqual(says);
