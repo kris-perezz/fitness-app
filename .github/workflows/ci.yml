@@ -69,7 +69,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        script: ["test:e2e", "measure"]
+        # In parts, because one job would run into its time limit. Each part has its own database.
+        script: ["test:e2e --shard=1/3", "test:e2e --shard=2/3", "test:e2e --shard=3/3", "measure"]
     steps:
       - uses: actions/checkout@v7
         with:
@@ -91,7 +92,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:
-          name: ${{ matrix.script == 'measure' && 'counts' || 'traces' }}
+          name: ${{ matrix.script == 'measure' && 'counts' || format('traces-{0}', strategy.job-index) }}
           # Never pages.json: it holds the contact address from the legal pages.
           path: |
             test-results/
