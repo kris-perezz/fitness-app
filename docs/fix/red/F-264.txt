@@ -1,0 +1,66 @@
+node scripts/fix/shots.mjs F-264 before edits -g F-264 --reporter=line --trace=off --workers=4 --fully-parallel
+On the src/ of 1b1f202 with the new tests, on seeded data. Six of the seven tests failed. The one about signing out passed: it is
+a guard. The other one that ran is the sign-in. Stack traces and call logs are left out, and the photo's data is cut short.
+
+Running 8 tests using 4 workers
+
+  1) [phone] › e2e\edits.spec.ts:430:7 › F-264 a photo without words is still there after Describe closed, until it is discarded, 1440 px
+
+    Error: after Close
+
+    expect(locator).toHaveAttribute(expected) failed
+
+    Locator: getByRole('dialog').getByAltText('The meal being estimated')
+    Expected: "data:image/jpeg;base64,..."
+    Timeout: 2000ms
+    Error: element(s) not found
+
+  2) [phone] › e2e\edits.spec.ts:459:5 › F-264 a photo comes back with its words and is estimated with them
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByRole('dialog').getByAltText('The meal being estimated')
+    Expected: visible
+    Timeout: 2000ms
+    Error: element(s) not found
+
+  3) [phone] › e2e\edits.spec.ts:488:5 › F-264 Discard in Describe also takes away a photo that was added since
+
+    Error: expect(locator).toHaveCount(expected) failed
+
+    Locator:  getByRole('dialog').getByAltText('The meal being estimated')
+    Expected: 0
+    Received: 1
+    Timeout:  2000ms
+
+  4) [phone] › e2e\edits.spec.ts:430:7 › F-264 a photo without words is still there after Describe closed, until it is discarded, 390 px
+
+    Error: after Close
+
+    expect(locator).toHaveAttribute(expected) failed
+
+    Locator: getByRole('dialog').getByAltText('The meal being estimated')
+    Expected: "data:image/jpeg;base64,..."
+    Timeout: 2000ms
+    Error: element(s) not found
+
+  5) [phone] › e2e\edits.spec.ts:504:5 › F-264 a photo added on another day says which day that was
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByRole('dialog').getByAltText('The meal being estimated')
+    Expected: visible
+    Timeout: 2000ms
+    Error: element(s) not found
+
+  6) [phone] › e2e\edits.spec.ts:544:5 › F-264 after the app was loaded again, Describe says that a photo without words is gone
+
+    Error: expect(locator).toHaveText(expected) failed
+
+    Locator: getByRole('dialog').getByRole('status').filter({ hasText: 'photo' })
+    Expected: "The photo you added was not kept."
+    Timeout: 2000ms
+    Error: element(s) not found
+
+  6 failed
+  2 passed (27.4s)

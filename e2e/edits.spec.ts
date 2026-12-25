@@ -418,6 +418,156 @@ test("F-263 Discard in Describe stops an estimate that is running", async ({ pag
   await expect(typedIn(page, "Name"), "other words can be estimated").toHaveValue("Soup");
 });
 
+const mealPhoto = (page: Page) => sheet(page).getByAltText("The meal being estimated");
+
+async function reopenDescribe(page: Page) {
+  await expect(sheet(page)).toHaveCount(0);
+  await page.waitForTimeout(600);
+  await openDescribe(page);
+}
+
+for (const width of [390, 1440]) {
+  test(`F-264 a photo without words is still there after Describe closed, until it is discarded, ${width} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await open(page, SCREENS.log);
+    await refuseWrites(page);
+    await openDescribe(page);
+    await upload(page, sheet(page), "tap");
+    await expect(mealPhoto(page)).toBeVisible();
+    const added = await mealPhoto(page).getAttribute("src");
+    for (const [way, close] of Object.entries({ Close: (on: Page) => pressIn(on, "Close"), Back: backOut })) {
+      await close(page);
+      await reopenDescribe(page);
+      await page.waitForTimeout(600);
+      if (way === "Close") await shot(page, `photo-${width}`);
+      await expect(mealPhoto(page), `after ${way}`).toHaveAttribute("src", added!, { timeout: 2000 });
+      await expect(keptIn(page), `it says so after ${way}`).toHaveText("Your photo is back.");
+    }
+
+    await pressIn(page, "Discard");
+    await expect(mealPhoto(page), "after Discard").toHaveCount(0);
+    await expect(keptIn(page), "after Discard").toHaveCount(0);
+    expect(await sheet(page).evaluate((el) => el.contains(document.activeElement)), "the focus stays in the sheet").toBe(true);
+    await pressIn(page, "Close");
+    await reopenDescribe(page);
+    await page.waitForTimeout(600);
+    await expect(mealPhoto(page), "opened once more").toHaveCount(0);
+    await expect(keptIn(page), "opened once more").toHaveCount(0);
+  });
+}
+
+test("F-264 a photo comes back with its words and is estimated with them", async ({ page }) => {
+  const sent: { description: string; image: string | null }[] = [];
+  await open(page, SCREENS.log);
+  await refuseWrites(page);
+  await page.route("**/api/estimate", (route) => {
+    sent.push(route.request().postDataJSON());
+    return route.fulfill({ json: { status: "vague", message: "Say a little more." } });
+  });
+  await openDescribe(page);
+  await typedIn(page, "Description").fill("A bowl of rice");
+  await upload(page, sheet(page), "tap");
+  await expect(mealPhoto(page)).toBeVisible();
+  const added = await mealPhoto(page).getAttribute("src");
+  await pressIn(page, "Close");
+  await reopenDescribe(page);
+  await expect(mealPhoto(page)).toBeVisible({ timeout: 2000 });
+  await expect(keptIn(page)).toHaveText("What you typed is back, with the photo.");
+  await pressIn(page, "Estimate");
+  await expect(sheet(page).getByText("Say a little more.")).toBeVisible();
+  expect(sent).toEqual([{ description: "A bowl of rice", image: added }]);
+
+  await pressIn(page, "Remove");
+  await expect(mealPhoto(page)).toHaveCount(0);
+  await pressIn(page, "Close");
+  await reopenDescribe(page);
+  await expect(keptIn(page), "after Remove").toHaveText("What you typed is back.");
+  await expect(mealPhoto(page), "after Remove").toHaveCount(0);
+});
+
+test("F-264 Discard in Describe also takes away a photo that was added since", async ({ page }) => {
+  await open(page, SCREENS.log);
+  await refuseWrites(page);
+  await openDescribe(page);
+  await typedIn(page, "Description").fill("A bowl of rice");
+  await pressIn(page, "Close");
+  await reopenDescribe(page);
+  await expect(keptIn(page)).toBeVisible();
+  await upload(page, sheet(page), "tap");
+  await expect(mealPhoto(page)).toBeVisible();
+  await page.waitForTimeout(600);
+  await pressIn(page, "Discard");
+  await expect(typedIn(page, "Description")).toHaveValue("");
+  await expect(mealPhoto(page)).toHaveCount(0, { timeout: 2000 });
+});
+
+test("F-264 a photo added on another day says which day that was", async ({ page }) => {
+  await open(page, "/log?date=2026-12-20");
+  await refuseWrites(page);
+  await openDescribe(page);
+  await upload(page, sheet(page), "tap");
+  await expect(mealPhoto(page)).toBeVisible();
+  await pressIn(page, "Close");
+  await expect(sheet(page)).toHaveCount(0);
+  await page.waitForTimeout(600);
+  // A link of the app, because a page that is loaded again has no photo left.
+  await tab(page, "Progress").click();
+  await elsewhere(page);
+  await tab(page, "Food").click();
+  await expect(page).toHaveURL(/\/log$/);
+  await expect(page.locator("main:not([aria-busy])")).toBeVisible();
+  await openDescribe(page);
+  await expect(mealPhoto(page)).toBeVisible({ timeout: 2000 });
+  await expect(keptIn(page)).toContainText("Sun, Dec 20");
+});
+
+test("F-264 a photo is not there any more after signing out", async ({ page }) => {
+  await open(page, SCREENS.log);
+  await refuseWrites(page);
+  await openDescribe(page);
+  await upload(page, sheet(page), "tap");
+  await expect(mealPhoto(page)).toBeVisible();
+  await pressIn(page, "Close");
+  await expect(sheet(page)).toHaveCount(0);
+  await page.waitForTimeout(600);
+  await tab(page, "Profile").click();
+  await page.locator("main:not([aria-busy])").getByRole("button", { name: "Sign out" }).click();
+  await page.waitForTimeout(500);
+  await tab(page, "Food").click();
+  await expect(page).toHaveURL(/\/log$/);
+  await openDescribe(page);
+  await page.waitForTimeout(600);
+  await expect(mealPhoto(page)).toHaveCount(0);
+  await expect(keptIn(page)).toHaveCount(0);
+});
+
+test("F-264 after the app was loaded again, Describe says that a photo without words is gone", async ({ page }) => {
+  const gone = sheet(page).getByRole("status").filter({ hasText: "photo" });
+  await open(page, SCREENS.log);
+  await refuseWrites(page);
+  await openDescribe(page);
+  await upload(page, sheet(page), "tap");
+  await expect(mealPhoto(page)).toBeVisible();
+  await open(page, SCREENS.log);
+  await openDescribe(page);
+  await expect(gone).toHaveText("The photo you added was not kept.", { timeout: 2000 });
+  await shot(page, "photo-gone");
+  await upload(page, sheet(page), "tap");
+  await expect(mealPhoto(page)).toBeVisible();
+  await expect(gone, "with another photo").toHaveCount(0);
+
+  await open(page, SCREENS.log);
+  await openDescribe(page);
+  await expect(gone).toBeVisible();
+  await page.waitForTimeout(600);
+  await pressIn(page, "Discard");
+  await expect(gone, "after Discard").toHaveCount(0);
+  await pressIn(page, "Close");
+  await reopenDescribe(page);
+  await page.waitForTimeout(600);
+  await expect(gone, "opened once more").toHaveCount(0);
+});
+
 const search = (page: Page) => sheet(page).getByPlaceholder(/^Search /);
 
 /** Opens a sheet that starts with a search, and presses one of the buttons under it. */
