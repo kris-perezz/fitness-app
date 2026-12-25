@@ -3,7 +3,7 @@ import { freezeDate } from "../scripts/fix/measure/freeze.mjs";
 import { OVERLAYS } from "../scripts/fix/measure/overlays.mjs";
 import { SCREENS } from "../scripts/fix/measure/screens.mjs";
 import { SEED_NOW } from "../scripts/fix/seed-data.mjs";
-import { upload } from "./label";
+import { answerLabel, upload } from "./label";
 import { open } from "./press";
 import { shot } from "./shots";
 
@@ -313,4 +313,249 @@ test("F-254 an estimate comes back with its corrections, and says that the photo
   await typedIn(page, "Grams of Rice").fill("100");
   await expect(typedIn(page, "Calories")).toHaveValue("130");
   await expect(typedIn(page, "Fat (g)"), "a corrected number stays").toHaveValue("9");
+});
+
+const search = (page: Page) => sheet(page).getByPlaceholder(/^Search /);
+
+/** Opens a sheet that starts with a search, and presses one of the buttons under it. */
+async function openStep(page: Page, view: "addsheet" | "foodsave" | "addingredient" | "exercisepicker", step: string) {
+  for (const target of OVERLAYS[view].press) await target(page).click();
+  // The search takes the focus shortly after the sheet opens.
+  await expect(search(page)).toBeFocused();
+  await pressIn(page, step);
+}
+
+async function backToSearch(page: Page) {
+  await page.goBack();
+  await expect(search(page), "the step before").toBeVisible({ timeout: 2000 });
+  // A press at the place of the last one is ignored for a moment.
+  await page.waitForTimeout(600);
+}
+
+async function backOut(page: Page) {
+  await backToSearch(page);
+  await page.goBack();
+  await expect(sheet(page)).toHaveCount(0);
+  await page.waitForTimeout(600);
+}
+
+/** Has the server refuse other input, before it stores anything, and turns the refusal into the given answer. */
+async function answerAction(page: Page, input: string, refusal: RegExp, answer: object, times = Infinity) {
+  let left = times;
+  await page.route("**/*", async (route) => {
+    if (route.request().method() !== "POST" || left === 0) return route.fallback();
+    left--;
+    const response = await route.fetch({ postData: input });
+    const body = await response.text();
+    expect(body, "the refusal").toMatch(refusal);
+    const headers = response.headers();
+    delete headers["content-length"];
+    delete headers["content-encoding"];
+    return route.fulfill({ status: response.status(), headers, body: body.replace(refusal, JSON.stringify(answer)) });
+  });
+}
+
+const EMPTY_LABEL = "Photograph the nutrition panel";
+
+async function readLabel(page: Page) {
+  await upload(page, sheet(page), "tap");
+  await expect(typedIn(page, "Name")).toHaveValue("Made-up crackers");
+  await typedIn(page, "Name").fill("Corrected crackers");
+  await typedIn(page, "Calories").fill("123");
+}
+
+for (const view of ["addsheet", "foodsave", "addingredient"] as const) {
+  test(`F-258 a label that was read is still there after ${view} was closed, until it is discarded`, async ({ page }) => {
+    const path = SCREENS[OVERLAYS[view].on as keyof typeof SCREENS];
+    await open(page, path);
+    await refuseWrites(page);
+    await answerLabel(page);
+    await openStep(page, view, "Label");
+    await readLabel(page);
+    await backOut(page);
+
+    await openStep(page, view, "Label");
+    await page.waitForTimeout(600);
+    await shot(page, `label-${view}`);
+    await expect(typedIn(page, "Name")).toHaveValue("Corrected crackers", { timeout: 2000 });
+    await expect(typedIn(page, "Calories")).toHaveValue("123");
+    await expect(keptIn(page), "it says so").toBeInViewport({ ratio: 1 });
+
+    await open(page, path);
+    await openStep(page, view, "Label");
+    await expect(typedIn(page, "Calories"), "after a reload").toHaveValue("123");
+    await page.waitForTimeout(600);
+    await pressIn(page, "Discard");
+    await expect(sheet(page).getByText(EMPTY_LABEL), "after Discard").toBeVisible();
+    await expect(keptIn(page), "after Discard").toHaveCount(0);
+    expect(await sheet(page).evaluate((el) => el.contains(document.activeElement)), "the focus stays in the sheet").toBe(true);
+    await backOut(page);
+    await openStep(page, view, "Label");
+    await expect(sheet(page).getByText(EMPTY_LABEL), "opened once more").toBeVisible();
+  });
+}
+
+test("F-258 a label read for a barcode comes back for that barcode and behind Label, not for another one", async ({ page }) => {
+  await page.addInitScript(() => {
+    // The same on every PC, with or without a camera.
+    navigator.mediaDevices.getUserMedia = () => Promise.reject(new DOMException("", "NotFoundError"));
+  });
+  await open(page, SCREENS.log);
+  await answerAction(page, '["x"]', /\{"source":"error"[^}]*\}/, { source: "miss", food: null, error: null });
+  await answerLabel(page);
+  const lookUp = async (code: string) => {
+    await typedIn(page, "Barcode number").fill(code);
+    await pressIn(page, "Look up");
+  };
+
+  await openStep(page, "addsheet", "Scan");
+  await lookUp("00000000");
+  await expect(sheet(page).getByText("Barcode 00000000 scanned")).toBeVisible();
+  await readLabel(page);
+  await backOut(page);
+
+  await openStep(page, "addsheet", "Scan");
+  await lookUp("11111111");
+  await expect(sheet(page).getByText("Barcode 11111111 scanned"), "another barcode").toBeVisible();
+  await expect(typedIn(page, "Calories"), "another barcode").toHaveCount(0);
+  await backToSearch(page);
+  await pressIn(page, "Scan");
+  await lookUp("00000000");
+  await expect(typedIn(page, "Name"), "the same barcode").toHaveValue("Corrected crackers", { timeout: 2000 });
+  await expect(keptIn(page), "it says so").toBeVisible();
+  await backOut(page);
+
+  await openStep(page, "addsheet", "Label");
+  await expect(typedIn(page, "Name"), "behind Label").toHaveValue("Corrected crackers", { timeout: 2000 });
+  await expect(sheet(page).getByText("Saved against barcode 00000000"), "it still belongs to its barcode").toBeVisible();
+  await page.waitForTimeout(600);
+  await shot(page, "label-barcode");
+  await pressIn(page, "Discard");
+  // Otherwise the next label would be saved for a packet that is no longer at hand.
+  await expect(sheet(page).getByText(EMPTY_LABEL), "no barcode after Discard").toBeVisible();
+});
+
+test("F-258 a label does not come back once it is saved", async ({ page }) => {
+  await open(page, SCREENS.log);
+  await refuseWrites(page);
+  await answerLabel(page);
+  await openStep(page, "addsheet", "Label");
+  await readLabel(page);
+  const food = {
+    id: "label_made-up",
+    name: "Corrected crackers",
+    aliases: [],
+    basis: "per_100g",
+    unit: "g",
+    weight_unit: "g",
+    grams_per_unit: 50,
+    kcal: 246,
+    protein_g: 20,
+    fat_g: 16,
+    carb_g: 44,
+    fiber_g: 4,
+    sodium_mg: 600,
+    sugar_g: null,
+    micros: {},
+    source: "label",
+    barcode: null,
+    verified: true,
+  };
+  await answerAction(page, '[{"name":""},null]', /\{"food":null[^}]*\}/, { food, error: null }, 1);
+  await pressIn(page, "Save food");
+  await expect(sheet(page).getByRole("heading", { name: "Corrected crackers" })).toBeVisible();
+  await backToSearch(page);
+  await pressIn(page, "Label");
+  await expect(sheet(page).getByText(EMPTY_LABEL)).toBeVisible();
+  await expect(keptIn(page)).toHaveCount(0);
+});
+
+const LISTS = { "Muscle group": 0, Equipment: 1 };
+// Neither list has a name of its own.
+const list = (page: Page, name: keyof typeof LISTS) => sheet(page).getByRole("combobox").nth(LISTS[name]);
+
+async function choose(page: Page, name: keyof typeof LISTS, option: string) {
+  await list(page, name).click();
+  await page.getByRole("option", { name: option, exact: true }).click();
+  await expect(list(page, name)).toHaveText(option);
+  await page.waitForTimeout(600);
+}
+
+for (const width of [390, 1440]) {
+  test(`F-258 a half-made exercise is still there after its sheet closed by accident, ${width} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await open(page, SCREENS.workout);
+    await refuseWrites(page);
+    await openStep(page, "exercisepicker", "Create an exercise");
+    await choose(page, "Muscle group", "Chest");
+    await choose(page, "Equipment", "Cable");
+    const closings = { ...CLOSINGS, Back: backOut, "a reload": () => open(page, SCREENS.workout) };
+    for (const [way, close] of Object.entries(closings)) {
+      // On a phone this step fills the screen, which leaves nothing outside to press.
+      if (way === "a press outside" && width === 390) continue;
+      await typedIn(page, "Name").fill(`Made up after ${way}`);
+      await close(page);
+      await expect(sheet(page), way).toHaveCount(0);
+      await page.waitForTimeout(600);
+      await openStep(page, "exercisepicker", "Create an exercise");
+      await page.waitForTimeout(600);
+      if (way === "Escape") await shot(page, `exercise-${width}`);
+      await expect(typedIn(page, "Name"), `after ${way}`).toHaveValue(`Made up after ${way}`, { timeout: 2000 });
+      await expect(list(page, "Muscle group"), `after ${way}`).toHaveText("Chest");
+      await expect(list(page, "Equipment"), `after ${way}`).toHaveText("Cable");
+      await expect(keptIn(page), `it says so after ${way}`).toBeInViewport({ ratio: 1 });
+    }
+
+    await pressIn(page, "Discard");
+    await expect(typedIn(page, "Name"), "after Discard").toHaveValue("");
+    await expect(list(page, "Muscle group"), "after Discard").toHaveText("Pick one");
+    await expect(keptIn(page), "after Discard").toHaveCount(0);
+    expect(await sheet(page).evaluate((el) => el.contains(document.activeElement)), "the focus stays in the sheet").toBe(true);
+    await backOut(page);
+    await openStep(page, "exercisepicker", "Create an exercise");
+    await expect(typedIn(page, "Name"), "opened once more").toHaveValue("");
+    await expect(keptIn(page), "opened once more").toHaveCount(0);
+  });
+}
+
+test("F-258 Back in Create an exercise goes to the search and loses nothing", async ({ page }) => {
+  await open(page, SCREENS.workout);
+  await refuseWrites(page);
+  await openStep(page, "exercisepicker", "Create an exercise");
+  await typedIn(page, "Name").fill("Made-up press");
+  await backToSearch(page);
+  await pressIn(page, "Create an exercise");
+  await expect(typedIn(page, "Name"), "after the phone's Back").toHaveValue("Made-up press");
+  await pressIn(page, "Back");
+  await expect(search(page)).toBeVisible();
+  await page.waitForTimeout(600);
+  await pressIn(page, "Create an exercise");
+  await expect(typedIn(page, "Name"), "after the arrow").toHaveValue("Made-up press");
+});
+
+test("F-258 an exercise does not come back once it is created", async ({ page }) => {
+  await open(page, SCREENS.workout);
+  await refuseWrites(page);
+  await openStep(page, "exercisepicker", "Create an exercise");
+  await typedIn(page, "Name").fill("Made-up press");
+  await choose(page, "Muscle group", "Chest");
+  const exercise = {
+    id: "made-up_press",
+    name: "Made-up press",
+    aliases: [],
+    muscle_group: "Chest",
+    primary_muscles: ["Chest"],
+    secondary_muscles: [],
+    equipment: null,
+  };
+  const nameless = '[{"name":"","muscle_group":"","equipment":null}]';
+  // Once, because the next request adds the exercise to the workout, which must not arrive.
+  await answerAction(page, nameless, /\{"exercise":null[^}]*\}/, { exercise, error: null }, 1);
+  await pressIn(page, "Create and add");
+  await expect(sheet(page)).toHaveCount(0);
+  await expect(page.getByText("No connection. Try again.")).toBeVisible();
+  await page.waitForTimeout(600);
+  await openStep(page, "exercisepicker", "Create an exercise");
+  await expect(typedIn(page, "Name")).toHaveValue("");
+  await expect(keptIn(page)).toHaveCount(0);
 });
