@@ -1,8 +1,9 @@
 "use client";
 
-import { useId, useState, type ComponentProps } from "react";
+import { useEffect, useId, useState, type ComponentProps, type ReactNode } from "react";
 import { FieldError } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { canBecomeRight, type Range } from "@/lib/faults";
 
 /** Ties a field to its message, so a screen reader reads the two together. */
 export function refused(id: string, message: string | null | undefined) {
@@ -13,19 +14,36 @@ type Check = {
   value: string;
   /** What is wrong with what was typed, if anything. */
   fault?: string | null;
+  /** The limits of a number, which tell an unfinished one from a wrong one. */
+  range?: Range;
   /** What to say when the field may not be blank. */
   required?: string;
 };
 
+/** Longer than the gap between two keys, short enough to explain a button that is off. */
+const PAUSE_MS = 700;
+
 /**
- * A fault shows while typing, because the button goes off at that moment too. Blank only shows once
- * the field was changed and left, or sent with Enter, so emptying it to type again never flashes one.
+ * A fault shows while typing, because the button goes off at that moment too, but a number that more
+ * digits can repair gets a pause first. Blank only shows once the field was changed and left, or sent
+ * with Enter, so emptying it to type again never flashes one.
  */
-export function useChecked({ value, fault, required }: Check) {
+export function useChecked({ value, fault, range, required }: Check) {
   const id = useId();
   const [state, setState] = useState<"untouched" | "changed" | "asked">("untouched");
+  const [named, setNamed] = useState(false);
   const blank = value.trim() === "";
-  const message = fault || (required && state === "asked" && blank ? required : null);
+  const unfinished = Boolean(fault && range && canBecomeRight(value, range));
+  const message = fault ? (unfinished && !named ? null : fault) : required && state === "asked" && blank ? required : null;
+
+  // Once named, a fault stays until it is repaired, so the page does not move with every key.
+  if (named !== Boolean(fault && (named || !unfinished))) setNamed(!named);
+
+  useEffect(() => {
+    if (!unfinished || named) return;
+    const pause = setTimeout(() => setNamed(true), PAUSE_MS);
+    return () => clearTimeout(pause);
+  }, [value, unfinished, named]);
 
   return {
     message,
@@ -36,13 +54,16 @@ export function useChecked({ value, fault, required }: Check) {
     },
     left() {
       if (state === "changed" && blank) setState("asked");
+      if (fault) setNamed(true);
     },
     sent() {
       if (blank) setState("asked");
+      if (fault) setNamed(true);
     },
     /** For a sheet that stays mounted and opens on something else. Safe to call while rendering. */
     reset() {
       setState("untouched");
+      setNamed(false);
     },
   };
 }
@@ -51,13 +72,19 @@ export function useChecked({ value, fault, required }: Check) {
 export function CheckedInput({
   value,
   fault,
+  range,
   required,
+  hint,
   onChange,
   onBlur,
   onKeyDown,
   ...props
-}: Omit<ComponentProps<typeof Input>, "value" | "required"> & Check) {
-  const check = useChecked({ value, fault, required });
+}: Omit<ComponentProps<typeof Input>, "value" | "required"> &
+  Check & {
+    /** Stands under the field until a message takes its place. */
+    hint?: ReactNode;
+  }) {
+  const check = useChecked({ value, fault, range, required });
   return (
     <>
       <Input
@@ -78,6 +105,7 @@ export function CheckedInput({
         }}
       />
       {check.error}
+      {!check.message && hint}
     </>
   );
 }

@@ -281,13 +281,18 @@ export function GoalsForm({
     max: Math.floor(toDisplay(GOAL_WEIGHT_LB.max, unit)),
     unit: ` ${unit}`,
   };
-  const faultIn = (key: keyof typeof form) =>
-    numberFault(form[key], key === "goal_weight_lb" ? weightRange : GOAL[key]);
+  const rangeOf = (key: keyof typeof form) => (key === "goal_weight_lb" ? weightRange : GOAL[key]);
+  const faultIn = (key: keyof typeof form) => numberFault(form[key], rangeOf(key));
   const fields = Object.keys(form) as (keyof typeof form)[];
   // Only the goal weight may be left out.
   const unusable = (key: keyof typeof form) =>
     faultIn(key) !== null || (key !== "goal_weight_lb" && form[key].trim() === "");
-  const checkOf = (key: MacroKey, required: string) => ({ value: form[key], fault: faultIn(key), required });
+  const checkOf = (key: MacroKey, required: string) => ({
+    value: form[key],
+    fault: faultIn(key),
+    range: rangeOf(key),
+    required,
+  });
   const macroChecks = {
     protein_goal_g: useChecked(checkOf("protein_goal_g", "Enter the protein")),
     carb_goal_g: useChecked(checkOf("carb_goal_g", "Enter the carbs")),
@@ -520,6 +525,7 @@ export function GoalsForm({
               <CheckedInput
                 id="calorie_goal"
                 fault={faultIn("calorie_goal")}
+                range={rangeOf("calorie_goal")}
                 required="Enter the daily calories"
                 type="text"
                 inputMode="decimal"
@@ -610,6 +616,7 @@ export function GoalsForm({
               <CheckedInput
                 id="goal_weight_lb"
                 fault={faultIn("goal_weight_lb")}
+                range={rangeOf("goal_weight_lb")}
                 type="text"
                 inputMode="decimal"
                 value={form.goal_weight_lb}

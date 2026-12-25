@@ -770,8 +770,8 @@ function LabelStep({
   const moreFields: [string, string][] = [["sugar_g", "Sugars (g)"], ...MICRO_FIELDS];
   const [moreOpen, setMoreOpen] = useState(false);
 
-  const faultIn = (key: string, label: string) =>
-    numberFault(form[key] ?? "", { name: label.replace(/ \(.*/, "") });
+  const rangeOf = (label: string) => ({ name: label.replace(/ \(.*/, "") });
+  const faultIn = (key: string, label: string) => numberFault(form[key] ?? "", rangeOf(label));
   const nameFault = lengthFault(form.name ?? "", "Name", NAME_LENGTH);
   const isWrong = ([key, label]: [string, string]) => faultIn(key, label) !== null;
 
@@ -891,6 +891,7 @@ function LabelStep({
                   <CheckedInput
                     id={`label_${key}`}
                     fault={faultIn(key, label)}
+                    range={rangeOf(label)}
                     type="text"
                     inputMode="decimal"
                     value={form[key] ?? ""}
@@ -940,6 +941,7 @@ function LabelStep({
                         <CheckedInput
                           id={`label_${key}`}
                           fault={faultIn(key, label)}
+                          range={rangeOf(label)}
                           type="text"
                           inputMode="decimal"
                           value={form[key] ?? ""}

@@ -62,8 +62,13 @@ export function rangeFault(n: number, range: Range): string | null {
   return n > max ? `${name} must be ${count(max)} or less` : null;
 }
 
+/** True for a refused number that is only unfinished: 18 on the way to 180, or the point of .5. */
 export function canBecomeRight(text: string, range: Range): boolean {
-  return numberFault(text, range) === null && false;
+  const typed = text.trim();
+  if (!/^(\d+\.?\d*|\.\d*)$/.test(typed) || numberFault(typed, range) === null) return false;
+  // After a point more digits hardly raise a number; before one they raise it past any lower limit.
+  if (typed.includes(".")) return numberFault(`${typed}999`, range) === null;
+  return Number(typed) <= (range.max ?? Infinity);
 }
 
 export function lengthFault(text: string, name: string, max: number): string | null {

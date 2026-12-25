@@ -218,6 +218,7 @@ function IngredientQtyStep({
             ref={inputRef}
             id="ingredient_qty"
             fault={fault}
+            range={AMOUNT}
             required="Enter an amount"
             type="text"
             inputMode="decimal"

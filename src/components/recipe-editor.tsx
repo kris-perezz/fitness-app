@@ -61,6 +61,9 @@ export type EditorLine = RecipeLine & { id: string };
 
 const round = (v: number) => Math.round(v);
 
+const SERVINGS = { name: "Servings", above: 0 };
+const COOKED = { name: "Cooked weight", above: 0 };
+
 /**
  * S15-S17 and S21 on one screen.
  *
@@ -93,8 +96,8 @@ export function RecipeEditor({
   const servingCount = Number(servings);
   const cookedWeight = cooked.trim() === "" ? null : Number(cooked);
 
-  const servingsFault = numberFault(servings, { name: "Servings", above: 0 });
-  const cookedFault = numberFault(cooked, { name: "Cooked weight", above: 0 });
+  const servingsFault = numberFault(servings, SERVINGS);
+  const cookedFault = numberFault(cooked, COOKED);
   const nameFault = lengthFault(name, "Name", NAME_LENGTH);
   const ready =
     name.trim() !== "" && servings.trim() !== "" && !nameFault && !servingsFault && !cookedFault;
@@ -216,6 +219,7 @@ export function RecipeEditor({
                 <CheckedInput
                   id="recipe_servings"
                   fault={servingsFault}
+                  range={SERVINGS}
                   required="Enter the servings"
                   type="text"
                   inputMode="decimal"
@@ -235,6 +239,7 @@ export function RecipeEditor({
                 <CheckedInput
                   id="recipe_cooked"
                   fault={cookedFault}
+                  range={COOKED}
                   type="text"
                   inputMode="decimal"
                   value={cooked}
@@ -431,7 +436,7 @@ function IngredientRow({ line }: { line: EditorLine }) {
   const sent = useRef(line.qty);
   const stored = useRef(line.qty);
   const fault = numberFault(qty, AMOUNT);
-  const check = useChecked({ value: qty, fault, required: "Enter an amount" });
+  const check = useChecked({ value: qty, fault, range: AMOUNT, required: "Enter an amount" });
 
   const macros = totalMacros([line]);
   // Reads the same either way: a per_100g food's unit IS g or ml, and a

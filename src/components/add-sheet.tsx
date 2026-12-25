@@ -46,7 +46,7 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { CheckedInput, refused } from "@/components/checked-input";
+import { CheckedInput, refused, useChecked } from "@/components/checked-input";
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import {
   Item,
@@ -473,6 +473,7 @@ function QtyStep({
             ref={inputRef}
             id="qty"
             fault={fault}
+            range={AMOUNT}
             required="Enter an amount"
             type="text"
             inputMode="decimal"
@@ -521,6 +522,56 @@ function QtyStep({
         </Button>
       </div>
     </div>
+  );
+}
+
+const GRAMS = { name: "Weight" };
+const gramsFault = (row: Row) => (row.base.grams === null ? null : numberFault(row.grams, GRAMS));
+
+function EstimatedItem({ row, onGrams }: { row: Row; onGrams: (grams: string) => void }) {
+  const check = useChecked({ value: row.grams, fault: gramsFault(row), range: GRAMS });
+  return (
+    <Item size="xs" variant="muted">
+      {/* A width in rem, so with large text the weight moves below the name. */}
+      <ItemContent className="min-w-0 basis-32">
+        <ItemTitle className="line-clamp-none wrap-anywhere">{row.base.item}</ItemTitle>
+        <ItemDescription className="tabular-nums">
+          {Math.round(row.base.kcal * scaleOf(row))} kcal
+        </ItemDescription>
+      </ItemContent>
+      <ItemActions>
+        {row.base.grams === null ? (
+          /* No mass was guessed, so there is nothing to correct --
+             an egg is an egg. Said plainly rather than shown as an
+             empty box the user would try to type into. */
+          <span className="text-xs text-muted-foreground">as served</span>
+        ) : (
+          <InputGroup className="h-11 w-24">
+            <InputGroupInput
+              type="text"
+              inputMode="numeric"
+              value={row.grams}
+              onChange={(e) => {
+                check.typed(e.target.value);
+                onGrams(e.target.value);
+              }}
+              onBlur={check.left}
+              onKeyDown={(e) => e.key === "Enter" && check.sent()}
+              // Selected on focus so the first digit replaces the
+              // guess, matching the weight field on progress.
+              onFocus={(e) => e.currentTarget.select()}
+              aria-label={`Grams of ${row.base.item}`}
+              className="tabular-nums"
+              {...check.aria}
+            />
+            <InputGroupAddon align="inline-end">
+              <InputGroupText>g</InputGroupText>
+            </InputGroupAddon>
+          </InputGroup>
+        )}
+      </ItemActions>
+      {check.message && <div className="basis-full">{check.error}</div>}
+    </Item>
   );
 }
 
@@ -603,8 +654,6 @@ function CustomStep({
   const stored = [description.trim(), assumptions].filter(Boolean).join(" — ");
   const nameFault = lengthFault(f.name, "Name", NAME_LENGTH);
   const descriptionFault = lengthFault(stored, "Description", DESCRIPTION_LENGTH);
-  const gramsFault = (row: Row) =>
-    row.base.grams === null ? null : numberFault(row.grams, { name: "Weight" });
   const ready =
     f.name.trim() !== "" &&
     f.kcal.trim() !== "" &&
@@ -967,44 +1016,11 @@ function CustomStep({
             </p>
             <ItemGroup className="mt-1 gap-1">
               {rows.map((row, index) => (
-                <Item key={`${row.base.item}-${index}`} size="xs" variant="muted">
-                  {/* A width in rem, so with large text the weight moves below the name. */}
-                  <ItemContent className="min-w-0 basis-32">
-                    <ItemTitle className="line-clamp-none wrap-anywhere">{row.base.item}</ItemTitle>
-                    <ItemDescription className="tabular-nums">
-                      {Math.round(row.base.kcal * scaleOf(row))} kcal
-                    </ItemDescription>
-                  </ItemContent>
-                  <ItemActions>
-                    {row.base.grams === null ? (
-                      /* No mass was guessed, so there is nothing to correct --
-                         an egg is an egg. Said plainly rather than shown as an
-                         empty box the user would try to type into. */
-                      <span className="text-xs text-muted-foreground">as served</span>
-                    ) : (
-                      <InputGroup className="h-11 w-24">
-                        <InputGroupInput
-                          type="text"
-                          inputMode="numeric"
-                          value={row.grams}
-                          onChange={(e) => reweigh(index, e.target.value)}
-                          // Selected on focus so the first digit replaces the
-                          // guess, matching the weight field on progress.
-                          onFocus={(e) => e.currentTarget.select()}
-                          aria-label={`Grams of ${row.base.item}`}
-                          className="tabular-nums"
-                          {...refused(`${messageId}-${index}`, gramsFault(row))}
-                        />
-                        <InputGroupAddon align="inline-end">
-                          <InputGroupText>g</InputGroupText>
-                        </InputGroupAddon>
-                      </InputGroup>
-                    )}
-                  </ItemActions>
-                  <FieldError id={`${messageId}-${index}`} className="basis-full">
-                    {gramsFault(row)}
-                  </FieldError>
-                </Item>
+                <EstimatedItem
+                  key={`${row.base.item}-${index}`}
+                  row={row}
+                  onGrams={(grams) => reweigh(index, grams)}
+                />
               ))}
             </ItemGroup>
           </div>
@@ -1019,6 +1035,7 @@ function CustomStep({
               <CheckedInput
                 id={key}
                 fault={numberFault(f[key], ENTRY[key])}
+                range={ENTRY[key]}
                 required={key === "kcal" ? "Enter the calories" : undefined}
                 type="text"
                 inputMode="decimal"

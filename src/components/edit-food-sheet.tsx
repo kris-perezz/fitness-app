@@ -40,6 +40,9 @@ const FIELDS: [Nutrient, string][] = [
   ["sodium_mg", "Sodium (mg)"],
 ];
 
+/** The field's label is too long to start the message with. */
+const SERVING = { name: "This", above: 0 };
+
 export function EditFoodSheet({
   food,
   onOpenChange,
@@ -111,8 +114,7 @@ function EditForm({
       ? "One serving"
       : `How much one ${countLabel(food, 1)} is`;
 
-  // The label is too long to start the message with.
-  const servingFault = numberFault(serving, { name: "This", above: 0 });
+  const servingFault = numberFault(serving, SERVING);
   const nameFault = lengthFault(name, "Name", NAME_LENGTH);
   const ready =
     name.trim() !== "" &&
@@ -228,20 +230,21 @@ function EditForm({
           <CheckedInput
             id="edit_serving"
             fault={servingFault}
+            range={SERVING}
             type="text"
             inputMode="decimal"
             value={serving}
             onChange={(e) => setServing(e.target.value)}
             className="h-11 text-base tabular-nums"
             placeholder="Unknown"
+            hint={
+              <p className="text-xs text-muted-foreground">
+                {serving.trim() === ""
+                  ? `Fill this in to log ${food.name} by ${measureLabel(food)} as well as by the ${countLabel(food, 1)}.`
+                  : `One ${countLabel(food, 1)} is ${serving} ${weightUnit}.`}
+              </p>
+            }
           />
-          {!servingFault && (
-            <p className="text-xs text-muted-foreground">
-              {serving.trim() === ""
-                ? `Fill this in to log ${food.name} by ${measureLabel(food)} as well as by the ${countLabel(food, 1)}.`
-                : `One ${countLabel(food, 1)} is ${serving} ${weightUnit}.`}
-            </p>
-          )}
         </Field>
 
         <FieldGroup className="mt-4 grid grid-cols-2 gap-3">
@@ -256,6 +259,7 @@ function EditForm({
               <CheckedInput
                 id={`edit_${key}`}
                 fault={numberFault(form[key], { name: ENTRY[key].name })}
+                range={{ name: ENTRY[key].name }}
                 type="text"
                 inputMode="decimal"
                 value={form[key]}

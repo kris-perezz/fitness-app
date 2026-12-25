@@ -599,7 +599,7 @@ function WeighInSheet({
   const [confirming, setConfirming] = useState(false);
   const pending = saving;
   const fault = numberFault(value, WEIGH_IN);
-  const check = useChecked({ value, fault, required: "Enter a weight" });
+  const check = useChecked({ value, fault, range: WEIGH_IN, required: "Enter a weight" });
 
   // Reset on every OPEN, and on opening a different day. Adjusted during render
   // rather than in an effect, the same call add-sheet.tsx made and for the same

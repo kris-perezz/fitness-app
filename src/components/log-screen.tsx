@@ -567,7 +567,7 @@ function EntryDetail({
     sodium_mg: entry.sodium_mg == null ? null : entry.sodium_mg * shown,
   };
   const fault = numberFault(amount ?? "", AMOUNT) ?? (factor !== null && scaled ? tooMuch(scaled) : null);
-  const check = useChecked({ value: amount ?? "", fault, required: "Enter an amount" });
+  const check = useChecked({ value: amount ?? "", fault, range: AMOUNT, required: "Enter an amount" });
   if (entry && entry.id !== editingId) {
     setEditingId(entry.id);
     setAmount(null);
