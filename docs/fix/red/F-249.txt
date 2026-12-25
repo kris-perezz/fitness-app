@@ -1,0 +1,47 @@
+F-249, run on the code before the fix (3c95cb6), phone project, 2026-12-25
+Command: node scripts/fix/shots.mjs F-249 before set-form -g F-249
+Shortened: call logs left out, only some failures shown per test. All 7 tests failed.
+
+  x  F-249 a set that is being saved says so and is sent once at 390 px
+  x  F-249 a set that is being saved says so and is sent once at 1440 px
+  x  F-249 the keyboard sends a set once and keeps its place
+  x  F-249 the form of another set stays open when the set saved before it is done
+  x  F-249 the form of a new set of the same exercise stays open when the set saved before it is done
+  x  F-249 the form of a new set of another exercise stays open when the set saved before it is done
+  x  F-249 a set that is being saved is still off when its form is opened again
+
+  a set that is being saved says so and is sent once at 390 px
+
+    Error: expect(locator).toHaveText(expected) failed
+    Expected: "Saving"
+    Received: " Save"
+
+    Error: Cancel
+    Expected: disabled
+    Received: enabled
+
+    Error: Delete this set
+    Expected: disabled
+    Received: enabled
+
+  a set that is being saved says so and is sent once at 1440 px
+
+    Error: requests sent
+    Expected: 1
+    Received: 2
+
+  the keyboard sends a set once and keeps its place
+
+    Error: requests sent from a field
+    Expected: 1
+    Received: 2
+
+    Error: requests sent from the button
+    Expected: 1
+    Received: 2
+
+  the form of another set stays open when the set saved before it is done
+
+    Error: after the save: one form is open
+    Expected: 1
+    Received: 0

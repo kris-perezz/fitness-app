@@ -273,6 +273,122 @@ test("F-247 a half-typed set kept by the version before is still there", async (
   expect(left, "drafts left behind").toEqual([]);
 });
 
+/** Holds back every save until `answer` lets it fail, or reach the server. */
+async function holdSaves(page: Page) {
+  const sent: string[] = [];
+  let answer: (how: "fail" | "save") => void = () => {};
+  const answered = new Promise<"fail" | "save">((resolve) => (answer = resolve));
+  await page.route("**/*", async (route) => {
+    if (route.request().method() !== "POST") return route.fallback();
+    sent.push(route.request().postData() ?? "");
+    return (await answered) === "fail" ? route.abort() : route.continue();
+  });
+  return { sent, answer };
+}
+
+/** Counted after the answer, because the app sends a second save only once the first is done. */
+async function failAndCount(page: Page, answer: (how: "fail") => void, sent: string[], what: string) {
+  answer("fail");
+  await expect(page.locator("[data-sonner-toast]").first()).toBeVisible();
+  await page.waitForTimeout(700);
+  expect.soft(sent.length, what).toBe(1);
+}
+
+const submitOf = (form: Locator) => form.locator("button[type=submit]");
+
+for (const [width, height] of [[390, 844], [1440, 900]]) {
+  test(`F-249 a set that is being saved says so and is sent once at ${width} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    const form = await openForm(page, "Edit set 1");
+    const asWarmup = await typeSet(form);
+    const { sent, answer } = await holdSaves(page);
+    await submitOf(form).scrollIntoViewIfNeeded();
+    const { x, y, width: wide, height: high } = (await submitOf(form).boundingBox())!;
+    const press = () => page.mouse.click(x + wide / 2, y + high / 2);
+    await press();
+    // Longer than a double click.
+    await page.waitForTimeout(700);
+    await shot(page, `saving-${width}`);
+    await expect.soft(submitOf(form)).toHaveText("Saving", { timeout: 1000 });
+    for (const name of ["Cancel", "Delete this set", /warm-up/]) {
+      await expect.soft(form.getByRole("button", { name }), String(name)).toBeDisabled({ timeout: 1000 });
+    }
+    for (const name of [/^Load/, "Reps", "Reps left"]) {
+      await expect.soft(field(form, name), String(name)).not.toBeEditable({ timeout: 1000 });
+    }
+    await press();
+    await failAndCount(page, answer, sent, "requests sent");
+    await expectTyped(form, "after a save that failed", asWarmup);
+    await expect.soft(submitOf(form)).toHaveText("Save");
+    await expect.soft(submitOf(form)).toBeEnabled();
+    await expect.soft(field(form, "Reps")).toBeEditable();
+    const before = sent.length;
+    await submitOf(form).press("Enter");
+    await expect.poll(() => sent.length, "sent when tried again").toBe(before + 1);
+  });
+}
+
+test("F-249 the keyboard sends a set once and keeps its place", async ({ page }) => {
+  const form = await openForm(page, "Edit set 1");
+  await fill(form, TYPED);
+  const { sent, answer } = await holdSaves(page);
+  await field(form, "Reps").press("Enter");
+  await page.waitForTimeout(700);
+  await page.keyboard.press("Enter");
+  await expect.soft(field(form, "Reps"), "while saving").toBeFocused();
+  await failAndCount(page, answer, sent, "requests sent from a field");
+  await expect.soft(field(form, "Reps"), "after a save that failed").toBeFocused();
+
+  await page.unroute("**/*");
+  const again = await holdSaves(page);
+  await submitOf(form).focus();
+  await page.keyboard.press("Enter");
+  await page.waitForTimeout(700);
+  await page.keyboard.press("Enter");
+  await expect.soft(submitOf(form), "the button while saving").toBeFocused();
+  await failAndCount(page, again.answer, again.sent, "requests sent from the button");
+  await expect.soft(submitOf(form)).toHaveText("Save");
+  await expect.soft(submitOf(form), "the button after a save that failed").toBeFocused();
+});
+
+for (const [name, other] of Object.entries({
+  "another set": (page: Page) => page.getByRole("button", { name: "Edit set 2" }).first(),
+  "a new set of the same exercise": (page: Page) => addSet(page, 0),
+  "a new set of another exercise": (page: Page) => addSet(page, 1),
+})) {
+  test(`F-249 the form of ${name} stays open when the set saved before it is done`, async ({ page }) => {
+    const form = await openForm(page, "Edit set 1");
+    // Saved as it was, so the test data stays as it is.
+    const { sent, answer } = await holdSaves(page);
+    await submitOf(form).click();
+    await other(page).click();
+    await fill(form, SECOND);
+    await expect.soft(submitOf(form), "only the set being saved is off").toBeEnabled();
+    const saved = page.waitForResponse((response) => response.request().method() === "POST");
+    answer("save");
+    expect((await saved).ok()).toBe(true);
+    await page.waitForTimeout(1000);
+    expect(sent.length, "requests sent").toBe(1);
+    await expectValues(form, SECOND, "after the save");
+  });
+}
+
+test("F-249 a set that is being saved is still off when its form is opened again", async ({ page }) => {
+  const form = await openForm(page, "Edit set 1");
+  await fill(form, TYPED);
+  const { sent, answer } = await holdSaves(page);
+  await submitOf(form).click();
+  await addSet(page, 1).click();
+  await editSet(page).click();
+  await expect.soft(submitOf(form)).toHaveText("Saving", { timeout: 1000 });
+  await expect.soft(submitOf(form)).toBeDisabled({ timeout: 1000 });
+  expect(sent.length, "requests sent").toBe(1);
+  answer("fail");
+  await expect(page.locator("[data-sonner-toast]").first()).toBeVisible();
+  await expectValues(form, TYPED, "after a save that failed");
+  await expect(submitOf(form)).toBeEnabled();
+});
+
 test("F-019 a refused field, its focus and its message can be seen in every theme", async ({ page }) => {
   const form = await openForm(page, "Add set");
   await fill(form, { load: "abc", reps: "8.5", left: "11" });
