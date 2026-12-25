@@ -1,0 +1,71 @@
+node scripts/fix/shots.mjs F-069 before nav-bar -g F-069 --workers=4 --fully-parallel --reporter=line
+On the src/ of ef5e570 with the new tests, on seeded data. 15 of the 21 F-069 tests failed (sign-in passed).
+The middle of the output was cut off on screen, so the messages of eight tests are missing. The rest is shortened.
+Each line is a control that had the focus and how much of it lay under the bottom bar.
+
+  [phone] › e2e\nav-bar.spec.ts:47:7 › F-069 going through foods by keyboard, the bottom bar covers no control
+
+    Error: expect(received).toEqual(expected) // deep equality
+    + Array [
+    +   "Miso chicken  472 cal per serving Recipe: 11 px",
+    +   "Open Food Facts: 40 px",
+    +   "Open Database License: 56 px",
+    + ]
+
+  [phone] › e2e\nav-bar.spec.ts:47:7 › F-069 going through log by keyboard, the bottom bar covers no control
+
+    + Array [
+    +   "Butter  0.5 tbsp  50: 1 px",
+    +   "Add food to Breakfast: 45 px",
+    +   "Add food to Dinner: 5 px",
+    +   "Add food to Snacks: 65 px",
+    + ]
+
+  [phone] › e2e\nav-bar.spec.ts:47:7 › F-069 going through recipe by keyboard, the bottom bar covers no control
+
+    + Array [
+    +   "Amount of Kirkland Stir Fry Blend (froze: 25 px",
+    +   "Remove Kirkland Stir Fry Blend (frozen v: 25 px",
+    +   "Amount of Olive oil: 65 px",
+    +   "Remove Olive oil: 65 px",
+    + ]
+
+  [phone] › e2e\nav-bar.spec.ts:55:7 › F-069 at 200% text the bottom bar is higher and still covers no control of progress
+
+    + Array [
+    +   "Barbell bench press: 93 px",
+    +   "Barbell back squat: 129 px",
+    +   "Today, Tuesday, December 22nd, 2026: 48 px",
+    +   "Edit Sun, Dec 20: 27 px",
+    +   "Edit Sat, Dec 19: 129 px",
+    +   "Edit Wed, Dec 16: 26 px",
+    +   "Edit Tue, Dec 15: 129 px",
+    +   "Edit Sun, Dec 13: 27 px",
+    +   "Edit Fri, Dec 11: 129 px",
+    + ]
+
+  [phone] › e2e\nav-bar.spec.ts:55:7 › F-069 at 200% text the bottom bar is higher and still covers no control of terms
+
+    + Array [
+    +   "Privacy Policy: 43 px",
+    + ]
+
+  [phone] › e2e\nav-bar.spec.ts:55:7 › F-069 at 200% text the bottom bar is higher and still covers no control of workout
+
+    + Array [
+    +   "Edit set 1: 19 px",
+    +   "Edit set 2: 129 px",
+    +   "Add set: 85 px",
+    +   "Edit set 1: 24 px",
+    +   "Edit set 2: 105 px",
+    +   "Lateral raise: 117 px",
+    +   "Remove Lateral raise: 129 px",
+    +   "Edit set 3: 57 px",
+    +   "Add set: 129 px",
+    +   "Edit set 1: 94 px",
+    +   "Add set: 84 px",
+    + ]
+
+  15 failed: log, foods, recipe, goals, progress, train, workout, privacy and terms at 390 px,
+  and log, foods, goals, progress, workout and terms at 200% text on 320 px
+  7 passed: sign-in, logmonth, recipes, trends, exercise and notfound at 390 px, and the test beside the desktop rail
