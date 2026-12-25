@@ -2,7 +2,6 @@
 
 import { isMonth, useUrlParam } from "@/lib/url-state";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
-import Link from "next/link";
 import { CalendarPlus, Dumbbell, Play } from "lucide-react";
 import {
   dayTitle,
@@ -582,10 +581,10 @@ function monthLabel(month: string): string {
  * Full prefetch only once a row is pointed at. A month of rows all sit in view
  * on desktop, and full-prefetching each one is a server render per session.
  */
-function IntentLink({ onPointerEnter, onFocus, ...props }: React.ComponentProps<typeof Link>) {
+function IntentLink({ onPointerEnter, onFocus, ...props }: React.ComponentProps<typeof ScreenLink>) {
   const [intent, setIntent] = useState(false);
   return (
-    <Link
+    <ScreenLink
       {...props}
       prefetch={intent ? true : null}
       onPointerEnter={(e) => {
