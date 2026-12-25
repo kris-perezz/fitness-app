@@ -1522,6 +1522,18 @@ Protection of main (2026-12-22): Kristian confirmed that GitHub requires a pull 
   - Repaired in 5f137a6 without raising the limit: `ci.yml` runs the suite in three jobs with Playwright's `--shard`, each with its own database. On this PC each part passed on its own after a `seed`, in 7.6, 8.9 and 7.7 minutes. CI has not run on this yet.
   - The three parts hold one test more here than the two lists in step 7, because of ignored scratch files, `e2e/zz-*.spec.ts`, which only this PC has.
 
+- CI, read on 2026-12-24: 3ae6817 (F-046, My foods and Recipes) is fully green, `ci` included. It is the first run with the browser suite in three parts; each took about 12 minutes of the 30 it may take.
+
+- F-048, the width of the Appearance menu (2026-12-24): from 768 px up the menu is as wide as its longest theme, 170 px at normal text (test 657887d, fix a7ce58c). On a phone it stays as wide as its row.
+  - The change is one class in `src/components/theme-toggle.tsx`. `DropdownMenuContent` itself also takes the width of its button, so without a class of its own a menu is as wide as its button too. The meal menu of the add sheet still works that way and was not touched; the review did not fail it.
+  - At 1024 px and 200% text "Strawberry matcha" used to break over two lines, because the menu was held to the narrow column. It now stays on one line, and the menu may end a few px to the right of its row.
+  - A minimum width of 192 px was tried and left out: it grows with the text and left the menu half empty again at 200%.
+  - Red proof in `docs/fix/red/F-048.txt`: six of the seven tests failed on the old code; the one for the phone is a guard only.
+  - `measure` does not count LAY-03 or VIS-04, so "2 → 0" rests on the tests and the pictures in `docs/fix/shots/F-048/`; one before and three after the fix were looked at.
+  - The menu now covers only part of the cards under it, so pieces of them show beside it while it is open. "Sign out" and the data buttons look half hidden then, as under any menu.
+  - Not covered: choosing a theme with the mouse at this width, a phone on its side after the fix beyond the F-045 tests, themes other than the system's in the pictures, and Safari.
+  - Browser suite green in its two parts (435 and 127, sign-in counted in both), run on this fix. `measure --save` changed nothing: 0 lower, none higher. `npm test` 255 pass, type check and `check:ui` clean, lint 0 errors and 27 warnings, coverage and guard pass.
+
 ## Gate lines
 
 GATE 0: AWAITING KRISTIAN 2026-12-22 Not every suite is green: four browser tests fail on two real app faults (question 5), and on GitHub a fifth failed by 0.1 ms (question 7). Everything else passed: coverage 825/825 mapped; baseline committed and matched on this PC and on GitHub; both scratch commits refused and reverted (docs/fix/red/gate0-guard.txt); guard, unit tests, lint, types and check:ui green on this PC and in CI run 51154902763 on 393cf8d. Kristian must confirm: (1) the backlog grouping, question 3; (2) how the four known failures count, question 5; (3) how to treat the frame-time test, question 7; (4) in GitHub settings, that main requires a pull request and blocks force pushes and deletion, leaving `ci` not required until it is green.
@@ -1560,15 +1572,15 @@ Run `node scripts/fix/coverage.mjs`. Stage the files, then run `node scripts/fix
 Gates 0, L, A and B have passed. Phase C is next. What Kristian decided for Gate A is in question 13, and the terms for Gate C are in question 16.
 
 1. **First, check CI on the newest pushed commit; steps below.** If a test is red there, repair that before any new row (section 8 of the plan).
-   - The last fully green commit is 8a3b9c4. 07a324a (F-041) and 1dce9e2 (F-042) are red on tests at 200% text that F-227 has repaired since. 734c497 and fab6440 are red only because the browser job ran into its 30 minutes; 5f137a6 splits it into three jobs. Still to be read: everything on the commits after fab6440. Check there that all three `test:e2e --shard` jobs and `ci` are green, and how long each part took. If one part comes near 30 minutes, add a part; do not raise the limit. 66d3af2 is red only because the database could not start there; see the run log. The next free row id is F-230.
+   - The last fully green commit is 3ae6817. Older ones that were red: 07a324a (F-041) and 1dce9e2 (F-042) are red on tests at 200% text that F-227 has repaired since. 734c497 and fab6440 are red only because the browser job ran into its 30 minutes; 5f137a6 split it into three jobs, about 12 minutes each. Still to be read: the commits after 3ae6817 (F-048). If one part comes near 30 minutes, add a part; do not raise the limit. 66d3af2 is red only because the database could not start there; see the run log. The next free row id is F-230.
 2. **Then phase C, one row per run, in the order of `backlog.md`** (section 7 of the plan).
-   - The 21 rows: F-033 to F-049, F-171, F-172, F-198 and F-227. F-033 to F-046 and F-227 are done. Open, without a test yet, in the order of `backlog.md`: F-048, F-171, F-172, F-198, F-047, F-049.
-   - **Start here: F-048, the Appearance menu is as wide as its row on a desktop (LAY-03, VIS-04, S2).**
-     - The cause is one class in `src/components/theme-toggle.tsx`: `w-(--radix-dropdown-menu-trigger-width)` on `DropdownMenuContent`. The review measured 718 px for four labels, the longest about 150 px wide.
-     - Since F-046 the button stands in the narrow column of Profile from 1024 px up, so the menu should be about 350 px there; measure it first. From 768 to 1023 px Profile is one column, so the menu should still be about 720 px. Test both, and 1440 px.
-     - Suggestion: let the menu be as wide as its content from 768 px up, with a sensible minimum, and leave the phone as it is. The meal menu in `src/components/add-sheet.tsx` has no such class and shows what the component does by itself.
-     - Watch: the items stay 44 px tall (F-045), the longest label stays on one line, and at 200% text nothing is cut off. `openMenu()` in `e2e/targets.spec.ts` opens a menu in tests. `measure` does not count these rules, so the proof is the test and the pictures.
-   - After it: F-171 and F-172 are checks, not known faults; read their rows and the review's "not checked" list first. F-047: load and reps are about 310 px apart at 1440 px (see the workout entry in the run log), in the table of sets in `src/components/train-screen.tsx`.
+   - The 21 rows: F-033 to F-049, F-171, F-172, F-198 and F-227. F-033 to F-046, F-048 and F-227 are done. Open, without a test yet, in the order of `backlog.md`: F-171, F-172, F-198, F-047, F-049.
+   - **Start here: F-171, check the limits of the recipe, food, entry and weigh-in fields against the server (FRM-05, S2).** It is a check, not a known fault. The review could not grade it, because it had not read the server's limits.
+     - Compare, per field, what the form accepts with what the server action accepts. The forms and some actions share the limits in `src/lib/faults.ts` since F-036. The actions are in `src/app/actions.ts` (`addEntry`, `updateEntryQty`, `saveLabelFood`, `updateFood`, `createRecipe`, `updateRecipe`, `saveRecipe`, `addRecipeIngredient`, `updateRecipeIngredient`) and `src/app/progress-actions.ts` (`saveWeighIn`). Limits in the database are in `supabase/migrations/`, which may be read but never changed (R8).
+     - Already seen during F-036, not checked again since: `updateEntryQty` has no upper limit on the server; stored foods have no upper limits; `saveLabelFood` does not check its numbers; `addEntry` takes an amount from 0.001 to 100,000, while the field (`AMOUNT`) only asks for more than 0. So an amount such as 0.0001 or 200,000 of a light food may be let through by the form and refused by the server. Try that one first; it is likely to give the failing test.
+     - A repair belongs in `faults.ts`, so the form and the action read one limit and the message stands beside the field. A limit that needs a change in the database is a question for Kristian.
+     - Tests for messages beside fields are in `e2e/field-errors.spec.ts`; the unit tests are in `src/lib/faults.test.mts`. Test at the limit and just past it. If a field turns out to be right already, say so in the run log; a test for it is only a guard.
+   - After it: F-172 is a check too; read its row and the review's "not checked" list first. F-047: load and reps are about 310 px apart at 1440 px (see the workout entry in the run log), in the table of sets in `src/components/train-screen.tsx`.
    - For reference, how the desktop screens of F-046 are built and tested:
      - For a screen with two columns, add it to `SPLITS` in `e2e/desktop.spec.ts`, with the blocks of the left and the right column in reading order. That gives it the tests at 1440, 1024, 768 and 390 px. Its loading screen goes in the list at the end of that file, or gets a test of its own as log has when the narrow column is on the left.
      - In the screen, use `PAGE_SPLIT_STACKED` and wrap a column of several cards in `COLUMN`, as `src/components/trends-screen.tsx` does. Add `NARROW_FIRST` when the short block comes first in the page, as `src/components/log-screen.tsx` does. An empty state needs `lg:col-span-2`. The tests expect a `header` 8 px above the cards.
@@ -1660,10 +1672,10 @@ Only `measure --save` writes `docs/fix/baseline.json`; never edit it by hand. Te
 
 ```
 Phase: C (gates 0, L, A and B passed)
-Rows: 83 fixed / 0 red / 145 open / 1 wontfix (of 229), grouping approved and frozen
-This run: F-046 fixed (My foods and Recipes, the last two of nine screens, show their rows two in a row on a desktop); the browser suite on GitHub now runs in three parts
+Rows: 84 fixed / 0 red / 144 open / 1 wontfix (of 229), grouping approved and frozen
+This run: F-048 fixed (the Appearance menu is as wide as its themes from 768 px up)
 Baseline: unchanged; no count went up
-CI: fully green on 8a3b9c4; red on 734c497 and fab6440 because the browser job ran into its 30 minute limit; not run yet on this run's commits
-Next: read CI on the newest pushed commit, then F-048 (the width of the Appearance menu)
+CI: fully green on 3ae6817; not run yet on this run's commits
+Next: read CI on the newest pushed commit, then F-171 (the limits of the fields against the server)
 Blocked: none
 ```
