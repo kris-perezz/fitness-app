@@ -1,0 +1,32 @@
+F-046 on Trends and the exercise page, the final tests on the old code (src/ as of 10de543). Shortened: only the
+messages and values. One of the passing tests is the sign-in. The two other passing ones, one column at 390 and
+768 px, are guards and prove nothing about the fix. The kept output was cut in the middle, so the messages of tests
+3 and 4 are missing; that they failed is in the list at its end.
+
+Command: node scripts/fix/shots.mjs F-046 before desktop --workers=4 --fully-parallel --reporter=dot
+
+  1) [phone] e2e\desktop.spec.ts:59:9 F-046 trends has two columns at 1440 px and is as wide as Progress
+    Error: width of the content                      Expected: 1104  Received: 720
+    Error: the columns start at the same height      Expected: 0     Received: 584
+    Error: room between the columns                  Expected: 12    Received: -720
+
+  2) [phone] e2e\desktop.spec.ts:59:9 F-046 trends has two columns at 1024 px and is as wide as Progress
+    Error: width of the content                      Expected: 881   Received: 720
+    Error: the columns start at the same height      Expected: 0     Received: 584
+    (the rest was cut)
+
+  3) [phone] e2e\desktop.spec.ts:59:9 F-046 exercise has two columns at 1440 px and is as wide as Progress
+  4) [phone] e2e\desktop.spec.ts:59:9 F-046 exercise has two columns at 1024 px and is as wide as Progress
+    (the messages of both were cut)
+
+  5) [phone] e2e\desktop.spec.ts:105:9 F-046 the loading screen of trends has the same two columns
+    (all but the last message was cut)
+    Error: block N: room beside it
+
+  6) [phone] e2e\desktop.spec.ts:105:9 F-046 the loading screen of exercise has the same two columns
+    Error: the columns start at the same height      Expected: 0     Received: 106
+    Error: width of the side column                  Expected: 352   Received: 720
+    Error: block 1: room beside it                   Expected: 12    Received: -720
+
+  6 failed
+  3 passed (21.6s)
