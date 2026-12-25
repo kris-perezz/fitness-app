@@ -1669,6 +1669,20 @@ Protection of main (2026-12-22): Kristian confirmed that GitHub requires a pull 
   - Not covered: "Set targets" and "Resume session", which use the same link; the swipe back, which calls the same code as the arrow; 1440 px; a dead network that still counts as connected; themes other than the system's; a screen reader, a real phone and Safari.
   - Browser suite green in its two parts (544 and 127, sign-in counted in both), run on this fix. `measure --save` changed nothing: 0 lower, none higher. `npm test` 256 pass, type check and `check:ui` clean, lint 0 errors and 27 warnings, coverage and guard pass.
 
+- CI, read on 2026-12-25: 8646acb (F-240) is fully green, `ci` included. Its browser parts took 13 to 16 minutes of the 30 they may take.
+
+- F-235, a right value called wrong while it is typed, N4 of critic round C-1 (2026-12-25): a number that more digits can still make right, such as 18 on the way to 180, a 0 or a lone point, now gets 0.7 seconds before its message shows (test 3bf7baf, fix 38f08ab). Leaving the field or pressing Enter shows it at once. No assertion of F-036, F-037 or F-171 changed.
+  - The change is in two shared places: `canBecomeRight` in `src/lib/faults.ts` and `useChecked` in `src/components/checked-input.tsx`. Every number field that uses them now passes its `range`.
+  - A letter, a minus, a number over the limit, or one whose decimals can no longer reach the limit is still named at once. The button stays off meanwhile, as before.
+  - A message that is already on screen stays until the value is right, so the page does not move with every key. Correcting 18 into 180 therefore keeps the message until the last key.
+  - The rows of an estimate in the add sheet became a component of their own (`EstimatedItem`), so that their grams use the same check. In the sheet for correcting a food, the line under the serving size gives way only when a message shows.
+  - Red proof in `docs/fix/red/F-235.txt`: ten of the eleven browser tests and the unit test failed; the eleventh is a guard for values named at once. `measure` does not count FRM-04, so "10 → 0" is the number of browser tests that failed.
+  - The test commit holds a stub of `canBecomeRight` that always answers false, because the app does not build when a test imports something that is missing.
+  - Pictures in `docs/fix/shots/F-235/`; three of the four were looked at.
+  - For a critic: someone who types slower than one key in 0.7 seconds still sees the message on the way. On a recipe, the advice about the yield still flashes while a cooked weight or an amount is typed ("Only 0% of what went in came out"); it is not a field message, has no row and was not changed.
+  - Not covered: the set form, which has checks of its own and still names a lone point in Load at once; goal weight in kg; a screen reader, a real phone and Safari.
+  - Browser suite green in its two parts (555 and 127, sign-in counted in both), run on this fix; each took 5.3 minutes. `measure --save` changed nothing: 0 lower, none higher. `npm test` 257 pass, type check and `check:ui` clean, lint 0 errors and 27 warnings, coverage and guard pass.
+
 ## Gate lines
 
 GATE 0: AWAITING KRISTIAN 2026-12-22 Not every suite is green: four browser tests fail on two real app faults (question 5), and on GitHub a fifth failed by 0.1 ms (question 7). Everything else passed: coverage 825/825 mapped; baseline committed and matched on this PC and on GitHub; both scratch commits refused and reverted (docs/fix/red/gate0-guard.txt); guard, unit tests, lint, types and check:ui green on this PC and in CI run 51154902763 on 393cf8d. Kristian must confirm: (1) the backlog grouping, question 3; (2) how the four known failures count, question 5; (3) how to treat the frame-time test, question 7; (4) in GitHub settings, that main requires a pull request and blocks force pushes and deletion, leaving `ci` not required until it is green.
@@ -1707,7 +1721,7 @@ Run `node scripts/fix/coverage.mjs`. Stage the files, then run `node scripts/fix
 Gates 0, L, A and B have passed. Phase C is next. What Kristian decided for Gate A is in question 13, and the terms for Gate C are in question 16.
 
 1. **First, check CI on the newest pushed commit; steps below.** If a test is red there, repair that before any new row (section 8 of the plan).
-   - eda47d9 (F-234) is fully green, `ci` included. Still to be read: the push with F-240. Older ones that were red: 07a324a (F-041) and 1dce9e2 (F-042) are red on tests at 200% text that F-227 has repaired since. 734c497 and fab6440 are red only because the browser job ran into its 30 minutes; 5f137a6 split it into three jobs, about 12 minutes each. If one part comes near 30 minutes, add a part; do not raise the limit. 66d3af2 and e033e15 are red only because the database could not start there; see the run log. The next free row id is F-241.
+   - 8646acb (F-240) is fully green, `ci` included. Still to be read: the push with F-235. Older ones that were red: 07a324a (F-041) and 1dce9e2 (F-042) are red on tests at 200% text that F-227 has repaired since. 734c497 and fab6440 are red only because the browser job ran into its 30 minutes; 5f137a6 split it into three jobs, about 12 minutes each. If one part comes near 30 minutes, add a part; do not raise the limit. 66d3af2 and e033e15 are red only because the database could not start there; see the run log. The next free row id is F-241.
 2. **Then phase C, one row per run, in the order of `backlog.md`** (section 7 of the plan).
    - The first 21 rows, F-033 to F-049, F-171, F-172, F-198 and F-227, are all `fixed`. Critic round 1 added F-232 to F-239, and the run for F-234 added F-240.
    - Done: critic round 1, in `docs/fix/critic/C-1.md`.
@@ -1717,8 +1731,8 @@ Gates 0, L, A and B have passed. Phase C is next. What Kristian decided for Gate
      2. Done: N3, the offline bar over the focused control (F-233). For F-069 (phase D), the same fault at the bottom bar, `coveredFocus` in `e2e/press.ts` already returns `below`.
      3. Done: N2, a tab pressed offline (F-234). Read its entry in the run log before F-240.
         Done: the links inside screens (F-240). For any new link to another screen use `ScreenLink` (`src/components/screen-link.tsx`), and `useScreenRouter` (`src/lib/offline.ts`) in place of `useRouter`. If Kristian says yes to question 18, `IntentLink` in `src/components/train-home.tsx` gets `ScreenLink` too, and the F-034 test changes with it.
-     4. **Next: N4 (F-235)**, a right value is called wrong while it is typed. Look for a way that keeps the F-036 and F-037 assertions, or write a question.
-     5. N6 (F-236), a double click in the add sheet closes it on a desktop.
+     4. Done: N4, a right value called wrong while it is typed (F-235). For any new number field, give `CheckedInput` or `useChecked` its `range` beside its `fault`.
+     5. **Next: N6 (F-236)**, a double click on a food low in the add sheet closes the sheet on a desktop. The first click opens the amount step, which is shorter, so the second lands outside the dialog (1440 × 900, last of eight foods). Ignore a press outside for a moment after the dialog changes its height, or keep the height of the step before; do not bring back the empty room of F-049. The dialog is `src/components/ui/drawer.tsx` (`ModalRoom`), and the F-049 tests in `e2e/desktop.spec.ts` show how to open it on a desktop. A click beside or under the dialog must still close it; F-049 has a guard for that.
      6. N5 (F-237), "Pick a day up to today" beside a day that is fine.
      7. N8 (F-238), Profile jumps down when it has loaded.
      8. N7 (F-239), "the numbers above" on Trends.
@@ -1814,10 +1828,10 @@ Only `measure --save` writes `docs/fix/baseline.json`; never edit it by hand. Te
 
 ```
 Phase: C (gates 0, L, A and B passed)
-Rows: 93 fixed / 0 red / 146 open / 1 wontfix (of 240), grouping approved and frozen
-This run: F-240 fixed (links and buttons pressed offline threw the open screen away, 14 → 0)
+Rows: 94 fixed / 0 red / 145 open / 1 wontfix (of 240), grouping approved and frozen
+This run: F-235 fixed (a right value was called wrong while it was typed, 10 → 0)
 Baseline: unchanged; no count went up
-CI: green on eda47d9; it has not run on 45dbba4 yet
-Next: read CI on the newest pushed commit, then F-235 (a right value is called wrong while it is typed)
+CI: green on 8646acb; it has not run on 38f08ab yet
+Next: read CI on the newest pushed commit, then F-236 (a double click in the add sheet closes it on a desktop)
 Blocked: none (questions 17 and 18 are open and do not block)
 ```
