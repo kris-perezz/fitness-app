@@ -1,6 +1,8 @@
 import { test, expect, type Locator, type Page } from "./test";
+import { freezeDate } from "../scripts/fix/measure/freeze.mjs";
 import { MESSAGES, OVERLAYS } from "../scripts/fix/measure/overlays.mjs";
 import { SCREENS } from "../scripts/fix/measure/screens.mjs";
+import { SEED_NOW } from "../scripts/fix/seed-data.mjs";
 import { coveredFocus, open } from "./press";
 import { shot } from "./shots";
 
@@ -274,6 +276,74 @@ test("F-240 offline, Back still returns to the screen before it", async ({ page,
   await page.waitForTimeout(2000);
   await expect(page).toHaveURL(/\/log$/);
   await expect(page.locator("main a[href='/foods']")).toBeVisible();
+});
+
+/** Moves the page's clock on by a day. A reload starts at the first day again, as the server still is on that one. */
+const nextDay = (page: Page) => page.evaluate(freezeDate, Date.parse(SEED_NOW) + 24 * 3_600_000);
+
+const look = (page: Page, state: "hidden" | "visible") =>
+  page.evaluate((to) => {
+    Object.defineProperty(document, "visibilityState", { value: to, configurable: true });
+    document.dispatchEvent(new Event("visibilitychange"));
+  }, state);
+
+async function openMarked(page: Page, path: string) {
+  await open(page, path);
+  // Without its worker the app gives way to the browser's own error page instead.
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+  await page.locator("main").evaluate((el) => void (el.dataset.kept = "yes"));
+  return { kept: page.locator("main[data-kept]"), fresh: page.locator("main:not([aria-busy], [data-kept])") };
+}
+
+for (const view of ["log", "goals", "progress", "workout"] as const) {
+  test(`F-243 offline, coming back to ${view} on a new day leaves it open, and it starts the day with the connection`, async ({ page, context }) => {
+    const { kept, fresh } = await openMarked(page, SCREENS[view]);
+    const field = page.getByLabel("Daily calories");
+    if (view === "goals") await field.fill("2150");
+
+    await context.setOffline(true);
+    await look(page, "hidden");
+    await nextDay(page);
+    await look(page, "visible");
+    await page.waitForTimeout(2000);
+    await shot(page, `${view}-new-day`);
+    await expect(kept, "the screen").toBeVisible({ timeout: 1000 });
+    await expectShown(notice(page));
+    if (view === "goals") await expect(field, "what was typed").toHaveValue("2150");
+
+    await context.setOffline(false);
+    await expect(fresh, "loaded again with the connection").toBeVisible();
+    await expect(page, "the address").toHaveURL(new RegExp(`${SCREENS[view]}$`));
+  });
+}
+
+test("F-243 a connection that returns behind another app starts the new day once the app is looked at", async ({ page, context }) => {
+  const { kept, fresh } = await openMarked(page, "/log");
+  await context.setOffline(true);
+  await look(page, "hidden");
+  await nextDay(page);
+  await context.setOffline(false);
+  await expect(notice(page), "back online").toHaveCount(0);
+  await page.waitForTimeout(1000);
+  await expect(kept, "while nobody looks").toBeAttached({ timeout: 1000 });
+  await look(page, "visible");
+  await expect(fresh, "once it is looked at").toBeVisible();
+});
+
+test("F-243 with a connection, a new day still starts at once, and the same day never does", async ({ page, context }) => {
+  const { kept, fresh } = await openMarked(page, "/log");
+  await look(page, "hidden");
+  await context.setOffline(true);
+  await look(page, "visible");
+  await context.setOffline(false);
+  await expect(notice(page), "back online").toHaveCount(0);
+  await page.waitForTimeout(1000);
+  await expect(kept, "on the same day").toBeVisible({ timeout: 1000 });
+
+  await look(page, "hidden");
+  await nextDay(page);
+  await look(page, "visible");
+  await expect(fresh, "on a new day").toBeVisible();
 });
 
 for (const view of ["addsheet", "foodsave", "addingredient"] as const) {
