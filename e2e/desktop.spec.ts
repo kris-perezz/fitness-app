@@ -568,7 +568,7 @@ async function openThemes(page: Page, width: number, text: number) {
 
 /** Where the words of each theme end, and how many lines they take. */
 const themeLabels = (menu: Locator) =>
-  menu.getByRole("menuitem").evaluateAll((items) =>
+  menu.locator("[role=menuitem], [role=menuitemradio]").evaluateAll((items) =>
     items.map((item) => {
       const words = document.createRange();
       words.selectNodeContents(item.lastChild!);

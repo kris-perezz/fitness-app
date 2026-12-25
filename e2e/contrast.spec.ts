@@ -197,6 +197,91 @@ for (const [view, { on, press, off }] of Object.entries(DISABLED)) {
   });
 }
 
+const THEME_NAMES = ["Light", "Dark", "Strawberry matcha", "System"];
+
+async function openThemeMenu(page: Page) {
+  await OVERLAYS.thememenu.press[0](page).click();
+  const menu: Locator = OVERLAYS.thememenu.area(page);
+  await expect(menu).toBeVisible();
+  // The menu grows as it opens.
+  await page.waitForTimeout(600);
+  return { menu, items: menu.locator("[role=menuitem], [role=menuitemradio]") };
+}
+
+test("F-050 the Appearance menu says which theme is chosen, with a check mark and not with bolder words", async ({ page }) => {
+  await open(page, SCREENS.goals);
+  for (const name of THEME_NAMES) {
+    const { menu, items } = await openThemeMenu(page);
+    await items.filter({ hasText: name }).click();
+    await expect(menu).toBeHidden();
+    await openThemeMenu(page);
+    await shot(page, `chosen-${name.toLowerCase().replace(" ", "-")}`);
+    const seen = await items.evaluateAll((all) =>
+      all.map((item) => ({
+        name: item.textContent,
+        role: item.getAttribute("role"),
+        chosen: item.getAttribute("aria-checked"),
+        checks: item.querySelectorAll("svg.lucide-check").length,
+      })),
+    );
+    expect.soft(seen, `after ${name}`).toEqual(
+      THEME_NAMES.map((each) => ({
+        name: each,
+        role: "menuitemradio",
+        chosen: String(each === name),
+        checks: each === name ? 1 : 0,
+      })),
+    );
+    const weights = await items.evaluateAll((all) => all.map((item) => getComputedStyle(item).fontWeight));
+    expect.soft(new Set(weights).size, `font weights after ${name}`).toBe(1);
+    await page.keyboard.press("Escape");
+    await expect(menu).toBeHidden();
+  }
+});
+
+for (const text of [100, 200]) {
+  test(`F-050 the check mark of the chosen theme shows at 3:1 and covers nothing at ${text}% text`, async ({ page }) => {
+    await open(page, SCREENS.goals);
+    await page.evaluate((size) => void (document.documentElement.style.fontSize = `${size}%`), text);
+    const first = await openThemeMenu(page);
+    await first.items.filter({ hasText: "Strawberry matcha" }).click();
+    await expect(first.menu).toBeHidden();
+    const { items } = await openThemeMenu(page);
+    const chosen = items.filter({ hasText: "Strawberry matcha" });
+    const check = chosen.locator("svg.lucide-check");
+    await expect(check).toBeVisible({ timeout: 2000 });
+
+    const gaps = await chosen.evaluate((item) => {
+      const mark = item.querySelector("svg.lucide-check")!.getBoundingClientRect();
+      const words = document.createRange();
+      words.selectNodeContents(item.lastChild!);
+      const others = [...item.querySelectorAll("svg:not(.lucide-check)"), words].map((each) => each.getBoundingClientRect());
+      const box = item.getBoundingClientRect();
+      return {
+        beside: Math.min(...others.map((other) => Math.max(other.left - mark.right, mark.left - other.right))),
+        inside: Math.min(mark.left - box.left, box.right - mark.right),
+      };
+    });
+    expect.soft(gaps.beside, "px between the check mark and the icon or words").toBeGreaterThanOrEqual(4);
+    expect.soft(gaps.inside, "px between the check mark and the item's edge").toBeGreaterThanOrEqual(4);
+
+    const look = () =>
+      check.evaluate((el) => {
+        const { rgba, behind } = globalThis as unknown as typeof paint;
+        return { color: rgba(getComputedStyle(el).color) as number[], layers: behind(el).layers as number[][] };
+      });
+    for (const theme of THEMES) {
+      await wear(page, theme);
+      for (const [state, item] of [["at rest", items.filter({ hasText: "System" })], ["under a mouse", chosen]] as const) {
+        await item.hover();
+        await expect(item).toBeFocused();
+        await shot(page, `check-${theme}-${text}-${state.replaceAll(" ", "-")}`);
+        expect.soft(contrastOf(await look()), `${theme}, ${state}`).toBeGreaterThanOrEqual(3);
+      }
+    }
+  });
+}
+
 for (const view of ["progress", "trends", "train", "exercise"] as const) {
   test(`F-022 every chart label on ${view} has the theme's grey and can be read`, async ({ page }) => {
     await open(page, SCREENS[view]);

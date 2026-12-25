@@ -175,7 +175,7 @@ const CLOSED_BY = {
   entrydrawer: (area: Locator) => area.getByRole("button", { name: "Delete" }),
   addsheet: (area: Locator) => area.getByRole("button", { name: "Close" }),
   exercisepicker: (area: Locator) => area.getByRole("listitem").nth(2).getByRole("button"),
-  thememenu: (area: Locator) => area.getByRole("menuitem").last(),
+  thememenu: (area: Locator) => area.locator("[role=menuitem], [role=menuitemradio]").last(),
 };
 
 async function openToClose(page: Page, name: keyof typeof CLOSED_BY, width: Width) {

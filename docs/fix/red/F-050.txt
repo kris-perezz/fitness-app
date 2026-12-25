@@ -1,0 +1,42 @@
+node scripts/fix/shots.mjs F-050 before contrast -g F-050
+On the src/ of 9d3797f with the new tests. All three tests failed; the fourth one that ran is the sign-in.
+Only the lines about what was expected and received were kept. The other three themes failed as Light did.
+
+  1) [phone] › e2e\contrast.spec.ts:211:5 › F-050 the Appearance menu says which theme is chosen, with a check mark and not with bolder words
+
+    Error: after Light
+    expect(received).toEqual(expected) // deep equality
+    - Expected  - 9
+    + Received  + 9
+      Array [
+        Object {
+    -     "checks": 1,
+    -     "chosen": "true",
+    +     "checks": 0,
+    +     "chosen": null,
+          "name": "Light",
+    -     "role": "menuitemradio",
+    +     "role": "menuitem",
+        },
+        ...
+
+    Error: font weights after Light
+    expect(received).toBe(expected) // Object.is equality
+    Expected: 1
+    Received: 2
+
+  2) [phone] › e2e\contrast.spec.ts:243:7 › F-050 the check mark of the chosen theme shows at 3:1 and covers nothing at 100% text
+
+    Error: expect(locator).toBeVisible() failed
+    Locator: getByRole('menu', { name: 'Appearance' }).locator('[role=menuitem], [role=menuitemradio]').filter({ hasText: 'Strawberry matcha' }).locator('svg.lucide-check')
+    Expected: visible
+    Timeout: 2000ms
+    Error: element(s) not found
+
+  3) [phone] › e2e\contrast.spec.ts:243:7 › F-050 the check mark of the chosen theme shows at 3:1 and covers nothing at 200% text
+
+    Error: expect(locator).toBeVisible() failed
+    (as in 2)
+
+  3 failed
+  1 passed (34.0s)

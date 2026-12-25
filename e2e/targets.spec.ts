@@ -557,7 +557,7 @@ test("F-045 a tap just inside the edge of a theme chooses that theme", async ({ 
       await OVERLAYS.thememenu.press[0](page).click();
       await page.waitForTimeout(400);
     }
-    const { x, y, width, height } = await box(menu.getByRole("menuitem", { name: label, exact: true }));
+    const { x, y, width, height } = await box(menu.locator(ITEMS).filter({ hasText: label }));
     await page.touchscreen.tap(x + width / 2, edge === "top" ? y + 2 : y + height - 2);
     await expect(menu).toBeHidden();
     await expect.soft(page.locator("html"), `after a tap at the ${edge} of ${label}`).toHaveClass(new RegExp(`(^| )${theme}( |$)`));
