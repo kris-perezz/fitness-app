@@ -17,7 +17,17 @@ const MEAL_NAMES = ["Breakfast", "Lunch", "Dinner", "Snacks"];
 const ringCard = (page: Page) =>
   page.locator("main:not([aria-busy]) [data-slot=card]", { hasNot: page.getByRole("heading") });
 
-const SPLITS: Record<"trends" | "exercise" | "log", Split> = {
+/** The two cards above the ingredients of a recipe, and the buttons under them with their sentence. */
+const recipeName = (page: Page) =>
+  page.locator("main:not([aria-busy]) [data-slot=card]", { has: page.getByLabel("Name", { exact: true }) });
+const recipeNumbers = (page: Page) => page.locator("main:not([aria-busy]) [data-slot=card]", { hasText: "Per serving" });
+const recipeButtons = (page: Page) => page.getByText("This dish is logged like any food.").locator("..");
+
+const SPLITS: Record<"trends" | "exercise" | "log" | "recipe", Split> = {
+  recipe: {
+    main: (page) => [recipeName(page), recipeNumbers(page)],
+    aside: (page) => [card(page, "Ingredients"), recipeButtons(page)],
+  },
   log: {
     main: (page) => [page.getByRole("navigation", { name: "Food tools" }), ringCard(page)],
     aside: (page) => MEAL_NAMES.map((meal) => card(page, meal)),
@@ -120,6 +130,62 @@ for (const width of [1440, 1024]) {
     expect.soft(meal.right - meal.left, "width of a meal").toBeGreaterThan(day.right - day.left);
     expect.soft(previous.left, "the arrows start with the day's column").toBeCloseTo(day.left, 0);
     expect.soft(next.right, "the arrows end with the day's column").toBeCloseTo(day.right, 0);
+  });
+}
+
+for (const view of Object.keys(SPLITS) as (keyof typeof SPLITS)[]) {
+  test(`F-046 larger text leaves the wide column of ${view} its room at 1024 px`, async ({ page }) => {
+    await openScreen(page, view, 1024);
+    await page.evaluate(() => void (document.documentElement.style.fontSize = "200%"));
+    await page.waitForTimeout(600);
+    await shot(page, `${view}-1024-large`);
+    expect.soft(await sideways(page), "scrolls sideways").toBeLessThanOrEqual(0);
+    const left = await boxOf(SPLITS[view].main(page)[0]);
+    const right = await boxOf(SPLITS[view].aside(page)[0]);
+    expect.soft(right.left - left.right, "the columns stand side by side").toBeGreaterThanOrEqual(11.5);
+    const widths = [left.right - left.left, right.right - right.left].sort((a, b) => a - b);
+    const [narrow, wide] = view === "log" || view === "recipe" ? [left, right] : [right, left];
+    expect.soft(wide.right - wide.left, "the wide column is the wider one").toBeCloseTo(widths[1], 0);
+    const share = (narrow.right - narrow.left) / (right.right - left.left);
+    expect.soft(share, "share of the page the narrow column keeps").toBeGreaterThan(0.4);
+  });
+}
+
+for (const width of [1440, 1024]) {
+  test(`F-046 the numbers of a recipe fit the narrow column at ${width} px`, async ({ page }) => {
+    await openScreen(page, "recipe", width);
+    const numbers = recipeNumbers(page);
+    const names = ["Calories", "Protein", "Carbs", "Fat"].map((name) => numbers.getByText(name, { exact: true }));
+    const narrow = await boxOf(numbers);
+    const ingredients = await boxOf(card(page, "Ingredients"));
+    expect.soft(narrow.right - narrow.left, "width of the card with the numbers").toBeCloseTo(352, 0);
+    expect.soft(ingredients.right - ingredients.left, "width of the ingredients").toBeGreaterThan(352);
+    const tops = (await boxesOf(names)).map((box) => Math.round(box.top));
+    expect.soft(new Set(tops).size, "rows the four numbers take").toBe(1);
+
+    // Far less than went in, so the note about the yield shows. Nothing is saved.
+    await page.getByLabel("Cooked weight (g)").fill("1");
+    const note = await boxOf(page.locator("main [data-slot=alert]"));
+    const above = await boxOf(numbers);
+    expect.soft(note.left, "the note stands under the numbers").toBeCloseTo(above.left, 0);
+    expect.soft(note.right, "and is as wide").toBeCloseTo(above.right, 0);
+    expect.soft(note.top - above.bottom, "room above the note").toBeCloseTo(12, 0);
+    expect.soft((await boxOf(card(page, "Ingredients"))).top, "the ingredients stay where they are").toBeCloseTo(ingredients.top, 0);
+    await shot(page, `recipe-${width}-note`);
+
+    await page.evaluate(() => void (document.documentElement.style.fontSize = "200%"));
+    await page.waitForTimeout(600);
+    await shot(page, `recipe-${width}-text200`);
+    expect.soft(await sideways(page), "200% text: scrolls sideways").toBeLessThanOrEqual(0);
+    for (const block of [recipeName(page), numbers, page.locator("main [data-slot=alert]"), card(page, "Ingredients")]) {
+      const cut = await block.evaluate((el) =>
+        [el, ...el.querySelectorAll("*")]
+          // An outline icon and a field scroll inside themselves by design.
+          .filter((node) => !node.closest("svg, input") && node.clientWidth > 1 && node.scrollWidth > node.clientWidth + 1)
+          .map((node) => node.textContent),
+      );
+      expect.soft(cut, "200% text: wider than its room").toEqual([]);
+    }
   });
 }
 
@@ -337,6 +403,22 @@ test.describe("loading screens", () => {
     expect.soft(second.top - first.top, "the blocks start at the same height").toBeCloseTo(0, 0);
     expect.soft(second.left - first.right, "room between the columns").toBeCloseTo(12, 0);
     expect.soft(second.right - second.left, "both are as wide").toBeCloseTo(first.right - first.left, 0);
+  });
+
+  test("F-046 the loading screen of recipe has the same two columns", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(SCREENS.recipe);
+    const blocks = page.locator("main[aria-busy] > [data-slot=skeleton]");
+    await blocks.first().waitFor();
+    await shot(page, "recipe-loading");
+    await expect(blocks).toHaveCount(3);
+    const [name, numbers, ingredients] = [await boxOf(blocks.nth(0)), await boxOf(blocks.nth(1)), await boxOf(blocks.nth(2))];
+    expect.soft(ingredients.top - name.top, "the columns start at the same height").toBeCloseTo(0, 0);
+    expect.soft(numbers.top - name.bottom, "room between the blocks of a column").toBeCloseTo(12, 0);
+    for (const block of [name, numbers]) {
+      expect.soft(block.right - block.left, "width of the narrow column").toBeCloseTo(352, 0);
+      expect.soft(ingredients.left - block.right, "room between the columns").toBeCloseTo(12, 0);
+    }
   });
 
   test("F-046 the loading screen of log has the same two columns", async ({ page }) => {

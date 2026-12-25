@@ -118,3 +118,51 @@ Command: node scripts/fix/shots.mjs F-046 before desktop -g "opening a set form 
 
   1 failed
   1 passed (12.7s)
+
+
+F-046 on the recipe screen, on the old code (src/ as of 8a3b9c4). Shortened: only the messages and values.
+The two passing tests are the sign-in and the guard for one column at 390 and 768 px. The kept output was cut in the
+middle, so the end of test 2 and the messages of test 3 are missing; that they failed is in the list at its end.
+
+Command: node scripts/fix/shots.mjs F-046 before desktop -g "recipe" --workers=4 --fully-parallel --reporter=dot
+
+  1) [phone] F-046 recipe has two columns at 1440 px and is as wide as Progress
+    Error: width of the content                      Expected: 1104  Received: 720
+    Error: the columns start at the same height      Expected: 0     Received: 356
+    Error: room between the columns                  Expected: 12    Received: -720
+
+  2) [phone] F-046 recipe has two columns at 1024 px and is as wide as Progress
+    Error: width of the content                      Expected: 881   Received: 720
+    Error: the columns start at the same height      Expected: 0     Received: 356
+    (the rest was cut)
+
+  3) [phone] F-046 the numbers of a recipe fit the narrow column at 1440 px
+    (the messages were cut)
+
+  4) [phone] F-046 the numbers of a recipe fit the narrow column at 1024 px
+    Error: width of the card with the numbers        Expected: 352   Received: 720
+    Error: the ingredients stay where they are       Expected: 448   Received: 520
+
+  5) [phone] F-046 the loading screen of recipe has the same two columns
+    Error: expect(locator).toHaveCount(expected)     Expected: 3     Received: 4
+
+  5 failed
+  2 passed (56.8s)
+
+
+F-046, larger text on the screens that had two columns already. src/ held the new recipe screen, but the files of these
+three screens and the shared column widths were still as of 8a3b9c4. After this run the last check of the test was
+changed from a width in pixels to a share of the page; it passed here, and the lines that fail are as committed.
+
+Command: node scripts/fix/shots.mjs F-046 before desktop -g "larger text leaves the wide column of (log|trends|exercise)" --workers=4 --fully-parallel --reporter=line
+
+  1) [phone] F-046 larger text leaves the wide column of log its room at 1024 px
+    Error: the wide column is the wider one          Expected: 704   Received: 25
+
+  2) [phone] F-046 larger text leaves the wide column of exercise its room at 1024 px
+  3) [phone] F-046 larger text leaves the wide column of trends its room at 1024 px
+    Error: the columns stand side by side            Expected: >= 11.5  Received: -17
+    Error: the wide column is the wider one          Expected: 704   Received: 66
+
+  3 failed
+  1 passed (14.7s)
