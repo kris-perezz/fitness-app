@@ -1,0 +1,25 @@
+On freshly seeded data, with the src/ and the tests of ef3671b plus the fix for F-062. The output is shortened.
+
+1. node scripts/fix/with-local-db.mjs test:e2e --project=phone field-errors --workers=8 --fully-parallel --repeat-each=16 --reporter=dot -g "dropped by Delete"
+
+  17 passed (27.0s)
+
+2. node scripts/fix/with-local-db.mjs test:e2e --project=phone recent --reporter=dot -g "logged last before anything is typed at 390"
+
+  1) [phone] › e2e\recent.spec.ts:23:7 › F-059 Add ingredient offers the foods logged last before anything is typed at 390 px
+
+    Error: expect(received).toEqual(expected) // deep equality
+
+      Array [
+        "Fresh chicken breast (cooked)",
+        "Butter",
+    -   "Silver Hills The Big 16",
+    -   "Whole egg (large)",
+    +   "Harbour Lane Sparkling Lemon Drink",
+    +   "Orville Redenbacher's Original Popcorn (kernels)",
+      ]
+
+  1 failed
+  1 passed (11.5s)
+
+The first command deleted entries of the last day for good. In the full run of the first list, where the test runs once, one entry was gone.

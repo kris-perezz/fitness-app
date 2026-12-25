@@ -137,6 +137,7 @@ export const CAUSES = [
   { id: "F-262", phase: "C", source: "critic C-4", sev: "S3", title: "The first press on a button below an emptied field does nothing, because a message moves the page", rules: "FRM-04 LAY-13", screens: "goals recipe" },
   { id: "F-263", phase: "C", source: "critic C-4", sev: "S4", title: "Discard in Describe does not stop an estimate that is running, and the food comes back", rules: "RES-04", screens: "addsheet" },
   { id: "F-264", phase: "C", source: "critic C-4", sev: "S4", title: "A photo without words is lost without a word when Describe closes", rules: "RES-04", screens: "addsheet" },
+  { id: "F-266", phase: "D", source: "run F-062", sev: "S3", title: "A browser test deletes a food entry of the test data for good, so a later test can fail (tests only)", rules: "", test: 'e2e/recent.spec.ts "F-059 Add ingredient offers the foods logged last before anything is typed at ${width} px"' },
   { id: "F-265", phase: "D", source: "critic C-4", sev: "S3", title: "At 200% text, Duplicate and Delete on an edited recipe run off the screen and the page gets too wide", rules: "A11Y-06", screens: "recipe" },
 
   // Phase D: usability
