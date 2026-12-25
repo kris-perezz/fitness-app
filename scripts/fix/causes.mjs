@@ -114,6 +114,15 @@ export const CAUSES = [
   { id: "F-239", phase: "C", source: "critic C-1", sev: "S4", title: "Trends speaks of the numbers above, but on a desktop the charts are beside the note", rules: "CNT-09", screens: "trends" },
   { id: "F-240", phase: "C", source: "run F-234", sev: "S2", title: "Offline, pressing a link inside a screen can throw the whole app away", rules: "INT-05 RES-02", screens: "log logmonth foods recipes recipe goals progress trends train workout exercise privacy terms notfound" },
   { id: "F-241", phase: "C", source: "run F-237", sev: "S2", title: "Typing the day or month of an entry on a keyboard moves it at the first digit, to a day that was not meant", rules: "FRM-04", screens: "entrydrawer" },
+  { id: "F-242", phase: "C", source: "critic C-2", sev: "S2", title: "A number typed with a comma for thousands is divided by a thousand without a word", rules: "FRM-04 FRM-05", screens: "goals recipe addsheet entrydrawer addingredient foodsave" },
+  { id: "F-243", phase: "C", source: "critic C-2", sev: "S2", title: "Offline, coming back to the app on a new day throws the open screen away", rules: "RES-02 INT-05", screens: "log foods recipes recipe goals progress trends train workout" },
+  { id: "F-244", phase: "C", source: "critic C-2", sev: "S2", title: "An amount typed for an entry is lost when its day changes, also when Save is pressed", rules: "RES-04 FRM-04", screens: "entrydrawer" },
+  { id: "F-245", phase: "C", source: "critic C-2", sev: "S2", title: "The second press of a double click presses what the first one brought up, and can add a food or save an entry", rules: "INT-07", screens: "addsheet addingredient entrydrawer" },
+  { id: "F-246", phase: "C", source: "critic C-2", sev: "S2", title: "What was typed on Profile or a recipe is lost without a word when a tab is pressed", rules: "RES-04", screens: "goals recipe" },
+  { id: "F-247", phase: "C", source: "critic C-2", sev: "S3", title: "A half-typed set is lost when another set's form is typed in", rules: "GYM-06", screens: "workout" },
+  { id: "F-248", phase: "C", source: "critic C-2", sev: "S3", title: "A right cooked weight gets a warning about the yield while it is typed, and the page jumps", rules: "FRM-04 LAY-13", screens: "recipe" },
+  { id: "F-249", phase: "C", source: "critic C-2", sev: "S3", title: "Save on a set shows no progress and can be pressed again while it runs", rules: "INT-03 INT-07", screens: "workout" },
+  { id: "F-250", phase: "C", source: "critic C-2", sev: "S4", title: "At 200% text on a narrow phone, a pop-up message covers part of the offline bar", rules: "A11Y-06", screens: "log foods recipes recipe goals progress trends train workout" },
 
   // Phase D: usability
   { id: "F-050", phase: "D", title: "The current theme is marked only by a slightly bolder word", fail: { "USA-01": "thememenu", "SHP-08": "thememenu", "TYP-05": "thememenu" } },
