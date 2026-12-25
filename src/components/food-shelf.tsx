@@ -215,6 +215,7 @@ export function FoodShelf({ foods }: { foods: Food[] }) {
         setActiveSnapPoint={setSnap}
         // A drag down must not discard a read label.
         dismissible={step?.kind !== "label"}
+        onStepBack={step === null || step.kind === "search" ? undefined : () => go({ kind: "search" })}
       >
         <DrawerContent snapped onFocusCapture={liftForKeyboard(setSnap)}>
           <DrawerHeader className="px-5 pb-2 pt-0">

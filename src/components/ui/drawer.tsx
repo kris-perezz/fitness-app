@@ -40,11 +40,17 @@ function useShapeSinceOpened(open: boolean) {
  * The registry Dialog was considered: its padded grid and close button would
  * fight the layout every drawer body already has, so the Radix primitive is
  * used directly with the drawer's own surface.
+ *
+ * `onStepBack` is set while the drawer shows a step after its first one. The
+ * phone's Back then goes a step back; without it, Back closes the drawer.
  */
 function Drawer({
+  onStepBack,
   ...props
-}: React.ComponentProps<typeof DrawerPrimitive.Root>) {
-  useSheetBack((props.open ?? false) && props.dismissible !== false, () => props.onOpenChange?.(false))
+}: React.ComponentProps<typeof DrawerPrimitive.Root> & { onStepBack?: () => void }) {
+  const isOpen = props.open ?? false
+  useSheetBack(isOpen, () => props.onOpenChange?.(false))
+  useSheetBack(isOpen && onStepBack !== undefined, () => onStepBack?.())
   const returnFocus = useReturnFocus(props.open)
   const modal = useShapeSinceOpened(props.open ?? false)
   if (modal) {

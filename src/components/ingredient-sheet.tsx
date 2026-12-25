@@ -78,6 +78,7 @@ export function IngredientSheet({
       setActiveSnapPoint={setSnap}
       // A drag down must not discard a typed one-off or a read label.
       dismissible={step.kind !== "label"}
+      onStepBack={step.kind === "search" ? undefined : () => go({ kind: "search" })}
     >
       <DrawerContent snapped onFocusCapture={liftForKeyboard(setSnap)}>
         <DrawerHeader className="px-5 pb-2 pt-0">

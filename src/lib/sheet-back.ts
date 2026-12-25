@@ -3,11 +3,26 @@
 import { useEffect, useEffectEvent, useId } from "react";
 
 const live = new Set<string>();
+let popping = false;
+
+/** One at a time, because `history.back()` answers later and a sheet can close together with its step. */
+function popClosed() {
+  const marker = history.state?.sheet;
+  if (popping || typeof marker !== "string" || live.has(marker)) return;
+  popping = true;
+  const popped = () => {
+    popping = false;
+    popClosed();
+  };
+  window.addEventListener("popstate", popped, { once: true });
+  history.back();
+}
 
 /**
  * Makes the system back button close an open sheet instead of leaving the page.
  * Opening pushes a marker entry; back pops it and closes; closing any other way
- * pops it so no extra entry is left behind.
+ * pops it so no extra entry is left behind. A step inside a sheet does the same
+ * with a marker on top of the sheet's own.
  */
 export function useSheetBack(open: boolean, close: () => void) {
   const id = useId();
@@ -25,9 +40,7 @@ export function useSheetBack(open: boolean, close: () => void) {
       window.removeEventListener("popstate", pop);
       live.delete(id);
       // Deferred so Strict Mode's remount can claim the marker first.
-      setTimeout(() => {
-        if (!live.has(id) && history.state?.sheet === id) history.back();
-      }, 0);
+      setTimeout(popClosed, 0);
     };
   }, [open, id]);
 }

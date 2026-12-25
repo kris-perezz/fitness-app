@@ -110,6 +110,14 @@ export function FoodPicker({
   recent?: Food[];
 }) {
   useStepFocus(hidden ? "hidden" : step.kind);
+  // Stays mounted, because the phone's Back can be pressed by accident and a read label is work to redo.
+  // `done` once it was saved or left by its own arrow, so that the next label starts empty.
+  const [label, setLabel] = useState<{ barcode: string | null; done: boolean } | null>(null);
+  if (step.kind === "label") {
+    if (label?.barcode !== step.barcode) setLabel({ barcode: step.barcode, done: false });
+  } else if (label?.done) setLabel(null);
+  const labelDone = () => setLabel((now) => now && { ...now, done: true });
+
   return (
     <>
       {!hidden && step.kind === "scan" && (
@@ -120,14 +128,23 @@ export function FoodPicker({
         />
       )}
 
-      {!hidden && step.kind === "label" && (
-        <LabelStep
-          barcode={step.barcode}
-          // Already written to the catalog by saveLabelFood, so it is not
-          // "scanned" in the sense that matters here.
-          onFood={(food) => onPick(food, false)}
-          onBack={() => onStep({ kind: "search" })}
-        />
+      {label && (
+        <div className={!hidden && step.kind === "label" ? "contents" : "hidden"}>
+          <LabelStep
+            key={label.barcode ?? ""}
+            barcode={label.barcode}
+            // Already written to the catalog by saveLabelFood, so it is not
+            // "scanned" in the sense that matters here.
+            onFood={(food) => {
+              labelDone();
+              onPick(food, false);
+            }}
+            onBack={() => {
+              labelDone();
+              onStep({ kind: "search" });
+            }}
+          />
+        </div>
       )}
 
       <div className={hidden || step.kind !== "search" ? "hidden" : "contents"}>
@@ -674,7 +691,7 @@ function LabelStep({
     const controller = new AbortController();
     reading.current = controller;
     const res = await post<LabelResult>("/api/label", { image }, controller.signal);
-    // Left the step while reading: there is nowhere to put the answer.
+    // The step was closed while reading: there is nowhere to put the answer.
     if (res === null) return;
 
     if (res.status === "found") {
