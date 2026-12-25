@@ -162,6 +162,66 @@ test("F-246 edits discarded on leaving a recipe with Back do not return", async 
   await expect(back(page)).toHaveCount(0);
 });
 
+const discard = (page: Page) => page.locator("main").getByRole("button", { name: "Discard changes", exact: true });
+
+/** Opens the form with edits that came back, and waits until the message about them has gone. */
+async function comeBack(page: Page, view: View) {
+  const stored = await type(page, view);
+  await expect(discard(page), "not while they are only being typed").toHaveCount(0);
+  await open(page, SCREENS[view]);
+  await expectValues(page, FORMS[view].typed, "after a reload");
+  await expect(back(page)).toHaveCount(0, { timeout: 15_000 });
+  return stored;
+}
+
+for (const view of VIEWS) {
+  for (const width of [390, 1440]) {
+    test(`F-257 edits that came back on ${view} can be discarded after the message has gone, ${width} px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 844 });
+      const stored = await comeBack(page, view);
+      await shot(page, `${view}-${width}`, page.locator("main").getByRole("button", { name: FORMS[view].save, exact: true }));
+      await expect(discard(page)).toBeVisible({ timeout: 2000 });
+      await discard(page).focus();
+      await page.keyboard.press("Enter");
+      await expectValues(page, stored, "after Discard");
+      await expect(discard(page), "nothing left to discard").toHaveCount(0);
+      expect(await page.evaluate(() => document.activeElement?.tagName), "the focus stays on the page").not.toBe("BODY");
+
+      await open(page, SCREENS[view]);
+      await page.waitForTimeout(500);
+      await expectValues(page, stored, "after another reload");
+      await expect(discard(page), "after another reload").toHaveCount(0);
+    });
+  }
+
+  test(`F-257 a double click on Discard on ${view} presses nothing else`, async ({ page }) => {
+    const stored = await comeBack(page, view);
+    await expect(discard(page)).toBeVisible({ timeout: 2000 });
+    await discard(page).dblclick({ delay: 30 });
+    await page.waitForTimeout(500);
+    await expectValues(page, stored, "after Discard");
+    await expect(page).toHaveURL(new RegExp(`${SCREENS[view]}$`));
+    await expect(page.locator("[role=menu], [role=dialog], [role=alertdialog], [data-sonner-toast]")).toHaveCount(0);
+  });
+
+  test(`F-257 Discard and Save on ${view} show their whole text at 200% text`, async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    await comeBack(page, view);
+    await expect(discard(page)).toBeVisible({ timeout: 2000 });
+    await page.evaluate(() => void (document.documentElement.style.fontSize = "200%"));
+    await shot(page, `${view}-large-text`, discard(page));
+    for (const button of [discard(page), page.locator("main").getByRole("button", { name: FORMS[view].save, exact: true })]) {
+      const cut = await button.evaluate((el) => {
+        const text = document.createRange();
+        text.selectNodeContents(el);
+        const [inner, outer, room] = [text, el, el.parentElement!].map((part) => part.getBoundingClientRect());
+        return inner.left < outer.left || inner.right > outer.right || outer.right > room.right + 1;
+      });
+      expect.soft(cut, await button.innerText()).toBe(false);
+    }
+  });
+}
+
 const sheet = (page: Page) => page.getByRole("dialog");
 const typedIn = (page: Page, name: string) => sheet(page).getByLabel(name, { exact: true });
 const pressIn = (page: Page, name: string) => sheet(page).getByRole("button", { name, exact: true }).click();

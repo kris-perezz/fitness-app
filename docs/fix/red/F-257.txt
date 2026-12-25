@@ -1,0 +1,27 @@
+node scripts/fix/shots.mjs F-257 before edits -g F-257 --reporter=line --trace=off --workers=5 --fully-parallel
+On the src/ of b867df1 with the new tests, on freshly seeded data. All eight tests failed with the same
+message, so it is kept once and the stack traces are left out. The ninth test is the sign-in.
+Before the commit, the test at 200% text was made stricter: the buttons must also fit the box they are in.
+That check comes after the one that failed here.
+
+Running 9 tests using 5 workers
+
+  1) [phone] › e2e\edits.spec.ts:197:7 › F-257 a double click on Discard on goals presses nothing else
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: locator('main').getByRole('button', { name: 'Discard changes', exact: true })
+    Expected: visible
+    Timeout: 2000ms
+    Error: element(s) not found
+
+  8 failed
+    [phone] › e2e\edits.spec.ts:179:9 › F-257 edits that came back on goals can be discarded after the message has gone, 390 px
+    [phone] › e2e\edits.spec.ts:179:9 › F-257 edits that came back on goals can be discarded after the message has gone, 1440 px
+    [phone] › e2e\edits.spec.ts:197:7 › F-257 a double click on Discard on goals presses nothing else
+    [phone] › e2e\edits.spec.ts:207:7 › F-257 Discard and Save on goals show their whole text at 200% text
+    [phone] › e2e\edits.spec.ts:179:9 › F-257 edits that came back on recipe can be discarded after the message has gone, 390 px
+    [phone] › e2e\edits.spec.ts:179:9 › F-257 edits that came back on recipe can be discarded after the message has gone, 1440 px
+    [phone] › e2e\edits.spec.ts:197:7 › F-257 a double click on Discard on recipe presses nothing else
+    [phone] › e2e\edits.spec.ts:207:7 › F-257 Discard and Save on recipe show their whole text at 200% text
+  1 passed (30.6s)
