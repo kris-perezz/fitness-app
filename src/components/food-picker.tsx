@@ -31,7 +31,7 @@ import {
   lookupBarcode,
 } from "@/app/actions";
 import { firstKept, forgetKept } from "@/lib/kept";
-import { useKeptEdits } from "@/lib/kept-edits";
+import { useKeptEdits, useKeptSave } from "@/lib/kept-edits";
 import { post, reach } from "@/lib/reach";
 import { CNF_ATTRIBUTION, CNF_LICENCE_URL, type CnfHit } from "@/lib/cnf";
 import type { OffHit } from "@/lib/off";
@@ -650,9 +650,10 @@ function LabelStep({
   const [form, setForm] = useState<Record<string, string>>({});
   const reading = useRef<AbortController | null>(null);
   useEffect(() => () => reading.current?.abort(), []);
-  const [pending, startTransition] = useTransition();
 
   const keptKey = `${LABELS}${barcode ?? ""}` as const;
+  // Straight into the existing quantity step -- extraction produces a food, never an entry.
+  const [saving, send] = useKeptSave<Food>(keptKey, onFood);
   const discard = useKeptEdits(keptKey, {
     // Nothing on the server to compare with, so only the shape of what is kept. Raise it when that changes.
     base: "1",
@@ -746,7 +747,9 @@ function LabelStep({
       return Number.isFinite(parsed) ? parsed / f : null;
     };
 
-    startTransition(async () => {
+    // With the step gone, nothing else on the screen says so.
+    const announce = (food: Food) => toast.success(`Saved ${food.name}`);
+    send(async () => {
       const res = await reach(saveLabelFood(
         {
           ...phase.draft,
@@ -768,13 +771,10 @@ function LabelStep({
       ));
       if (res.error || !res.food) {
         toast.error(res.error ?? "Could not save that food");
-        return;
+        return null;
       }
-      forgetKept(keptKey);
-      // Straight into the existing quantity step -- extraction produces a food,
-      // never an entry.
-      onFood(res.food);
-    });
+      return res.food;
+    }, announce);
   }
 
   const draft = phase.kind === "draft" ? phase.draft : null;
@@ -835,7 +835,7 @@ function LabelStep({
       <div className={cn(SHEET_PANE, "px-5 pb-4")}>
         <StepBack
           onClick={() => {
-            forgetKept(keptKey);
+            if (!saving) forgetKept(keptKey);
             onBack();
           }}
         />
@@ -903,7 +903,7 @@ function LabelStep({
             <p className="text-xs text-muted-foreground">
               Read from the label, {basisText}. Check every number against the package.
             </p>
-            {discard && (
+            {discard && !saving && (
               <KeptNotice
                 onDiscard={() => {
                   discard();
@@ -1055,13 +1055,13 @@ function LabelStep({
             className="h-11 w-full text-base"
             onClick={save}
             disabled={
-              pending ||
+              saving ||
               nameFault !== null ||
               (form.name ?? "").trim() === "" ||
               [...macroFields, ...moreFields].some(isWrong)
             }
           >
-            {pending ? "Saving" : "Save food"}
+            {saving ? "Saving" : "Save food"}
           </Button>
         )}
       </div>

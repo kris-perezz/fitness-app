@@ -1,12 +1,11 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Plus, Search } from "lucide-react";
 import { searchExercises, EQUIPMENT, MUSCLE_GROUPS, type Exercise } from "@/lib/training";
 import { matchedAlias } from "@/lib/search";
 import { createExercise } from "@/app/training-actions";
-import { forgetKept } from "@/lib/kept";
-import { useKeptEdits } from "@/lib/kept-edits";
+import { useKeptEdits, useKeptSave } from "@/lib/kept-edits";
 import { reach } from "@/lib/reach";
 import { KeptNotice } from "@/components/kept-notice";
 import { StepBack } from "@/components/step-back";
@@ -269,7 +268,13 @@ function CreateStep({
   const [name, setName] = useState(initialName);
   const [group, setGroup] = useState<string>("");
   const [equipment, setEquipment] = useState<string>("");
-  const [pending, startTransition] = useTransition();
+  const [saving, send] = useKeptSave<Exercise>(NEW_EXERCISE, (_, sentHere) => {
+    // The form that sent it goes away with its sheet, and would be seen to empty itself first.
+    if (sentHere) return;
+    setName(initialName);
+    setGroup("");
+    setEquipment("");
+  });
   const discard = useKeptEdits(NEW_EXERCISE, {
     // Nothing on the server to compare with, so only the shape of what is kept. Raise it when that changes.
     base: "1",
@@ -284,7 +289,7 @@ function CreateStep({
   });
 
   function save() {
-    startTransition(async () => {
+    send(async () => {
       const res = await reach(createExercise({
         name,
         muscle_group: group,
@@ -292,12 +297,12 @@ function CreateStep({
       }));
       if (res.error || !res.exercise) {
         toast.error(res.error ?? "Could not create that exercise");
-        return;
+        return null;
       }
-      forgetKept(NEW_EXERCISE);
       // Straight into the session: creating an exercise mid-workout is only
       // worth doing because the next thing you want is to log a set of it.
       onCreated(res.exercise);
+      return res.exercise;
     });
   }
 
@@ -309,9 +314,9 @@ function CreateStep({
     <div className="flex min-h-0 flex-1 flex-col touch-pan-y" {...back}>
       <div className={cn(SHEET_PANE, "px-5 pb-4")}>
         <StepBack onClick={onBack} />
-        {discard && <KeptNotice onDiscard={discard}>The exercise you started is back.</KeptNotice>}
+        {discard && !saving && <KeptNotice onDiscard={discard}>The exercise you started is back.</KeptNotice>}
 
-        <Field className={discard ? "mt-4" : undefined}>
+        <Field className={discard && !saving ? "mt-4" : undefined}>
           <FieldLabel htmlFor="exercise_name" className="text-xs font-normal text-muted-foreground">
             Name
           </FieldLabel>
@@ -363,9 +368,9 @@ function CreateStep({
         <Button
           className="h-11 w-full text-base"
           onClick={save}
-          disabled={pending || name.trim() === "" || group === ""}
+          disabled={saving || name.trim() === "" || group === ""}
         >
-          {pending ? "Creating" : "Create and add"}
+          {saving ? "Creating" : "Create and add"}
         </Button>
       </div>
     </div>

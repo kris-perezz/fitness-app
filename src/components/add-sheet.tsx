@@ -24,8 +24,7 @@ import {
 } from "@/lib/food";
 import { addEntry, saveScannedFood } from "@/app/actions";
 import type { DescribeResult } from "@/lib/describe";
-import { forgetKept } from "@/lib/kept";
-import { useKeptEdits } from "@/lib/kept-edits";
+import { useKeptEdits, useKeptSave } from "@/lib/kept-edits";
 import { post, reach } from "@/lib/reach";
 import { shortDate } from "@/lib/training";
 import { KeptNotice } from "@/components/kept-notice";
@@ -164,6 +163,9 @@ export function AddSheet({
   function added(entry: IntakeEntry) {
     onAdded(entry);
     toast.success(`Added ${entry.name}`);
+  }
+
+  function next() {
     setRound((r) => r + 1);
     setDrafting(false);
     setStep({ kind: "search" });
@@ -246,7 +248,10 @@ export function AddSheet({
             date={date}
             meal={meal}
             onBack={() => go({ kind: "search" })}
-            onDone={added}
+            onDone={(entry) => {
+              added(entry);
+              next();
+            }}
           />
         )}
 
@@ -256,7 +261,8 @@ export function AddSheet({
               date={date}
               meal={meal}
               onBack={() => go({ kind: "search" })}
-              onDone={added}
+              onAdded={added}
+              onDone={next}
             />
           </div>
         )}
@@ -587,12 +593,15 @@ function CustomStep({
   date,
   meal,
   onBack,
+  onAdded,
   onDone,
 }: {
   date: string;
   meal: Meal;
   onBack: () => void;
-  onDone: (entry: IntakeEntry) => void;
+  /** Also called when the sheet was closed before the answer came. */
+  onAdded: (entry: IntakeEntry) => void;
+  onDone: () => void;
 }) {
   const [f, setF] = useState({
     name: "",
@@ -611,13 +620,13 @@ function CustomStep({
    */
   const [description, setDescription] = useState("");
   /**
-   * TWO TRANSITIONS, BECAUSE THERE ARE TWO ACTIONS.
+   * TWO FLAGS, BECAUSE THERE ARE TWO ACTIONS.
    *
    * One shared `pending` meant the footer button read "Adding" for the whole of
    * an estimate, announcing a write that was not happening. A pending flag is
    * about one action, and estimating is not saving.
    */
-  const [saving, startSaving] = useTransition();
+  const [saving, send] = useKeptSave<IntakeEntry>(DESCRIBED, onDone);
   const [estimating, setEstimating] = useState(false);
   /** Whether a field on this step holds focus, which is what the keyboard is
    * up for. Drives the footer below. */
@@ -828,7 +837,7 @@ function CustomStep({
   }
 
   function save() {
-    startSaving(async () => {
+    send(async () => {
       const res = await reach(addEntry({
         log_date: date,
         meal,
@@ -852,11 +861,11 @@ function CustomStep({
       }));
       if (res.error || !res.entry) {
         toast.error(res.error ?? "Could not add that.");
-        return;
+        return null;
       }
-      forgetKept(DESCRIBED);
       toast.success(`Added to ${meal}`);
-      onDone(res.entry);
+      onAdded(res.entry);
+      return res.entry;
     });
   }
 
@@ -884,7 +893,7 @@ function CustomStep({
         <p className="mt-1 text-xs text-muted-foreground">
           Type it, photograph it, or both. Then estimate.
         </p>
-        {discard && (
+        {discard && !saving && (
           <KeptNotice onDiscard={discard}>
             {typedFor === date
               ? "What you typed is back."
