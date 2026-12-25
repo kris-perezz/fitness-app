@@ -1,7 +1,8 @@
 "use client";
 
 import { isMonth, useUrlParam } from "@/lib/url-state";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ComponentProps } from "react";
+import type { DayButton } from "react-day-picker";
 import { useRouter } from "next/navigation";
 import { ChevronLeft } from "lucide-react";
 import { WINDOW_BUFFER_MONTHS, WINDOW_MONTHS, shiftMonth } from "@/lib/training";
@@ -16,6 +17,7 @@ import { DayRingsButton, RING_LEGEND, type DayRingInfo } from "@/components/day-
 import { NotLoaded } from "@/components/not-loaded";
 import { cn } from "@/lib/utils";
 import { CALENDAR_GRID, CALENDAR_PAD, DAY_MARK, PAGE, SURFACE } from "@/lib/ui";
+import { useMediaQuery } from "@/lib/media-query";
 import { useSwipe } from "@/lib/swipe";
 import { useBack } from "@/lib/back";
 
@@ -60,6 +62,8 @@ export function MonthLog({
   const [days, setDays] = useState(initialDays);
   const [dayGoals, setDayGoals] = useState(initialDayGoals);
   const [from, setFrom] = useState(loadedFrom);
+  // `lg`, where the card has room for a second month.
+  const wide = useMediaQuery("(min-width: 64rem)");
   const stretch = useStretch();
   const { load, attempt } = stretch;
 
@@ -132,6 +136,56 @@ export function MonthLog({
     onRight: () => setMonth(shiftMonth(month, -1)),
   });
 
+  const monthBefore = shiftMonth(month, -1);
+  const held = from.slice(0, 7);
+
+  const calendar = {
+    // Always six week rows -- see train-home.tsx's identical comment:
+    // without it the grid changes height month to month.
+    fixedWeeks: true,
+    // Beside each other, the months would show the days around their border twice.
+    showOutsideDays: !wide,
+    today: toDate(today),
+    // Matches the log tab's own day arrows, which stop at today for the
+    // same reason: there is nothing to fetch past it.
+    disabled: { after: toDate(today) },
+    // Calm's own fill modifier. Strict mode passes none at all: the
+    // rings replace it entirely, and a leftover `logged` class would
+    // paint a solid fill UNDER the rings this mode draws instead.
+    modifiers: strictMode ? undefined : { logged: loggedDays },
+    modifiersClassNames: {
+      // Same solid-fill treatment `trained`/`weighed` already use
+      // on the other two tab calendars, so one visual language
+      // means "day with something on it" everywhere in the app.
+      ...(strictMode ? {} : { logged: DAY_MARK }),
+      today: "ring-2 ring-ring ring-inset",
+    },
+    // Square only in calm mode. A ring mark needs the numeral to sit
+    // ABOVE it rather than inside it, which needs real height a square
+    // cell does not have -- so strict mode overrides the day slot on
+    // THIS calendar alone, leaving the shared square default in
+    // ui/calendar.tsx (and the train/progress calendars) untouched.
+    classNames: strictMode
+      ? {
+          day: "group/day relative w-(--cell-size) h-15 shrink-0 rounded-(--cell-radius) p-0 text-center select-none",
+        }
+      : undefined,
+    components: strictMode
+      ? {
+          DayButton: (props: ComponentProps<typeof DayButton>) => (
+            <DayRingsButton {...props} info={ringInfo?.get(dateKey(props.day.date))} />
+          ),
+        }
+      : undefined,
+    // No day-creation step to await, unlike the train/progress
+    // calendars: the log screen already renders any date, logged or
+    // not, so tapping is a plain navigation rather than an action.
+    onSelect: (day: Date | undefined) => day && router.push(`/log?date=${dateKey(day)}`),
+    mode: "single" as const,
+    // Half the card per month from `lg` up, less half the gap between them.
+    className: cn(CALENDAR_GRID, "lg:[--cell-size:min(--spacing(11),(50cqw_-_--spacing(4))/7)]"),
+  };
+
   return (
     <main className={cn(PAGE, "touch-pan-y")} {...back}>
       <header className="flex items-center gap-1 py-1">
@@ -158,65 +212,44 @@ export function MonthLog({
         </div>
       )}
 
-      <Card className={cn(SURFACE, CALENDAR_PAD, "items-center touch-pan-y")} {...swipe}>
+      {/* The two columns do not wait for the second month, so this one never moves aside for it. */}
+      <Card
+        className={cn(
+          SURFACE,
+          CALENDAR_PAD,
+          "items-center touch-pan-y lg:grid lg:grid-cols-2 lg:justify-items-center lg:gap-x-8",
+        )}
+        {...swipe}
+      >
+        {wide && (
+          <Calendar
+            {...calendar}
+            month={toDate(`${monthBefore}-01`)}
+            onMonthChange={(next) => setMonth(shiftMonth(monthKey(next), 1))}
+            components={{ ...calendar.components, NextMonthButton: NoArrow }}
+          />
+        )}
         <Calendar
+          {...calendar}
           month={toDate(`${month}-01`)}
           onMonthChange={(next) => setMonth(monthKey(next))}
-          // Always six week rows -- see train-home.tsx's identical comment:
-          // without it the grid changes height month to month.
-          fixedWeeks
-          today={toDate(today)}
-          // Matches the log tab's own day arrows, which stop at today for the
-          // same reason: there is nothing to fetch past it.
-          disabled={{ after: toDate(today) }}
-          // Calm's own fill modifier. Strict mode passes none at all: the
-          // rings replace it entirely, and a leftover `logged` class would
-          // paint a solid fill UNDER the rings this mode draws instead.
-          modifiers={strictMode ? {} : { logged: loggedDays }}
-          modifiersClassNames={{
-            ...(strictMode
-              ? {}
-              : {
-                  // Same solid-fill treatment `trained`/`weighed` already use
-                  // on the other two tab calendars, so one visual language
-                  // means "day with something on it" everywhere in the app.
-                  logged: DAY_MARK,
-                }),
-            today: "ring-2 ring-ring ring-inset",
-          }}
-          // Square only in calm mode. A ring mark needs the numeral to sit
-          // ABOVE it rather than inside it, which needs real height a square
-          // cell does not have -- so strict mode overrides the day slot on
-          // THIS calendar alone, leaving the shared square default in
-          // ui/calendar.tsx (and the train/progress calendars) untouched.
-          classNames={
-            strictMode
-              ? {
-                  day: "group/day relative w-(--cell-size) h-15 shrink-0 rounded-(--cell-radius) p-0 text-center select-none",
-                }
-              : undefined
-          }
-          components={
-            strictMode
-              ? {
-                  DayButton: (props) => (
-                    <DayRingsButton {...props} info={ringInfo?.get(dateKey(props.day.date))} />
-                  ),
-                }
-              : undefined
-          }
-          // No day-creation step to await, unlike the train/progress
-          // calendars: the log screen already renders any date, logged or
-          // not, so tapping is a plain navigation rather than an action.
-          onSelect={(day) => day && router.push(`/log?date=${dateKey(day)}`)}
-          mode="single"
-          className={CALENDAR_GRID}
+          components={wide ? { ...calendar.components, PreviousMonthButton: NoArrow } : calendar.components}
+          className={cn(calendar.className, "lg:col-start-2")}
         />
       </Card>
 
-      {month < from.slice(0, 7) && <NotLoaded what="this month" stretch={stretch} />}
+      {month < held ? (
+        <NotLoaded what="this month" stretch={stretch} />
+      ) : (
+        wide && monthBefore < held && <NotLoaded what="the month before" stretch={stretch} />
+      )}
     </main>
   );
+}
+
+/** Keeps the room of the arrow that the other of two months already has. */
+function NoArrow() {
+  return <span aria-hidden className="size-(--cell-size)" />;
 }
 
 /**
