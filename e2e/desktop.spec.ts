@@ -3,7 +3,7 @@ import { SCREENS } from "../scripts/fix/measure/screens.mjs";
 import { shot } from "./shots";
 
 type Split = {
-  /** Blocks of the wide column, then of the side column, in reading order. */
+  /** Blocks of the left column, then of the right column, in reading order. */
   main: (page: Page) => Locator[];
   aside: (page: Page) => Locator[];
 };
@@ -11,7 +11,17 @@ type Split = {
 const card = (page: Page, name: string | RegExp) =>
   page.locator("main:not([aria-busy]) [data-slot=card]", { has: page.getByRole("heading", { name }) });
 
-const SPLITS: Record<"trends" | "exercise", Split> = {
+const MEAL_NAMES = ["Breakfast", "Lunch", "Dinner", "Snacks"];
+
+/** The card with the calorie ring is the only one on Food without a heading. */
+const ringCard = (page: Page) =>
+  page.locator("main:not([aria-busy]) [data-slot=card]", { hasNot: page.getByRole("heading") });
+
+const SPLITS: Record<"trends" | "exercise" | "log", Split> = {
+  log: {
+    main: (page) => [page.getByRole("navigation", { name: "Food tools" }), ringCard(page)],
+    aside: (page) => MEAL_NAMES.map((meal) => card(page, meal)),
+  },
   trends: {
     main: (page) => [card(page, "Daily calories"), card(page, "Daily protein")],
     aside: (page) => [
@@ -97,6 +107,22 @@ for (const view of Object.keys(SPLITS) as (keyof typeof SPLITS)[]) {
   });
 }
 
+for (const width of [1440, 1024]) {
+  test(`F-046 the day on Food sits in the narrow column at ${width} px and the meals get the room`, async ({ page }) => {
+    await openScreen(page, "log", width);
+    const day = await boxOf(ringCard(page));
+    const ring = await boxOf(ringCard(page).locator("svg"));
+    const meal = await boxOf(card(page, "Breakfast"));
+    const previous = await boxOf(page.getByRole("button", { name: "Previous day" }));
+    const next = await boxOf(page.getByRole("button", { name: "Next day" }));
+    expect.soft(day.right - day.left, "width of the card with the ring").toBeCloseTo(352, 0);
+    expect.soft((ring.right - ring.left) / (day.right - day.left), "share of its card the ring fills").toBeGreaterThan(0.4);
+    expect.soft(meal.right - meal.left, "width of a meal").toBeGreaterThan(day.right - day.left);
+    expect.soft(previous.left, "the arrows start with the day's column").toBeCloseTo(day.left, 0);
+    expect.soft(next.right, "the arrows end with the day's column").toBeCloseTo(day.right, 0);
+  });
+}
+
 test.describe("loading screens", () => {
   // Without scripts the page stays on the loading screen the server sends first.
   test.use({ javaScriptEnabled: false });
@@ -123,4 +149,20 @@ test.describe("loading screens", () => {
       }
     });
   }
+
+  test("F-046 the loading screen of log has the same two columns", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(SCREENS.log);
+    const blocks = page.locator("main[aria-busy] > [data-slot=skeleton]");
+    await blocks.first().waitFor();
+    await shot(page, "log-loading");
+    await expect(blocks).toHaveCount(3);
+    const [tools, day, meals] = [await boxOf(blocks.nth(0)), await boxOf(blocks.nth(1)), await boxOf(blocks.nth(2))];
+    expect.soft(meals.top - tools.top, "the columns start at the same height").toBeCloseTo(0, 0);
+    expect.soft(day.top - tools.bottom, "room between the blocks of a column").toBeCloseTo(12, 0);
+    for (const block of [tools, day]) {
+      expect.soft(block.right - block.left, "width of the day's column").toBeCloseTo(352, 0);
+      expect.soft(meals.left - block.right, "room between the columns").toBeCloseTo(12, 0);
+    }
+  });
 });

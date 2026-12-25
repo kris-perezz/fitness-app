@@ -30,3 +30,34 @@ Command: node scripts/fix/shots.mjs F-046 before desktop --workers=4 --fully-par
 
   6 failed
   3 passed (21.6s)
+
+
+F-046 on Food (log), the final tests on the old code (src/ as of 27c0fdf). Shortened: only the messages and values.
+The two passing tests are the sign-in and the guard for one column at 390 and 768 px. The kept output was cut in the
+middle, so part of tests 2 and 4 and the first message of test 4 are missing; that they failed is in the list at its end.
+
+Command: node scripts/fix/shots.mjs F-046 before desktop -g "log|Food" --workers=4 --fully-parallel --reporter=dot
+
+  1) [phone] e2e\desktop.spec.ts:69:9 F-046 log has two columns at 1440 px and is as wide as Progress
+    Error: width of the content                      Expected: 1104  Received: 720
+    Error: the columns start at the same height      Expected: 0     Received: 355
+    Error: room between the columns                  Expected: 12    Received: -720
+
+  2) [phone] e2e\desktop.spec.ts:69:9 F-046 log has two columns at 1024 px and is as wide as Progress
+    Error: width of the content                      Expected: 881   Received: 720
+    Error: the columns start at the same height      Expected: 0     Received: 355
+    (the rest was cut)
+
+  3) [phone] e2e\desktop.spec.ts:111:7 F-046 the day on Food sits in the narrow column at 1440 px and the meals get the room
+    (all messages were cut)
+
+  4) [phone] e2e\desktop.spec.ts:111:7 F-046 the day on Food sits in the narrow column at 1024 px and the meals get the room
+    (the first message was cut)
+    Error: share of its card the ring fills          Expected: > 0.4  Received: 0.22777777777777777
+    Error: width of a meal                           Expected: > 720  Received: 720
+
+  5) [phone] e2e\desktop.spec.ts:153:7 F-046 the loading screen of log has the same two columns
+    Error: expect(locator).toHaveCount(expected)     Expected: 3     Received: 6
+
+  5 failed
+  2 passed (29.9s)
