@@ -1,0 +1,63 @@
+node scripts/fix/shots.mjs F-254 before edits saved -g F-254
+On the code of 07930b6 with the new tests. Call logs and traces are left out.
+Afterwards the two tests that press Discard were changed to look for it beside the words instead of
+inside them. In this run they had failed before that press.
+
+Running 11 tests using 1 worker
+
+  ok  1 [setup] › e2e\auth.setup.ts:3:6 › sign in and set targets (1.4s)
+  x   2 [phone] › e2e\edits.spec.ts:191:7 › F-254 what was typed on a food is still there after its sheet closed by accident, 390 px (1.0m)
+  x   3 [phone] › e2e\edits.spec.ts:221:7 › F-254 what was typed in Describe is still there after its sheet was closed, 390 px (1.0m)
+  x   4 [phone] › e2e\edits.spec.ts:191:7 › F-254 what was typed on a food is still there after its sheet closed by accident, 1440 px (1.0m)
+  x   5 [phone] › e2e\edits.spec.ts:221:7 › F-254 what was typed in Describe is still there after its sheet was closed, 1440 px (1.0m)
+  x   6 [phone] › e2e\edits.spec.ts:251:7 › F-254 what was typed in a sheet of foods is still there after the app started a new day (5.5s)
+  x   7 [phone] › e2e\edits.spec.ts:251:7 › F-254 what was typed in a sheet of log is still there after the app started a new day (6.2s)
+  x   8 [phone] › e2e\edits.spec.ts:269:5 › F-254 a described food typed on another day says which day that was (6.4s)
+  x   9 [phone] › e2e\edits.spec.ts:284:5 › F-254 an estimate comes back with its corrections, and says that the photo is gone (6.5s)
+  x  10 [phone] › e2e\saved.spec.ts:123:5 › F-254 a food's edits do not come back once they are saved (9.2s)
+  x  11 [phone] › e2e\saved.spec.ts:153:5 › F-254 a described food does not come back once it is added (19.3s)
+
+  1) [phone] › e2e\edits.spec.ts:191:7 › F-254 what was typed on a food is still there after its sheet closed by accident, 390 px
+
+    Error: after a press outside
+
+    expect(locator).toHaveValue(expected) failed
+
+    Locator:  getByRole('dialog').getByLabel('Calories', { exact: true })
+    Expected: "4322"
+    Received: "130"
+    Timeout:  2000ms
+
+    Error: it says so after a press outside
+
+    expect(locator).toBeInViewport() failed
+
+    Locator: getByRole('dialog').getByRole('status').filter({ hasText: ' back' })
+    Expected: in viewport
+    Timeout: 1000ms
+    Error: element(s) not found
+
+    Error: after Escape
+
+    expect(locator).toHaveValue(expected) failed
+
+    Locator:  getByRole('dialog').getByLabel('Calories', { exact: true })
+    Expected: "4323"
+    Received: "130"
+    Timeout:  2000ms
+
+  4) [phone] › e2e\edits.spec.ts:221:7 › F-254 what was typed in Describe is still there after its sheet was closed, 1440 px
+
+    Error: expect(locator).toHaveValue(expected) failed
+
+    Locator:  getByRole('dialog').getByLabel('Description', { exact: true })
+    Expected: "Three bowls of stew"
+    Received: ""
+    Timeout:  2000ms
+
+    Error: expect(locator).toHaveValue(expected) failed
+
+    Locator:  getByRole('dialog').getByLabel('Calories', { exact: true })
+    Expected: "850"
+    Received: ""
+    Timeout:  10000ms

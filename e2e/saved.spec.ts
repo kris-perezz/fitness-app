@@ -120,6 +120,74 @@ for (const { view, field, button, done } of SAVES) {
   });
 }
 
+test("F-254 a food's edits do not come back once they are saved", async ({ page }) => {
+  const sheet = page.getByRole("dialog");
+  const name = sheet.getByLabel("Name", { exact: true });
+  const reach = async (food: string) => {
+    await page.locator("main li button").filter({ hasText: food }).first().click();
+    await page.waitForTimeout(600);
+  };
+  const rename = async (to: string) => {
+    await name.fill(to);
+    await sheet.getByRole("button", { name: "Save changes" }).click();
+    await expect(sheet).toHaveCount(0);
+  };
+  await open(page, SCREENS.foods);
+  await reach("Plain Greek yogurt");
+  const was = await name.inputValue();
+  await name.fill("Typed and closed");
+  await page.keyboard.press("Escape");
+  await expect(sheet).toHaveCount(0);
+  await page.waitForTimeout(500);
+  await reach(was);
+  await expect.soft(name, "closed by accident").toHaveValue("Typed and closed", { timeout: 2000 });
+
+  await rename("Renamed yogurt");
+  await open(page, SCREENS.foods);
+  await reach("Renamed yogurt");
+  await expect(name, "after saving").toHaveValue("Renamed yogurt");
+  await expect(sheet.getByText("Your unsaved changes are back")).toHaveCount(0);
+  await rename(was);
+});
+
+test("F-254 a described food does not come back once it is added", async ({ page }) => {
+  const sheet = page.getByRole("dialog");
+  const field = (name: string) => sheet.getByLabel(name, { exact: true });
+  const describe = async () => {
+    await page.getByRole("button", { name: /^Add food to/ }).first().click();
+    await expect(sheet.getByPlaceholder("Search for a food")).toBeFocused();
+    await sheet.getByRole("button", { name: "Describe", exact: true }).click();
+  };
+  const entry = page.locator("main li button.text-left").filter({ hasText: "Made-up stew" });
+  await open(page, SCREENS.log);
+  await describe();
+  await field("Name").fill("Made-up stew");
+  await field("Calories").fill("300");
+  await open(page, SCREENS.log);
+  await describe();
+  await expect.soft(field("Name"), "after a reload").toHaveValue("Made-up stew", { timeout: 2000 });
+
+  await field("Name").fill("Made-up stew");
+  await field("Calories").fill("300");
+  await field("Calories").blur();
+  await sheet.getByRole("button", { name: "Add", exact: true }).click();
+  await expect(sheet.getByPlaceholder("Search for a food")).toBeVisible();
+  await open(page, SCREENS.log);
+  await describe();
+  await expect(field("Name"), "after adding it").toHaveValue("");
+  await expect(field("Calories")).toHaveValue("");
+
+  await open(page, SCREENS.log);
+  await entry.first().click();
+  await sheet.getByRole("button", { name: "Delete", exact: true }).click();
+  await expect(entry).toHaveCount(0);
+  // The delete is sent only once the message with Undo has closed.
+  await page.mouse.move(0, 0);
+  await page.waitForTimeout(8000);
+  await open(page, SCREENS.log);
+  await expect(entry, "deleted again").toHaveCount(0);
+});
+
 test.describe("an entry whose amount and day both change", () => {
   // A phone opens a picker; only a desktop lets the day be typed.
   test.use({ isMobile: false, hasTouch: false });
