@@ -4,6 +4,7 @@ import { OVERLAYS } from "../scripts/fix/measure/overlays.mjs";
 import * as paint from "../scripts/fix/measure/paint.mjs";
 import { SCREENS } from "../scripts/fix/measure/screens.mjs";
 import * as shown from "../scripts/fix/measure/shown.mjs";
+import { swipeLeft } from "./press";
 import { shot } from "./shots";
 
 const THEMES = ["dark", "light", "strawberry-matcha"];
@@ -165,7 +166,71 @@ for (const [view, { on, press, remove }] of Object.entries(DELETES)) {
   });
 }
 
-const inSheet = (name: string) => (page: Page) => page.getByRole("dialog").getByRole("button", { name, exact: true });
+const press = (target: (page: Page) => Locator) => (page: Page) => target(page).click();
+const CONFIRMATIONS = {
+  "deleting a food": { on: "foods", ask: [press(button(/^Plain Greek yogurt/)), press(button("Delete food"))] },
+  "deleting a recipe from the list": {
+    on: "recipes",
+    ask: [(page: Page) => swipeLeft(page, page.locator("main li").filter({ has: page.getByRole("link") }).first())],
+  },
+  "deleting a recipe": { on: "recipe", ask: [press(button("Delete recipe"))] },
+  "removing an ingredient": { on: "recipe", ask: [press(button(/^Remove /))] },
+  "deleting the account": { on: "goals", ask: [press(button("Delete my account"))] },
+  "deleting a session": { on: "workout", ask: [press(button("Delete session"))] },
+  "removing an exercise": { on: "workout", ask: [press(button(/^Remove /))] },
+};
+
+// The red button is never pressed, so the test data stays as it is.
+for (const [what, { on, ask }] of Object.entries(CONFIRMATIONS)) {
+  test(`F-058 the last button before ${what} is red and can be read in every theme`, async ({ page }) => {
+    // Should a press ever slip through, nothing may be sent.
+    await page.route("**/*", (route) => (route.request().method() === "GET" ? route.fallback() : route.abort()));
+    await open(page, SCREENS[on as keyof typeof SCREENS]);
+    for (const step of ask) await step(page);
+    const dialog = page.getByRole("alertdialog");
+    await expect(dialog).toBeVisible();
+    // The question grows as it opens.
+    await page.waitForTimeout(600);
+    const cancel = dialog.getByRole("button", { name: "Cancel", exact: true });
+    const confirm = dialog.getByRole("button").filter({ hasNotText: "Cancel" });
+    const look = (target: Locator) =>
+      target.evaluate((el) => {
+        const { rgba, behind } = globalThis as unknown as typeof paint;
+        return { color: rgba(getComputedStyle(el).color) as number[], layers: behind(el).layers as number[][] };
+      });
+    const redness = ([red, green, blue]: number[]) => red - Math.max(green, blue);
+    const name = what.replaceAll(" ", "-");
+
+    for (const theme of THEMES) {
+      await wear(page, theme);
+      await page.mouse.move(0, 0);
+      await cancel.focus();
+      const rest = await look(confirm);
+      await shot(page, `${name}-${theme}`);
+      await confirm.hover();
+      const hovered = await look(confirm);
+      await shot(page, `${name}-${theme}-hover`, confirm);
+      for (const [state, { color, layers }] of [["at rest", rest], ["under a mouse", hovered]] as const) {
+        expect.soft(redness(color), `${theme}, ${state}: red words`).toBeGreaterThan(80);
+        expect.soft(redness(layers[0]), `${theme}, ${state}: red background`).toBeGreaterThan(80);
+        expect.soft(contrastOf({ color, layers }), `${theme}, ${state}: contrast`).toBeGreaterThanOrEqual(4.5);
+      }
+      expect.soft(hovered.layers, `${theme}: the background answers the mouse`).not.toEqual(rest.layers);
+      expect.soft(redness((await look(cancel)).color), `${theme}: Cancel is not red`).toBeLessThan(20);
+
+      await page.mouse.move(0, 0);
+      await cancel.focus();
+      await page.keyboard.press("Tab");
+      await expect(confirm).toBeFocused();
+      const rings: { color: number[]; layers: number[][] }[] = await confirm.evaluate((el) =>
+        (globalThis as unknown as typeof paint).ringsOf(el),
+      );
+      expect.soft(Math.max(0, ...rings.map((ring) => contrastOf(ring))), `${theme}: focus ring`).toBeGreaterThanOrEqual(3);
+    }
+  });
+}
+
+const inSheet = (name: string) =>(page: Page) => page.getByRole("dialog").getByRole("button", { name, exact: true });
 const DISABLED = {
   goals: { on: "goals", press: [], off: button(/^Save/) },
   recipe: { on: "recipe", press: [], off: button(/^Saved$/) },

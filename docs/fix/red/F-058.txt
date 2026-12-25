@@ -1,0 +1,66 @@
+node scripts/fix/with-local-db.mjs test:e2e --project=phone contrast -g "F-058" --reporter=dot --trace=off --workers=4 --fully-parallel
+On the src/ of 5b19971 with the new tests, on seeded data. All seven F-058 tests failed (sign-in passed).
+Only the lines about what was expected and received were kept, from the first test. The other six failed on the same lines.
+
+Running 8 tests using 4 workers
+·FFFFFFF
+
+  1) [phone] › e2e\contrast.spec.ts:185:7 › F-058 the last button before deleting a food is red and can be read in every theme
+
+    Error: dark, at rest: red words
+    Expected: > 80
+    Received:   0
+
+    Error: dark, at rest: red background
+    Expected: > 80
+    Received:   0
+
+    Error: dark, under a mouse: red words
+    Expected: > 80
+    Received:   0
+
+    Error: dark, under a mouse: red background
+    Expected: > 80
+    Received:   0
+
+    Error: light, at rest: red words
+    Expected: > 80
+    Received:   0
+
+    Error: light, at rest: red background
+    Expected: > 80
+    Received:   0
+
+    Error: strawberry-matcha, at rest: red words
+    Expected: > 80
+    Received:   -2
+
+    Error: strawberry-matcha, at rest: red background
+    Expected: > 80
+    Received:   -31
+
+With the red variant of the button as it was, the tests of a recipe and a session still failed on contrast:
+
+    Error: dark, at rest: contrast
+    Expected: >= 4.5
+    Received:    4.257454792227627
+
+    Error: dark, under a mouse: contrast
+    Expected: >= 4.5
+    Received:    3.55316293823064
+
+    Error: light, at rest: contrast
+    Expected: >= 4.5
+    Received:    4.142945690721822
+
+    Error: light, under a mouse: contrast
+    Expected: >= 4.5
+    Received:    3.462079220414205
+
+    Error: strawberry-matcha, at rest: contrast
+    Expected: >= 4.5
+    Received:    4.036195128140493
+
+    Error: strawberry-matcha, under a mouse: contrast
+    Expected: >= 4.5
+    Received:    3.3819454728922023
