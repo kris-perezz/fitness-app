@@ -6,6 +6,7 @@ import { useEffect, useRef, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Dumbbell, TrendingUp, User, UtensilsCrossed } from "lucide-react";
+import { toast } from "sonner";
 import { OPEN_WORKOUT_COOKIE } from "@/lib/open-workout-cookie.shared";
 import { cn } from "@/lib/utils";
 import { markNavigated } from "@/lib/back";
@@ -55,6 +56,16 @@ const TABS = [
 
 /** Routes that are not part of the signed-in app shell. */
 const CHROMELESS = ["/login", "/auth", "/reset-password"];
+
+/**
+ * Offline, a page that cannot be fetched replaces the whole app, and Back cannot undo that.
+ * Some tabs were fetched ahead, but nothing tells which of those copies are complete and still fresh.
+ */
+function stayWhileOffline(e: { preventDefault: () => void }, label: string) {
+  if (navigator.onLine) return;
+  e.preventDefault();
+  toast.error(`${label} can't load while you're offline.`, { id: "tab-offline" });
+}
 
 export function BottomNav({ openWorkoutId: fromServer }: { openWorkoutId?: string | null }) {
   const pathname = usePathname();
@@ -123,6 +134,7 @@ export function BottomNav({ openWorkoutId: fromServer }: { openWorkoutId?: strin
               // and saves revalidate their paths, so nothing shown goes stale.
               // Production only -- Next does not prefetch in dev.
               prefetch
+              onNavigate={(e) => stayWhileOffline(e, label)}
               aria-current={active ? "page" : undefined}
               className={cn(
                 // 44px minimum target, which is the floor on both platforms.
@@ -157,6 +169,7 @@ export function BottomNav({ openWorkoutId: fromServer }: { openWorkoutId?: strin
             <Link
               href={target}
               prefetch
+              onNavigate={(e) => stayWhileOffline(e, label)}
               aria-current={active ? "page" : undefined}
               className={cn(
                 "relative flex flex-col items-center justify-center gap-1 rounded-lg py-3 transition-colors hover:bg-accent",
