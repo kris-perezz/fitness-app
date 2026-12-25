@@ -894,7 +894,12 @@ function CustomStep({
           Type it, photograph it, or both. Then estimate.
         </p>
         {discard && !saving && (
-          <KeptNotice onDiscard={discard}>
+          <KeptNotice
+            onDiscard={() => {
+              discardInFlight();
+              discard();
+            }}
+          >
             {typedFor === date
               ? "What you typed is back."
               : `What you typed on ${shortDate(typedFor)} is back. Check the day before you add it.`}
