@@ -1,0 +1,41 @@
+node scripts/fix/shots.mjs F-059 before recent --workers=4 --fully-parallel --reporter=line -g F-059
+On the src/ of f79171f with the new tests, on seeded data. Seven of the eight F-059 tests failed (sign-in passed).
+The eighth, "Save a food still says how to start" for an account without foods, passed before too and is a guard.
+The start of the output was cut off on screen, so the messages of three tests are missing. The rest is shortened.
+
+  4) [phone] › e2e\recent.spec.ts:40:7 › F-059 Save a food shows the foods saved last before anything is typed at 390 px
+
+    Error: expect(locator).toBeVisible() failed
+    Locator: getByRole('dialog', { name: 'Save a food' }).getByText('Recently saved', { exact: true })
+    Expected: visible
+    Error: element(s) not found
+
+    Error: expect(received).toContain(expected) // indexOf
+    Expected value: "Plain Greek yogurt 2%"
+    Received array: []
+
+  5) [phone] › e2e\recent.spec.ts:65:5 › F-059 the recent foods give way to a search and come back after it
+
+    Error: expect(received).toBeGreaterThan(expected)
+    Expected: > 0
+    Received:   0
+
+  6) [phone] › e2e\recent.spec.ts:59:5 › F-059 a food saved before opens for correction in Save a food
+
+    TimeoutError: locator.click: Timeout 3000ms exceeded.
+      - waiting for getByRole('dialog', { name: 'Save a food' }).getByRole('button', { name: /^Plain Greek yogurt/ })
+
+  7) [phone] › e2e\recent.spec.ts:52:5 › F-059 a recent food opens its amount in Add ingredient
+
+    TimeoutError: locator.click: Timeout 3000ms exceeded.
+      - waiting for getByRole('dialog', { name: 'Add ingredient' }).getByRole('button', { name: /^Butter/ })
+
+  7 failed
+    [phone] › e2e\recent.spec.ts:23:7 › F-059 Add ingredient offers the foods logged last before anything is typed at 390 px
+    [phone] › e2e\recent.spec.ts:40:7 › F-059 Save a food shows the foods saved last before anything is typed at 390 px
+    [phone] › e2e\recent.spec.ts:23:7 › F-059 Add ingredient offers the foods logged last before anything is typed at 1440 px
+    [phone] › e2e\recent.spec.ts:40:7 › F-059 Save a food shows the foods saved last before anything is typed at 1440 px
+    [phone] › e2e\recent.spec.ts:52:5 › F-059 a recent food opens its amount in Add ingredient
+    [phone] › e2e\recent.spec.ts:59:5 › F-059 a food saved before opens for correction in Save a food
+    [phone] › e2e\recent.spec.ts:65:5 › F-059 the recent foods give way to a search and come back after it
+  2 passed (21.6s)
