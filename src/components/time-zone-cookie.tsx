@@ -44,10 +44,15 @@ export function TimeZoneCookie() {
   useEffect(() => {
     const day = todayDate();
     function check() {
-      if (document.visibilityState === "visible" && todayDate() !== day) location.reload();
+      // Offline a reload loses the screen. Nothing can be saved under the old day until "online" anyway.
+      if (document.visibilityState === "visible" && navigator.onLine && todayDate() !== day) location.reload();
     }
     document.addEventListener("visibilitychange", check);
-    return () => document.removeEventListener("visibilitychange", check);
+    window.addEventListener("online", check);
+    return () => {
+      document.removeEventListener("visibilitychange", check);
+      window.removeEventListener("online", check);
+    };
   }, []);
 
   return null;
