@@ -220,7 +220,82 @@ test("F-036 a day that has not happened is refused beside the field", async ({ p
   await expectRefused(sheet, "Day", "Pick a day up to today", "a day in the future");
 });
 
-test("F-036 what the estimator answers stays beside the description", async ({ page }) => {
+test("F-237 a refused day stays in the field with its message until a day that is fine is chosen", async ({ page }) => {
+  const sheet = await reach(page, OVERLAYS.entrydrawer);
+  const day = sheet.getByLabel("Day");
+  const stored = await day.inputValue();
+  const expectFine = async (when: string) => {
+    await expect.soft(sheet.getByRole("alert"), when).toHaveCount(0, { timeout: 1000 });
+    await expect.soft(day, when).not.toHaveAttribute("aria-invalid", "true", { timeout: 1000 });
+  };
+
+  for (const [fine, when] of [[stored, "the stored day"], ["2025-03-04", "an earlier day"]]) {
+    await day.fill("2030-01-01");
+    await expectRefused(sheet, "Day", "Pick a day up to today", `before ${when}`);
+    await expect.soft(day, `before ${when}`).toHaveValue("2030-01-01", { timeout: 1000 });
+    await day.blur();
+    await expect.soft(day, `left, before ${when}`).toHaveValue("2030-01-01", { timeout: 1000 });
+    await expectRefused(sheet, "Day", "Pick a day up to today", `left, before ${when}`);
+    await shot(page, "day-refused", day);
+    await day.fill(fine);
+    await expectFine(when);
+    // The move itself never reaches the server here, so the entry keeps its day.
+    await expect.soft(day, when).toHaveValue(stored, { timeout: 5000 });
+  }
+  await shot(page, "day-fine", day);
+
+  await day.fill("2030-01-01");
+  await page.keyboard.press("Escape");
+  await expect(sheet).toHaveCount(0);
+  // The sheet slides out before it can open again.
+  await page.waitForTimeout(700);
+  for (const target of OVERLAYS.entrydrawer.press) await target(page).click();
+  await expect.soft(day, "opened again").toHaveValue(stored);
+  await expectFine("opened again");
+});
+
+test.describe("with a keyboard", () => {
+  // A phone opens a picker; only a desktop lets the month, the day and the year be typed.
+  test.use({ isMobile: false, hasTouch: false });
+
+  test("F-237 a refused day can be repaired by typing another year", async ({ page }) => {
+    // Whether the year comes first or last depends on the computer.
+    await page.setContent('<input type="date" value="2020-05-05">');
+    await page.locator("input").focus();
+    await page.keyboard.press("ArrowUp");
+    const yearFirst = (await page.locator("input").inputValue()).startsWith("2021");
+
+    const sheet = await reach(page, OVERLAYS.entrydrawer);
+    const day = sheet.getByLabel("Day");
+    const stored = await day.inputValue();
+    const typeYear = async (year: string) => {
+      await day.focus();
+      // Not day.press, which would go back to the first part each time.
+      for (let part = 0; part < (yearFirst ? 0 : 2); part++) await page.keyboard.press("ArrowRight");
+      await page.keyboard.type(year, { delay: 60 });
+    };
+
+    await typeYear("2030");
+    await expect.soft(day, "a year to come").toHaveValue(stored.replace(/^\d+/, "2030"), { timeout: 1000 });
+    await expectRefused(sheet, "Day", "Pick a day up to today", "a year to come");
+
+    await day.blur();
+    await typeYear("20");
+    await expect.soft(sheet.getByRole("alert"), "half a year").toHaveCount(0, { timeout: 1000 });
+    await day.blur();
+    await expect.soft(day, "left half typed").toHaveValue(stored, { timeout: 1000 });
+
+    const moved = page.waitForRequest((request) => /"date":"2025-/.test(request.postData() ?? ""), { timeout: 5000 });
+    moved.catch(() => {});
+    await typeYear("2025");
+    expect.soft(await moved.then((r) => r.postData(), () => null), "the move that was asked for").toContain(
+      stored.replace(/^\d+/, "2025"),
+    );
+    await expect.soft(sheet.getByRole("alert"), "a year that is fine").toHaveCount(0, { timeout: 1000 });
+  });
+});
+
+test("F-036 what the estimator answers stays beside the description",async ({ page }) => {
   const sheet = await reach(page, { ...OVERLAYS.addsheet, press: [...OVERLAYS.addsheet.press, inSheet("Describe")] });
   const answer = async (json: object) => {
     await page.route("**/api/estimate", (route) => route.fulfill({ json }));

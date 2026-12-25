@@ -1,0 +1,34 @@
+F-237 red proof, 2026-12-25, run on the app code of 37c4f9a with the final tests. The output is shortened.
+
+> node scripts/fix/shots.mjs F-237 before field-errors -g F-237
+
+  ok  [setup] sign in and set targets (1.4s)
+  x   F-237 a refused day stays in the field with its message until a day that is fine is chosen (11.1s)
+  x   with a keyboard > F-237 a refused day can be repaired by typing another year (11.6s)
+
+  1) a refused day stays in the field
+
+    Error: before the stored day
+    expect(locator).toHaveValue(expected) failed
+    Expected: "2030-01-01"
+    Received: "2026-12-22"
+
+    Error: the stored day
+    expect(locator).toHaveCount(expected) failed
+    Locator:  getByRole('dialog').filter({ has: getByLabel('Day') }).getByRole('alert')
+    Expected: 0
+    Received: 1
+
+  2) typing another year: each digit was undone by the stored day, so 2030 and 2025 were never reached
+
+    Error: a year to come
+    expect(locator).toHaveValue(expected) failed
+    Expected: "2030-12-22"
+    Received: "2026-12-22"
+
+    Error: expect(received).toContain(expected)
+    Received has value: null
+    > the move that was asked for
+
+  2 failed
+  1 passed (34.6s)
