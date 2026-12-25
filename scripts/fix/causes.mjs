@@ -139,6 +139,7 @@ export const CAUSES = [
   { id: "F-078", phase: "D", title: "The entry drawer's Delete runs off screen at 200% text", fail: { "A11Y-06": "entrydrawer" } },
   { id: "F-228", phase: "D", source: "run F-044", sev: "S2", title: "At 200% text, the meal names in the entry drawer run out of their buttons", rules: "A11Y-06", screens: "entrydrawer" },
   { id: "F-230", phase: "D", source: "run F-171", sev: "S3", title: "A food read from a label whose serving name is over 40 characters can be saved but never logged, because the log refuses its unit", rules: "FRM-05", screens: "addsheet" },
+  { id: "F-231", phase: "D", source: "run F-172", sev: "S3", title: "When a workout cannot load the earlier sessions, it says nothing: every lift looks new, without last time's numbers, and a record is not announced", rules: "INT-05", screens: "workout" },
   { id: "F-229", phase: "D", source: "run F-046", sev: "S2", title: "Screen readers hear only the date of a day on the month page, because the calendar's own label replaces the one with the ring values", rules: "CHT-07", screens: "logmonth" },
   { id: "F-079", phase: "D", title: "Info popovers are wider than the phone at 200% text", fail: { "A11Y-06": "goalshint" } },
   { id: "F-080", phase: "D", title: "Workout and lift titles are cut off at 200% text with no way to read them", fail: { "A11Y-06": "exercise", "TYP-10": "*" } },
