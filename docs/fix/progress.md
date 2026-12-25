@@ -1906,6 +1906,18 @@ Protection of main (2026-12-22): Kristian confirmed that GitHub requires a pull 
   - Not covered: a failed set that is changed and sent again while another is on its way, a unit switched with several drafts, leaving the workout while sets are being sent, two tabs, a real phone, a screen reader and Safari. Finish session still drops failed sets too (question 19).
   - Browser suite green in its two parts (673 and 136, sign-in counted in both), run on this fix; they took 6.6 and 6.3 minutes. `measure --save` changed nothing: 0 lower and 0 new. `npm test` 265 pass, type check and `check:ui` clean, lint 0 errors and 27 warnings, coverage and guard pass.
 
+- CI, read on 2026-12-25: 22c1694 (F-252) is fully green, `ci` included.
+
+- F-253, the phone's Back in Describe, R2 of critic round C-3 (2026-12-25): on every step after the first one in the three food sheets, Back now goes to the search, as the arrow in the sheet does (test 718b340, fix 0538853).
+  - `Drawer` takes a new prop, `onStepBack`. While it is set, `useSheetBack` keeps a second history entry on top of the sheet's own, so Back takes the step first and the sheet next. `src/lib/sheet-back.ts` now also removes both entries when a sheet is closed from a step.
+  - This covers Scan and the amount of a food too. Back on those closed the whole sheet before; now it goes to the search. Escape and a press outside work as before.
+  - Describe keeps what was typed, as with its arrow. A label that was read is now kept after Back as well, with its corrections, and comes back when Label is pressed. The arrow still drops it, so there is a way to start a new label.
+  - Red proof in `docs/fix/red/F-253.txt`: five of the seven tests failed; the other two guard that closing or the arrow leaves no extra history entry. `measure` does not count RES-04, so "5 → 0" is the number of tests that failed.
+  - Pictures in `docs/fix/shots/F-253/`; one before and three after the fix were looked at.
+  - For a critic: nothing on the search says that Describe or Label still holds something, and closing the sheet drops both (F-254). A label still being read when Back is pressed goes on being read, and a message that a label could not be read is still there when Label is opened again. Reloading the page on a step may leave two extra history entries, so the first presses of Back seem to do nothing; an open sheet already left one before. These were read in the code, not tried. Back in Create an exercise still closes its sheet.
+  - Not covered: Back on Scan and on the amount of a food, a label reached from a scanned barcode, Back while a label is read or saved, a real phone and its Back gesture, a screen reader and Safari.
+  - Browser suite green in its two parts (680 and 136, sign-in counted in both), run on this fix; they took 6.9 and 6.2 minutes. `measure --save` changed nothing: 0 lower and 0 new. `npm test` 265 pass, type check and `check:ui` clean, lint 0 errors and 27 warnings, coverage and guard pass.
+
 ## Gate lines
 
 GATE 0: AWAITING KRISTIAN 2026-12-22 Not every suite is green: four browser tests fail on two real app faults (question 5), and on GitHub a fifth failed by 0.1 ms (question 7). Everything else passed: coverage 825/825 mapped; baseline committed and matched on this PC and on GitHub; both scratch commits refused and reverted (docs/fix/red/gate0-guard.txt); guard, unit tests, lint, types and check:ui green on this PC and in CI run 51154902763 on 393cf8d. Kristian must confirm: (1) the backlog grouping, question 3; (2) how the four known failures count, question 5; (3) how to treat the frame-time test, question 7; (4) in GitHub settings, that main requires a pull request and blocks force pushes and deletion, leaving `ci` not required until it is green.
@@ -1944,8 +1956,8 @@ Run `node scripts/fix/coverage.mjs`. Stage the files, then run `node scripts/fix
 Gates 0, L, A and B have passed. Phase C is next. What Kristian decided for Gate A is in question 13, and the terms for Gate C are in question 16.
 
 1. **First, check CI on the newest pushed commit; steps below.** If a test is red there, repair that before any new row (section 8 of the plan).
-   - Read the docs commit after 479323b (F-252); it had not been pushed when this was written.
-   - 40d8071 (critic round 3), b2400af (F-250), 7c7a5a3 (F-249), 3c95cb6 (F-248), 2d24ece (F-247), 9ce6128 (F-246), fb160d7 (F-245), 6078060 (F-244), 13f4dad (F-251), c461fe1 (F-243), 2655391 (F-242), afb6db5 (critic round 2) and 76c76b5 (F-239) are fully green, `ci` included, and so are 37c4f9a, 34de788, 872b2bc and a351cb7 before them. Older ones that were red: 07a324a (F-041) and 1dce9e2 (F-042) are red on tests at 200% text that F-227 has repaired since. 734c497 and fab6440 are red only because the browser job ran into its 30 minutes; 5f137a6 split it into three jobs, about 12 minutes each. If one part comes near 30 minutes, add a part; do not raise the limit. 66d3af2 and e033e15 are red only because the database could not start there; see the run log. The next free row id is F-258.
+   - Read the docs commit after the F-253 fix; it had not been pushed when this was written.
+   - 22c1694 (F-252), 40d8071 (critic round 3), b2400af (F-250), 7c7a5a3 (F-249), 3c95cb6 (F-248), 2d24ece (F-247), 9ce6128 (F-246), fb160d7 (F-245), 6078060 (F-244), 13f4dad (F-251), c461fe1 (F-243), 2655391 (F-242), afb6db5 (critic round 2) and 76c76b5 (F-239) are fully green, `ci` included, and so are 37c4f9a, 34de788, 872b2bc and a351cb7 before them. Older ones that were red: 07a324a (F-041) and 1dce9e2 (F-042) are red on tests at 200% text that F-227 has repaired since. 734c497 and fab6440 are red only because the browser job ran into its 30 minutes; 5f137a6 split it into three jobs, about 12 minutes each. If one part comes near 30 minutes, add a part; do not raise the limit. 66d3af2 and e033e15 are red only because the database could not start there; see the run log. The next free row id is F-258.
 2. **Then phase C, one row per run, in the order of `backlog.md`** (section 7 of the plan).
    - The first 21 rows, F-033 to F-049, F-171, F-172, F-198 and F-227, are all `fixed`. Critic round 1 added F-232 to F-239, the run for F-234 added F-240, and the run for F-237 added F-241.
    - Done: critic round 1, in `docs/fix/critic/C-1.md`.
@@ -1975,8 +1987,8 @@ Gates 0, L, A and B have passed. Phase C is next. What Kristian decided for Gate
    - Done: critic round 3, in `docs/fix/critic/C-3.md`. It found six problems, R1 to R6, and all have a row.
    - **Start here: the grader for round 3, R1 to R6, one per run in this order.** Section C of the report has the proof, section F what to do and what to watch. When a row gets its tests, fill in its `test` column in `backlog.md` by hand.
      1. Done: R1, a set lost on a slow connection (F-252). Read its entry in the run log before changing `src/lib/set-draft.ts`. Always give `shots.mjs` `-g F-NNN`, or it saves the pictures of every test it runs.
-     2. **Next: R2, the phone's Back in Describe (F-253).** `Drawer` in `src/components/ui/drawer.tsx` calls `useSheetBack` only when the sheet is `dismissible`, and on Describe it is not, so Back leaves Food and drops what was typed. Back should go to the step before, as the arrow in the sheet does; Describe then keeps its text, because it stays mounted. The label step does not stay mounted, so look at what Back should do there. `dismissible` is also used in `food-shelf.tsx` and `ingredient-sheet.tsx`. Test at 390 and 1440 px: type a description and calories, go Back, and expect to be on Food still, with the text there when Describe is opened again. A press outside and Escape must still do nothing on that step.
-     3. R3, what was typed in a sheet that closes by accident (F-254).
+     2. Done: R2, the phone's Back in Describe (F-253). A `Drawer` that shows a step after its first one gets `onStepBack`; Back then goes a step back instead of closing it.
+     3. **Next: R3, what was typed in a sheet that closes by accident (F-254).** Read sections C and F of `C-3.md`. My foods, a food's calories changed: gone without a word after a press outside, after Escape and after Back, at 390 and 1440 px (`src/components/edit-food-sheet.tsx`); Describe is lost when the app reloads on a new day (F-243). `useKeptEdits` (`src/lib/kept-edits.ts`) is the way for a form with a Save button. The food's sheet is built again at each opening, so its message would come when the same food is opened again. Its Cancel is a press outside, so decide how somebody drops the edits on purpose, and read R6 (F-257) for that. A photo in Describe is too large to keep. Look also at Create an exercise in the exercise picker: Back closes the whole sheet there, and `onStepBack` would keep it open.
      4. R4, the second press behind a sheet that has just closed (F-255).
      5. R5, a set without load or reps (F-256).
      6. R6, no way to discard edits that came back (F-257).
@@ -2072,10 +2084,10 @@ Only `measure --save` writes `docs/fix/baseline.json`; never edit it by hand. Te
 
 ```
 Phase: C (gates 0, L, A and B passed)
-Rows: 110 fixed / 0 red / 146 open / 1 wontfix (of 257), grouping approved and frozen; five phase C rows are open
-This run: F-252 fixed, a set lost on a slow connection (5 failing tests → 0)
+Rows: 111 fixed / 0 red / 145 open / 1 wontfix (of 257), grouping approved and frozen; four phase C rows are open
+This run: F-253 fixed, the phone's Back in Describe (5 failing tests → 0)
 Baseline: 0 lower and 0 new; no count went up
-CI: green on 40d8071 (critic round 3) and b2400af (F-250)
-Next: read CI on this run's last commit, then F-253, the phone's Back in Describe
+CI: green on 22c1694 (F-252)
+Next: read CI on this run's last commit, then F-254, what was typed in a sheet that closes by accident
 Blocked: none (question 19 is not blocking)
 ```
