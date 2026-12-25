@@ -605,6 +605,124 @@ test("F-048 the Appearance menu stays as wide as its row on a phone", async ({ p
   expect.soft(menu.right, "right side").toBeCloseTo(row.right, 0);
 });
 
+const PICKERS = ["addsheet", "foodsave", "addingredient", "exercisepicker"] as const;
+type Picker = (typeof PICKERS)[number];
+
+async function openPicker(page: Page, name: Picker, width: number, height = 900) {
+  const { on, press, area } = OVERLAYS[name];
+  await openScreen(page, on as keyof typeof SCREENS, width);
+  await page.setViewportSize({ width, height });
+  for (const target of press) await target(page).click();
+  const sheet = area(page);
+  await sheet.waitFor();
+  // The search takes the focus a moment after the sheet has grown to its size.
+  await page.waitForTimeout(700);
+  return sheet;
+}
+
+/** A message such as "No match" has 40 px of its own above and below, and the sheet ends 16 px after it. */
+const ROOM_AT_END = 60;
+
+/** Px between the last text or control in the sheet and its bottom edge. */
+const emptyUnder = (sheet: Locator) =>
+  sheet.evaluate((el) => {
+    const bottoms = [...el.querySelectorAll("*")].flatMap((node) => {
+      const says = [...node.childNodes].some((child) => child.nodeType === Node.TEXT_NODE && child.textContent!.trim());
+      const box = node.getBoundingClientRect();
+      return (says || node.matches("button, input")) && box.height > 1 ? [box.bottom] : [];
+    });
+    return el.getBoundingClientRect().bottom - Math.max(...bottoms);
+  });
+
+const searchIn = (sheet: Locator) => sheet.getByPlaceholder(/^Search (for a food|exercises)$/);
+
+for (const name of PICKERS) {
+  for (const width of [1440, 1024, 768]) {
+    test(`F-049 ${name} is as tall as what is in it at ${width} px`, async ({ page }) => {
+      const sheet = await openPicker(page, name, width);
+      await shot(page, `${name}-${width}`);
+      expect.soft(await emptyUnder(sheet), "on opening: px empty at the end").toBeLessThanOrEqual(ROOM_AT_END);
+      const { top } = await boxOf(sheet);
+
+      for (const query of ["bench", "zzzz"]) {
+        await searchIn(sheet).fill(query);
+        await page.waitForTimeout(300);
+        await shot(page, `${name}-${width}-${query}`);
+        const box = await boxOf(sheet);
+        expect.soft(await emptyUnder(sheet), `"${query}": px empty at the end`).toBeLessThanOrEqual(ROOM_AT_END);
+        expect.soft(box.top, `"${query}": the search stays where it was`).toBeCloseTo(top, 0);
+        expect.soft(box.bottom, `"${query}": inside the screen`).toBeLessThanOrEqual(900);
+      }
+    });
+  }
+
+  test(`F-049 ${name} ends with its last line at 1440 px and 200% text`, async ({ page }) => {
+    const sheet = await openPicker(page, name, 1440, 1600);
+    await page.evaluate(() => void (document.documentElement.style.fontSize = "200%"));
+    await page.waitForTimeout(600);
+    await shot(page, `${name}-1440-text200`);
+    expect.soft(await emptyUnder(sheet), "px empty at the end").toBeLessThanOrEqual(2 * ROOM_AT_END);
+    expect.soft((await boxOf(sheet)).bottom, "inside the screen").toBeLessThanOrEqual(1600);
+  });
+}
+
+test("F-049 a long list scrolls inside its dialog at 1440 px and the search stays in sight", async ({ page }) => {
+  const sheet = await openPicker(page, "exercisepicker", 1440);
+  await searchIn(sheet).fill("e");
+  await page.waitForTimeout(300);
+  const last = sheet.getByRole("listitem").last();
+  await last.scrollIntoViewIfNeeded();
+  await shot(page, "exercisepicker-long");
+  const [box, search, end] = [await boxOf(sheet), await boxOf(searchIn(sheet)), await boxOf(last)];
+  expect.soft(box.bottom - box.top, "height").toBeLessThanOrEqual(900 * 0.85 + 1);
+  expect.soft(box.bottom - box.top, "height").toBeGreaterThan(900 * 0.8);
+  expect.soft(search.top, "the search is in the dialog").toBeGreaterThan(box.top);
+  expect.soft(end.bottom, "the last exercise can be reached").toBeLessThanOrEqual(box.bottom + 1);
+});
+
+test("F-049 the form for a new exercise is as tall as its fields at 1440 px", async ({ page }) => {
+  const sheet = await openPicker(page, "exercisepicker", 1440);
+  await sheet.getByRole("button", { name: "Create an exercise" }).click();
+  await page.waitForTimeout(300);
+  await shot(page, "exercisepicker-create");
+  const equipment = await boxOf(sheet.getByRole("combobox").last());
+  const create = await boxOf(sheet.getByRole("button", { name: "Create and add" }));
+  expect.soft(create.top - equipment.bottom, "px between the last field and the button").toBeLessThanOrEqual(48);
+  expect.soft(await emptyUnder(sheet), "px empty at the end").toBeLessThanOrEqual(48);
+});
+
+test("F-049 a click beside or under a dialog closes it at 1440 px", async ({ page }) => {
+  for (const place of ["beside", "under"]) {
+    const sheet = await openPicker(page, "foodsave", 1440);
+    const box = await boxOf(sheet);
+    const [x, y] = place === "beside" ? [box.right + 40, box.top + 40] : [720, (box.bottom + 900) / 2];
+    await page.mouse.click(x, y);
+    await expect(sheet, place).toBeHidden();
+  }
+});
+
+test("F-049 a dialog fades out as it closes at 1440 px", async ({ page }) => {
+  await openPicker(page, "foodsave", 1440);
+  await page.evaluate(() => {
+    document.addEventListener("animationend", (event) => {
+      const target = event.target as HTMLElement;
+      if (target.matches("[data-slot=drawer-content][data-state=closed]")) document.body.dataset.faded = "yes";
+    });
+  });
+  await page.keyboard.press("Escape");
+  await expect(page.locator("body")).toHaveAttribute("data-faded", "yes");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+});
+
+test("F-049 the sheets keep their height on a phone", async ({ page }) => {
+  for (const name of PICKERS) {
+    const sheet = await openPicker(page, name, 390, 844);
+    await shot(page, `${name}-390`);
+    const box = await boxOf(sheet);
+    expect.soft(box.bottom - box.top, `${name}: height`).toBeCloseTo(844, 0);
+  }
+});
+
 test.describe("loading screens", () => {
   // Without scripts the page stays on the loading screen the server sends first.
   test.use({ javaScriptEnabled: false });
