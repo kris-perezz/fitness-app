@@ -1593,6 +1593,18 @@ Protection of main (2026-12-22): Kristian confirmed that GitHub requires a pull 
   - Not covered: loads long enough to wrap beside "Warm-up", themes other than the system's, a real phone on its side and Safari.
   - Browser suite green in its two parts (480 and 127, sign-in counted in both), run on this fix. `measure` gave "baseline: ok, 0 lower". `npm test` 256 pass, type check and `check:ui` clean, lint 0 errors and 27 warnings, coverage and guard pass.
 
+- CI, read on 2026-12-24: on bf72f40 (F-047) `checks`, `measure` and the three browser parts are green, the browser parts in 12 to 13 minutes. The closing `ci` job was still queued.
+
+- F-049, picker dialogs half empty on desktop (2026-12-24): from 768 px up the add sheet, Save a food, Add ingredient and the exercise picker are as tall as what is in them (test ee22fc6, fix 5d4bcf3). On opening, 461 px were empty under the text in Save a food and Add ingredient; now it is 57 px, which is the message's own 40 px of room and the edge of the sheet. The room between the last field and the button of a new exercise went from 359 px to at most 48.
+  - The change is in `src/components/ui/drawer.tsx`, for every sheet with snap points. `short-sheet` measures a box of a given height, which a dialog as tall as its content is not, so an invisible box around it (`ModalRoom`) gives the 85% of the screen that the dialog may take.
+  - These dialogs hang from the place where their top edge was before, so the search field stays put while results change. The other dialogs still stand in the middle.
+  - Red proof in `docs/fix/red/F-049.txt`: 15 of the 21 tests failed on the old code. The other six are guards: a long list scrolls inside, a click beside or under closes, the dialog still fades out, the phone sheets keep their height, and two at 200% text.
+  - The limit for empty room in the tests was 48 px at first and became 60 before the test commit, because 48 left out the room a message has around itself. The red proof was taken again with the final tests.
+  - `measure` does not count VIS-04, so "4 → 0" rests on the tests and the pictures in `docs/fix/shots/F-049/`; seven after the fix were looked at.
+  - For a critic: a dialog now changes its height with every letter typed and at every step, so its lower edge jumps. A click where the dialog was a moment ago closes it.
+  - Not covered: the steps Scan, Label, Describe and the amount on wide screens, except by the older tests that open them; results from Health Canada and Open Food Facts, themes other than the system's, and Safari.
+  - Browser suite green in its two parts (501 and 127, sign-in counted in both), run on this fix. `measure` gave "baseline: ok, 0 lower". `npm test` 256 pass, type check and `check:ui` clean, lint 0 errors, coverage and guard pass.
+
 ## Gate lines
 
 GATE 0: AWAITING KRISTIAN 2026-12-22 Not every suite is green: four browser tests fail on two real app faults (question 5), and on GitHub a fifth failed by 0.1 ms (question 7). Everything else passed: coverage 825/825 mapped; baseline committed and matched on this PC and on GitHub; both scratch commits refused and reverted (docs/fix/red/gate0-guard.txt); guard, unit tests, lint, types and check:ui green on this PC and in CI run 51154902763 on 393cf8d. Kristian must confirm: (1) the backlog grouping, question 3; (2) how the four known failures count, question 5; (3) how to treat the frame-time test, question 7; (4) in GitHub settings, that main requires a pull request and blocks force pushes and deletion, leaving `ci` not required until it is green.
@@ -1631,15 +1643,16 @@ Run `node scripts/fix/coverage.mjs`. Stage the files, then run `node scripts/fix
 Gates 0, L, A and B have passed. Phase C is next. What Kristian decided for Gate A is in question 13, and the terms for Gate C are in question 16.
 
 1. **First, check CI on the newest pushed commit; steps below.** If a test is red there, repair that before any new row (section 8 of the plan).
-   - The last fully green commit is b00e6bd. Older ones that were red: 07a324a (F-041) and 1dce9e2 (F-042) are red on tests at 200% text that F-227 has repaired since. 734c497 and fab6440 are red only because the browser job ran into its 30 minutes; 5f137a6 split it into three jobs, about 12 minutes each. Still to be read: the commits after b00e6bd (F-047). If one part comes near 30 minutes, add a part; do not raise the limit. 66d3af2 and e033e15 are red only because the database could not start there; see the run log. The next free row id is F-232.
+   - On bf72f40 every job is green (F-047); only the closing `ci` job was still waiting to start when it was read. Older ones that were red: 07a324a (F-041) and 1dce9e2 (F-042) are red on tests at 200% text that F-227 has repaired since. 734c497 and fab6440 are red only because the browser job ran into its 30 minutes; 5f137a6 split it into three jobs, about 12 minutes each. Still to be read: the commits after bf72f40 (F-049). If one part comes near 30 minutes, add a part; do not raise the limit. 66d3af2 and e033e15 are red only because the database could not start there; see the run log. The next free row id is F-232.
 2. **Then phase C, one row per run, in the order of `backlog.md`** (section 7 of the plan).
-   - The 21 rows: F-033 to F-049, F-171, F-172, F-198 and F-227. All are done but F-049, which is open and has no test yet.
-   - **Start here: F-049, picker dialogs keep full height on desktop and stay partly empty (VIS-04, S3).** It is the last row of phase C before its critic rounds. The four are the add sheet, Save a food on My foods, Add ingredient, and the exercise picker.
-     - The cause, by reading: from 768 px up `DrawerContent` in `src/components/ui/drawer.tsx` gives every `snapped` sheet `h-[85dvh]`, whatever is in it. At 1440 px the review found 67% of the box empty in Save a food and Add ingredient, 22% in the exercise picker and 17% in the add sheet.
-     - Taking the height off is probably not enough: `SnappedBody` there is a size container (`[container:sheet/size]`), which gets no height from its content, and `short-sheet` in `src/app/globals.css` reads that container. The `SHEET_PANE` lists inside (`src/lib/ui.ts`) use `flex-1` to fill it. Nothing was tried yet.
-     - Watch for: a dialog centred on the screen moves its search field when its height changes while typing, so a fixed top or a minimum height may be needed. Long lists still have to scroll inside, and the phone sheet must not change.
-     - Put the tests in `e2e/desktop.spec.ts`; `OVERLAYS` from `scripts/fix/measure/overlays.mjs` opens the sheets. Look at 1440, 1024 and 768 px, before and after typing a search, and at 200% text. `sheets.spec.ts`, `large-text.spec.ts` and `focus.spec.ts` guard these sheets.
-     - Look up what the rule asks for in `docs/strict-review/` first, without copying its text into committed files.
+   - The 21 rows: F-033 to F-049, F-171, F-172, F-198 and F-227. All are `fixed`.
+   - **Start here: critic round 1 of phase C** (section 6 of the plan). That run judges and fixes nothing; the run after it is the grader.
+     - Write `docs/fix/critic/C-1.md` with the same sections as `docs/fix/critic/B-1.md`: are the red proofs real, was a test weakened, do the pictures match and are the fixes in the shared place, and the missed problems with proof. Number those N1, N2 and so on.
+     - Phase C is everything after 7406105. `git diff 7406105..HEAD -- src e2e scripts` shows all of it.
+     - Red proofs: run at least five again. Commit first, put old code back with `git restore --source=7406105 -- src`, run today's tests of those rows, and undo it with `git restore -- src`. Runs may not use `git apply` or `git stash`.
+     - Find at least five missed problems with proof, or say there are none, which ends the rounds. Measure with a throwaway browser test that is not committed.
+     - Places to look first, from the run log: the entries of phase C marked "For a critic" and "Not covered". For F-049 those are the closing of a snapped dialog, dialogs between 768 and 1024 px wide on a low screen, and the difference in place between the picker dialogs (they hang from the top) and the other dialogs (in the middle).
+     - The grader then gives each accepted problem a row: add it to `scripts/fix/causes.mjs` with the source `critic C-1`, phase C, and run `node scripts/fix/backlog.mjs`. One cause per run, test first.
    - For reference, how the desktop screens of F-046 are built and tested:
      - For a screen with two columns, add it to `SPLITS` in `e2e/desktop.spec.ts`, with the blocks of the left and the right column in reading order. That gives it the tests at 1440, 1024, 768 and 390 px. Its loading screen goes in the list at the end of that file, or gets a test of its own as log has when the narrow column is on the left.
      - In the screen, use `PAGE_SPLIT_STACKED` and wrap a column of several cards in `COLUMN`, as `src/components/trends-screen.tsx` does. Add `NARROW_FIRST` when the short block comes first in the page, as `src/components/log-screen.tsx` does. An empty state needs `lg:col-span-2`. The tests expect a `header` 8 px above the cards.
@@ -1731,10 +1744,10 @@ Only `measure --save` writes `docs/fix/baseline.json`; never edit it by hand. Te
 
 ```
 Phase: C (gates 0, L, A and B passed)
-Rows: 88 fixed / 0 red / 142 open / 1 wontfix (of 231), grouping approved and frozen
-This run: F-047 fixed (load, reps and RIR of a set stand together on wide screens)
+Rows: 89 fixed / 0 red / 141 open / 1 wontfix (of 231), grouping approved and frozen
+This run: F-049 fixed (picker dialogs on wide screens are as tall as what is in them)
 Baseline: unchanged; no count went up
-CI: fully green on b00e6bd; not run yet on this run's commits
-Next: read CI on the newest pushed commit, then F-049 (picker dialogs half empty on desktop)
+CI: every job green on bf72f40; not run yet on this run's commits
+Next: read CI on the newest pushed commit, then critic round 1 of phase C
 Blocked: none (question 17 is open and does not block)
 ```
