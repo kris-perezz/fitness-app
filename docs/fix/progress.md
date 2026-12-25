@@ -1,6 +1,6 @@
 # Fix progress
 
-Phase: C (offline, form validation, tap targets, desktop layout). Phases 0, L, A and B are done.
+Phase: D (everything else). Phases 0, L, A, B and C are done.
 
 ## Phase 0 list, in order
 
@@ -97,6 +97,19 @@ Phase: C (offline, form validation, tap targets, desktop layout). Phases 0, L, A
    - **Answered by Kristian, 2026-12-24:** "Ill handcheck the gates changes and improvements when theyre all done" and "Please get it to keep working and doing the run thing until all gates and list items are done". So Gate C does not wait for Kristian. The runner notes name C as approved for this reason.
    - The approval has a condition: write PASS for Gate C only when its rows are `fixed`, the critic rounds are done and every automated check passes. Say in the gate line that the phone checklist has not been done yet, and write that checklist here as a list for Kristian to go through at the end.
    - It covers no other choice. A new colour or size, a looser test, a `wontfix`, a database change or a licence is still for Kristian: write it here as a question, leave that row `open` and go on with the next row. Gate D cannot pass while such a row is open.
+   - Phone checklist for Kristian, to go through at the end. Nobody has done it yet. Write down the date and the phone. The preview uses the real database, so what is saved there is real.
+     1. Every tab, in Chrome and in the installed app: it loads, and the bottom bar never covers the field you type in.
+     2. The keyboard never hides the active field. In a sheet, turn the phone with the keyboard up: what was typed is still there (F-221).
+     3. Train, Past day, phone on its side: "Which day?" can be used and closed.
+     4. A recipe: type an ingredient's amount and press Enter. The keyboard stays up (F-215).
+     5. A sheet with the keyboard up: type a wrong amount. The message is in sight (F-036).
+     6. Airplane mode during a workout: the app says so, and nothing typed is lost.
+     7. Open the installed app in airplane mode, turn the connection back on and press Try again: the page loads (F-034).
+     8. Type half a set and lock and unlock the phone. Then let the phone close the app in the background and open it again. The set is still there both times (F-035).
+     9. Describe: take a photo with the camera, type nothing, close the sheet and open Describe again. The photo is still there (F-264).
+     10. Text size of the phone at 200%: nothing overlaps on Workout, Train, the month calendar or a recipe. A recipe's buttons are known to run off the screen until phase D (F-265).
+     11. TalkBack or VoiceOver: log a food, a set and a weigh-in by ear. Every button says what it does, and weigh-in rows read the weight.
+     12. In the gym, with one hand: log 3 sets with the thumb. Every button is hit at the first try, and the screen stays on.
 
 17. (Not blocking) Should a half-typed set survive a sign-out that fails? Today it is deleted as soon as Sign out is pressed, before the server answers. A test from F-035 asks for exactly that, so that the next person on the phone never finds it, and changing the test needs your approval. The cost is that a sign-out without a connection loses the set.
    - Suggestion: leave it as it is. Deleting the account does wait for the answer since F-172.
@@ -2053,6 +2066,19 @@ Protection of main (2026-12-22): Kristian confirmed that GitHub requires a pull 
 
 - CI, read on 2026-12-25: 86e8041 (F-261) is fully green, `ci` included. On 60a4761 (F-262) `checks`, `measure` and parts 2 and 3 of the browser suite are green; part 1 was still running at the last look.
 
+- F-264, a photo without words, S6 of critic round C-4 (2026-12-25): a photo added in Describe is now still there when the sheet is opened again, with or without words (test c818dde, fix 88947d8).
+  - The photo stays in memory only (`keepPhoto` and `keptPhoto` in `src/lib/kept.ts`), because it is too large for the browser's storage. `forgetKept` and `forgetAllKept` drop it, so saving, Discard and signing out do too.
+  - After the page was loaded again the photo is gone, and the notice says "The photo you added was not kept.", also without words. It stays until Discard, or until another photo is added.
+  - Discard now takes away a photo that was added since the words came back, which F-263 had left open. A photo that is still being read when Discard, Remove or Close is pressed no longer turns up afterwards.
+  - Red proof in `docs/fix/red/F-264.txt`: six of the seven tests failed; the one about signing out is a guard. `measure` does not count RES-04, so "6 → 0" is the number of tests that failed.
+  - One test was corrected before it was committed: it closed Describe with Escape, which by design does not close it. It uses the phone's Back now, and the red proof was taken again after that.
+  - Pictures in `docs/fix/shots/F-264/`; one before and all three after the fix were looked at. `photo-gone.png` has no picture before, because the old code failed the test ahead of it.
+  - For a critic, read in the code and not tried: a photo still being read when the sheet closes is lost without a word. With two tabs, a draft written in one can come back in the other beside a photo of that other tab. The message that a file could not be opened stays after Discard. An open tab holds the photo in memory until it is saved, discarded or loaded again.
+  - Not covered: the photo's memory itself after signing out (the test sees only that Describe is empty), a large photo from a real camera, 200% text, the other themes, a real phone, a screen reader and Safari.
+  - Browser suite green in its two parts (766 and 143, sign-in counted in both), run on this fix; they took 7.4 and 7.1 minutes. `measure --save` changed nothing: 0 lower and 0 new. `npm test` 267 pass, type check and `check:ui` clean, lint 0 errors and 27 warnings, coverage and guard pass.
+
+- CI, read on 2026-12-25: 60a4761 (F-262) is fully green, `ci` included. On 1b1f202 (F-263) `checks`, `measure` and parts 2 and 3 of the browser suite are green; part 1 was still running at the last look.
+
 ## Gate lines
 
 GATE 0: AWAITING KRISTIAN 2026-12-22 Not every suite is green: four browser tests fail on two real app faults (question 5), and on GitHub a fifth failed by 0.1 ms (question 7). Everything else passed: coverage 825/825 mapped; baseline committed and matched on this PC and on GitHub; both scratch commits refused and reverted (docs/fix/red/gate0-guard.txt); guard, unit tests, lint, types and check:ui green on this PC and in CI run 51154902763 on 393cf8d. Kristian must confirm: (1) the backlog grouping, question 3; (2) how the four known failures count, question 5; (3) how to treat the frame-time test, question 7; (4) in GitHub settings, that main requires a pull request and blocks force pushes and deletion, leaving `ci` not required until it is green.
@@ -2067,6 +2093,8 @@ GATE A: AWAITING KRISTIAN 2026-12-23 The cause of the FAIL above is repaired: ca
 GATE A: PASS 2026-12-23 Kristian wrote "Approve gate A" (question 13). The checks in the line above hold, and CI is fully green on b66e431 (checks, measure, test:e2e and ci). F-191 stays open on question 10 and does not hold up phase B.
 
 GATE B: PASS 2026-12-24 Of the 16 proven bugs, 15 are fixed (F-017 to F-024 and F-026 to F-032) with red proof in docs/fix/red (F-023's is in F-193.txt) and green tests; F-025 is closed as wontfix, not a fault of the app, by Kristian (question 14). The repros run as browser and unit tests on a local production build with test data, which Kristian accepted in place of the Vercel preview (question 15); the list for trying them there later is in that question, and nobody has gone through it yet. All four critic rounds are done and their findings are repaired (docs/fix/critic/B-1.md to B-4.md); no phase B row is open. Checked on a0ce2f7 on this PC: browser suite green (273 and 126 tests), 252 unit tests, types, lint, check:ui, coverage and guard pass, and no count is above the baseline. CI is fully green on 09bde75; it has not run on a0ce2f7 yet.
+
+GATE C: PASS 2026-12-25 Approved by Kristian in advance on the terms of question 16, and those are met: all 54 phase C rows are `fixed`, the four critic rounds are done and what they raised for this phase is repaired (docs/fix/critic/C-1.md to C-4.md; F-265 from round 4 is a phase D row), and every automated check passes. The checklist of plan section 10 has NOT been done on a real phone yet; it is written out for Kristian in question 16. Checked on 88947d8 on this PC: browser suite green (766 and 143 tests), 267 unit tests, types, lint, check:ui, coverage and guard pass, and no count is above the baseline. CI is fully green on 60a4761; it has not run on 88947d8 yet.
 
 ## Filling in the test column
 
@@ -2088,12 +2116,19 @@ Run `node scripts/fix/coverage.mjs`. Stage the files, then run `node scripts/fix
 
 ## Next
 
-Gates 0, L, A and B have passed. Phase C is next. What Kristian decided for Gate A is in question 13, and the terms for Gate C are in question 16.
+Gates 0, L, A, B and C have passed. Phase D is next. What Kristian decided for Gate A is in question 13. Kristian's phone checklist is in question 16 and is still to be done.
+
+**Start here, phase D:** one row per run, in the order of `backlog.md`, worst severity first (section 7 of the plan). There are 142 open rows. Check CI first (point 1).
+
+- First row: F-124, deleting a recipe on Recipes shows no progress and can be confirmed again while it runs (INT-03, INT-07). Steps: on `/recipes` open the delete confirmation of a recipe, hold back the request and press Delete twice. Expected: the button is off and says that it is deleting, one request is sent, and a failure is said. Read how the other confirmations do it before writing anything new, for instance Delete on a recipe's own page (`src/components/recipe-editor.tsx`), and `holdSaves` in `e2e/set-form.spec.ts` for holding back a request. Never delete a seeded recipe for real in the first part of the suite.
+- Then F-169, the licence of the repo. Only Kristian can choose it (question 4), so leave it `open` and go on with F-050.
+- F-265 is the row that critic round 4 of phase C left for this phase.
+- When a row gets its tests, fill in its `test` column in `backlog.md` by hand. Points 2 to 7 below hold the helpers and the habits of phase C, which still apply.
 
 1. **First, check CI on the newest pushed commit; steps below.** If a test is red there, repair that before any new row (section 8 of the plan).
-   - Read the docs commit of F-263, the first one pushed after 60a4761, and part 1 of the browser suite on 60a4761 (F-262), which was still running at the last look.
-   - 86e8041 (F-261), 369f39a (F-260), f0c19db (F-259), 104d4ea (critic round 4), c7d2d06 (F-257), b867df1 (F-258), 3f24026 (F-256), c044631 (F-255), 2857af9 (F-254), 07930b6 (F-253), 22c1694 (F-252), 40d8071 (critic round 3), b2400af (F-250), 7c7a5a3 (F-249), 3c95cb6 (F-248), 2d24ece (F-247), 9ce6128 (F-246), fb160d7 (F-245), 6078060 (F-244), 13f4dad (F-251), c461fe1 (F-243), 2655391 (F-242), afb6db5 (critic round 2) and 76c76b5 (F-239) are fully green, `ci` included, and so are 37c4f9a, 34de788, 872b2bc and a351cb7 before them. Older ones that were red: 07a324a (F-041) and 1dce9e2 (F-042) are red on tests at 200% text that F-227 has repaired since. 734c497 and fab6440 are red only because the browser job ran into its 30 minutes; 5f137a6 split it into three jobs, about 12 minutes each. If one part comes near 30 minutes, add a part; do not raise the limit. 66d3af2 and e033e15 are red only because the database could not start there; see the run log. The next free row id is F-266.
-2. **Then phase C, one row per run, in the order of `backlog.md`** (section 7 of the plan).
+   - Read the docs commit of F-264, the first one pushed after 1b1f202, and part 1 of the browser suite on 1b1f202 (F-263), which was still running at the last look.
+   - 60a4761 (F-262), 86e8041 (F-261), 369f39a (F-260), f0c19db (F-259), 104d4ea (critic round 4), c7d2d06 (F-257), b867df1 (F-258), 3f24026 (F-256), c044631 (F-255), 2857af9 (F-254), 07930b6 (F-253), 22c1694 (F-252), 40d8071 (critic round 3), b2400af (F-250), 7c7a5a3 (F-249), 3c95cb6 (F-248), 2d24ece (F-247), 9ce6128 (F-246), fb160d7 (F-245), 6078060 (F-244), 13f4dad (F-251), c461fe1 (F-243), 2655391 (F-242), afb6db5 (critic round 2) and 76c76b5 (F-239) are fully green, `ci` included, and so are 37c4f9a, 34de788, 872b2bc and a351cb7 before them. Older ones that were red: 07a324a (F-041) and 1dce9e2 (F-042) are red on tests at 200% text that F-227 has repaired since. 734c497 and fab6440 are red only because the browser job ran into its 30 minutes; 5f137a6 split it into three jobs, about 12 minutes each. If one part comes near 30 minutes, add a part; do not raise the limit. 66d3af2 and e033e15 are red only because the database could not start there; see the run log. The next free row id is F-266.
+2. **Phase C, for reference; all of it is done.** What it left for later rows to use:
    - The first 21 rows, F-033 to F-049, F-171, F-172, F-198 and F-227, are all `fixed`. Critic round 1 added F-232 to F-239, the run for F-234 added F-240, and the run for F-237 added F-241.
    - Done: critic round 1, in `docs/fix/critic/C-1.md`.
    - Done: the grader for round 1, N1 to N8. Section C of the report has the proof, section F what to do and what to watch.
@@ -2129,19 +2164,15 @@ Gates 0, L, A and B have passed. Phase C is next. What Kristian decided for Gate
      6. Done: the rest of R3, a label that was read and Create an exercise (F-258). To answer a server action in a test without storing anything, use `answerAction` in `e2e/edits.spec.ts`: it sends input the server refuses and changes the refusal into the answer you give.
      7. Done: R6, no way to discard edits that came back (F-257). For another whole screen that uses `useKeptEdits`, show `DiscardChanges` near its Save button while the hook returns a function.
    - Done: critic round 4, the last one, in `docs/fix/critic/C-4.md`. It found seven problems, S1 to S7, and all have a row.
-   - **Start here: the grader for round 4, S6 (S1 to S5 are done),** one cause per run, test first, in this order. Section C of the report has the proof, section F what to do and what to watch. When a row gets its tests, fill in its `test` column in `backlog.md` by hand.
+   - Done: the grader for round 4, S1 to S6. Section C of the report has the proof, section F what to do and what to watch. When a row gets its tests, fill in its `test` column in `backlog.md` by hand.
      1. Done: S1, a food or an exercise saved twice (F-259). For another form in a sheet that uses `useKeptEdits` and saves something new, send it with `useKeptSave` (`src/lib/kept-edits.ts`), and hide its `KeptNotice` while it is on its way. In a test, `sendAndClose` in `e2e/edits.spec.ts` holds back a save and closes the sheet.
      2. Done: S2, a set that arrived although its answer was lost (F-260). To lose the answer of a set in a test, use `withLift` in `e2e/train.spec.ts` with the fate "answer lost"; it starts a session of its own and discards it.
      3. Done: S3, what the last account typed, after its login ran out (F-261). In a test, `loseLogin` and `signIn` in `e2e/edits.spec.ts` change the account. Anything else kept in this browser for one person belongs in `src/lib/kept.ts`, which then covers it.
      4. Done: S4, the press that misses below an emptied field (F-262). Anything that moves the page when a field is left, or a moment later, goes through `afterPress` (`src/lib/after-press.ts`). In a test, `pressTop` and `PRESSES` in `e2e/field-errors.spec.ts` press a button near its upper edge by click, long press and tap.
      5. Done: S5, Discard while an estimate runs (F-263). In a test, the button that stops an estimate is named "Loading Stop", because its spinner has a name too, so look for "Stop" without `exact`.
-     6. **Next: S6, a photo without words (F-264).** Steps: in Describe add a photo and no words, close the sheet, open Describe again: no photo and no notice.
-        - The cause is in `CustomStep` (`src/components/add-sheet.tsx`): `dirty` of its `useKeptEdits` does not count the photo, so nothing is kept. With words, only the fact that there was a photo is kept, and the notice says "The photo was not kept."
-        - The report suggests keeping the photo in memory until the page is reloaded. If that is done, `forgetAllKept` and `keepOnlyFor` in `src/lib/kept.ts` must empty it too (F-261), and so must `forgetKept` and Discard. After a reload the notice still has to say that the photo is gone, also without words; "What you typed is back" is then the wrong sentence.
-        - The F-254 test "an estimate comes back with its corrections, and says that the photo is gone" loads the page again, so it still has to pass as it is.
-        - `upload` in `e2e/label.ts` adds a photo in a test. Discard should then take the photo away as well; today it leaves one that was added since.
-     - S7 (F-265) is a phase D row and does not hold up Gate C.
-     - After S6: run every check and write the Gate C line on the terms of question 16. There is no further critic round in phase C.
+     6. Done: S6, a photo without words (F-264). A photo is kept with `keepPhoto` (`src/lib/kept.ts`), until the page is loaded again. In a test, `upload` in `e2e/label.ts` adds one, and Escape does not close Describe, so use Close or the phone's Back.
+     - S7 (F-265) is a phase D row.
+   - Done: the Gate C line. There is no further critic round in phase C.
    - For a critic round in phase D: it is done as this one was. Put the old `src/` back with `git restore --source=<hash> -- src` for the red proofs, undo it with `git restore -- src`, and measure with `e2e/zz-critic.spec.ts`, which only this PC has and which is empty now. The list of failed tests is cut off in the output of a run; count the folders with an `error-context.md` in `test-results/` instead.
    - For reference, how the desktop screens of F-046 are built and tested:
      - For a screen with two columns, add it to `SPLITS` in `e2e/desktop.spec.ts`, with the blocks of the left and the right column in reading order. That gives it the tests at 1440, 1024, 768 and 390 px. Its loading screen goes in the list at the end of that file, or gets a test of its own as log has when the narrow column is on the left.
@@ -2233,11 +2264,11 @@ Only `measure --save` writes `docs/fix/baseline.json`; never edit it by hand. Te
 ## Status
 
 ```
-Phase: C (gates 0, L, A and B passed)
-Rows: 121 fixed / 0 red / 143 open / 1 wontfix (of 265), grouping approved and frozen; one phase C row is open (F-264)
-This run: F-263 fixed, Discard in Describe did not stop a running estimate (1 failing test → 0)
+Phase: D (gates 0, L, A, B and C passed)
+Rows: 122 fixed / 0 red / 142 open / 1 wontfix (of 265), grouping approved and frozen; all open rows are in phase D
+This run: F-264 fixed, a photo without words was lost when Describe closed (6 failing tests → 0); Gate C passed, its phone checklist still to be done by Kristian (question 16)
 Baseline: measured, no count went up or down
-CI: fully green on 86e8041 (F-261); on 60a4761 (F-262) green so far, browser part 1 still running; not yet run on this run's commits
-Next: read CI on 60a4761 and on this run's docs commit, then F-264, a photo without words lost when Describe closes; after that the Gate C check
-Blocked: none (question 19 is not blocking)
+CI: fully green on 60a4761 (F-262); on 1b1f202 (F-263) green so far, browser part 1 still running; not yet run on this run's commits
+Next: read CI on 1b1f202 and on this run's docs commit, then F-124, deleting a recipe that shows no progress and can be confirmed twice
+Blocked: none; F-169 waits for Kristian's choice of a licence (question 4), and question 19 is not blocking
 ```
