@@ -167,6 +167,25 @@ function goRoundBackwards(event: React.KeyboardEvent<HTMLElement>) {
   stops[stops.length - 1].focus({ preventScroll: true })
 }
 
+/** The longest pause between the two presses of a double click. */
+const DOUBLE_CLICK_MS = 500
+
+/** Tells the second press of a double click from one meant to close the modal. The first may open a
+ * shorter step, and the second then lands where the modal was a moment ago. */
+function useSecondPress() {
+  const last = React.useRef<{ at: number; box: DOMRect } | null>(null)
+  return {
+    pressedInside: (event: React.PointerEvent<HTMLElement>) => {
+      last.current = { at: event.timeStamp, box: event.currentTarget.getBoundingClientRect() }
+    },
+    isSecondPress: ({ timeStamp, clientX, clientY }: { timeStamp: number; clientX: number; clientY: number }) => {
+      if (!last.current || timeStamp - last.current.at > DOUBLE_CLICK_MS) return false
+      const { left, right, top, bottom } = last.current.box
+      return clientX >= left && clientX <= right && clientY >= top && clientY <= bottom
+    },
+  }
+}
+
 /**
  * `snapped` is set by callers that pass `snapPoints` to <Drawer>. Vaul then
  * controls the height, so the fixed max-height has to come off or the sheet
@@ -181,6 +200,7 @@ function DrawerContent({
 }: React.ComponentProps<typeof DrawerPrimitive.Content> & { snapped?: boolean }) {
   const modal = React.useContext(ModalContext)
   const returnFocus = React.useContext(ReturnFocusContext)
+  const { pressedInside, isSecondPress } = useSecondPress()
   if (modal) {
     const block = (event: Event) => !modal.dismissible && event.preventDefault()
     const content = (
@@ -195,8 +215,14 @@ function DrawerContent({
         onKeyDown={goRoundBackwards}
         onCloseAutoFocus={returnFocus}
         {...props}
+        onPointerDownCapture={(event) => {
+          pressedInside(event)
+          props.onPointerDownCapture?.(event)
+        }}
         onInteractOutside={(event) => {
           block(event)
+          const { originalEvent } = event.detail
+          if (originalEvent instanceof PointerEvent && isSecondPress(originalEvent)) event.preventDefault()
           props.onInteractOutside?.(event)
         }}
         onEscapeKeyDown={(event) => {
@@ -210,7 +236,12 @@ function DrawerContent({
     return (
       <DialogPrimitive.Portal data-slot="drawer-portal">
         {/* vaul's Overlay reads vaul's context, which a Dialog root lacks. */}
-        <DialogPrimitive.Overlay data-slot="drawer-overlay" className={OVERLAY} />
+        <DialogPrimitive.Overlay
+          data-slot="drawer-overlay"
+          className={OVERLAY}
+          // The browser would take the focus from the field of the new step.
+          onMouseDown={(event) => isSecondPress(event) && event.preventDefault()}
+        />
         {snapped ? <ModalRoom>{content}</ModalRoom> : content}
       </DialogPrimitive.Portal>
     )
