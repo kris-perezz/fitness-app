@@ -1627,6 +1627,17 @@ Protection of main (2026-12-22): Kristian confirmed that GitHub requires a pull 
   - Browser suite green in its two parts (504 and 127, sign-in counted in both), run on this fix. `measure --save` changed nothing: 0 lower, none higher. `npm test` 256 pass, type check and `check:ui` clean, lint 0 errors and 27 warnings, coverage and guard pass.
   - The first part took 4.7 minutes with six workers, the second 4.8.
 
+- CI, read on 2026-12-25: f72c4f9 (critic round 1) and 25b04c2 (F-232) are fully green, `ci` included.
+
+- F-233, the offline bar over the focused control, N3 of critic round C-1 (2026-12-25): while the bar shows, the page keeps room for it, so a control reached with Shift+Tab stops below the bar (test 487a706, fix cc6e945).
+  - The change is in `src/components/offline-notice.tsx`: `scroll-padding-top` on the page, as high as the bar plus 4 px for the focus ring. It follows the bar's height, which grows with the text, and goes away with the connection back. Sheets have a notice of their own that covers nothing.
+  - Red proof in `docs/fix/red/F-233.txt`: nine of the twelve tests failed on the old code. The other three are guards: foods and goals at 1440 px, and the connection that drops while a control at the top edge has the focus, which the bar already pushed down.
+  - `measure` does not count LAY-09 or this part of A11Y-03, so "9 → 0" is the number of walks in which the bar covered a control: eight of ten pages and widths, and Profile at 200% text on 320 px.
+  - Pictures in `docs/fix/shots/F-233/`; one before and five after the fix were looked at. `workout-focus.png` belongs to the guard.
+  - The new helper `coveredFocus` in `e2e/press.ts` also tells what the bottom bar covers. No test asks for that yet; it is F-069.
+  - Not covered: recipe, trends, train, the month, privacy and terms; going forward with Tab; themes other than the system's; a real phone and Safari.
+  - Browser suite green in its two parts (516 and 127, sign-in counted in both), run on this fix. `measure --save` changed nothing: 0 lower, none higher. `npm test` 256 pass, type check and `check:ui` clean, lint 0 errors and 27 warnings, coverage and guard pass.
+
 ## Gate lines
 
 GATE 0: AWAITING KRISTIAN 2026-12-22 Not every suite is green: four browser tests fail on two real app faults (question 5), and on GitHub a fifth failed by 0.1 ms (question 7). Everything else passed: coverage 825/825 mapped; baseline committed and matched on this PC and on GitHub; both scratch commits refused and reverted (docs/fix/red/gate0-guard.txt); guard, unit tests, lint, types and check:ui green on this PC and in CI run 51154902763 on 393cf8d. Kristian must confirm: (1) the backlog grouping, question 3; (2) how the four known failures count, question 5; (3) how to treat the frame-time test, question 7; (4) in GitHub settings, that main requires a pull request and blocks force pushes and deletion, leaving `ci` not required until it is green.
@@ -1665,15 +1676,15 @@ Run `node scripts/fix/coverage.mjs`. Stage the files, then run `node scripts/fix
 Gates 0, L, A and B have passed. Phase C is next. What Kristian decided for Gate A is in question 13, and the terms for Gate C are in question 16.
 
 1. **First, check CI on the newest pushed commit; steps below.** If a test is red there, repair that before any new row (section 8 of the plan).
-   - 8525ae5 (F-049) is fully green, `ci` included. Still to be read: the three browser parts of f72c4f9 (no app change); its `checks` and `measure` are green. Older ones that were red: 07a324a (F-041) and 1dce9e2 (F-042) are red on tests at 200% text that F-227 has repaired since. 734c497 and fab6440 are red only because the browser job ran into its 30 minutes; 5f137a6 split it into three jobs, about 12 minutes each. If one part comes near 30 minutes, add a part; do not raise the limit. 66d3af2 and e033e15 are red only because the database could not start there; see the run log. The next free row id is F-240.
+   - 25b04c2 (F-232) is fully green, `ci` included. Still to be read: the push with F-233. Older ones that were red: 07a324a (F-041) and 1dce9e2 (F-042) are red on tests at 200% text that F-227 has repaired since. 734c497 and fab6440 are red only because the browser job ran into its 30 minutes; 5f137a6 split it into three jobs, about 12 minutes each. If one part comes near 30 minutes, add a part; do not raise the limit. 66d3af2 and e033e15 are red only because the database could not start there; see the run log. The next free row id is F-240.
 2. **Then phase C, one row per run, in the order of `backlog.md`** (section 7 of the plan).
    - The first 21 rows, F-033 to F-049, F-171, F-172, F-198 and F-227, are all `fixed`. Critic round 1 added F-232 to F-239.
    - Done: critic round 1, in `docs/fix/critic/C-1.md`.
    - **Start here: the grader for round 1, N1 to N8.** One cause per run, test first, in the order below. Section C of the report has the proof, section F what to do and what to watch.
      - All eight have a row since 2026-12-24. When a row gets its tests, fill in its `test` column in `backlog.md` by hand.
      1. Done: N1, an emptied goal on Profile (F-232).
-     2. **Next: N3 (F-233)**, the offline bar covers the control that has the focus. The bar is `src/components/offline-notice.tsx`. The critic suggests a `scroll-padding-top` as high as the bar while the app is offline; the bar is higher at large text. The tests go in `e2e/offline.spec.ts`: go back with Shift+Tab offline at 390 and 1440 px and check that nothing covers the focused control. F-069 (phase D) is the same fault at the bottom bar, so write one helper for both edges.
-     3. N2 (F-234), a tab pressed offline throws the open screen away.
+     2. Done: N3, the offline bar over the focused control (F-233). For F-069 (phase D), the same fault at the bottom bar, `coveredFocus` in `e2e/press.ts` already returns `below`.
+     3. **Next: N2 (F-234)**, a tab pressed offline throws the open screen away. Wanted: the open screen stays and a message says that the page could not be loaded; if the router cannot be stopped, at least Back must bring the screen back. First read the Next.js guide on navigation in `node_modules/next/dist/docs/`. The tabs are in `src/components/bottom-nav.tsx`, `useOffline` is in `src/components/offline-notice.tsx`, and the page "Couldn't load this page" came with F-034 (`e2e/offline-page.spec.ts`, whose tests must still pass). `M5` in `e2e/zz-critic.spec.ts` shows the steps: open a workout, wait for the service worker, go offline, press Progress, then Back. Put the tests in `e2e/offline.spec.ts`. Remember that other links lead to pages too, and that a tab whose page was fetched ahead may still open.
      4. N4 (F-235), a right value is called wrong while it is typed. Look for a way that keeps the F-036 and F-037 assertions, or write a question.
      5. N6 (F-236), a double click in the add sheet closes it on a desktop.
      6. N5 (F-237), "Pick a day up to today" beside a day that is fine.
@@ -1771,10 +1782,10 @@ Only `measure --save` writes `docs/fix/baseline.json`; never edit it by hand. Te
 
 ```
 Phase: C (gates 0, L, A and B passed)
-Rows: 90 fixed / 0 red / 148 open / 1 wontfix (of 239), grouping approved and frozen
-This run: rows F-232 to F-239 for critic round 1 of phase C; F-232 fixed (emptied goals, 4 → 0)
+Rows: 91 fixed / 0 red / 147 open / 1 wontfix (of 239), grouping approved and frozen
+This run: F-233 fixed (the offline bar over the focused control, 9 → 0)
 Baseline: unchanged; no count went up
-CI: green on 8525ae5; on f72c4f9 checks and measure are green, the three browser parts were still running
-Next: read CI on the newest pushed commit, then F-233 (the offline bar covers the focused control)
+CI: green on 25b04c2; it has not run on cc6e945 yet
+Next: read CI on the newest pushed commit, then F-234 (a tab pressed offline throws the open screen away)
 Blocked: none (question 17 is open and does not block)
 ```
