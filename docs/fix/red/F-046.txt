@@ -177,3 +177,44 @@ Command: node scripts/fix/shots.mjs F-046 before desktop -g "larger text leaves"
 
   4 failed
   1 passed (16.8s)
+
+
+F-046 on Profile (goals), on the old code (src/ as of 734c497). Shortened: only the messages and values.
+The two passing tests are the sign-in and the guard for one column at 390 and 768 px.
+
+Command: node scripts/fix/shots.mjs F-046 before desktop -g "goals" --workers=4 --fully-parallel --reporter=dot
+
+  1) [phone] F-046 goals has two columns at 1440 px and is as wide as Progress
+    Error: width of the content                      Expected: 1104  Received: 720
+    Error: the columns start at the same height      Expected: 0     Received: 881
+    Error: room between the columns                  Expected: 12    Received: -720
+
+  2) [phone] F-046 goals has two columns at 1024 px and is as wide as Progress
+    Error: width of the content                      Expected: 881   Received: 720
+    Error: the columns start at the same height      Expected: 0     Received: 881
+    Error: room between the columns                  Expected: 12    Received: -720
+
+  3) [phone] F-046 larger text leaves the wide column of goals its room at 1024 px
+    Error: the columns stand side by side            Expected: >= 11.5  Received: -753
+
+  4) [phone] F-046 the loading screen of goals has the same two columns
+    Error: expect(received).toBe(expected)           Expected: 2     Received: 3
+
+  4 failed
+  2 passed (17.8s)
+
+
+F-046, the account buttons on Profile. src/ held the two new columns already, but not yet the button that wraps. At
+390 px that is the layout of the old code. At 1024 px the old code has room for the text, so there the test guards
+against what the narrow column would have broken.
+
+Command: node scripts/fix/shots.mjs F-046 before desktop -g "account buttons" --workers=2 --fully-parallel --reporter=line
+
+  1) [phone] F-046 the account buttons of goals keep their whole text at 1024 px and 200% text
+    Error: Delete my account: px its text runs out of the button    Expected: <= 0  Received: 18.109375
+
+  2) [phone] F-046 the account buttons of goals keep their whole text at 390 px and 200% text
+    Error: Delete my account: px its text runs out of the button    Expected: <= 0  Received: 20.953125
+
+  2 failed
+  1 passed (14.5s)

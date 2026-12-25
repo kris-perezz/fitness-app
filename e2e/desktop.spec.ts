@@ -23,7 +23,16 @@ const recipeName = (page: Page) =>
 const recipeNumbers = (page: Page) => page.locator("main:not([aria-busy]) [data-slot=card]", { hasText: "Per serving" });
 const recipeButtons = (page: Page) => page.getByText("This dish is logged like any food.").locator("..");
 
-const SPLITS: Record<"trends" | "exercise" | "log" | "recipe", Split> = {
+const cardWith = (page: Page, block: Locator) => page.locator("main:not([aria-busy]) [data-slot=card]", { has: block });
+
+const SPLITS: Record<"trends" | "exercise" | "log" | "recipe" | "goals", Split> = {
+  goals: {
+    main: (page) => [cardWith(page, page.getByRole("switch", { name: "Strict mode" }))],
+    aside: (page) => [
+      ...["Appearance", "Sign out", "Export my data"].map((name) => cardWith(page, page.getByRole("button", { name }))),
+      page.getByRole("link", { name: "Privacy" }).locator(".."),
+    ],
+  },
   recipe: {
     main: (page) => [recipeName(page), recipeNumbers(page)],
     aside: (page) => [card(page, "Ingredients"), recipeButtons(page)],
@@ -186,6 +195,27 @@ for (const width of [1440, 1024]) {
       );
       expect.soft(cut, "200% text: wider than its room").toEqual([]);
     }
+  });
+}
+
+for (const width of [1024, 390]) {
+  test(`F-046 the account buttons of goals keep their whole text at ${width} px and 200% text`, async ({ page }) => {
+    await openScreen(page, "goals", width);
+    await page.evaluate(() => void (document.documentElement.style.fontSize = "200%"));
+    await page.waitForTimeout(600);
+    const names = ["Appearance", "Sign out", "Export my data", "Delete my account"];
+    for (const name of names) {
+      const button = page.getByRole("button", { name });
+      await button.scrollIntoViewIfNeeded();
+      const over = await button.evaluate((el) => {
+        const text = document.createRange();
+        text.selectNodeContents(el);
+        const [inner, outer] = [text.getBoundingClientRect(), el.getBoundingClientRect()];
+        return Math.max(inner.right - outer.right, inner.bottom - outer.bottom, outer.top - inner.top);
+      });
+      expect.soft(over, `${name}: px its text runs out of the button`).toBeLessThanOrEqual(0);
+    }
+    await shot(page, `goals-${width}-account`);
   });
 }
 
@@ -369,7 +399,8 @@ test.describe("loading screens", () => {
   // Without scripts the page stays on the loading screen the server sends first.
   test.use({ javaScriptEnabled: false });
 
-  for (const [view, columns] of Object.entries({ trends: ["main", "main", "aside"], exercise: ["main", "aside"] })) {
+  const loading = { trends: ["main", "main", "aside"], exercise: ["main", "aside"], goals: ["main", "aside"] };
+  for (const [view, columns] of Object.entries(loading)) {
     test(`F-046 the loading screen of ${view} has the same two columns`, async ({ page }) => {
       await page.setViewportSize({ width: 1440, height: 900 });
       await page.goto(SCREENS[view as keyof typeof SCREENS]);
