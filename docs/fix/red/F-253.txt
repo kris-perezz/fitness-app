@@ -1,0 +1,44 @@
+node scripts/fix/shots.mjs F-253 before pressed -g F-253
+On the code of 22c1694 with the new tests. Call logs and traces are left out.
+
+Running 8 tests using 1 worker
+
+  ok 1 [setup] › e2e\auth.setup.ts:3:6 › sign in and set targets (1.4s)
+  x  2 [phone] › e2e\pressed.spec.ts:146:7 › F-253 Back in Describe goes to the search and keeps what was typed, 390 px (15.9s)
+  ok 3 [phone] › e2e\pressed.spec.ts:180:7 › F-253 Describe closed or left by its arrow takes no extra Back, 390 px (5.6s)
+  x  4 [phone] › e2e\pressed.spec.ts:146:7 › F-253 Back in Describe goes to the search and keeps what was typed, 1440 px (14.7s)
+  ok 5 [phone] › e2e\pressed.spec.ts:180:7 › F-253 Describe closed or left by its arrow takes no extra Back, 1440 px (4.0s)
+  x  6 [phone] › e2e\pressed.spec.ts:199:7 › F-253 Back from a label that was read keeps it in addsheet (14.6s)
+  x  7 [phone] › e2e\pressed.spec.ts:199:7 › F-253 Back from a label that was read keeps it in foodsave (15.0s)
+  x  8 [phone] › e2e\pressed.spec.ts:199:7 › F-253 Back from a label that was read keeps it in addingredient (15.0s)
+
+  1) and 2) Back in Describe goes to the search and keeps what was typed, 390 px and 1440 px
+
+    Error: still on Food
+    expect(page).toHaveURL(expected) failed
+    Expected pattern: /\/log$/
+    Received string:  "http://localhost:3100/train"
+
+  3) Back from a label that was read keeps it in addsheet
+
+    Error: still on the same screen
+    expect(page).toHaveURL(expected) failed
+    Expected pattern: /\/log$/
+    Received string:  "http://localhost:3100/train"
+
+  4) Back from a label that was read keeps it in foodsave
+
+    Error: still on the same screen
+    expect(page).toHaveURL(expected) failed
+    Expected pattern: /\/foods$/
+    Received string:  "http://localhost:3100/train"
+
+  5) Back from a label that was read keeps it in addingredient
+
+    Error: still on the same screen
+    expect(page).toHaveURL(expected) failed
+    Expected pattern: /\/recipes\/00000001-0000-4000-8000-000000000000$/
+    Received string:  "http://localhost:3100/train"
+
+  5 failed
+  3 passed (1.7m)

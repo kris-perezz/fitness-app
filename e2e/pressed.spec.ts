@@ -129,6 +129,99 @@ test("F-224 a label read after a tap leaves the phone's keyboard down", async ({
   await expect(sheet.locator("input:focus"), "fields with the focus").toHaveCount(0);
 });
 
+/** Opens a food sheet with Train as the page before, so that a Back too many shows. */
+async function openAfterTrain(page: Page, view: "addsheet" | "foodsave" | "addingredient") {
+  const { on, press, area } = OVERLAYS[view];
+  const path = SCREENS[on as keyof typeof SCREENS];
+  await open(page, SCREENS.train);
+  await open(page, path);
+  for (const target of press) await target(page).click();
+  const sheet = area(page);
+  const search = sheet.getByPlaceholder("Search for a food");
+  await expect(search).toBeFocused();
+  return { sheet, search, path };
+}
+
+for (const width of [390, 1440]) {
+  test(`F-253 Back in Describe goes to the search and keeps what was typed, ${width} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    const { sheet, search } = await openAfterTrain(page, "addsheet");
+    const describe = sheet.getByRole("button", { name: "Describe", exact: true });
+    await describe.click();
+    const [description, calories] = [sheet.getByLabel("Description"), sheet.getByLabel("Calories")];
+    await description.fill("Three bowls of stew");
+    await calories.fill("850");
+
+    await page.keyboard.press("Escape");
+    await page.mouse.click(5, 5);
+    await page.waitForTimeout(700);
+    await expect(calories, "after Escape and a press outside").toBeVisible();
+
+    await page.goBack();
+    await page.waitForTimeout(700);
+    await shot(page, `describe-back-${width}`);
+    await expect(page, "still on Food").toHaveURL(/\/log$/);
+    await expect(search, "the step before").toBeVisible();
+
+    await describe.click();
+    await expect(description).toHaveValue("Three bowls of stew");
+    await expect(calories).toHaveValue("850");
+    await shot(page, `describe-again-${width}`);
+
+    await page.goBack();
+    await expect(search).toBeVisible();
+    await page.goBack();
+    await expect(sheet, "Back on the first step closes the sheet").toBeHidden();
+    await expect(page).toHaveURL(/\/log$/);
+    await page.goBack();
+    await expect(page, "one more Back leaves Food").toHaveURL(/\/train$/);
+  });
+
+  test(`F-253 Describe closed or left by its arrow takes no extra Back, ${width} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    const { sheet, search } = await openAfterTrain(page, "addsheet");
+    const describe = sheet.getByRole("button", { name: "Describe", exact: true });
+    await describe.click();
+    await sheet.getByRole("button", { name: "Back", exact: true }).click();
+    await expect(search).toBeVisible();
+    await page.waitForTimeout(700);
+    await describe.click();
+    await sheet.getByRole("button", { name: "Close" }).click();
+    await expect(sheet).toBeHidden();
+    await page.waitForTimeout(500);
+    await expect(page).toHaveURL(/\/log$/);
+    await page.goBack();
+    await expect(page).toHaveURL(/\/train$/);
+  });
+}
+
+for (const view of ["addsheet", "foodsave", "addingredient"] as const) {
+  test(`F-253 Back from a label that was read keeps it in ${view}`, async ({ page }) => {
+    await answerLabel(page);
+    const { sheet, search, path } = await openAfterTrain(page, view);
+    const label = sheet.getByRole("button", { name: "Label", exact: true });
+    await label.click();
+    await upload(page, sheet, "tap");
+    const name = sheet.getByLabel("Name");
+    await expect(name).toHaveValue("Made-up crackers");
+    await name.fill("Corrected crackers");
+
+    await page.goBack();
+    await page.waitForTimeout(700);
+    await shot(page, `label-back-${view}`);
+    await expect(page, "still on the same screen").toHaveURL(new RegExp(`${path}$`));
+    await expect(search, "the step before").toBeVisible();
+    await label.click();
+    await expect(name).toHaveValue("Corrected crackers");
+
+    await sheet.getByRole("button", { name: "Back", exact: true }).click();
+    await expect(search).toBeVisible();
+    await page.waitForTimeout(700);
+    await label.click();
+    await expect(sheet.getByText("Photograph the nutrition panel"), "the arrow makes room for a new label").toBeVisible();
+  });
+}
+
 test("F-224 Remove hands the focus to the photo button beside it", async ({ page }) => {
   const sheet = await openStep(page, "Describe");
   await upload(page, sheet, "key");
