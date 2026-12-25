@@ -1,5 +1,5 @@
 import { forgetKept, keep, readKept } from "@/lib/kept";
-import { notSaved, type SentSet } from "@/lib/sent-sets";
+import { isSameSet, notSaved, type SentAgain, type SentSet } from "@/lib/sent-sets";
 import { trim, type WorkoutSet, type WorkoutSlot } from "@/lib/training";
 import { fromDisplay, toDisplay, type DisplayUnit } from "@/lib/weight";
 
@@ -28,6 +28,7 @@ type StoredDraft = TypedSet & {
   base?: string;
   id?: string;
   unit: DisplayUnit;
+  /** The last try. It stays while the numbers are changed, since they can be changed back. */
   sent?: SentSet;
   /** "saved" stays only as long as another sent set could be mistaken for it. */
   state?: "sending" | "failed" | "saved";
@@ -72,7 +73,7 @@ export function keepDraft(place: DraftPlace, typed: TypedSet, unit: DisplayUnit)
   const known = same.some(isAt(place));
   write(workoutId, [
     ...others,
-    ...(known ? same.map((one) => (isAt(place)(one) ? draft : one)) : [...same, draft]),
+    ...(known ? same.map((one) => (isAt(place)(one) ? { ...draft, sent: one.sent } : one)) : [...same, draft]),
   ]);
 }
 
@@ -83,7 +84,27 @@ function change(place: DraftPlace, changes: Partial<StoredDraft>) {
   write(place.workoutId, [...drafts.filter((one) => !ofForm(one)), ...drafts.filter(ofForm)]);
 }
 
-export const draftSent = (place: DraftPlace, sent: SentSet) => change(place, { sent, state: "sending" });
+/** Returns what the server needs to recognise the set, if the same one was sent before. */
+export function draftSent(place: DraftPlace, sent: SentSet): SentAgain | undefined {
+  const drafts = read(place.workoutId);
+  const before = drafts.find(isAt(place))?.sent;
+  if (!before || !isSameSet(before, sent)) {
+    change(place, { sent, state: "sending" });
+    return undefined;
+  }
+  // Counted from the first try, or a copy that arrived since would pass for an older set.
+  change(place, { sent: before, state: "sending" });
+  // One still on its way counts too: a set stored twice can be deleted, a lost one is gone.
+  const others = drafts.filter(
+    (one) =>
+      one.form === place.form &&
+      !isAt(place)(one) &&
+      (one.state === "saved" || one.state === "sending") &&
+      one.sent &&
+      isSameSet(one.sent, sent),
+  );
+  return { after: before.after, others: others.length };
+}
 export const draftFailed = (place: DraftPlace) => change(place, { state: "failed" });
 
 function draftFor({ workoutId, form, base }: FormPlace, unit: DisplayUnit) {
@@ -135,16 +156,17 @@ function newSets(drafts: StoredDraft[], sets: WorkoutSet[]): StoredDraft[] {
   const missing = notSaved(tried.map((draft) => draft.sent!), sets);
   return drafts
     .filter((draft) =>
-      draft.sent
+      draft.sent && draft.state
         ? draft.state !== "saved" && missing.includes(draft.sent)
         : // Without an id it is from an older version, which kept the number of sets instead.
           draft.id !== undefined || draft.base === String(sets.length),
     )
-    .map(({ sent, ...draft }) => ({
+    .map(({ sent, state, ...draft }) => ({
       ...draft,
       base: undefined,
       id: draft.id ?? newId(),
-      ...(sent && { sent: { ...sent, after: sets.length }, state: "failed" as const }),
+      ...(sent && { sent: missing.includes(sent) ? { ...sent, after: sets.length } : sent }),
+      ...(state && { state: "failed" as const }),
     }));
 }
 

@@ -712,7 +712,7 @@ function SlotSection({
                 // design note above rules out.
                 setAdding(false);
                 nextForm();
-                draftSent(place, { ...draft, rir, after: slot.sets.length });
+                const again = draftSent(place, { ...draft, rir, after: slot.sets.length });
                 startTransition(async () => {
                   const setIndex = sets.length;
                   applyOptimistic({
@@ -733,7 +733,7 @@ function SlotSection({
                     ...draft,
                     rir,
                     skipped: false,
-                  }));
+                  }, again));
                   if (res.error) {
                     toast.error(res.error);
                     draftFailed(place);
@@ -743,6 +743,7 @@ function SlotSection({
                     return;
                   }
                   dropDraft(place);
+                  if (res.already) toast.success("That set was already saved");
                   // An earlier set that failed while this one was being typed gets its turn now.
                   if (othersWait(place)) onOpenForm((open) => open ?? addKey);
 

@@ -12,6 +12,7 @@ import { revalidatePath } from "next/cache";
 import { authUser, createClient, plain } from "@/lib/supabase/server";
 import { clearOpenWorkoutCookie, setOpenWorkoutCookie } from "@/lib/open-workout-cookie";
 import { setFaults, type Exercise, type SetType } from "@/lib/training";
+import { hasArrived, type SentAgain } from "@/lib/sent-sets";
 import { serverToday } from "@/lib/server-time";
 
 type ServerClient = Awaited<ReturnType<typeof createClient>>;
@@ -189,13 +190,32 @@ export type SetInput = {
  * are then the same distinction as "no row" and "row", with nothing to keep in
  * sync.
  */
-export async function logSet(workoutExerciseId: string, input: SetInput) {
+/** `again` comes with a set whose earlier try may have been stored without an answer. */
+export async function logSet(
+  workoutExerciseId: string,
+  input: SetInput,
+  again?: SentAgain,
+): Promise<{ error: string | null; already?: boolean }> {
   const supabase = await createClient();
   const user = await authUser(supabase);
   if (!user) return { error: "Not signed in" };
 
   const invalid = validateSet(input);
   if (invalid) return { error: invalid };
+
+  if (again) {
+    const { data: held, error: heldError } = await supabase
+      .from("workout_sets")
+      .select("reps, load_lb, rir, set_type")
+      .eq("workout_exercise_id", workoutExerciseId)
+      .order("set_index")
+      .order("created_at");
+    if (heldError) return { error: plain(heldError) };
+    if (hasArrived({ ...input, after: again.after }, again.others, held)) {
+      revalidatePath("/train", "layout");
+      return { error: null, already: true };
+    }
+  }
 
   // Numbered here, not from the client's count, which is stale whenever
   // another add or delete is still in flight.
