@@ -33,7 +33,7 @@ import {
 import { post, reach } from "@/lib/reach";
 import { CNF_ATTRIBUTION, CNF_LICENCE_URL, type CnfHit } from "@/lib/cnf";
 import type { OffHit } from "@/lib/off";
-import { numberFault } from "@/lib/faults";
+import { NAME_LENGTH, lengthFault, numberFault } from "@/lib/faults";
 import { downscaleToDataUrl } from "@/lib/image";
 import type { LabelDraft, LabelResult, PrintedServing } from "@/lib/label";
 import { BarcodeScanner } from "@/components/barcode-scanner";
@@ -772,6 +772,7 @@ function LabelStep({
 
   const faultIn = (key: string, label: string) =>
     numberFault(form[key] ?? "", { name: label.replace(/ \(.*/, "") });
+  const nameFault = lengthFault(form.name ?? "", "Name", NAME_LENGTH);
   const isWrong = ([key, label]: [string, string]) => faultIn(key, label) !== null;
 
   // The Back button as a gesture -- until there is a read label on screen,
@@ -865,6 +866,7 @@ function LabelStep({
               <CheckedInput
                 ref={nameRef}
                 id="label_name"
+                fault={nameFault}
                 required="Enter a name"
                 value={form.name ?? ""}
                 onChange={(e) => setForm({ ...form, name: e.target.value })}
@@ -984,7 +986,10 @@ function LabelStep({
             className="h-11 w-full text-base"
             onClick={save}
             disabled={
-              pending || (form.name ?? "").trim() === "" || [...macroFields, ...moreFields].some(isWrong)
+              pending ||
+              nameFault !== null ||
+              (form.name ?? "").trim() === "" ||
+              [...macroFields, ...moreFields].some(isWrong)
             }
           >
             {pending ? "Saving" : "Save food"}

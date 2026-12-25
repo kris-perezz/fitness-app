@@ -19,6 +19,7 @@ import {
 } from "@/lib/food";
 import { scaleMicros, toMicros, type Micros } from "@/lib/micros";
 import {
+  AMOUNT,
   DESCRIPTION_LENGTH,
   ENTRY,
   GOAL,
@@ -26,7 +27,9 @@ import {
   NAME_LENGTH,
   NUTRIENTS,
   lengthFault,
+  rangeFault,
   refusal,
+  tooMuch,
 } from "@/lib/faults";
 import { toDayGoal, type DayGoal } from "@/lib/goals";
 import { serverToday } from "@/lib/server-time";
@@ -116,7 +119,8 @@ async function validateEntry(entry: NewEntry): Promise<string | null> {
   if (!MEALS.includes(entry.meal)) return "Pick a meal";
   if (typeof entry.log_date !== "string" || !DATE.test(entry.log_date)) return "Pick a day";
   if (entry.log_date > (await serverToday())) return "That day hasn't happened yet";
-  if (!inRange(entry.qty, 0.001, 100_000)) return "Enter an amount";
+  const amountFault = rangeFault(entry.qty, AMOUNT);
+  if (amountFault) return amountFault;
   if (typeof entry.unit !== "string" || !entry.unit || entry.unit.length > 40) return "Pick a unit";
   if (entry.food_id !== null && typeof entry.food_id !== "string") return "Unknown food";
   if (entry.description != null) {
@@ -309,7 +313,8 @@ export async function updateEntryQty(
   id: string,
   qty: number,
 ): Promise<{ entry: IntakeEntry | null; error: string | null }> {
-  if (!Number.isFinite(qty) || qty <= 0) return { entry: null, error: "Enter an amount" };
+  const amountFault = rangeFault(qty, AMOUNT);
+  if (amountFault) return { entry: null, error: amountFault };
 
   const supabase = await createClient();
   const { data: current, error: readError } = await supabase
@@ -323,17 +328,22 @@ export async function updateEntryQty(
   // would write NaN across the row.
   if (!current.qty || current.qty <= 0) return { entry: null, error: "Could not change that." };
   const factor = qty / current.qty;
+  const macros = {
+    kcal: current.kcal * factor,
+    protein_g: current.protein_g * factor,
+    fat_g: current.fat_g * factor,
+    carb_g: current.carb_g * factor,
+    fiber_g: current.fiber_g * factor,
+    sodium_mg: current.sodium_mg * factor,
+  };
+  const over = tooMuch(macros);
+  if (over) return { entry: null, error: over };
 
   const { data, error } = await supabase
     .from("intake_entries")
     .update({
       qty,
-      kcal: current.kcal * factor,
-      protein_g: current.protein_g * factor,
-      fat_g: current.fat_g * factor,
-      carb_g: current.carb_g * factor,
-      fiber_g: current.fiber_g * factor,
-      sodium_mg: current.sodium_mg * factor,
+      ...macros,
       sugar_g: current.sugar_g === null ? null : current.sugar_g * factor,
       micros: scaleMicros(toMicros(current.micros), factor),
     })
@@ -687,6 +697,10 @@ export async function saveLabelFood(
   const user = await authUser(supabase);
   if (!user) return { food: null, error: "Not signed in" };
 
+  // The serving was read off the panel and has no field, so nobody could repair it.
+  const invalid = validateEdit({ ...draft, grams_per_unit: null });
+  if (invalid) return { food: null, error: invalid };
+
   const food: Food = {
     ...draft,
     id: `label_${crypto.randomUUID()}`,
@@ -1028,6 +1042,8 @@ export async function deleteFood(id: string): Promise<{ error: string | null }> 
 
 function validateEdit(edit: FoodEdit): string | null {
   if (!edit.name.trim()) return "Name is required";
+  const nameFault = lengthFault(edit.name, "Name", NAME_LENGTH);
+  if (nameFault) return nameFault;
   if (edit.weight_unit !== "g" && edit.weight_unit !== "ml") return "Measure must be g or ml";
   const numbers: (number | null)[] = [
     edit.grams_per_unit,
@@ -1225,7 +1241,8 @@ export async function addRecipeIngredient(recipeId: string, foodId: string, qty:
   const supabase = await createClient();
   const user = await authUser(supabase);
   if (!user) return { error: "Not signed in" };
-  if (!Number.isFinite(qty) || qty <= 0) return { error: "Quantity must be greater than zero" };
+  const amountFault = rangeFault(qty, AMOUNT);
+  if (amountFault) return { error: amountFault };
 
   if (foodId === recipeFoodId(recipeId)) return { error: "A recipe can't include itself" };
 
@@ -1257,7 +1274,8 @@ export async function updateRecipeIngredient(id: string, qty: number) {
   const supabase = await createClient();
   const user = await authUser(supabase);
   if (!user) return { error: "Not signed in" };
-  if (!Number.isFinite(qty) || qty <= 0) return { error: "Quantity must be greater than zero" };
+  const amountFault = rangeFault(qty, AMOUNT);
+  if (amountFault) return { error: amountFault };
 
   const { data, error } = await supabase
     .from("recipe_ingredients")
@@ -1312,6 +1330,8 @@ export async function saveRecipe(id: string, details: RecipeDetails) {
 
 function validateDetails(details: RecipeDetails): string | null {
   if (!details.name.trim()) return "Name is required";
+  const nameFault = lengthFault(details.name, "Name", NAME_LENGTH);
+  if (nameFault) return nameFault;
   if (!Number.isFinite(details.servings) || details.servings <= 0) {
     return "Servings must be greater than zero";
   }
@@ -1332,8 +1352,8 @@ function validateDetails(details: RecipeDetails): string | null {
 function copyName(name: string): string {
   const base = name.trim();
   const existing = base.match(/^(.*) \(copy(?: (\d+))?\)$/);
-  if (!existing) return `${base} (copy)`;
-  return `${existing[1]} (copy ${Number(existing[2] ?? 1) + 1})`;
+  const suffix = existing ? ` (copy ${Number(existing[2] ?? 1) + 1})` : " (copy)";
+  return (existing ? existing[1] : base).slice(0, NAME_LENGTH - suffix.length) + suffix;
 }
 
 type ServerClient = Awaited<ReturnType<typeof createClient>>;

@@ -33,7 +33,7 @@ import {
 } from "@/lib/weight";
 import type { PinnedLift } from "@/components/lift-chart";
 import { deleteWeighIn, loadWeighInWindow, saveWeighIn } from "@/app/progress-actions";
-import { numberFault } from "@/lib/faults";
+import { WEIGH_IN, numberFault } from "@/lib/faults";
 import { reach } from "@/lib/reach";
 import { useChecked } from "@/components/checked-input";
 import { useStretch, type Stretch } from "@/lib/stretch";
@@ -598,7 +598,7 @@ function WeighInSheet({
   const [saving, startSave] = useTransition();
   const [confirming, setConfirming] = useState(false);
   const pending = saving;
-  const fault = numberFault(value, { name: "Weight", above: 0 });
+  const fault = numberFault(value, WEIGH_IN);
   const check = useChecked({ value, fault, required: "Enter a weight" });
 
   // Reset on every OPEN, and on opening a different day. Adjusted during render

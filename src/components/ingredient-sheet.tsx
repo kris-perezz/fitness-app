@@ -141,6 +141,7 @@ function IngredientQtyStep({
 
   const n = Number(qty);
   const preview = Number.isFinite(n) && n > 0 ? scale(food, n) : null;
+  const fault = numberFault(qty, AMOUNT);
 
   const presets =
     food.basis === "per_100g"
@@ -158,7 +159,7 @@ function IngredientQtyStep({
   }, []);
 
   function save() {
-    if (!preview || pending) return;
+    if (!preview || fault || pending) return;
     startTransition(async () => {
       // The catalog row lands first: recipe_ingredients.food_id is a foreign
       // key, so a never-before-seen scan would otherwise fail it (S3).
@@ -216,7 +217,7 @@ function IngredientQtyStep({
           <CheckedInput
             ref={inputRef}
             id="ingredient_qty"
-            fault={numberFault(qty, AMOUNT)}
+            fault={fault}
             required="Enter an amount"
             type="text"
             inputMode="decimal"
@@ -259,7 +260,7 @@ function IngredientQtyStep({
         <Button
           className="h-11 w-full text-base"
           onClick={save}
-          disabled={preview === null || pending}
+          disabled={preview === null || fault !== null || pending}
         >
           {pending ? "Adding" : "Add ingredient"}
         </Button>

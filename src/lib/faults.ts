@@ -31,7 +31,10 @@ export const GOAL = {
 
 export const GOAL_WEIGHT_LB = { min: 40, max: 1_500 };
 
-export const AMOUNT: Range = { name: "Amount", above: 0 };
+export const AMOUNT: Range = { name: "Amount", above: 0, min: 0.001, max: 100_000 };
+
+/** Weights are stored to one decimal, so anything smaller would become 0. */
+export const WEIGH_IN: Range = { name: "Weight", above: 0, min: 0.1 };
 
 export const NAME_LENGTH = 200;
 export const DESCRIPTION_LENGTH = 2000;
@@ -47,10 +50,16 @@ export function refusal({ name, above, min = 0, max, unit = "" }: Range): string
 /** Blank is no fault here: some fields may be, and the others say so once they are left. */
 export function numberFault(text: string, range: Range): string | null {
   if (text.trim() === "") return null;
-  const n = Number(text);
-  const { above, min = 0, max = Infinity } = range;
-  const fits = Number.isFinite(n) && (above === undefined ? n >= min : n > above) && n <= max;
-  return fits ? null : refusal(range);
+  return rangeFault(Number(text), range);
+}
+
+export function rangeFault(n: number, range: Range): string | null {
+  const { name, above, min = 0, max = Infinity } = range;
+  if (!Number.isFinite(n)) return refusal(range);
+  if (above === undefined) return n >= min && n <= max ? null : refusal(range);
+  if (n <= above) return refusal(range);
+  if (n < min) return `${name} must be ${count(min)} or more`;
+  return n > max ? `${name} must be ${count(max)} or less` : null;
 }
 
 export function lengthFault(text: string, name: string, max: number): string | null {

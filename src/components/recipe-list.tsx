@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { ChevronLeft, CookingPot, Plus } from "lucide-react";
 import { createRecipe, deleteRecipe } from "@/app/actions";
+import { NAME_LENGTH, lengthFault } from "@/lib/faults";
 import { reach } from "@/lib/reach";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -150,9 +151,10 @@ function NewRecipeSheet({
   const router = useRouter();
   const [name, setName] = useState("");
   const [pending, startTransition] = useTransition();
+  const fault = lengthFault(name, "Name", NAME_LENGTH);
 
   function create() {
-    if (pending || name.trim() === "") return;
+    if (pending || fault || name.trim() === "") return;
     startTransition(async () => {
       // Servings defaults to 1 -- a real number, correctable on the next
       // screen, and never zero, which the schema rejects outright.
@@ -180,6 +182,7 @@ function NewRecipeSheet({
             </FieldLabel>
             <CheckedInput
               id="new_recipe_name"
+              fault={fault}
               required="Enter a name"
               value={name}
               onChange={(e) => setName(e.target.value)}
@@ -196,7 +199,7 @@ function NewRecipeSheet({
           <Button
             className="h-11 w-full text-base"
             onClick={create}
-            disabled={pending || name.trim() === ""}
+            disabled={pending || fault !== null || name.trim() === ""}
           >
             {pending ? "Creating" : "Create"}
           </Button>

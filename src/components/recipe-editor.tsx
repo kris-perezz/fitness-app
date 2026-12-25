@@ -20,7 +20,7 @@ import {
   updateRecipeIngredient,
   type RecipeRow,
 } from "@/app/actions";
-import { AMOUNT, numberFault } from "@/lib/faults";
+import { AMOUNT, NAME_LENGTH, lengthFault, numberFault } from "@/lib/faults";
 import { reach } from "@/lib/reach";
 import { CheckedInput, useChecked } from "@/components/checked-input";
 import { IngredientSheet } from "@/components/ingredient-sheet";
@@ -95,7 +95,9 @@ export function RecipeEditor({
 
   const servingsFault = numberFault(servings, { name: "Servings", above: 0 });
   const cookedFault = numberFault(cooked, { name: "Cooked weight", above: 0 });
-  const ready = name.trim() !== "" && servings.trim() !== "" && !servingsFault && !cookedFault;
+  const nameFault = lengthFault(name, "Name", NAME_LENGTH);
+  const ready =
+    name.trim() !== "" && servings.trim() !== "" && !nameFault && !servingsFault && !cookedFault;
 
   const total = totalMacros(lines);
   const per = perServingMacros(lines, servingCount);
@@ -192,6 +194,7 @@ export function RecipeEditor({
             </FieldLabel>
             <CheckedInput
               id="recipe_name"
+              fault={nameFault}
               required="Enter a name"
               value={name}
               onChange={(e) => setName(e.target.value)}
@@ -427,7 +430,8 @@ function IngredientRow({ line }: { line: EditorLine }) {
   // The field stays on while it saves, so a second amount can be typed before the first is answered.
   const sent = useRef(line.qty);
   const stored = useRef(line.qty);
-  const check = useChecked({ value: qty, fault: numberFault(qty, AMOUNT), required: "Enter an amount" });
+  const fault = numberFault(qty, AMOUNT);
+  const check = useChecked({ value: qty, fault, required: "Enter an amount" });
 
   const macros = totalMacros([line]);
   // Reads the same either way: a per_100g food's unit IS g or ml, and a
@@ -437,7 +441,7 @@ function IngredientRow({ line }: { line: EditorLine }) {
   function commit() {
     const n = Number(qty);
     // A wrong amount stays on screen with its reason, and the stored one keeps counting.
-    if (!Number.isFinite(n) || n <= 0) {
+    if (fault || qty.trim() === "") {
       check.sent();
       return;
     }

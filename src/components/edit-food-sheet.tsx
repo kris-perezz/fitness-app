@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { Trash2 } from "lucide-react";
 import { deleteFood, updateFood } from "@/app/actions";
-import { ENTRY, numberFault, type Nutrient } from "@/lib/faults";
+import { ENTRY, NAME_LENGTH, lengthFault, numberFault, type Nutrient } from "@/lib/faults";
 import { reach } from "@/lib/reach";
 import { basisLabel, countLabel, measureLabel, show, sourceHint, type Food } from "@/lib/food";
 import { FoodSourceBadge } from "@/components/food-source-badge";
@@ -113,8 +113,10 @@ function EditForm({
 
   // The label is too long to start the message with.
   const servingFault = numberFault(serving, { name: "This", above: 0 });
+  const nameFault = lengthFault(name, "Name", NAME_LENGTH);
   const ready =
     name.trim() !== "" &&
+    !nameFault &&
     !servingFault &&
     FIELDS.every(([key]) => !numberFault(form[key], { name: ENTRY[key].name }));
 
@@ -187,6 +189,7 @@ function EditForm({
           </FieldLabel>
           <CheckedInput
             id="edit_name"
+            fault={nameFault}
             required="Enter a name"
             value={name}
             onChange={(e) => setName(e.target.value)}

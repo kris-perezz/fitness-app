@@ -42,7 +42,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { refused, useChecked } from "@/components/checked-input";
-import { AMOUNT, numberFault } from "@/lib/faults";
+import { AMOUNT, numberFault, tooMuch } from "@/lib/faults";
 import { Card } from "@/components/ui/card";
 import { ButtonGroup } from "@/components/ui/button-group";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
@@ -549,18 +549,6 @@ function EntryDetail({
   const [amount, setAmount] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [dayFault, setDayFault] = useState<string | null>(null);
-  const check = useChecked({
-    value: amount ?? "",
-    fault: numberFault(amount ?? "", AMOUNT),
-    required: "Enter an amount",
-  });
-  if (entry && entry.id !== editingId) {
-    setEditingId(entry.id);
-    setAmount(null);
-    check.reset();
-  }
-  if (!entry && dayFault) setDayFault(null);
-
   const typed = Number(amount);
   // What the row would become. Scaling the entry rather than re-reading the
   // catalog is what keeps a one-off, an estimate and a corrected food all
@@ -570,9 +558,25 @@ function EntryDetail({
       ? typed / entry.qty
       : null;
   const shown = factor ?? 1;
+  const scaled = entry && {
+    kcal: entry.kcal * shown,
+    protein_g: entry.protein_g * shown,
+    carb_g: entry.carb_g * shown,
+    fat_g: entry.fat_g * shown,
+    fiber_g: entry.fiber_g * shown,
+    sodium_mg: entry.sodium_mg == null ? null : entry.sodium_mg * shown,
+  };
+  const fault = numberFault(amount ?? "", AMOUNT) ?? (factor !== null && scaled ? tooMuch(scaled) : null);
+  const check = useChecked({ value: amount ?? "", fault, required: "Enter an amount" });
+  if (entry && entry.id !== editingId) {
+    setEditingId(entry.id);
+    setAmount(null);
+    check.reset();
+  }
+  if (!entry && dayFault) setDayFault(null);
 
   function save() {
-    if (!entry || factor === null || saving) return;
+    if (!entry || factor === null || fault || saving) return;
     startSave(async () => {
       const res = await reach(updateEntryQty(entry.id, typed));
       if (res.error || !res.entry) {
@@ -711,13 +715,13 @@ function EntryDetail({
                   registry option and it would pull recharts in to render six
                   numbers. */}
               <dl className="mt-6 grid grid-cols-3 gap-y-5 border-t border-border pt-5">
-                {[
-                  ["Calories", withCommas(entry.kcal * shown)],
-                  ["Protein", `${round(entry.protein_g * shown)} g`],
-                  ["Carbs", `${round(entry.carb_g * shown)} g`],
-                  ["Fat", `${round(entry.fat_g * shown)} g`],
-                  ["Fibre", `${round(entry.fiber_g * shown)} g`],
-                  ["Sodium", entry.sodium_mg == null ? "—" : `${withCommas(entry.sodium_mg * shown)} mg`],
+                {scaled && [
+                  ["Calories", withCommas(scaled.kcal)],
+                  ["Protein", `${round(scaled.protein_g)} g`],
+                  ["Carbs", `${round(scaled.carb_g)} g`],
+                  ["Fat", `${round(scaled.fat_g)} g`],
+                  ["Fibre", `${round(scaled.fiber_g)} g`],
+                  ["Sodium", scaled.sodium_mg == null ? "—" : `${withCommas(scaled.sodium_mg)} mg`],
                 ].map(([label, value]) => (
                   <div key={label}>
                     <dt className="text-xs text-muted-foreground">{label}</dt>
@@ -747,7 +751,7 @@ function EntryDetail({
                 ) : (
                   <Button
                     className={cn(SHEET_BUTTON, "flex-1")}
-                    disabled={pending || factor === null}
+                    disabled={pending || factor === null || fault !== null}
                     onClick={save}
                   >
                     {saving ? "Saving" : "Save"}

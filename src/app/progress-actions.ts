@@ -10,6 +10,7 @@
 import { revalidatePath } from "next/cache";
 import { authUser, createClient, plain } from "@/lib/supabase/server";
 import { toWeighIn, type WeighIn } from "@/lib/weight";
+import { WEIGH_IN, rangeFault } from "@/lib/faults";
 import { MAX_PINS } from "@/lib/training";
 import { serverToday } from "@/lib/server-time";
 
@@ -42,8 +43,9 @@ export async function saveWeighIn(
   // convention, exactly as it is on the training side.
   if (date > (await serverToday())) return { error: "That day has not happened yet" };
 
-  // Matches the column's own check. A zero is a mistyped entry every time.
-  if (!Number.isFinite(weightLb) || weightLb <= 0) return { error: "Enter a weight" };
+  // The column refuses a zero, and rounding below would turn anything smaller into one.
+  const fault = rangeFault(weightLb, WEIGH_IN);
+  if (fault) return { error: fault };
 
   const { error } = await supabase.from("weigh_ins").upsert(
     {
