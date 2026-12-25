@@ -30,7 +30,7 @@ const SPLITS: Record<"trends" | "exercise" | "log" | "recipe" | "goals", Split> 
   goals: {
     main: (page) => [cardWith(page, page.getByRole("switch", { name: "Strict mode" }))],
     aside: (page) => [
-      ...["Appearance", "Sign out", "Export my data"].map((name) => cardWith(page, page.getByRole("button", { name }))),
+      ...["Appearance", "Sign out", "Export my data", "Delete my account"].map((name) => cardWith(page, page.getByRole("button", { name }))),
       page.getByRole("link", { name: "Privacy" }).locator(".."),
     ],
   },

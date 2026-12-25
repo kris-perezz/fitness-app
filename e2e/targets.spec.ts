@@ -401,6 +401,68 @@ for (const text of [100, 200]) {
   });
 }
 
+// Never pressed, so the test data stays as it is.
+const DELETES = {
+  recipe: { on: "recipe", press: [], area: (page: Page) => page.locator("main"), name: "Delete recipe" },
+  goals: { on: "goals", press: [], area: (page: Page) => page.locator("main"), name: "Delete my account" },
+  entrydrawer: { ...OVERLAYS.entrydrawer, name: "Delete" },
+  weighin: { ...OVERLAYS.weighin, name: "Delete" },
+  editfood: {
+    on: "foods",
+    press: [(page: Page) => page.getByRole("button", { name: "Corner cafe grilled" })],
+    area: (page: Page) => page.getByRole("dialog", { name: /^Edit / }),
+    name: "Delete food",
+  },
+};
+
+/** What shares a row with a button, is closer to it than `least`, or misses its left edge by a few px. */
+function closeTo(button: Element, least: number) {
+  const column = (el: Element) => el.closest("[role=dialog], main > div, main");
+  const own = button.getBoundingClientRect();
+  const found = { beside: [] as string[], close: [] as string[], uneven: [] as string[], seen: 0 };
+  for (const other of column(button)!.querySelectorAll("button, a, input, [role=slider]")) {
+    if (other === button || column(other) !== column(button)) continue;
+    const { left, right, ...upright } = other.getBoundingClientRect().toJSON() as DOMRect;
+    let { top, bottom } = upright;
+    // What is scrolled out of sight under the buttons of a sheet cannot be pressed.
+    for (let around = other.parentElement; around; around = around.parentElement) {
+      if (!/auto|scroll/.test(getComputedStyle(around).overflowY)) continue;
+      const edge = around.getBoundingClientRect();
+      [top, bottom] = [Math.max(top, edge.top), Math.min(bottom, edge.bottom)];
+    }
+    if (bottom <= top || right - left <= 1) continue;
+    found.seen++;
+    const says = (other.getAttribute("aria-label") ?? (other.textContent || other.id)).slice(0, 40);
+    const across = Math.max(own.left - right, left - own.right);
+    const down = Math.max(own.top - bottom, top - own.bottom);
+    // Half a pixel for rounding: joined buttons share an edge.
+    if (down < -0.5) found.beside.push(says);
+    if (Math.max(across, down) < least - 0.5) found.close.push(`${says}: ${Math.round(Math.max(across, down))}`);
+    const off = Math.abs(left - own.left);
+    if (other.matches("[role=radio]") && off > 0.5 && off < 4.5) found.uneven.push(`${says}: ${off}`);
+  }
+  return found;
+}
+
+for (const [view, where] of Object.entries(DELETES)) {
+  test(`F-057 ${where.name} on ${view} says so and keeps away from every other button`, async ({ page }) => {
+    for (const width of [390, 360, 1440]) {
+      await page.setViewportSize({ width, height: 844 });
+      const area = await open(page, where);
+      const remove = area.getByRole("button", { name: where.name, exact: true });
+      await remove.evaluate((node) => node.scrollIntoView({ block: "center" }));
+      await shot(page, `${view}-${width}`);
+      const { beside, close, uneven, seen } = await remove.evaluate(closeTo, 12);
+      expect(seen, `${width} px: other controls`).toBeGreaterThan(0);
+      expect.soft(await remove.innerText(), `${width} px: its words`).toContain(where.name);
+      expect.soft(beside, `${width} px: on the same row`).toEqual([]);
+      expect.soft(close, `${width} px: closer than 12 px`).toEqual([]);
+      expect.soft(uneven, `${width} px: just off its left edge`).toEqual([]);
+      expect.soft((await box(remove)).height, `${width} px: height`).toBeGreaterThanOrEqual(TARGET);
+    }
+  });
+}
+
 // Only ever cancelled, so the test data stays as it is.
 const CONFIRMATIONS = {
   "Delete recipe": OVERLAYS.deleterecipeconfirm,

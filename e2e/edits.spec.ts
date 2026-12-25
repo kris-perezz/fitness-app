@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "./test";
+import { test, expect, type Locator, type Page } from "./test";
 import { freezeDate } from "../scripts/fix/measure/freeze.mjs";
 import { OVERLAYS } from "../scripts/fix/measure/overlays.mjs";
 import { SCREENS } from "../scripts/fix/measure/screens.mjs";
@@ -219,6 +219,26 @@ for (const view of VIEWS) {
       });
       expect.soft(cut, await button.innerText()).toBe(false);
     }
+  });
+}
+
+for (const width of [390, 1440]) {
+  test(`F-057 Delete recipe does not move to where Discard was at ${width} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await comeBack(page, "recipe");
+    const placeOf = (button: Locator) =>
+      button.evaluate((el) => {
+        const { top, bottom } = el.getBoundingClientRect();
+        return { top: top + scrollY, bottom: bottom + scrollY };
+      });
+    await expect(discard(page)).toBeVisible({ timeout: 2000 });
+    const gone = await placeOf(discard(page));
+    await discard(page).click();
+    await expect(discard(page)).toHaveCount(0);
+    const remove = page.locator("main").getByRole("button", { name: "Delete recipe", exact: true });
+    await shot(page, `recipe-discarded-${width}`, remove);
+    const now = await placeOf(remove);
+    expect(Math.max(now.top - gone.bottom, gone.top - now.bottom), "px between the two places").toBeGreaterThanOrEqual(0);
   });
 }
 

@@ -1,0 +1,77 @@
+node scripts/fix/shots.mjs F-057 before targets edits -g F-057 --reporter=line --trace=off --workers=4 --fully-parallel
+node scripts/fix/with-local-db.mjs test:e2e --project=phone targets desktop -g "F-057 Delete on entrydrawer|F-046 goals" --reporter=line --trace=off --workers=2 --fully-parallel
+On the src/ of ea0e571 with the new tests, on seeded data. All five F-057 tests in targets.spec.ts failed.
+The two F-057 tests in edits.spec.ts passed: they are guards for the new place of the button.
+Three F-046 tests for goals failed too, because their list of cards now names "Delete my account" as a card of its own.
+Only the lines about what was expected and received were kept. 390 px is shown; 360 and 1440 px failed in the same way.
+
+  1) [phone] › e2e\targets.spec.ts:448:7 › F-057 Delete recipe on recipe says so and keeps away from every other button
+
+    Error: 390 px: its words
+    Expected substring: "Delete recipe"
+    Received string:    ""
+
+    Error: 390 px: on the same row
+    + Array [
+    +   "Saved",
+    +   "Duplicate recipe",
+    + ]
+
+    Error: 390 px: closer than 12 px
+    + Array [
+    +   "Duplicate recipe: 0",
+    + ]
+
+  2) [phone] › e2e\targets.spec.ts:448:7 › F-057 Delete my account on goals says so and keeps away from every other button
+
+    Error: 390 px: closer than 12 px
+    + Array [
+    +   " Export my data: 0",
+    + ]
+
+  3) [phone] › e2e\targets.spec.ts:448:7 › F-057 Delete on entrydrawer says so and keeps away from every other button
+
+    Error: 390 px: on the same row
+    + Array [
+    +   " Edit amount",
+    + ]
+
+    Error: 360 px: closer than 12 px
+    + Array [
+    +   " Edit amount: 0",
+    + ]
+
+    Error: 360 px: just off its left edge
+    + Array [
+    +   "Dinner: 3.5",
+    + ]
+
+  4) [phone] › e2e\targets.spec.ts:448:7 › F-057 Delete on weighin says so and keeps away from every other button
+
+    Error: 360 px: its words
+    Expected substring: "Delete"
+    Received string:    ""
+
+    Error: 360 px: on the same row
+    + Array [
+    +   "Save",
+    + ]
+
+    Error: 360 px: closer than 12 px
+    + Array [
+    +   "Save: 8",
+    + ]
+
+  5) [phone] › e2e\targets.spec.ts:448:7 › F-057 Delete food on editfood says so and keeps away from every other button
+
+    Error: 390 px: closer than 12 px
+    + Array [
+    +   "Save changes: 4",
+    + ]
+
+  6) [phone] › e2e\desktop.spec.ts:89:9 › F-046 goals has two columns at 1024 px and is as wide as Progress
+     (the same at 1440 px, and in "goals stays one column at 390 and 768 px")
+
+    Error: room between the blocks of a column
+    Expected: 12
+    Received: -98
