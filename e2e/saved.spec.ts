@@ -82,6 +82,44 @@ for (const { view, field, button, done } of SAVES) {
   });
 }
 
+for (const { view, field, button, done } of SAVES) {
+  test(`F-246 edits on ${view} do not come back once they are saved, or over what was saved elsewhere`, async ({ page, context }) => {
+    const input = (on: Page) => on.locator("main:not([aria-busy])").getByLabel(field, { exact: true });
+    const save = async (on: Page, value: string) => {
+      await input(on).fill(value);
+      await input(on).blur();
+      await on.locator("main").getByRole("button", { name: button }).click();
+      await expect(on.getByText(done).first()).toBeVisible();
+    };
+    const back = page.getByText("Your unsaved changes are back");
+
+    await open(page, SCREENS[view]);
+    const was = await input(page).inputValue();
+    const [first, second, third] = [1, 2, 3].map((more) => String(Number(was) + more));
+
+    await save(page, first);
+    await open(page, SCREENS[view]);
+    await page.waitForTimeout(500);
+    await expect(input(page), "after saving").toHaveValue(first);
+    await expect(back, "after saving").toHaveCount(0);
+
+    // Typed again after a save, and kept from there on.
+    await input(page).fill(second);
+    await open(page, SCREENS[view]);
+    await expect.soft(input(page), "typed after a save").toHaveValue(second, { timeout: 3000 });
+
+    const other = await context.newPage();
+    await open(other, SCREENS[view]);
+    await save(other, third);
+    await open(page, SCREENS[view]);
+    await page.waitForTimeout(500);
+    await expect(input(page), "saved elsewhere").toHaveValue(third);
+    await expect(back, "saved elsewhere").toHaveCount(0);
+
+    await save(page, was);
+  });
+}
+
 test.describe("an entry whose amount and day both change", () => {
   // A phone opens a picker; only a desktop lets the day be typed.
   test.use({ isMobile: false, hasTouch: false });

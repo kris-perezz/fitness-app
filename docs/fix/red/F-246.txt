@@ -1,0 +1,58 @@
+F-246, run on the code before the fix (fb160d7), phone project, 2026-12-25
+Command: node scripts/fix/shots.mjs F-246 before edits saved -g F-246
+Shortened: failures of the same kind are shown once. 9 of the 14 tests failed.
+
+  x  F-246 what was typed on goals is still there after pressing a tab and coming back
+  x  F-246 what was typed on goals is still there after a reload, until it is discarded
+  ok F-246 typing the stored values again leaves nothing behind on goals
+  ok F-246 signing out leaves nothing typed on goals behind
+  x  F-246 goals keeps what was typed until the app is closed where the browser refuses to store it
+  x  F-246 what was typed on recipe is still there after pressing a tab and coming back
+  x  F-246 what was typed on recipe is still there after a reload, until it is discarded
+  ok F-246 typing the stored values again leaves nothing behind on recipe
+  ok F-246 signing out leaves nothing typed on recipe behind
+  x  F-246 recipe keeps what was typed until the app is closed where the browser refuses to store it
+  x  F-246 the unit and the switches changed on Profile come back with the numbers
+  ok F-246 edits discarded on leaving a recipe with Back do not return
+  x  F-246 edits on recipe do not come back once they are saved, or over what was saved elsewhere
+  x  F-246 edits on goals do not come back once they are saved, or over what was saved elsewhere
+
+  goals after pressing a tab and coming back
+
+    Error: after coming back: Daily calories
+    expect(locator).toHaveValue(expected) failed
+    Expected: "2345"
+    Received: "2200"
+    Timeout:  3000ms
+
+    Error: after coming back: Goal weight (lb)
+    Expected: "141.5"
+    Received: "150"
+
+    Error: it says so
+    expect(locator).toBeVisible() failed
+    Locator: locator('[data-sonner-toast]').filter({ hasText: 'Your unsaved changes are back' })
+    Error: element(s) not found
+
+    Error: can still be saved
+    expect(locator).toBeEnabled() failed
+
+  recipe after a reload
+
+    Error: after a reload: Name
+    Expected: "Sunday stew"
+    Received: "Turkey and rice skillet"
+
+    Error: after a reload: Servings
+    Expected: "7"
+    Received: "4"
+
+    Error: after a reload: Cooked weight (g)
+    Expected: "1234"
+    Received: "1320"
+
+  edits once they are saved, or over what was saved elsewhere
+
+    Error: typed after a save
+    recipe: Expected: "6", Received: "5"
+    goals:  Expected: "2202", Received: "2201"

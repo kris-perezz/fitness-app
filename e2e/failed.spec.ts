@@ -244,7 +244,9 @@ test.describe(() => {
       for (const text of Object.keys(FAILURES) as (keyof typeof FAILURES)[]) {
         await page.unroute("**/*");
         await open(page, SCREENS.goals);
-        await page.getByRole("switch", { name: "Strict mode" }).click();
+        // Already on when the edits of the round before came back.
+        const strict = page.getByRole("switch", { name: "Strict mode" });
+        if ((await strict.getAttribute("aria-checked")) !== "true") await strict.click();
         await calories.fill("2345");
         await page.evaluate((key) => localStorage.setItem(key, "{}"), DRAFT);
         await failWith(page, text);
