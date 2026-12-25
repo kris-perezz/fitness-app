@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState, useTransition } from "react";
+import { Fragment, useState, useTransition } from "react";
 import Link from "next/link";
 import { deleteMyAccount, exportMyData, saveGoals, signOut } from "@/app/actions";
 import { ConfirmAction } from "@/components/confirm-action";
@@ -12,12 +12,11 @@ import { Input } from "@/components/ui/input";
 import {
   Field,
   FieldDescription,
-  FieldError,
   FieldGroup,
   FieldLabel,
   FieldTitle,
 } from "@/components/ui/field";
-import { CheckedInput, refused } from "@/components/checked-input";
+import { CheckedInput, useChecked } from "@/components/checked-input";
 import { GOAL, GOAL_WEIGHT_LB, numberFault } from "@/lib/faults";
 import {
   Popover,
@@ -216,11 +215,11 @@ export function GoalsForm({
     });
   }
 
-  const numbers = () => ({
-    calorie_goal: Number(form.calorie_goal) || 0,
-    protein_goal_g: Number(form.protein_goal_g) || 0,
-    carb_goal_g: Number(form.carb_goal_g) || 0,
-    fat_goal_g: Number(form.fat_goal_g) || 0,
+  const numbers = (from = form) => ({
+    calorie_goal: Number(from.calorie_goal) || 0,
+    protein_goal_g: Number(from.protein_goal_g) || 0,
+    carb_goal_g: Number(from.carb_goal_g) || 0,
+    fat_goal_g: Number(from.fat_goal_g) || 0,
   });
 
   /**
@@ -285,14 +284,22 @@ export function GoalsForm({
   const faultIn = (key: keyof typeof form) =>
     numberFault(form[key], key === "goal_weight_lb" ? weightRange : GOAL[key]);
   const fields = Object.keys(form) as (keyof typeof form)[];
-  const errorId = useId();
+  // Only the goal weight may be left out.
+  const unusable = (key: keyof typeof form) =>
+    faultIn(key) !== null || (key !== "goal_weight_lb" && form[key].trim() === "");
+  const checkOf = (key: MacroKey, required: string) => ({ value: form[key], fault: faultIn(key), required });
+  const macroChecks = {
+    protein_goal_g: useChecked(checkOf("protein_goal_g", "Enter the protein")),
+    carb_goal_g: useChecked(checkOf("carb_goal_g", "Enter the carbs")),
+    fat_goal_g: useChecked(checkOf("fat_goal_g", "Enter the fat")),
+  };
 
-  /** Turned off, the goals are hidden, and a wrong one would leave Save off with no reason in sight. */
+  /** Turned off, the goals are hidden, and one that cannot be saved would leave Save off with no reason in sight. */
   function switchStrict(on: boolean) {
     setStrict(on);
     if (!on) {
       setForm((now) => {
-        const wrong = fields.filter((key) => faultIn(key));
+        const wrong = fields.filter(unusable);
         return { ...now, ...Object.fromEntries(wrong.map((key) => [key, savedForm[key]])) };
       });
     }
@@ -330,7 +337,8 @@ export function GoalsForm({
               variant="outline"
               className="h-11"
               onClick={() => {
-                const fixed = balance(target, numbers());
+                // A blank or wrong goal has no share to keep, so the saved split decides.
+                const fixed = balance(target, numbers(MACRO_KEYS.some(unusable) ? savedForm : form));
                 setForm({
                   ...form,
                   calorie_goal: String(target),
@@ -404,8 +412,8 @@ export function GoalsForm({
    */
   function reconcile(edited: FieldName) {
     const values = numbers();
-    // A wrong number would drag the other goals along with it.
-    if (faultIn(edited) || faultIn("calorie_goal")) return values;
+    // A blank or wrong goal would count as 0 and drag the others along with it.
+    if (unusable("calorie_goal") || MACRO_KEYS.some(unusable)) return values;
     const fixed =
       edited === "calorie_goal"
         ? balance(values.calorie_goal, values)
@@ -512,6 +520,7 @@ export function GoalsForm({
               <CheckedInput
                 id="calorie_goal"
                 fault={faultIn("calorie_goal")}
+                required="Enter the daily calories"
                 type="text"
                 inputMode="decimal"
                 value={form.calorie_goal}
@@ -555,19 +564,26 @@ export function GoalsForm({
                       type="text"
                       inputMode="decimal"
                       value={form[key]}
-                      onChange={(e) => setForm({ ...form, [key]: e.target.value })}
-                      onBlur={() => reconcile(key)}
+                      onChange={(e) => {
+                        macroChecks[key].typed(e.target.value);
+                        setForm({ ...form, [key]: e.target.value });
+                      }}
+                      onBlur={() => {
+                        macroChecks[key].left();
+                        reconcile(key);
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") macroChecks[key].sent();
+                      }}
                       className="h-12 px-2 text-base tabular-nums"
-                      {...refused(`${errorId}-${key}`, faultIn(key))}
+                      {...macroChecks[key].aria}
                     />
                   </Field>
                 ))}
               </div>
               {/* Below the row, because a sentence does not fit under a field this narrow. */}
               {MACRO_KEYS.map((key) => (
-                <FieldError key={key} id={`${errorId}-${key}`}>
-                  {faultIn(key)}
-                </FieldError>
+                <Fragment key={key}>{macroChecks[key].error}</Fragment>
               ))}
             </FieldGroup>
           </>
@@ -646,7 +662,7 @@ export function GoalsForm({
         <Button
           className="h-11 w-full text-base"
           onClick={save}
-          disabled={pending || snapshot() === savedSnapshot || fields.some((key) => faultIn(key))}
+          disabled={pending || snapshot() === savedSnapshot || fields.some(unusable)}
         >
           {pending ? "Saving" : "Save"}
         </Button>

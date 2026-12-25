@@ -32,7 +32,7 @@ export function useChecked({ value, fault, required }: Check) {
     aria: refused(id, message),
     error: <FieldError id={id}>{message}</FieldError>,
     typed(next: string) {
-      if (state === "untouched" || next.trim() !== "") setState("changed");
+      if (state === "untouched" || !blank || next.trim() !== "") setState("changed");
     },
     left() {
       if (state === "changed" && blank) setState("asked");
