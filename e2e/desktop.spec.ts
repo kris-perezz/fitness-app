@@ -701,6 +701,56 @@ test("F-049 a click beside or under a dialog closes it at 1440 px", async ({ pag
   }
 });
 
+/** Where to press so that the last food of the dialog's list is chosen. */
+async function lastFood(sheet: Locator) {
+  const row = sheet.getByRole("listitem").last().getByRole("button").first();
+  await row.scrollIntoViewIfNeeded();
+  const box = await boxOf(row);
+  return { x: (box.left + box.right) / 2, y: (box.top + box.bottom) / 2 };
+}
+
+for (const [name, query] of [["addsheet", ""], ["addingredient", "e"]] as const) {
+  for (const width of [1440, 768]) {
+    // The amount takes the focus after 120 ms, so the second press comes before that or after it.
+    for (const pause of [60, 300]) {
+      test(`F-236 a double click on the last food of ${name} opens its amount at ${width} px, ${pause} ms apart`, async ({ page }) => {
+        const sheet = await openPicker(page, name, width);
+        if (query) {
+          await searchIn(sheet).fill(query);
+          await page.waitForTimeout(600);
+        }
+        const { x, y } = await lastFood(sheet);
+        await page.mouse.click(x, y);
+        await page.waitForTimeout(pause);
+        await page.mouse.click(x, y);
+        await page.waitForTimeout(600);
+        await shot(page, `${name}-${width}-${pause}`);
+        await expect(sheet, "the dialog is still open").toBeVisible();
+        expect((await boxOf(sheet)).bottom, "the second press was under the dialog").toBeLessThan(y);
+        await expect(sheet.getByRole("textbox"), "the amount can be typed at once").toBeFocused();
+      });
+    }
+  }
+}
+
+test("F-236 a press where the dialog was closes it a moment later at 1440 px", async ({ page }) => {
+  const sheet = await openPicker(page, "addsheet", 1440);
+  const { x, y } = await lastFood(sheet);
+  await page.mouse.click(x, y);
+  await page.waitForTimeout(1000);
+  await page.mouse.click(x, y);
+  await expect(sheet).toBeHidden();
+});
+
+test("F-236 a press beside the dialog closes it right after a press in it at 1440 px", async ({ page }) => {
+  const sheet = await openPicker(page, "addsheet", 1440);
+  const { x, y } = await lastFood(sheet);
+  const { right } = await boxOf(sheet);
+  await page.mouse.click(x, y);
+  await page.mouse.click(right + 40, y);
+  await expect(sheet).toBeHidden();
+});
+
 test("F-049 a dialog fades out as it closes at 1440 px", async ({ page }) => {
   await openPicker(page, "foodsave", 1440);
   await page.evaluate(() => {

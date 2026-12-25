@@ -1,0 +1,29 @@
+F-236 red proof, 2026-12-25, run on the app code of dbf9a4c. The output is shortened.
+
+> node scripts/fix/shots.mjs F-236 before desktop -g F-236 --workers=4
+
+  ok  [setup] sign in and set targets (1.5s)
+  x   F-236 a double click on the last food of addsheet opens its amount at 1440 px, 60 ms apart
+  x   F-236 a double click on the last food of addsheet opens its amount at 1440 px, 300 ms apart
+  x   F-236 a double click on the last food of addsheet opens its amount at 768 px, 60 ms apart
+  x   F-236 a double click on the last food of addsheet opens its amount at 768 px, 300 ms apart
+  x   F-236 a double click on the last food of addingredient opens its amount at 1440 px, 60 ms apart
+  x   F-236 a double click on the last food of addingredient opens its amount at 1440 px, 300 ms apart
+  x   F-236 a double click on the last food of addingredient opens its amount at 768 px, 60 ms apart
+  x   F-236 a double click on the last food of addingredient opens its amount at 768 px, 300 ms apart
+  ok  F-236 a press where the dialog was closes it a moment later at 1440 px
+  ok  F-236 a press beside the dialog closes it right after a press in it at 1440 px
+
+  All eight failures are the same:
+    Error: the dialog is still open
+    expect(locator).toBeVisible() failed
+    Locator: getByRole('dialog', { name: /^Add to/ })   (or 'Add ingredient')
+    Expected: visible
+    Error: element(s) not found
+
+  8 failed
+  3 passed
+
+After that run, two things changed in the test, neither of which the old code ever reached or could
+notice: the last line finds the amount as the only text field in sight instead of by its label, and
+an unused height went from the list of dialogs. The failing line is unchanged.
