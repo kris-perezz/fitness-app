@@ -1,0 +1,20 @@
+F-250, run on the code before the fix (7c7a5a3), phone project, 2026-12-25
+Command: node scripts/fix/shots.mjs F-250 before offline.spec -g F-250
+Shortened: call logs left out, one failure shown, because all five are the same.
+5 of 9 tests failed. The other four are guards for where a message stays as it was.
+
+  x  F-250 at 200% text on a narrow phone, a message on log starts under the offline bar
+  x  F-250 at 200% text on a narrow phone, a message on goals starts under the offline bar
+  x  F-250 at 200% text on a narrow phone, a message on workout starts under the offline bar
+  x  F-250 a message that is shown moves down when the text under it grows
+  x  F-250 a message that is shown moves under the bar when the connection drops, and back up with it
+  ok F-250 at 390 by 844 px and 100% text, a message offline stays 64 px from the top
+  ok F-250 at 390 by 844 px and 200% text, a message offline stays 128 px from the top
+  ok F-250 at 844 by 390 px and 100% text, a message offline stays 64 px from the top
+  ok F-250 at 844 by 390 px and 200% text, a message offline stays 128 px from the top
+
+  at 200% text on a narrow phone, a message on log starts under the offline bar
+
+    Error: px between the bar and the message
+    Expected: >= 8
+    Received:    -29

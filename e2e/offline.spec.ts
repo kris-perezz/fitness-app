@@ -211,6 +211,92 @@ for (const [view, width] of [["log", 390], ["goals", 390], ["progress", 390], ["
   });
 }
 
+const setText = (page: Page, size: string) =>
+  page.evaluate((to) => void (document.documentElement.style.fontSize = to), size);
+const toast = (page: Page) => page.locator("[data-sonner-toast]");
+const topOf = async (shown: Locator) => Math.round((await shown.boundingBox())!.y);
+const bottomOf = async (shown: Locator) => {
+  const { y, height } = (await shown.boundingBox())!;
+  return Math.round(y + height);
+};
+
+/** Waits until the message has slid in, and checks that it starts below the bar. */
+async function expectUnderBar(page: Page) {
+  const room = async () => (await topOf(toast(page))) - (await bottomOf(notice(page)));
+  await expect.poll(room, { message: "px between the bar and the message", timeout: 3000 }).toBeGreaterThanOrEqual(8);
+  await expectShown(notice(page));
+  await expect(toast(page), "the message").toBeInViewport({ ratio: 1 });
+}
+
+for (const view of ["log", "goals", "workout"] as const) {
+  test(`F-250 at 200% text on a narrow phone, a message on ${view} starts under the offline bar`, async ({ page, context }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await open(page, SCREENS[view]);
+    await setText(page, "200%");
+    await context.setOffline(true);
+    await expectShown(notice(page));
+    await tab(page, "Progress").press("Enter");
+    // Waits for the message to come to rest, and the pointer on it stops it from closing.
+    await toast(page).hover();
+    await shot(page, `${view}-message-200`);
+    await expectUnderBar(page);
+  });
+}
+
+test("F-250 a message that is shown moves down when the text under it grows", async ({ page, context }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await open(page, SCREENS.log);
+  await context.setOffline(true);
+  await expectShown(notice(page));
+  await tab(page, "Progress").press("Enter");
+  // The pointer stays on the message, which stops it from closing.
+  await toast(page).hover();
+  await setText(page, "200%");
+  await expectUnderBar(page);
+});
+
+test("F-250 a message that is shown moves under the bar when the connection drops, and back up with it", async ({ page, context }) => {
+  const { on, press, area, undo } = MESSAGES.toast;
+  await page.setViewportSize({ width: 320, height: 568 });
+  await open(page, SCREENS[on as keyof typeof SCREENS]);
+  await setText(page, "200%");
+  for (const target of press) await target(page).click();
+  try {
+    await page.waitForTimeout(600);
+    const online = await topOf(area(page));
+    await context.setOffline(true);
+    await expectShown(notice(page));
+    await shot(page, "dropped-200");
+    await expectUnderBar(page);
+    await context.setOffline(false);
+    await expect(notice(page), "back online").toHaveCount(0);
+    await expect.poll(() => topOf(area(page)), { message: "top of the message, online" }).toBe(online);
+  } finally {
+    // The delete is sent when the page closes, and the weigh-in must survive.
+    await undo(page).click();
+    await expect(area(page)).toBeHidden();
+  }
+});
+
+for (const [width, height, size, top] of [
+  [390, 844, "100%", 64],
+  [390, 844, "200%", 128],
+  [844, 390, "100%", 64],
+  [844, 390, "200%", 128],
+] as const) {
+  test(`F-250 at ${width} by ${height} px and ${size} text, a message offline stays ${top} px from the top`, async ({ page, context }) => {
+    await page.setViewportSize({ width, height });
+    await open(page, SCREENS.log);
+    await setText(page, size);
+    await context.setOffline(true);
+    await expectShown(notice(page));
+    await tab(page, "Progress").press("Enter");
+    await expect.poll(() => topOf(toast(page)), { message: "top of the message" }).toBe(top);
+    await expectUnderBar(page);
+    await shot(page, `log-${width}-${size.replace("%", "")}`);
+  });
+}
+
 const link = (name: string | RegExp) => (page: Page) => page.locator("main").getByRole("link", { name }).first();
 const button = (name: string | RegExp) => (page: Page) => page.locator("main").getByRole("button", { name }).first();
 const day = (key: string) => (page: Page) => page.locator(`main td[data-day="${key}"] button`);
