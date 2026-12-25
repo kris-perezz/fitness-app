@@ -70,7 +70,7 @@ jobs:
       fail-fast: false
       matrix:
         # In parts, because one job would run into its time limit. Each part has its own database.
-        script: ["test:e2e --shard=1/3", "test:e2e --shard=2/3", "test:e2e --shard=3/3", "measure"]
+        script: ["test:e2e --shard=1/5", "test:e2e --shard=2/5", "test:e2e --shard=3/5", "test:e2e --shard=4/5", "test:e2e --shard=5/5", "measure"]
     steps:
       - uses: actions/checkout@v7
         with:
