@@ -1,0 +1,71 @@
+F-248, run on the code before the fix (2d24ece), phone project, 2026-12-25
+Command: node scripts/fix/shots.mjs F-248 before field-errors -g F-248
+Shortened: call logs and code left out. 3 of the 5 tests failed.
+
+  x  F-248 a right cooked weight gets no advice about the yield while it is typed, and the page stays still
+  x  F-248 a cooked weight that is far off gets its advice after a pause, which stays until another pause
+  x  F-248 a yield that cannot be checked is not mentioned while the cooked weight is typed
+  ok F-248 the advice comes back together with a cooked weight that was not saved (a guard)
+  ok F-248 Save works at once after a cooked weight that is far off (a guard)
+
+  a right cooked weight gets no advice about the yield while it is typed, and the page stays still
+
+    Error: 900
+    -   "advice": Array [],
+    -   "moved": 0,
+    +   "advice": Array [
+    +     "Only 1% of what went in came out",
+    +     "Only 6% of what went in came out",
+    +   ],
+    +   "moved": 92,
+
+    Error: 1,320
+    +   "advice": Array [
+    +     "Only 0% of what went in came out",
+    +   ],
+    +   "moved": 92,
+
+    Error: 1500.5
+    +   "advice": Array [
+    +     "Only 0% of what went in came out",
+    +     "Only 1% of what went in came out",
+    +     "Only 10% of what went in came out",
+    +   ],
+    +   "moved": 92,
+
+  a cooked weight that is far off gets its advice after a pause, which stays until another pause
+
+    Error: too low
+    -   "advice": Array [],
+    -   "moved": 0,
+    +   "advice": Array [
+    +     "Only 0% of what went in came out",
+    +     "Only 1% of what went in came out",
+    +     "Only 7% of what went in came out",
+    +   ],
+    +   "moved": 92,
+
+    Error: corrected
+    -     "The dish weighs 198% of what went in",
+    -   "moved": 0,
+    +     "Only 0% of what went in came out",
+    +     "Only 1% of what went in came out",
+    +     "Only 9% of what went in came out",
+    +   "moved": 112,
+
+  a yield that cannot be checked is not mentioned while the cooked weight is typed
+
+    Error: typed
+    -   "advice": Array [],
+    -   "moved": 0,
+    +   "advice": Array [
+    +     "Cannot check the yield",
+    +   ],
+    +   "moved": 132,
+
+    Error: typed again
+        "advice": Array [
+          "Cannot check the yield",
+        ],
+    -   "moved": 0,
+    +   "moved": 132,

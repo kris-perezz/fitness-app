@@ -722,6 +722,115 @@ test("F-235 a value that cannot become right is named at once", async ({ page })
   }
 });
 
+const advice = (page: Page) => page.locator("main [data-slot=alert-title]");
+
+/** Types key by key and returns the advice shown at any moment on the way, and how far the ingredients moved. */
+async function advised(page: Page, field: Locator, text: string) {
+  await page.evaluate(() => {
+    const seen = new Set<string>();
+    const place = () => {
+      const heading = [...document.querySelectorAll("main h2")].find((el) => el.textContent === "Ingredients")!;
+      return heading.getBoundingClientRect().top - document.querySelector("main")!.getBoundingClientRect().top;
+    };
+    const start = place();
+    let moved = 0;
+    const look = () => {
+      document.querySelectorAll("main [data-slot=alert-title]").forEach((el) => seen.add(el.textContent!));
+      moved = Math.max(moved, Math.round(Math.abs(place() - start)));
+    };
+    const watch = new MutationObserver(look);
+    watch.observe(document.body, { childList: true, subtree: true, characterData: true });
+    Object.assign(globalThis, { stopAdvice: () => (look(), watch.disconnect(), { advice: [...seen], moved }) });
+  });
+  await field.fill("");
+  await field.pressSequentially(text, { delay: 60 });
+  return page.evaluate(() =>
+    (globalThis as unknown as { stopAdvice: () => { advice: string[]; moved: number } }).stopAdvice(),
+  );
+}
+
+test("F-248 a right cooked weight gets no advice about the yield while it is typed, and the page stays still", async ({ page }) => {
+  const field = input(await reach(page, FORMS["a recipe"]), "Cooked weight (g)");
+  for (const text of ["900", "1,320", "1500.5"]) {
+    expect.soft(await advised(page, field, text), text).toEqual({ advice: [], moved: 0 });
+    await page.waitForTimeout(1000);
+    await expect.soft(advice(page), `${text}: after a pause`).toHaveCount(0);
+  }
+  await field.evaluate((el) => el.scrollIntoView({ block: "center" }));
+  await field.fill("");
+  await field.press("9");
+  // Not with shot(), which waits until the pause is nearly over.
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/cooked-weight-typing.png` });
+});
+
+test("F-248 a cooked weight that is far off gets its advice after a pause, which stays until another pause", async ({ page }) => {
+  const field = input(await reach(page, FORMS["a recipe"]), "Cooked weight (g)");
+  const low = "Only 7% of what went in came out";
+  const high = "The dish weighs 198% of what went in";
+  expect.soft(await advised(page, field, "100"), "too low").toEqual({ advice: [], moved: 0 });
+  await expect.soft(advice(page), "too low").toHaveText([low], { timeout: 1500 });
+  await shot(page, "cooked-weight-after-a-pause", field);
+  expect.soft(await advised(page, field, "3000"), "too high").toEqual({ advice: [low], moved: 0 });
+  await expect.soft(advice(page), "too high").toHaveText([high], { timeout: 1500 });
+  expect.soft(await advised(page, field, "1320"), "corrected").toEqual({ advice: [high], moved: 0 });
+  await expect.soft(advice(page), "corrected").toHaveCount(0, { timeout: 1500 });
+});
+
+test.describe("without the worker, which would load the page past the test", () => {
+  test.use({ serviceWorkers: "block" });
+
+  test("F-248 a yield that cannot be checked is not mentioned while the cooked weight is typed", async ({ page }) => {
+    await open(page, SCREENS.recipes);
+    const bowl = await page.getByRole("link", { name: /^Overnight oats/ }).getAttribute("href");
+    // Every ingredient of the test data has a weight, so one loses it on the way to the browser.
+    await page.route(`**${bowl}`, async (route) => {
+      const response = await route.fetch();
+      const body = (await response.text()).replaceAll('\\"grams_per_unit\\":175', '\\"grams_per_unit\\":null');
+      await route.fulfill({ response, body });
+    });
+    await open(page, bowl!);
+    const field = page.getByLabel("Cooked weight (g)");
+    const title = "Cannot check the yield";
+    expect.soft(await advised(page, field, "640"), "typed").toEqual({ advice: [], moved: 0 });
+    await expect.soft(advice(page), "after a pause").toHaveText([title], { timeout: 1500 });
+    expect.soft(await advised(page, field, "650"), "typed again").toEqual({ advice: [title], moved: 0 });
+    await field.fill("");
+    await expect.soft(advice(page), "emptied").toHaveCount(0, { timeout: 1500 });
+  });
+});
+
+test("F-248 the advice comes back together with a cooked weight that was not saved", async ({ page }) => {
+  const field = input(await reach(page, FORMS["a recipe"]), "Cooked weight (g)");
+  await field.fill("100");
+  await expect(advice(page)).toHaveCount(1);
+  await page.addInitScript(() => {
+    const late: string[] = [];
+    Object.assign(globalThis, { late });
+    new MutationObserver(() => {
+      const weight = document.querySelector<HTMLInputElement>("#recipe_cooked")?.value;
+      if (weight === "100" && !document.querySelector("main [data-slot=alert-title]")) late.push(weight);
+    }).observe(document, { childList: true, subtree: true, characterData: true });
+  });
+  await open(page, SCREENS.recipe);
+  await expect(field).toHaveValue("100");
+  await expect(advice(page)).toHaveCount(1);
+  expect(await page.evaluate(() => (globalThis as unknown as { late: string[] }).late), "without its advice").toEqual([]);
+});
+
+test("F-248 Save works at once after a cooked weight that is far off", async ({ page }) => {
+  const place = await reach(page, FORMS["a recipe"]);
+  // Tall enough to press Save without scrolling to it first.
+  await page.setViewportSize({ width: 390, height: 1400 });
+  await input(place, "Cooked weight (g)").fill("100");
+  const sent = page.waitForRequest((request) => request.method() === "POST", { timeout: 3000 });
+  const box = (await place.getByRole("button", { name: "Save changes" }).boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.waitForTimeout(100);
+  await page.mouse.up();
+  await sent;
+});
+
 /** Types key by key, which is how a comma comes before the digits that say what it means. */
 async function expectRead(page: Page, field: Locator, text: string, read: string, says: unknown[] = []) {
   expect.soft(await flashed(page, field, text), `${text}: messages while it is typed`).toEqual(says);
