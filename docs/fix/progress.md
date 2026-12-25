@@ -101,6 +101,9 @@ Phase: C (offline, form validation, tap targets, desktop layout). Phases 0, L, A
 17. (Not blocking) Should a half-typed set survive a sign-out that fails? Today it is deleted as soon as Sign out is pressed, before the server answers. A test from F-035 asks for exactly that, so that the next person on the phone never finds it, and changing the test needs your approval. The cost is that a sign-out without a connection loses the set.
    - Suggestion: leave it as it is. Deleting the account does wait for the answer since F-172.
 
+18. (Not blocking) Should a finished workout pressed on Train while offline also leave Train open, with a message? The tabs do so since F-234, and the other links follow with F-240. A test from F-034 asks for the page "Couldn't load this page" instead, and changing that test needs your approval.
+   - Suggestion: yes, so that every link behaves the same offline. Until you answer, that one link stays as it is.
+
 Protection of main (2026-12-22): Kristian confirmed that GitHub requires a pull request and blocks force pushes and deletion. `ci` stays not required until it is green.
 
 ## Run log
@@ -1638,6 +1641,19 @@ Protection of main (2026-12-22): Kristian confirmed that GitHub requires a pull 
   - Not covered: recipe, trends, train, the month, privacy and terms; going forward with Tab; themes other than the system's; a real phone and Safari.
   - Browser suite green in its two parts (516 and 127, sign-in counted in both), run on this fix. `measure --save` changed nothing: 0 lower, none higher. `npm test` 256 pass, type check and `check:ui` clean, lint 0 errors and 27 warnings, coverage and guard pass.
 
+- CI, read on 2026-12-25: 1e0d934 (F-233) is fully green, `ci` included.
+
+- F-234, a tab pressed offline, N2 of critic round C-1 (2026-12-25): the open screen now stays as it is, and a message such as "Progress can't load while you're offline." says why (test 0d34ac6, fix 9448b7f). Once the connection is back, the tabs work again.
+  - The change is in `src/components/bottom-nav.tsx`, for the phone bar and the desktop rail: `onNavigate` stops the tab when the browser says that it is offline.
+  - Cause: the four tabs are fetched ahead, but the code of the charts on Train and Progress is not. The chart crashed, `src/app/error.tsx` tried again after a second, and that failed request made Next.js load the page in full, which the app's worker answers with "Couldn't load this page". Pressing the tab one is on made such a request at once.
+  - What it costs: before, Food and Profile opened offline from the copy fetched ahead. Now no tab opens offline. Next.js keeps such a copy for five minutes and does not tell whether it is still good, so letting some tabs through would lose the app again later. Kristian has not seen this choice yet.
+  - Next.js has a setting for this, `experimental.useOffline`. It was not used, because it also holds back every save until the connection returns, and the F-172 and F-214 tests ask for "No connection. Try again." at once.
+  - Red proof in `docs/fix/red/F-234.txt`: all five tests failed. `measure` does not count INT-05 or RES-02, so "5 → 0" is the number of tests, each one screen at one width.
+  - Pictures in `docs/fix/shots/F-234/`; one before and two after the fix were looked at.
+  - For a critic: while the message shows, it covers the title bar of the screen on a phone, as every pop-up message does.
+  - Not covered: a phone on a dead network that still counts itself as connected, where a tab can still lose the app; the links inside screens (new row F-240); foods, recipes, trends and train, which use the same bar; themes other than the system's; a screen reader, a real phone and Safari.
+  - Browser suite green in its two parts (521 and 127, sign-in counted in both), run on this fix. `measure --save` changed nothing: 0 lower, none higher. `npm test` 256 pass, type check and `check:ui` clean, lint 0 errors and 27 warnings, coverage and guard pass.
+
 ## Gate lines
 
 GATE 0: AWAITING KRISTIAN 2026-12-22 Not every suite is green: four browser tests fail on two real app faults (question 5), and on GitHub a fifth failed by 0.1 ms (question 7). Everything else passed: coverage 825/825 mapped; baseline committed and matched on this PC and on GitHub; both scratch commits refused and reverted (docs/fix/red/gate0-guard.txt); guard, unit tests, lint, types and check:ui green on this PC and in CI run 51154902763 on 393cf8d. Kristian must confirm: (1) the backlog grouping, question 3; (2) how the four known failures count, question 5; (3) how to treat the frame-time test, question 7; (4) in GitHub settings, that main requires a pull request and blocks force pushes and deletion, leaving `ci` not required until it is green.
@@ -1676,15 +1692,20 @@ Run `node scripts/fix/coverage.mjs`. Stage the files, then run `node scripts/fix
 Gates 0, L, A and B have passed. Phase C is next. What Kristian decided for Gate A is in question 13, and the terms for Gate C are in question 16.
 
 1. **First, check CI on the newest pushed commit; steps below.** If a test is red there, repair that before any new row (section 8 of the plan).
-   - 25b04c2 (F-232) is fully green, `ci` included. Still to be read: the push with F-233. Older ones that were red: 07a324a (F-041) and 1dce9e2 (F-042) are red on tests at 200% text that F-227 has repaired since. 734c497 and fab6440 are red only because the browser job ran into its 30 minutes; 5f137a6 split it into three jobs, about 12 minutes each. If one part comes near 30 minutes, add a part; do not raise the limit. 66d3af2 and e033e15 are red only because the database could not start there; see the run log. The next free row id is F-240.
+   - 1e0d934 (F-233) is fully green, `ci` included. Still to be read: the push with F-234. Older ones that were red: 07a324a (F-041) and 1dce9e2 (F-042) are red on tests at 200% text that F-227 has repaired since. 734c497 and fab6440 are red only because the browser job ran into its 30 minutes; 5f137a6 split it into three jobs, about 12 minutes each. If one part comes near 30 minutes, add a part; do not raise the limit. 66d3af2 and e033e15 are red only because the database could not start there; see the run log. The next free row id is F-241.
 2. **Then phase C, one row per run, in the order of `backlog.md`** (section 7 of the plan).
-   - The first 21 rows, F-033 to F-049, F-171, F-172, F-198 and F-227, are all `fixed`. Critic round 1 added F-232 to F-239.
+   - The first 21 rows, F-033 to F-049, F-171, F-172, F-198 and F-227, are all `fixed`. Critic round 1 added F-232 to F-239, and the run for F-234 added F-240.
    - Done: critic round 1, in `docs/fix/critic/C-1.md`.
    - **Start here: the grader for round 1, N1 to N8.** One cause per run, test first, in the order below. Section C of the report has the proof, section F what to do and what to watch.
      - All eight have a row since 2026-12-24. When a row gets its tests, fill in its `test` column in `backlog.md` by hand.
      1. Done: N1, an emptied goal on Profile (F-232).
      2. Done: N3, the offline bar over the focused control (F-233). For F-069 (phase D), the same fault at the bottom bar, `coveredFocus` in `e2e/press.ts` already returns `below`.
-     3. **Next: N2 (F-234)**, a tab pressed offline throws the open screen away. Wanted: the open screen stays and a message says that the page could not be loaded; if the router cannot be stopped, at least Back must bring the screen back. First read the Next.js guide on navigation in `node_modules/next/dist/docs/`. The tabs are in `src/components/bottom-nav.tsx`, `useOffline` is in `src/components/offline-notice.tsx`, and the page "Couldn't load this page" came with F-034 (`e2e/offline-page.spec.ts`, whose tests must still pass). `M5` in `e2e/zz-critic.spec.ts` shows the steps: open a workout, wait for the service worker, go offline, press Progress, then Back. Put the tests in `e2e/offline.spec.ts`. Remember that other links lead to pages too, and that a tab whose page was fetched ahead may still open.
+     3. Done: N2, a tab pressed offline (F-234). Read its entry in the run log before F-240.
+        **Next: F-240**, the same fault in the links inside screens, found while fixing F-234. Wanted: as with the tabs, the open screen stays and a message says why.
+        - First press each link offline and note which ones lose the app: `grep` for `next/link` and `router.push` in `src/components`. Known ones are the links at the top of Food, "Set targets", a day in the month, a recipe, a pinned lift, All sessions, a finished workout, an exercise name, and Privacy and Terms on Profile. Only finished workouts have been seen to fail so far (the F-034 test below).
+        - The stop is `stayWhileOffline` in `src/components/bottom-nav.tsx`. Move it to a shared place, such as one link component that every screen uses. `router.push` has no `onNavigate`, so it needs a check of its own.
+        - One limit: the F-034 test "a workout pressed offline that was never loaded shows a page of the app" in `e2e/offline-page.spec.ts` asks that a finished workout on Train does lead to "Couldn't load this page". Changing it needs Kristian's approval (question 18). Leave that one link as it is and fix the others.
+        - `src/app/error.tsx` tries again after a second even while offline, which loses the bottom bar and Back. Waiting there for the connection would keep both when a chart's code is missing. Check whether that still happens after the links are stopped.
      4. N4 (F-235), a right value is called wrong while it is typed. Look for a way that keeps the F-036 and F-037 assertions, or write a question.
      5. N6 (F-236), a double click in the add sheet closes it on a desktop.
      6. N5 (F-237), "Pick a day up to today" beside a day that is fine.
@@ -1782,10 +1803,10 @@ Only `measure --save` writes `docs/fix/baseline.json`; never edit it by hand. Te
 
 ```
 Phase: C (gates 0, L, A and B passed)
-Rows: 91 fixed / 0 red / 147 open / 1 wontfix (of 239), grouping approved and frozen
-This run: F-233 fixed (the offline bar over the focused control, 9 → 0)
+Rows: 92 fixed / 0 red / 147 open / 1 wontfix (of 240), grouping approved and frozen
+This run: F-234 fixed (a tab pressed offline threw the open screen away, 5 → 0); F-240 added
 Baseline: unchanged; no count went up
-CI: green on 25b04c2; it has not run on cc6e945 yet
-Next: read CI on the newest pushed commit, then F-234 (a tab pressed offline throws the open screen away)
-Blocked: none (question 17 is open and does not block)
+CI: green on 1e0d934; it has not run on 9448b7f yet
+Next: read CI on the newest pushed commit, then F-240 (links inside screens, pressed offline)
+Blocked: none (questions 17 and 18 are open and do not block)
 ```
