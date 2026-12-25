@@ -1,0 +1,47 @@
+F-252, run on the code before the fix (40d8071), phone project, 2026-12-25
+Command: node scripts/fix/shots.mjs F-252 before set-form train -g F-252
+Shortened: call logs left out, only some failures shown per test. 5 of the 6 browser tests failed; the other is a guard.
+
+  x  F-252 a set that could not be saved and the next one, half typed, are both kept at 390 px
+  x  F-252 a set that could not be saved and the next one, half typed, are both kept at 1440 px
+  x  F-252 two sets sent one after the other are both kept when neither can be saved
+  ok F-252 a set that could not be saved comes back in a form nothing was typed in
+  x  F-252 a set whose save failed is offered again after the next one was saved
+  x  F-252 a set whose save failed is not offered after a reload when it had reached the server
+
+  a set that could not be saved and the next one, half typed, are both kept at 390 px
+
+    Error: after the failure, the set being typed: load
+    Expected: "95"
+    Received: "185"
+
+    Error: after the failure, the set being typed: reps
+    Expected: "9"
+    Received: "17"
+
+  two sets sent one after the other are both kept when neither can be saved
+
+    Error: after the failures: load
+    Expected: "185"
+    Received: "120"
+
+    Error: after the failures: reps
+    Expected: "17"
+    Received: "5"
+
+  a set whose save failed is offered again after the next one was saved
+
+    Error: after the failure
+    Expected: "102.5"
+    Received: "95"
+
+  a set whose save failed is not offered after a reload when it had reached the server
+
+    Error: after the failure
+    Expected: "102.5"
+    Received: "95"
+
+Command: node --test src/lib/sent-sets.test.mts
+
+    Error [ERR_MODULE_NOT_FOUND]: Cannot find module 'src/lib/sent-sets.ts' imported from src/lib/sent-sets.test.mts
+    tests 1, pass 0, fail 1

@@ -389,6 +389,75 @@ test("F-249 a set that is being saved is still off when its form is opened again
   await expect(submitOf(form)).toBeEnabled();
 });
 
+/** Sends FIRST as a new set, and leaves it waiting for its answer. */
+async function sendFirst(page: Page) {
+  const form = await openForm(page, "Add set");
+  await fill(form, FIRST);
+  const held = await holdSaves(page);
+  await submitOf(form).click();
+  await expect(form).toHaveCount(0);
+  return { form, ...held };
+}
+
+const messages = (page: Page) => page.locator("[data-sonner-toast]");
+
+for (const [width, height] of [[390, 844], [1440, 900]]) {
+  test(`F-252 a set that could not be saved and the next one, half typed, are both kept at ${width} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    const { form, answer } = await sendFirst(page);
+    await addSet(page, 0).click();
+    await fill(form, SECOND);
+    await field(form, "Reps").focus();
+    answer("fail");
+    await expect(messages(page).first()).toBeVisible();
+    await page.waitForTimeout(500);
+    await shot(page, `typed-meanwhile-${width}`);
+    await expectValues(form, SECOND, "after the failure, the set being typed");
+    await expect.soft(field(form, "Reps"), "the field being typed in").toBeFocused();
+
+    await reload(page);
+    await expectValues(form, FIRST, "after a reload, the set that was not saved");
+    await form.getByRole("button", { name: "Cancel" }).click();
+    await expect(form).toHaveCount(0);
+    await addSet(page, 0).click();
+    await expectValues(form, SECOND, "after a reload, the half-typed set");
+    await form.getByRole("button", { name: "Cancel" }).click();
+    await reload(page);
+    await page.waitForTimeout(500);
+    await expect(form, "nothing is left to open").toHaveCount(0);
+  });
+}
+
+test("F-252 two sets sent one after the other are both kept when neither can be saved", async ({ page }) => {
+  const { form, sent, answer } = await sendFirst(page);
+  await addSet(page, 0).click();
+  await fill(form, SECOND);
+  await submitOf(form).click();
+  await expect(form).toHaveCount(0);
+  answer("fail");
+  await expect.poll(() => sent.length, "requests sent").toBe(2);
+  await expect(messages(page)).toHaveCount(2);
+  await page.waitForTimeout(500);
+  await shot(page, "both-failed");
+  await expectValues(form, FIRST, "after the failures");
+
+  await reload(page);
+  await expectValues(form, FIRST, "after a reload");
+  await form.getByRole("button", { name: "Cancel" }).click();
+  await expect(form).toHaveCount(0);
+  await addSet(page, 0).click();
+  await expectValues(form, SECOND, "the other one");
+});
+
+test("F-252 a set that could not be saved comes back in a form nothing was typed in", async ({ page }) => {
+  const { form, answer } = await sendFirst(page);
+  await addSet(page, 0).click();
+  await expect(field(form, "Reps")).toBeVisible();
+  answer("fail");
+  await expect(messages(page).first()).toBeVisible();
+  await expectValues(form, FIRST, "after the failure");
+});
+
 test("F-019 a refused field, its focus and its message can be seen in every theme", async ({ page }) => {
   const form = await openForm(page, "Add set");
   await fill(form, { load: "abc", reps: "8.5", left: "11" });

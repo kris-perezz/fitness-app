@@ -81,6 +81,71 @@ test("F-202 the focus stays close by when a set is saved or deleted and when a l
   }
 });
 
+for (const { name, arrives, left, saved } of [
+  { name: "is offered again after the next one was saved", arrives: false, left: "102.5", saved: 1 },
+  { name: "is not offered after a reload when it had reached the server", arrives: true, left: null, saved: 2 },
+]) {
+  test(`F-252 a set whose save failed ${name}`, async ({ page }) => {
+    await page.goto("/train");
+    await page.getByRole("button", { name: /Start today's workout|Open today's session/ }).click();
+    await expect(page).toHaveURL(/\/train\/[\w-]+$/);
+    const form = page.locator("main form");
+    const load = form.getByLabel(/^Load/);
+    const addSet = page.locator('main [id$=":add"]');
+    const rows = page.getByRole("button", { name: /^Edit set / });
+    const send = async (weight: string, reps: string) => {
+      await addSet.click();
+      await load.fill(weight);
+      await form.getByLabel("Reps", { exact: true }).fill(reps);
+      await form.locator("button[type=submit]").click();
+      await expect(form).toHaveCount(0);
+    };
+    const reload = async () => {
+      await page.reload({ waitUntil: "networkidle" });
+      await page.locator("main:not([aria-busy])").waitFor();
+      await page.waitForTimeout(500);
+    };
+    try {
+      await page.getByRole("button", { name: "Add exercise" }).click();
+      await page.getByPlaceholder("Search exercises").fill("barbell bench press");
+      await page.getByRole("dialog").locator("li button").first().click();
+      await expect(page.getByRole("button", { name: /^Remove / })).toHaveCount(1);
+
+      let release = () => {};
+      const released = new Promise<void>((resolve) => (release = resolve));
+      let posts = 0;
+      await page.route("**/train/*", async (route) => {
+        if (route.request().method() !== "POST") return route.continue();
+        posts += 1;
+        if (posts > 1) return route.continue();
+        await released;
+        if (arrives) await route.fetch();
+        return route.abort();
+      });
+      await send("102.5", "5");
+      await send("95", "9");
+      release();
+      await expect(page.locator("[data-sonner-toast]").first()).toBeVisible();
+      await expect.poll(() => posts, "requests sent").toBe(2);
+      await expect(rows).toHaveCount(saved);
+      await expect(rows.last()).toBeEnabled();
+      await expect(load, "after the failure").toHaveValue("102.5");
+
+      await reload();
+      await expect(rows, "saved sets").toHaveCount(saved);
+      if (left === null) return await expect(form, "after a reload").toHaveCount(0);
+      await expect(load, "after a reload").toHaveValue(left);
+      await form.locator("button[type=submit]").click();
+      await expect(rows).toHaveCount(saved + 1);
+      await expect(rows.last()).toBeEnabled();
+      await reload();
+      await expect(form, "once it is saved").toHaveCount(0);
+    } finally {
+      await discardSession(page);
+    }
+  });
+}
+
 test("F-035 a half-typed set comes back until it is saved, and never over a set that has changed", async ({ page, browser }) => {
   const settled = async (target: Page, path: string) => {
     await target.goto(path, { waitUntil: "networkidle" });
