@@ -1748,6 +1748,19 @@ Protection of main (2026-12-22): Kristian confirmed that GitHub requires a pull 
   - The question that F-236 left open is answered: a double click on a food can add it at once.
   - `src/` and the tests did not change, so the suites were not run again. The test account was seeded again after the measurements, because some of them saved for real. Coverage and guard pass.
 
+- CI, read on 2026-12-25: 76c76b5 (F-239) and afb6db5 (critic round 2) are fully green, `ci` included. Their browser parts took 12 to 15 minutes of the 30 they may take.
+
+- F-242, "2,200" that became 2, P1 of critic round C-2 (2026-12-25): a comma followed by exactly three digits is now read as a thousand, and any other comma still as a decimal point (test e77cce9, fix b466be4).
+  - The rule is `readCommas` in `src/lib/typed-number.ts`. The shared `Input` uses it for every field with `inputMode="decimal"`, so no form was changed. A number that starts with 0 never holds a thousand: 0,125 is an eighth.
+  - The text stays as typed until the field is left; then the field shows the number that was read, such as 2200 or 72.5. The form gets that number at every key. A comma typed between two digits no longer sends the cursor to the end.
+  - Red proof in `docs/fix/red/F-242.txt`: 19 browser tests and one unit test failed. `measure` does not count FRM-04 or FRM-05, so "20 → 0" is the number of tests that failed. The eight tests about other commas failed only because the comma was replaced on screen at once; the number was right before.
+  - `typed-number.ts` came with the test commit, holding the old rule, because a build without it fails its type check.
+  - Two expectations were corrected before the test was committed: Profile rounds a goal to a whole number, and 1,250 servings are rightly called too much for one entry.
+  - Pictures in `docs/fix/shots/F-242/`; one before and four after the fix were looked at.
+  - For a critic: someone who writes decimals with a comma and types exactly three of them, such as 72,500 for 72.5, now gets 72500; the field shows that only once it is left. On the way to 2,200 the form holds 2.2 for a moment, so figures worked out from it change with each key.
+  - Not covered: fields for whole numbers (reps, reps in reserve, the grams of an estimate), which do not use this rule, so a comma there is refused as before; the load of a set and the amount of an ingredient in a recipe, which use the same `Input` but have no test of their own for this; a value that is really saved; a real phone's keypad, a screen reader and Safari.
+  - Browser suite green in its two parts (600 and 127, sign-in counted in both), run on this fix; they took 5.8 and 5.3 minutes. `measure --save` changed nothing: 0 lower and 0 new. `npm test` 260 pass, type check and `check:ui` clean, lint 0 errors and 27 warnings, coverage and guard pass.
+
 ## Gate lines
 
 GATE 0: AWAITING KRISTIAN 2026-12-22 Not every suite is green: four browser tests fail on two real app faults (question 5), and on GitHub a fifth failed by 0.1 ms (question 7). Everything else passed: coverage 825/825 mapped; baseline committed and matched on this PC and on GitHub; both scratch commits refused and reverted (docs/fix/red/gate0-guard.txt); guard, unit tests, lint, types and check:ui green on this PC and in CI run 51154902763 on 393cf8d. Kristian must confirm: (1) the backlog grouping, question 3; (2) how the four known failures count, question 5; (3) how to treat the frame-time test, question 7; (4) in GitHub settings, that main requires a pull request and blocks force pushes and deletion, leaving `ci` not required until it is green.
@@ -1786,7 +1799,7 @@ Run `node scripts/fix/coverage.mjs`. Stage the files, then run `node scripts/fix
 Gates 0, L, A and B have passed. Phase C is next. What Kristian decided for Gate A is in question 13, and the terms for Gate C are in question 16.
 
 1. **First, check CI on the newest pushed commit; steps below.** If a test is red there, repair that before any new row (section 8 of the plan).
-   - a351cb7 (F-238) is fully green, `ci` included, and so are 37c4f9a, 34de788 and 872b2bc before it. Still to be read: the three browser parts of 76c76b5 (F-239), whose `checks` and `measure` are green, and the push with critic round 2, which changes no code of the app. Older ones that were red: 07a324a (F-041) and 1dce9e2 (F-042) are red on tests at 200% text that F-227 has repaired since. 734c497 and fab6440 are red only because the browser job ran into its 30 minutes; 5f137a6 split it into three jobs, about 12 minutes each. If one part comes near 30 minutes, add a part; do not raise the limit. 66d3af2 and e033e15 are red only because the database could not start there; see the run log. The next free row id is F-251.
+   - afb6db5 (critic round 2) and 76c76b5 (F-239) are fully green, `ci` included, and so are 37c4f9a, 34de788, 872b2bc and a351cb7 before them. Still to be read: the push with F-242. Older ones that were red: 07a324a (F-041) and 1dce9e2 (F-042) are red on tests at 200% text that F-227 has repaired since. 734c497 and fab6440 are red only because the browser job ran into its 30 minutes; 5f137a6 split it into three jobs, about 12 minutes each. If one part comes near 30 minutes, add a part; do not raise the limit. 66d3af2 and e033e15 are red only because the database could not start there; see the run log. The next free row id is F-251.
 2. **Then phase C, one row per run, in the order of `backlog.md`** (section 7 of the plan).
    - The first 21 rows, F-033 to F-049, F-171, F-172, F-198 and F-227, are all `fixed`. Critic round 1 added F-232 to F-239, the run for F-234 added F-240, and the run for F-237 added F-241.
    - Done: critic round 1, in `docs/fix/critic/C-1.md`.
@@ -1804,8 +1817,8 @@ Gates 0, L, A and B have passed. Phase C is next. What Kristian decided for Gate
      8. Done: N7, "the numbers above" on Trends (F-239).
    - Done: critic round 2, in `docs/fix/critic/C-2.md`. It found nine problems, P1 to P9, and all have a row.
    - **Start here: the grader for round 2, one cause per run, test first, in the order below.** Section C of the report has the proof, section F what to do and what to watch. When a row gets its tests, fill in its `test` column in `backlog.md` by hand.
-     1. **Next: P1, "2,200" that becomes 2 (F-242).** `src/components/ui/input.tsx` turns each comma into a point at every key. "72,5" must keep working, and the unit test in `faults.test.mts` that refuses "1,5" must keep passing.
-     2. P2, the app thrown away offline on a new day (F-243).
+     1. Done: P1, "2,200" that becomes 2 (F-242). A new number field needs `inputMode="decimal"` on `Input`, and its `onChange` must read `e.target.value`, never `e.currentTarget.value`, which holds the text as typed.
+     2. **Next: P2, the app thrown away offline on a new day (F-243).** `location.reload()` in `src/components/time-zone-cookie.tsx` does not ask whether there is a connection. Do not reload while offline; do it when the connection is back. The screen then still holds yesterday, so check what a save would be filed under. Read `src/lib/offline.ts` first. For the test: go offline with `context.setOffline(true)`, move the clock on by a day, and bring the app back to the front, on a workout and on Profile; see `e2e/offline.spec.ts` and `e2e/clock.spec.ts`.
      3. P3, a typed amount lost when the day of an entry changes (F-244).
      4. P4, the second press of a double click (F-245).
      5. P5, edits on Profile and recipes lost at a tab press (F-246).
@@ -1905,10 +1918,10 @@ Only `measure --save` writes `docs/fix/baseline.json`; never edit it by hand. Te
 
 ```
 Phase: C (gates 0, L, A and B passed)
-Rows: 99 fixed / 0 red / 150 open / 1 wontfix (of 250), grouping approved and frozen
-This run: critic round 2 of phase C; nine new rows, F-242 to F-250; nothing fixed
-Baseline: unchanged; not measured again, because src/ did not change
-CI: fully green on a351cb7; on 76c76b5 checks and measure are green, the browser parts still running
-Next: read CI on the newest pushed commit, then F-242, a number typed with a comma for thousands
+Rows: 100 fixed / 0 red / 149 open / 1 wontfix (of 250), grouping approved and frozen
+This run: F-242 fixed (20 failing tests → 0)
+Baseline: measured again, unchanged; no count went up
+CI: fully green on afb6db5; has not run on F-242 yet
+Next: read CI on the newest pushed commit, then F-243, the app thrown away offline on a new day
 Blocked: none (questions 17 and 18 are open and do not block)
 ```
