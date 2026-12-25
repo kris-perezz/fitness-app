@@ -1,0 +1,65 @@
+node scripts/fix/shots.mjs F-255 before double-click -g F-255 --reporter=list --trace=off
+On the code of 2857af9 with the new tests, on freshly seeded data. Stack traces are left out, and of
+the messages one of each kind is kept.
+Test 14 (beside addsheet at 390 px) was wrong and was taken out before the commit: the sheet covers the
+whole phone, so there is no place beside it, and that is why it failed. 16 of the other 22 tests failed
+because of the fault.
+
+Running 24 tests using 1 worker
+
+  ok  1 [setup] › e2e\auth.setup.ts:3:6 › sign in and set targets (1.3s)
+  x   2 [phone] › e2e\double-click.spec.ts:198:9 › F-255 a double click that closes entrydrawer presses nothing behind it at 390 px (3.8s)
+  x   3 [phone] › e2e\double-click.spec.ts:198:9 › F-255 a double click that closes entrydrawer presses nothing behind it at 768 px (13.7s)
+  x   4 [phone] › e2e\double-click.spec.ts:198:9 › F-255 a double click that closes entrydrawer presses nothing behind it at 1440 px (13.7s)
+  ok  5 [phone] › e2e\double-click.spec.ts:198:9 › F-255 a double click that closes addsheet presses nothing behind it at 390 px (3.8s)
+  x   6 [phone] › e2e\double-click.spec.ts:198:9 › F-255 a double click that closes addsheet presses nothing behind it at 768 px (3.3s)
+  ok  7 [phone] › e2e\double-click.spec.ts:198:9 › F-255 a double click that closes addsheet presses nothing behind it at 1440 px (3.7s)
+  ok  8 [phone] › e2e\double-click.spec.ts:198:9 › F-255 a double click that closes exercisepicker presses nothing behind it at 390 px (3.3s)
+  ok  9 [phone] › e2e\double-click.spec.ts:198:9 › F-255 a double click that closes exercisepicker presses nothing behind it at 768 px (3.3s)
+  x  10 [phone] › e2e\double-click.spec.ts:198:9 › F-255 a double click that closes exercisepicker presses nothing behind it at 1440 px (13.3s)
+  x  11 [phone] › e2e\double-click.spec.ts:198:9 › F-255 a double click that closes thememenu presses nothing behind it at 390 px (3.8s)
+  x  12 [phone] › e2e\double-click.spec.ts:198:9 › F-255 a double click that closes thememenu presses nothing behind it at 768 px (3.7s)
+  x  13 [phone] › e2e\double-click.spec.ts:198:9 › F-255 a double click that closes thememenu presses nothing behind it at 1440 px (3.8s)
+  x  14 [phone] › e2e\double-click.spec.ts:216:9 › F-255 a double click beside addsheet closes it and presses nothing behind it at 390 px (2.2s)
+  x  15 [phone] › e2e\double-click.spec.ts:216:9 › F-255 a double click beside entrydrawer closes it and presses nothing behind it at 390 px (3.1s)
+  x  16 [phone] › e2e\double-click.spec.ts:216:9 › F-255 a double click beside thememenu closes it and presses nothing behind it at 390 px (3.1s)
+  x  17 [phone] › e2e\double-click.spec.ts:216:9 › F-255 a double click beside addsheet closes it and presses nothing behind it at 768 px (3.0s)
+  x  18 [phone] › e2e\double-click.spec.ts:216:9 › F-255 a double click beside entrydrawer closes it and presses nothing behind it at 768 px (3.1s)
+  x  19 [phone] › e2e\double-click.spec.ts:216:9 › F-255 a double click beside thememenu closes it and presses nothing behind it at 768 px (3.1s)
+  x  20 [phone] › e2e\double-click.spec.ts:216:9 › F-255 a double click beside addsheet closes it and presses nothing behind it at 1440 px (3.1s)
+  x  21 [phone] › e2e\double-click.spec.ts:216:9 › F-255 a double click beside entrydrawer closes it and presses nothing behind it at 1440 px (3.0s)
+  x  22 [phone] › e2e\double-click.spec.ts:216:9 › F-255 a double click beside thememenu closes it and presses nothing behind it at 1440 px (3.0s)
+  ok 23 [phone] › e2e\double-click.spec.ts:231:5 › F-255 another place can be pressed right after a sheet was closed (2.4s)
+  ok 24 [phone] › e2e\double-click.spec.ts:242:5 › F-255 the place where a sheet was closed can be pressed a moment later (3.2s)
+
+  1) F-255 a double click that closes entrydrawer presses nothing behind it at 390 px
+
+    Error: pressed on the page
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Array []
+    + Array [
+    +   "Progress",
+    + ]
+
+    Error: the screen
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: "/log"
+    Received: "/progress"
+
+  15) F-255 a double click beside addsheet closes it and presses nothing behind it at 1440 px
+
+    Error: pressed on the page
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Array []
+    + Array [
+    +   "Train",
+    + ]
+
+  17 failed
+  7 passed (2.1m)

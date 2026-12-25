@@ -1,5 +1,5 @@
 import { test, expect, type Locator, type Page } from "./test";
-import { OVERLAYS } from "../scripts/fix/measure/overlays.mjs";
+import { MESSAGES, OVERLAYS } from "../scripts/fix/measure/overlays.mjs";
 import { SCREENS } from "../scripts/fix/measure/screens.mjs";
 import { shot } from "./shots";
 
@@ -151,6 +151,100 @@ for (const width of WIDTHS) {
     expect(sent, "sent").toEqual([]);
   });
 }
+
+/** The controls of the page itself that were clicked, by what they say. Those in a sheet or menu do not count. */
+async function pageClicks(page: Page) {
+  const clicked: string[] = [];
+  await page.exposeFunction("pageClicked", (says: string) => clicked.push(says));
+  await page.evaluate(() => {
+    document.addEventListener("click", ({ target }) => {
+      if (!(target instanceof Element) || target.closest("[role=dialog], [role=alertdialog], [role=menu]")) return;
+      const control = target.closest("button, a, input");
+      const says = control && (control.getAttribute("aria-label") ?? control.textContent ?? control.tagName);
+      if (says) (window as unknown as { pageClicked: (says: string) => void }).pageClicked(says);
+      // On the way down, while the sheet that this click closes is still there.
+    }, true);
+  });
+  return clicked;
+}
+
+const navLink =(page: Page) => page.locator('nav a[href="/train"]:visible').first();
+
+/** The overlays that a press closes, and the button in each that does it. */
+const CLOSED_BY = {
+  entrydrawer: (area: Locator) => area.getByRole("button", { name: "Delete" }),
+  addsheet: (area: Locator) => area.getByRole("button", { name: "Close" }),
+  exercisepicker: (area: Locator) => area.getByRole("listitem").nth(2).getByRole("button"),
+  thememenu: (area: Locator) => area.getByRole("menuitem").last(),
+};
+
+async function openToClose(page: Page, name: keyof typeof CLOSED_BY, width: Width) {
+  const { on, press, area } = OVERLAYS[name];
+  await page.setViewportSize({ width, height: HEIGHT[width] });
+  await page.goto(SCREENS[on as keyof typeof SCREENS], { waitUntil: "networkidle" });
+  await page.locator("main:not([aria-busy])").waitFor();
+  // Never answered: a refused save would put back what the first press took away.
+  await page.route("**/*", (route) => (route.request().method() === "POST" ? undefined : route.fallback()));
+  const clicked = await pageClicks(page);
+  for (const target of press) await target(page).click();
+  await area(page).waitFor();
+  await page.waitForTimeout(900);
+  clicked.length = 0;
+  return { overlay: area(page), clicked };
+}
+
+for (const name of Object.keys(CLOSED_BY) as (keyof typeof CLOSED_BY)[]) {
+  for (const width of WIDTHS) {
+    test(`F-255 a double click that closes ${name} presses nothing behind it at ${width} px`, async ({ page }) => {
+      const { overlay, clicked } = await openToClose(page, name, width);
+      const { pathname } = new URL(page.url());
+      await pressTwice(page, await middleOf(CLOSED_BY[name](overlay)), 150);
+      await shot(page, `${name}-${width}`);
+      const pressed = [...clicked];
+      // The delete is sent when the page closes, too late to be held back. By script, as a sheet may cover it.
+      if (name === "entrydrawer") await MESSAGES.toast.undo(page).evaluate((button: HTMLElement) => button.click());
+      expect.soft(pressed, "pressed on the page").toEqual([]);
+      expect.soft(new URL(page.url()).pathname, "the screen").toBe(pathname);
+      await expect.soft(page.getByRole("dialog"), "open sheets").toHaveCount(0);
+      await expect(page.locator("main form:has(button[type=submit])"), "open set forms").toHaveCount(0);
+    });
+  }
+}
+
+for (const width of WIDTHS) {
+  // On a phone the add sheet leaves nothing beside it.
+  for (const name of width === 390 ? (["entrydrawer", "thememenu"] as const) : (["addsheet", "entrydrawer", "thememenu"] as const)) {
+    test(`F-255 a double click beside ${name} closes it and presses nothing behind it at ${width} px`, async ({ page }) => {
+      const { overlay, clicked } = await openToClose(page, name, width);
+      // Not by role: an open sheet hides the page from screen readers.
+      const above = page.locator('main [aria-label="Previous day"]');
+      const { x, y } = await middleOf(width === 390 && name !== "thememenu" ? above : navLink(page));
+      const area = (await overlay.boundingBox())!;
+      const inside = x > area.x && x < area.x + area.width && y > area.y && y < area.y + area.height;
+      expect(inside, "in the overlay").toBe(false);
+      await pressTwice(page, { x, y }, 150);
+      await expect(overlay).toBeHidden();
+      expect(clicked, "pressed on the page").toEqual([]);
+    });
+  }
+}
+
+test("F-255 another place can be pressed right after a sheet was closed", async ({ page }) => {
+  const { overlay } = await openToClose(page, "addsheet", 768);
+  const close = await middleOf(CLOSED_BY.addsheet(overlay));
+  const train = await middleOf(navLink(page));
+  expect(Math.hypot(train.x - close.x, train.y - close.y), "px between the two presses").toBeGreaterThan(40);
+  await page.mouse.click(close.x, close.y);
+  await page.waitForTimeout(150);
+  await page.mouse.click(train.x, train.y);
+  await expect(page).toHaveURL(/\/train/);
+});
+
+test("F-255 the place where a sheet was closed can be pressed a moment later", async ({ page }) => {
+  const { overlay, clicked } = await openToClose(page, "addsheet", 768);
+  await pressTwice(page, await middleOf(CLOSED_BY.addsheet(overlay)), 700);
+  expect(clicked, "pressed on the page").toHaveLength(1);
+});
 
 test("F-245 another button works right after a food is pressed", async ({ page }) => {
   const { sheet } = await openOverlay(page, "addsheet", 390);
