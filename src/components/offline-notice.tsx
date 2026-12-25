@@ -1,6 +1,6 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useEffect, useRef, useSyncExternalStore } from "react";
 import { WifiOff } from "lucide-react";
 import { Alert, AlertTitle } from "@/components/ui/alert";
 import { cn } from "@/lib/utils";
@@ -29,9 +29,28 @@ export function useOffline(): boolean {
  */
 export function OfflineNotice({ className, bar = false }: { className?: string; bar?: boolean }) {
   const offline = useOffline();
+  const region = useRef<HTMLDivElement>(null);
+
+  // The page scrolls under the bar, and the browser would bring a control reached by keyboard only to the screen's edge.
+  useEffect(() => {
+    const shown = region.current;
+    if (!bar || !offline || !shown) return;
+    const page = document.documentElement;
+    const focusRing = 4;
+    // Watched, because the text breaks over more lines when it is large.
+    const resized = new ResizeObserver(() => {
+      page.style.scrollPaddingTop = `${shown.offsetHeight + focusRing}px`;
+    });
+    resized.observe(shown);
+    return () => {
+      resized.disconnect();
+      page.style.scrollPaddingTop = "";
+    };
+  }, [bar, offline]);
+
   return (
     // Out of the flow while empty, so that it takes no gap of its own in a grid.
-    <div role="status" className={cn("shrink-0 empty:absolute", className)}>
+    <div ref={region} role="status"className={cn("shrink-0 empty:absolute", className)}>
       {offline && (
         <Alert
           // An alert interrupts, and the region around it already announces this.
