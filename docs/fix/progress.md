@@ -1534,6 +1534,21 @@ Protection of main (2026-12-22): Kristian confirmed that GitHub requires a pull 
   - Not covered: choosing a theme with the mouse at this width, a phone on its side after the fix beyond the F-045 tests, themes other than the system's in the pictures, and Safari.
   - Browser suite green in its two parts (435 and 127, sign-in counted in both), run on this fix. `measure --save` changed nothing: 0 lower, none higher. `npm test` 255 pass, type check and `check:ui` clean, lint 0 errors and 27 warnings, coverage and guard pass.
 
+- CI, read on 2026-12-24: eb2f822 (F-048) is fully green, `ci` included; the three browser parts took 10 to 11 minutes each.
+
+- F-171, the limits of the fields against the server (2026-12-24): the check found real differences, and the forms and the server now read the same limits (test 900fa99, fix c1ae6ed). The limits and messages are in `src/lib/faults.ts`; `rangeFault` is the check for a number, for the server.
+  - An amount goes from 0.001 to 100,000 everywhere. The server refused anything else for a new entry, while the field allowed it. Changing an entry and the amounts of ingredients had no upper limit on either side; they have the same limits now, and the server's old messages for them changed to match the fields.
+  - Changing an entry can no longer make it bigger than one entry holds (such as 20,000 cal). Adding a food had this rule already.
+  - A weigh-in under 0.1 is refused beside the field. The server rounds to one decimal, so it became 0, which the database refuses. The limit is 0.1 in kg too.
+  - The names of foods and recipes stop at 200 characters. Longer ones could be saved, but an entry refuses them, so such a food could never be logged. The name of a copied recipe is shortened to fit.
+  - `saveLabelFood` now checks the name and the six main numbers. It does not check sugars, vitamins and minerals.
+  - Left as it is, because the form and the server agree: the figures of a stored food, servings, the cooked weight, a serving size and a weigh-in have no upper limit. A described food already had the limits of the server.
+  - New row F-230, phase D, by reading only: a label's serving name of more than 40 characters becomes a unit that the log refuses.
+  - Red proof in `docs/fix/red/F-171.txt`: all ten browser tests and the unit test failed on the old code.
+  - `measure` does not count FRM-05, so "6 → 0" (the six screens of the row) rests on the tests and the pictures in `docs/fix/shots/F-171/`; one before and three after the fix were looked at.
+  - Not covered: the server's side of the new limits, which was only read and type-checked, because these tests save nothing; the weigh-in in kg; the shortened name of a copy; a real phone and Safari.
+  - Browser suite green in its two parts (445 and 127, sign-in counted in both), run on the final code. `measure --save` changed nothing: 0 lower, none higher. `npm test` 256 pass, type check and `check:ui` clean, lint 0 errors and 27 warnings, coverage and guard pass.
+
 ## Gate lines
 
 GATE 0: AWAITING KRISTIAN 2026-12-22 Not every suite is green: four browser tests fail on two real app faults (question 5), and on GitHub a fifth failed by 0.1 ms (question 7). Everything else passed: coverage 825/825 mapped; baseline committed and matched on this PC and on GitHub; both scratch commits refused and reverted (docs/fix/red/gate0-guard.txt); guard, unit tests, lint, types and check:ui green on this PC and in CI run 51154902763 on 393cf8d. Kristian must confirm: (1) the backlog grouping, question 3; (2) how the four known failures count, question 5; (3) how to treat the frame-time test, question 7; (4) in GitHub settings, that main requires a pull request and blocks force pushes and deletion, leaving `ci` not required until it is green.
@@ -1572,15 +1587,16 @@ Run `node scripts/fix/coverage.mjs`. Stage the files, then run `node scripts/fix
 Gates 0, L, A and B have passed. Phase C is next. What Kristian decided for Gate A is in question 13, and the terms for Gate C are in question 16.
 
 1. **First, check CI on the newest pushed commit; steps below.** If a test is red there, repair that before any new row (section 8 of the plan).
-   - The last fully green commit is 3ae6817. Older ones that were red: 07a324a (F-041) and 1dce9e2 (F-042) are red on tests at 200% text that F-227 has repaired since. 734c497 and fab6440 are red only because the browser job ran into its 30 minutes; 5f137a6 split it into three jobs, about 12 minutes each. Still to be read: the commits after 3ae6817 (F-048). If one part comes near 30 minutes, add a part; do not raise the limit. 66d3af2 is red only because the database could not start there; see the run log. The next free row id is F-230.
+   - The last fully green commit is eb2f822. Older ones that were red: 07a324a (F-041) and 1dce9e2 (F-042) are red on tests at 200% text that F-227 has repaired since. 734c497 and fab6440 are red only because the browser job ran into its 30 minutes; 5f137a6 split it into three jobs, about 12 minutes each. Still to be read: the commits after eb2f822 (F-171). If one part comes near 30 minutes, add a part; do not raise the limit. 66d3af2 is red only because the database could not start there; see the run log. The next free row id is F-231.
 2. **Then phase C, one row per run, in the order of `backlog.md`** (section 7 of the plan).
-   - The 21 rows: F-033 to F-049, F-171, F-172, F-198 and F-227. F-033 to F-046, F-048 and F-227 are done. Open, without a test yet, in the order of `backlog.md`: F-171, F-172, F-198, F-047, F-049.
-   - **Start here: F-171, check the limits of the recipe, food, entry and weigh-in fields against the server (FRM-05, S2).** It is a check, not a known fault. The review could not grade it, because it had not read the server's limits.
-     - Compare, per field, what the form accepts with what the server action accepts. The forms and some actions share the limits in `src/lib/faults.ts` since F-036. The actions are in `src/app/actions.ts` (`addEntry`, `updateEntryQty`, `saveLabelFood`, `updateFood`, `createRecipe`, `updateRecipe`, `saveRecipe`, `addRecipeIngredient`, `updateRecipeIngredient`) and `src/app/progress-actions.ts` (`saveWeighIn`). Limits in the database are in `supabase/migrations/`, which may be read but never changed (R8).
-     - Already seen during F-036, not checked again since: `updateEntryQty` has no upper limit on the server; stored foods have no upper limits; `saveLabelFood` does not check its numbers; `addEntry` takes an amount from 0.001 to 100,000, while the field (`AMOUNT`) only asks for more than 0. So an amount such as 0.0001 or 200,000 of a light food may be let through by the form and refused by the server. Try that one first; it is likely to give the failing test.
-     - A repair belongs in `faults.ts`, so the form and the action read one limit and the message stands beside the field. A limit that needs a change in the database is a question for Kristian.
-     - Tests for messages beside fields are in `e2e/field-errors.spec.ts`; the unit tests are in `src/lib/faults.test.mts`. Test at the limit and just past it. If a field turns out to be right already, say so in the run log; a test for it is only a guard.
-   - After it: F-172 is a check too; read its row and the review's "not checked" list first. F-047: load and reps are about 310 px apart at 1440 px (see the workout entry in the run log), in the table of sets in `src/components/train-screen.tsx`.
+   - The 21 rows: F-033 to F-049, F-171, F-172, F-198 and F-227. F-033 to F-046, F-048, F-171 and F-227 are done. Open, without a test yet, in the order of `backlog.md`: F-172, F-198, F-047, F-049.
+   - **Start here: F-172, check what each page and sheet does when a request fails (INT-05, S2).** It is a check, not a known fault. The review tried a lost connection only on the way from Food to Train and in the food search, so it could not grade the 19 screens in the row.
+     - Expected on every screen: the app says what failed, what was typed or chosen stays, the action can be tried again, and nothing keeps showing as saved that was not.
+     - Try two kinds of failure per action: no answer (`route.abort()` on the POST, as `e2e/field-errors.spec.ts` does for all of them), and an answer with an error from the server. `reach()` in `src/lib/reach.ts` turns the first into an error for the caller; look first for actions that are called without it, with `Grep` for the names exported by `src/app/*actions.ts`.
+     - Pages that read data when they open are another case: a failed read on the server. F-222 (days that could not be loaded) and F-034 (the page shown offline) did part of it; read their entries in the run log, so that nothing is done twice.
+     - Already covered by tests: the offline notice and page (`e2e/offline.spec.ts`, `e2e/offline-page.spec.ts`), the catalog searches (F-214), and a form that keeps its focus after an error (F-207).
+     - It may turn up several causes. Repair the first in this row, and give each other cause its own row in `scripts/fix/causes.mjs`, from F-231 on. If all is right already, `fixed` is not possible without a test that failed first (R3): write it down and ask Kristian, as question 14 did.
+   - After it: F-198 (targets in the steps of the add sheet; the F-038 entry says how the grams field can be repaired). F-047: load and reps are about 310 px apart at 1440 px (see the workout entry in the run log), in the table of sets in `src/components/train-screen.tsx`.
    - For reference, how the desktop screens of F-046 are built and tested:
      - For a screen with two columns, add it to `SPLITS` in `e2e/desktop.spec.ts`, with the blocks of the left and the right column in reading order. That gives it the tests at 1440, 1024, 768 and 390 px. Its loading screen goes in the list at the end of that file, or gets a test of its own as log has when the narrow column is on the left.
      - In the screen, use `PAGE_SPLIT_STACKED` and wrap a column of several cards in `COLUMN`, as `src/components/trends-screen.tsx` does. Add `NARROW_FIRST` when the short block comes first in the page, as `src/components/log-screen.tsx` does. An empty state needs `lg:col-span-2`. The tests expect a `header` 8 px above the cards.
@@ -1672,10 +1688,10 @@ Only `measure --save` writes `docs/fix/baseline.json`; never edit it by hand. Te
 
 ```
 Phase: C (gates 0, L, A and B passed)
-Rows: 84 fixed / 0 red / 144 open / 1 wontfix (of 229), grouping approved and frozen
-This run: F-048 fixed (the Appearance menu is as wide as its themes from 768 px up)
+Rows: 85 fixed / 0 red / 144 open / 1 wontfix (of 230), grouping approved and frozen
+This run: F-171 fixed (amounts, weigh-ins and names have the same limits in the form and on the server); new row F-230
 Baseline: unchanged; no count went up
-CI: fully green on 3ae6817; not run yet on this run's commits
-Next: read CI on the newest pushed commit, then F-171 (the limits of the fields against the server)
+CI: fully green on eb2f822; not run yet on this run's commits
+Next: read CI on the newest pushed commit, then F-172 (what each page and sheet does when a request fails)
 Blocked: none
 ```
