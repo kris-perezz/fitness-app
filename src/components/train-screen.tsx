@@ -64,6 +64,7 @@ import {
 import { deleteWithUndo } from "@/lib/undo";
 import { stayWhileOffline, useScreenRouter } from "@/lib/offline";
 import { refused, useChecked } from "@/components/checked-input";
+import { afterPress } from "@/lib/after-press";
 import { ExercisePicker } from "@/components/exercise-picker";
 import { ScreenLink } from "@/components/screen-link";
 import { Button } from "@/components/ui/button";
@@ -886,11 +887,10 @@ function SetForm({
   /** Leaving a field also names the blank ones before it, which were passed by. */
   const left = (key: keyof typeof faults) => () => {
     if (Object.keys(touched).length === 0) return;
-    // A message pushes the buttons down, so the press that left the field has to land first.
-    setTimeout(() => {
+    afterPress(() => {
       loadCheck.sent();
       if (key !== "load") repsCheck.sent();
-    }, 300);
+    });
   };
   const askOnEnter = (e: React.KeyboardEvent) => {
     if (e.key !== "Enter") return;

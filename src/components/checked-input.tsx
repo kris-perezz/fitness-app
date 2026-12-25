@@ -3,6 +3,7 @@
 import { useEffect, useId, useState, type ComponentProps, type ReactNode } from "react";
 import { FieldError } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { afterPress } from "@/lib/after-press";
 import { canBecomeRight, type Range } from "@/lib/faults";
 
 /** Ties a field to its message, so a screen reader reads the two together. */
@@ -23,6 +24,15 @@ type Check = {
 /** Longer than the gap between two keys, short enough to explain a button that is off. */
 const PAUSE_MS = 700;
 
+function afterPause(run: () => void) {
+  let cancel = () => {};
+  const pause = setTimeout(() => (cancel = afterPress(run)), PAUSE_MS);
+  return () => {
+    clearTimeout(pause);
+    cancel();
+  };
+}
+
 /**
  * A fault shows while typing, because the button goes off at that moment too, but a number that more
  * digits can repair gets a pause first. Blank only shows once the field was changed and left, or sent
@@ -41,8 +51,7 @@ export function useChecked({ value, fault, range, required }: Check) {
 
   useEffect(() => {
     if (!unfinished || named) return;
-    const pause = setTimeout(() => setNamed(true), PAUSE_MS);
-    return () => clearTimeout(pause);
+    return afterPause(() => setNamed(true));
   }, [value, unfinished, named]);
 
   return {
@@ -53,8 +62,10 @@ export function useChecked({ value, fault, range, required }: Check) {
       if (state === "untouched" || !blank || next.trim() !== "") setState("changed");
     },
     left() {
-      if (state === "changed" && blank) setState("asked");
-      if (fault) setNamed(true);
+      afterPress(() => {
+        if (blank) setState((now) => (now === "changed" ? "asked" : now));
+        if (fault) setNamed(true);
+      });
     },
     sent() {
       if (blank) setState("asked");
@@ -69,13 +80,9 @@ export function useChecked({ value, fault, range, required }: Check) {
 }
 
 // Advice about half a number would be wrong, so it waits for a pause; the setter is for values not typed.
-// Leaving the field does not end the wait: a page that moves as a button is pressed makes the press miss.
 export function useRested(value: string) {
   const [rested, setRested] = useState(value);
-  useEffect(() => {
-    const pause = setTimeout(() => setRested(value), PAUSE_MS);
-    return () => clearTimeout(pause);
-  }, [value]);
+  useEffect(() => afterPause(() => setRested(value)), [value]);
   return [rested, setRested] as const;
 }
 

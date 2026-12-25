@@ -465,11 +465,11 @@ function IngredientRow({ line }: { line: EditorLine }) {
   // per_unit food's is the thing being counted (open decision 3).
   const unit = line.food.unit;
 
-  function commit() {
+  function commit(refuse: () => void) {
     const n = Number(qty);
     // A wrong amount stays on screen with its reason, and the stored one keeps counting.
     if (fault || qty.trim() === "") {
-      check.sent();
+      refuse();
       return;
     }
     if (n === sent.current) return;
@@ -530,8 +530,8 @@ function IngredientRow({ line }: { line: EditorLine }) {
                 check.typed(e.target.value);
                 setQty(e.target.value);
               }}
-              onBlur={commit}
-              onKeyDown={(e) => e.key === "Enter" && commit()}
+              onBlur={() => commit(check.left)}
+              onKeyDown={(e) => e.key === "Enter" && commit(check.sent)}
               onFocus={(e) => e.currentTarget.select()}
               {...check.aria}
               className="h-11 w-16 text-base tabular-nums"
