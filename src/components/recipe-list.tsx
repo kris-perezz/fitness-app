@@ -13,6 +13,7 @@ import { ShowMore, usePaged } from "@/components/show-more";
 import { CheckedInput } from "@/components/checked-input";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Item, ItemActions, ItemContent, ItemDescription, ItemTitle } from "@/components/ui/item";
+import { Spinner } from "@/components/ui/spinner";
 import {
   Drawer,
   DrawerContent,
@@ -46,20 +47,6 @@ export type RecipeSummary = {
 export function RecipeList({ recipes }: { recipes: RecipeSummary[] }) {
   const [naming, setNaming] = useState(false);
   const page = usePaged(recipes);
-  const [, startDelete] = useTransition();
-
-  // The editor is still where a recipe is deleted deliberately, with its own
-  // button and the same warning. This is the shortcut for the dish you opened
-  // by accident and never filled in.
-  function remove(recipe: RecipeSummary) {
-    startDelete(async () => {
-      const res = await reach(deleteRecipe(recipe.id));
-      if (res.error) {
-        toast.error(res.error);
-        return;
-      }
-    });
-  }
 
   // The back arrow in the header, as a gesture. Installed to a home screen
   // there is no browser edge-swipe to fall back on, so a stacked screen that
@@ -100,30 +87,7 @@ export function RecipeList({ recipes }: { recipes: RecipeSummary[] }) {
           <Card className={SURFACE}>
             <ul className={ROW_PAIRS}>
               {page.visible.map((r) => (
-                <li key={r.id}>
-                  <SwipeToDelete
-                    title={`Delete ${r.name}?`}
-                    description="The recipe and its ingredients go. Days you already logged a portion on are not touched."
-                    onConfirm={() => remove(r)}
-                  >
-                    <Item asChild size="sm" className="rounded-none px-4 py-3 active:bg-accent">
-                      <ScreenLink href={`/recipes/${r.id}`}>
-                        {/* A width in rem, so with large text the calories move below the name. */}
-                        <ItemContent className="min-w-0 basis-32">
-                          <ItemTitle className="font-normal">{r.name}</ItemTitle>
-                          <ItemDescription className="text-xs">
-                            {r.ingredientCount === 0
-                              ? "No ingredients yet"
-                              : `${r.ingredientCount} ingredient${r.ingredientCount === 1 ? "" : "s"} · ${r.servings} serving${r.servings === 1 ? "" : "s"}`}
-                          </ItemDescription>
-                        </ItemContent>
-                        <ItemActions className="shrink-0 text-sm tabular-nums text-muted-foreground">
-                          {r.ingredientCount === 0 ? "" : `${r.kcalPerServing.toLocaleString()} cal / serving`}
-                        </ItemActions>
-                      </ScreenLink>
-                    </Item>
-                  </SwipeToDelete>
-                </li>
+                <RecipeLine key={r.id} recipe={r} />
               ))}
             </ul>
             <ShowMore paged={page} />
@@ -133,6 +97,61 @@ export function RecipeList({ recipes }: { recipes: RecipeSummary[] }) {
 
       <NewRecipeSheet open={naming} onOpenChange={setNaming} />
     </>
+  );
+}
+
+/** One recipe. Each row knows for itself that it is being deleted, so the others stay on. */
+function RecipeLine({ recipe }: { recipe: RecipeSummary }) {
+  const [deleting, startDelete] = useTransition();
+
+  // The editor is still where a recipe is deleted deliberately, with its own
+  // button and the same warning. This is the shortcut for the dish you opened
+  // by accident and never filled in.
+  function remove() {
+    // The question is still there while it fades out, and takes a second press.
+    if (deleting) return;
+    startDelete(async () => {
+      const res = await reach(deleteRecipe(recipe.id));
+      if (res.error) toast.error(res.error);
+    });
+  }
+
+  return (
+    <li>
+      <SwipeToDelete
+        title={`Delete ${recipe.name}?`}
+        description="The recipe and its ingredients go. Days you already logged a portion on are not touched."
+        onConfirm={remove}
+        disabled={deleting}
+      >
+        <Item asChild size="sm" className="rounded-none px-4 py-3 active:bg-accent">
+          <ScreenLink
+            href={`/recipes/${recipe.id}`}
+            aria-disabled={deleting || undefined}
+            onClick={(e) => deleting && e.preventDefault()}
+          >
+            {/* A width in rem, so with large text the calories move below the name. */}
+            <ItemContent className="min-w-0 basis-32">
+              <ItemTitle className="font-normal">{recipe.name}</ItemTitle>
+              <ItemDescription className="text-xs">
+                {recipe.ingredientCount === 0
+                  ? "No ingredients yet"
+                  : `${recipe.ingredientCount} ingredient${recipe.ingredientCount === 1 ? "" : "s"} · ${recipe.servings} serving${recipe.servings === 1 ? "" : "s"}`}
+              </ItemDescription>
+            </ItemContent>
+            <ItemActions className="shrink-0 text-sm tabular-nums text-muted-foreground">
+              {deleting ? (
+                <>
+                  <Spinner /> Deleting
+                </>
+              ) : (
+                recipe.ingredientCount > 0 && `${recipe.kcalPerServing.toLocaleString()} cal / serving`
+              )}
+            </ItemActions>
+          </ScreenLink>
+        </Item>
+      </SwipeToDelete>
+    </li>
   );
 }
 
