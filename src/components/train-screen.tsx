@@ -1,6 +1,15 @@
 "use client";
 
-import { Fragment, useEffect, useId, useOptimistic, useState, useTransition } from "react";
+import {
+  Fragment,
+  useEffect,
+  useId,
+  useOptimistic,
+  useState,
+  useTransition,
+  type Dispatch,
+  type SetStateAction,
+} from "react";
 import { Check, ChevronLeft, Dumbbell, Flame, Pencil, Plus, Trash2, X } from "lucide-react";
 import {
   dayTitle,
@@ -431,7 +440,7 @@ function SlotSection({
   /** Hide this slot now; the parent clears it when the action settles. */
   onRemoving: (slotId: string) => void;
   openForm: string | null;
-  onOpenForm: (key: string | null) => void;
+  onOpenForm: Dispatch<SetStateAction<string | null>>;
   unit: DisplayUnit;
   workoutId: string;
 }) {
@@ -439,6 +448,8 @@ function SlotSection({
   const adding = openForm === addKey;
   const setAdding = (open: boolean) => onOpenForm(open ? addKey : adding ? null : openForm);
   const [pending, startTransition] = useTransition();
+  // By id and out here, because a form can be left for another one and opened again while it saves.
+  const [savingIds, setSavingIds] = useState<string[]>([]);
 
   /**
    * The set appears the instant you press the button, not when the server
@@ -617,21 +628,25 @@ function SlotSection({
                       exercise={exercise}
                       confirmLabel="Save"
                       onCancel={() => setEditing(null)}
-                      onSubmit={(draft, rir, place) =>
+                      saving={savingIds.includes(editing.id)}
+                      onSubmit={(draft, rir, place) => {
+                        setSavingIds((ids) => [...ids, editing.id]);
                         startTransition(async () => {
                           const res = await reach(updateSet(editing.id, {
                             ...draft,
                             rir,
                             skipped: editing.skipped,
                           }));
+                          setSavingIds((ids) => ids.filter((id) => id !== editing.id));
                           if (res.error) {
                             toast.error(res.error);
                             return;
                           }
                           dropDraft(place);
-                          setEditing(null);
-                        })
-                      }
+                          // Another form may have been opened while this one was saving.
+                          onOpenForm((open) => (open === place.form ? null : open));
+                        });
+                      }}
                       onDelete={() => {
                         const id = editing.id;
                         setEditing(null);
@@ -758,6 +773,7 @@ function SetForm({
   initialRir,
   exercise,
   confirmLabel,
+  saving = false,
   onSubmit,
   onCancel,
   onDelete,
@@ -773,6 +789,7 @@ function SetForm({
   initialRir: number | null;
   exercise: Exercise | null;
   confirmLabel: string;
+  saving?: boolean;
   onSubmit: (draft: SetDraft, rir: number | null, place: DraftPlace, typed: TypedSet) => void;
   onCancel: () => void;
   onDelete?: () => void;
@@ -871,7 +888,7 @@ function SetForm({
       className="@container/form"
       onSubmit={(e) => {
         e.preventDefault();
-        if (ready) submit();
+        if (ready && !saving) submit();
       }}
     >
     <Card size="sm">
@@ -903,6 +920,8 @@ function SetForm({
             onChange={(e) => edit("load", setLoad)(e.target.value)}
             onFocus={selectSuggested("load")}
             autoFocus
+            // Not disabled, which would drop the focus of someone who sent the form with Enter.
+            readOnly={saving}
             className={`h-12 text-base tabular-nums${tone("load", load)}`}
             // "BW" is an answer, so it is only offered where it is a true one.
             placeholder={bodyweight ? "BW" : "—"}
@@ -923,6 +942,7 @@ function SetForm({
             value={reps}
             onChange={(e) => edit("reps", setReps)(e.target.value)}
             onFocus={selectSuggested("reps")}
+            readOnly={saving}
             className={`h-12 text-base tabular-nums${tone("reps", reps)}`}
             placeholder="—"
             {...refusal("reps")}
@@ -941,6 +961,7 @@ function SetForm({
             inputMode="numeric"
             value={rir}
             onChange={(e) => edit("rir", setRir)(e.target.value)}
+            readOnly={saving}
             className="h-12 text-base tabular-nums"
             placeholder="—"
             {...refusal("rir")}
@@ -964,6 +985,7 @@ function SetForm({
             screen is at arm's length, tilted, and sweaty. */}
         <Toggle
           pressed={warmup}
+          disabled={saving}
           onPressedChange={(on) => {
             setWarmup(on);
             keepDraft(place, { ...typed, warmup: on }, unit);
@@ -984,6 +1006,7 @@ function SetForm({
             tone="destructive"
             className="ml-auto h-12"
             aria-label="Delete this set"
+            disabled={saving}
             onClick={() => leave(onDelete)}
           >
             <Trash2 className="size-4" />
@@ -997,11 +1020,11 @@ function SetForm({
             !onDelete && "ml-auto",
           )}
         >
-          <Button type="button" variant="outline" className="h-12" onClick={() => leave(onCancel)}>
+          <Button type="button" variant="outline" className="h-12" disabled={saving} onClick={() => leave(onCancel)}>
             Cancel
           </Button>
-          <Button type="submit" className="h-12" disabled={!ready}>
-            <Check className="size-4" /> {confirmLabel}
+          <Button type="submit" className="h-12" disabled={!ready || saving}>
+            {saving ? "Saving" : <><Check className="size-4" /> {confirmLabel}</>}
           </Button>
         </ButtonGroup>
       </CardFooter>
