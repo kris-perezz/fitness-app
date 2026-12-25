@@ -1777,6 +1777,18 @@ Protection of main (2026-12-22): Kristian confirmed that GitHub requires a pull 
 
 - Questions 17 and 18 (2026-12-25): the answers were added to this file by someone else while this run was going, and are committed as they were found. This run did not write them and did not act on them.
 
+- CI, read on 2026-12-25: on c461fe1 (F-243) `checks`, `measure` and browser parts 1 and 3 are green; part 2 was still running when this run ended.
+
+- F-251, a finished workout pressed on Train while offline, question 18 (2026-12-25): Train now stays open and says why, as with every other link (test 86b56f9, fix 2dd7b6e).
+  - **For Kristian:** the message is "That page can't load while you're offline.", the one all other links show, and not the "No connection. Try again." quoted in the answer to question 18. "Like every other link" was followed. The wording is in one place, `stayWhileOffline` in `src/lib/offline.ts`.
+  - The change is in `IntentLink` in `src/components/train-home.tsx`, which now builds on `ScreenLink`.
+  - The approved test change: the F-034 test "a workout pressed offline that was never loaded shows a page of the app" is replaced by two F-251 tests, for a tap and for the keyboard. They expect the open screen and the message in place of the error page, and still check that the workout opens once the connection is back. The other F-034 tests are unchanged.
+  - Red proof in `docs/fix/red/F-251.txt`: both tests failed. `measure` does not count INT-05 or RES-02, so "2 → 0" is the number of tests that failed.
+  - Pictures in `docs/fix/shots/F-251/`; one before and one after the fix were looked at.
+  - For a critic: a workout that was already fetched ahead could have opened offline before, and now does not. That is the choice made for all links in F-234 and F-240.
+  - Not covered: a phone that says it is online while its network does not work, where the press still ends on "Couldn't load this page"; wide screens; a real phone and Safari.
+  - Browser suite green in its two parts (607 and 127, sign-in counted in both), run on this fix; they took 5.9 and 5.3 minutes. `measure --save` changed nothing: 0 lower and 0 new. `npm test` 260 pass, type check and `check:ui` clean, lint 0 errors and 27 warnings, coverage and guard pass.
+
 ## Gate lines
 
 GATE 0: AWAITING KRISTIAN 2026-12-22 Not every suite is green: four browser tests fail on two real app faults (question 5), and on GitHub a fifth failed by 0.1 ms (question 7). Everything else passed: coverage 825/825 mapped; baseline committed and matched on this PC and on GitHub; both scratch commits refused and reverted (docs/fix/red/gate0-guard.txt); guard, unit tests, lint, types and check:ui green on this PC and in CI run 51154902763 on 393cf8d. Kristian must confirm: (1) the backlog grouping, question 3; (2) how the four known failures count, question 5; (3) how to treat the frame-time test, question 7; (4) in GitHub settings, that main requires a pull request and blocks force pushes and deletion, leaving `ci` not required until it is green.
@@ -1815,7 +1827,7 @@ Run `node scripts/fix/coverage.mjs`. Stage the files, then run `node scripts/fix
 Gates 0, L, A and B have passed. Phase C is next. What Kristian decided for Gate A is in question 13, and the terms for Gate C are in question 16.
 
 1. **First, check CI on the newest pushed commit; steps below.** If a test is red there, repair that before any new row (section 8 of the plan).
-   - 2655391 (F-242), afb6db5 (critic round 2) and 76c76b5 (F-239) are fully green, `ci` included, and so are 37c4f9a, 34de788, 872b2bc and a351cb7 before them. Still to be read: the push with F-243. Older ones that were red: 07a324a (F-041) and 1dce9e2 (F-042) are red on tests at 200% text that F-227 has repaired since. 734c497 and fab6440 are red only because the browser job ran into its 30 minutes; 5f137a6 split it into three jobs, about 12 minutes each. If one part comes near 30 minutes, add a part; do not raise the limit. 66d3af2 and e033e15 are red only because the database could not start there; see the run log. The next free row id is F-251.
+   - 2655391 (F-242), afb6db5 (critic round 2) and 76c76b5 (F-239) are fully green, `ci` included, and so are 37c4f9a, 34de788, 872b2bc and a351cb7 before them. On c461fe1 (F-243) only browser part 2 is still to be read, and so is the whole push with F-251. Older ones that were red: 07a324a (F-041) and 1dce9e2 (F-042) are red on tests at 200% text that F-227 has repaired since. 734c497 and fab6440 are red only because the browser job ran into its 30 minutes; 5f137a6 split it into three jobs, about 12 minutes each. If one part comes near 30 minutes, add a part; do not raise the limit. 66d3af2 and e033e15 are red only because the database could not start there; see the run log. The next free row id is F-252.
 2. **Then phase C, one row per run, in the order of `backlog.md`** (section 7 of the plan).
    - The first 21 rows, F-033 to F-049, F-171, F-172, F-198 and F-227, are all `fixed`. Critic round 1 added F-232 to F-239, the run for F-234 added F-240, and the run for F-237 added F-241.
    - Done: critic round 1, in `docs/fix/critic/C-1.md`.
@@ -1824,8 +1836,7 @@ Gates 0, L, A and B have passed. Phase C is next. What Kristian decided for Gate
      1. Done: N1, an emptied goal on Profile (F-232).
      2. Done: N3, the offline bar over the focused control (F-233). For F-069 (phase D), the same fault at the bottom bar, `coveredFocus` in `e2e/press.ts` already returns `below`.
      3. Done: N2, a tab pressed offline (F-234). Read its entry in the run log before F-240.
-        Done: the links inside screens (F-240). For any new link to another screen use `ScreenLink` (`src/components/screen-link.tsx`), and `useScreenRouter` (`src/lib/offline.ts`) in place of `useRouter`. If Kristian says yes to question 18, `IntentLink` in `src/components/train-home.tsx` gets `ScreenLink` too, and the F-034 test changes with it.
-     4. Done: N4, a right value called wrong while it is typed (F-235). For any new number field, give `CheckedInput` or `useChecked` its `range` beside its `fault`.
+        Done: the links inside screens (F-240). For any new link to another screen use `ScreenLink` (`src/components/screen-link.tsx`), and `useScreenRouter` (`src/lib/offline.ts`) in place of `useRouter`.     4. Done: N4, a right value called wrong while it is typed (F-235). For any new number field, give `CheckedInput` or `useChecked` its `range` beside its `fault`.
      5. Done: N6, a double click that closed a dialog (F-236).
      6. Done: N5, a refused day beside a day that is fine (F-237).
         Done: the day of an entry that moved it at the first digit (F-241).
@@ -1835,11 +1846,8 @@ Gates 0, L, A and B have passed. Phase C is next. What Kristian decided for Gate
    - **Start here: the grader for round 2, one cause per run, test first, in the order below.** Section C of the report has the proof, section F what to do and what to watch. When a row gets its tests, fill in its `test` column in `backlog.md` by hand.
      1. Done: P1, "2,200" that becomes 2 (F-242). A new number field needs `inputMode="decimal"` on `Input`, and its `onChange` must read `e.target.value`, never `e.currentTarget.value`, which holds the text as typed.
      2. Done: P2, the app thrown away offline on a new day (F-243). `nextDay` and `look` in `e2e/offline.spec.ts` move a page's clock on and send the app to the back or the front.
-        **Next: the answer to question 18, a finished workout pressed on Train while offline.** Read that question first; it says which row to add and what its `approved` column must hold.
-        - Add the row in `scripts/fix/causes.mjs` as F-251, phase C, then run `node scripts/fix/backlog.mjs`. The approval text goes into `backlog.md` by hand, and the commit that changes the F-034 test must name the row, or the guard refuses it.
-        - The change itself: `IntentLink` in `src/components/train-home.tsx` gets `ScreenLink`. The F-034 test is in `e2e/offline-page.spec.ts` ("the app's own page", around line 37).
-        - The answer quotes "No connection. Try again.", but also says "like every other link", and the other links say "That page can't load while you're offline." Use the shared message of `ScreenLink`, and tell Kristian so in the run log.
-     3. Then P3, a typed amount lost when the day of an entry changes (F-244). The change is in `EntryDetail` in `src/components/log-screen.tsx`: a change of day must not drop a typed amount, and Save must save the amount. The F-237 and F-241 tests in `e2e/field-errors.spec.ts` must still pass.
+        Done: the answer to question 18, a finished workout pressed on Train while offline (F-251).
+     3. **Next: P3, a typed amount lost when the day of an entry changes (F-244).** Read P3 in section C of `docs/fix/critic/C-2.md` first. The change is in `EntryDetail` in `src/components/log-screen.tsx`: a change of day must not drop a typed amount, and Save must save the amount. The F-237 and F-241 tests in `e2e/field-errors.spec.ts` must still pass.
      4. P4, the second press of a double click (F-245).
      5. P5, edits on Profile and recipes lost at a tab press (F-246).
      6. P6, a half-typed set lost to another form (F-247).
@@ -1938,10 +1946,10 @@ Only `measure --save` writes `docs/fix/baseline.json`; never edit it by hand. Te
 
 ```
 Phase: C (gates 0, L, A and B passed)
-Rows: 101 fixed / 0 red / 148 open / 1 wontfix (of 250), grouping approved and frozen
-This run: F-243 fixed (4 failing tests → 0)
+Rows: 102 fixed / 0 red / 148 open / 1 wontfix (of 251), grouping approved and frozen
+This run: F-251 added and fixed (2 failing tests → 0)
 Baseline: measured again, unchanged; no count went up
-CI: fully green on 2655391; has not run on F-243 yet
-Next: read CI on the newest pushed commit, then the new row for question 18, a finished workout pressed on Train while offline
-Blocked: none (questions 17 and 18 are answered)
+CI: fully green on 2655391; on c461fe1 green except browser part 2, still running; has not run on F-251 yet
+Next: read CI on the newest pushed commit, then F-244, a typed amount lost when the day of an entry changes
+Blocked: none
 ```
