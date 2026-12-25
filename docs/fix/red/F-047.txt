@@ -1,0 +1,17 @@
+F-047, the final tests on the old code (src/ as of b00e6bd). Shortened: only the messages and values.
+Every test at a wide screen gives its message once per set (13 sets), always with the same value.
+Two of the passing tests are the sign-in and a guard for the phone; they prove nothing about the fix.
+
+Command: node scripts/fix/shots.mjs F-047 before desktop -g F-047 --reporter=line
+
+  1) [phone] e2e\desktop.spec.ts:424:7 F-047 load, reps and RIR of a set stand together at 1440 px
+    Error: 100% text: px from load to reps    Expected: <= 160  Received: 312
+  2) [phone] e2e\desktop.spec.ts:424:7 F-047 load, reps and RIR of a set stand together at 1024 px
+    Error: 100% text: px from load to reps    Expected: <= 160  Received: 200.5
+  3) [phone] e2e\desktop.spec.ts:424:7 F-047 load, reps and RIR of a set stand together at 844 px
+    Error: 100% text: px from load to reps    Expected: <= 160  Received: 467
+  4) [phone] e2e\desktop.spec.ts:424:7 F-047 load, reps and RIR of a set stand together at 768 px
+    Error: 100% text: px from load to reps    Expected: <= 160  Received: 391
+
+  4 failed
+  2 passed

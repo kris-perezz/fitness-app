@@ -396,6 +396,66 @@ test("F-046 a workout stays one column at 390 and 768 px, in the same order", as
   }
 });
 
+/** Where the text of each set starts in its card, and the widths of the columns. */
+const setTables = (page: Page) =>
+  exerciseCards(page).evaluateAll((all) =>
+    all.flatMap((el) => {
+      const table = el.querySelector("table");
+      if (!table) return [];
+      const card = el.getBoundingClientRect();
+      const starts = (cell: Element) => {
+        const text = document.createRange();
+        text.selectNodeContents(cell);
+        return text.getBoundingClientRect().left - card.left;
+      };
+      return {
+        columns: [...table.rows[0].cells].map((cell) => Math.round(cell.getBoundingClientRect().width)),
+        sets: [...table.tBodies[0].rows].map((row) => ({
+          load: starts(row.cells[1]),
+          reps: starts(row.cells[2]),
+          rir: starts(row.cells[3]),
+          room: card.right - row.querySelector("button")!.getBoundingClientRect().right,
+        })),
+      };
+    }),
+  );
+
+for (const [width, height] of [[1440, 900], [1024, 900], [844, 390], [768, 900]]) {
+  test(`F-047 load, reps and RIR of a set stand together at ${width} px`, async ({ page }) => {
+    await openScreen(page, "workout", width);
+    await page.setViewportSize({ width, height });
+    for (const text of [100, 200]) {
+      await page.evaluate((size) => void (document.documentElement.style.fontSize = `${size}%`), text);
+      await page.waitForTimeout(600);
+      await shot(page, `workout-${width}-text${text}`);
+      const tables = await setTables(page);
+      expect(tables.length, "exercises with sets").toBeGreaterThanOrEqual(2);
+      for (const { load, reps, rir, room } of tables.flatMap(({ sets }) => sets)) {
+        // On a phone load and reps start about 110 to 126 px apart.
+        expect.soft(reps - load, `${text}% text: px from load to reps`).toBeLessThanOrEqual((160 * text) / 100);
+        expect.soft(rir - reps, `${text}% text: px from reps to RIR`).toBeLessThanOrEqual((80 * text) / 100);
+        expect.soft(room, `${text}% text: px after Edit`).toBeLessThanOrEqual(16 * (text / 100));
+      }
+      const columns = tables.map((table) => table.columns);
+      if (text === 100) expect.soft(columns, "columns line up between exercises").toEqual(columns.map(() => columns[0]));
+      expect.soft(await sideways(page), `${text}% text: scrolls sideways`).toBeLessThanOrEqual(0);
+    }
+  });
+}
+
+test("F-047 the columns of a set keep their widths on a phone", async ({ page }) => {
+  await openScreen(page, "workout", 390);
+  await shot(page, "workout-390");
+  const tables = await setTables(page);
+  expect(tables.length, "exercises with sets").toBeGreaterThanOrEqual(2);
+  for (const { columns } of tables) {
+    // Load takes what is left, which depends on whether the browser gives the scrollbar room.
+    const [index, load, ...rest] = columns;
+    expect.soft([index, ...rest], "widths of the other columns").toEqual([48, 64, 56, 64]);
+    expect.soft(load, "width of Load").toBeGreaterThan(100);
+  }
+});
+
 const LISTS = { foods: 7, recipes: 4 } as const;
 const LIST_NAMES = Object.keys(LISTS) as (keyof typeof LISTS)[];
 
