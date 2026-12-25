@@ -1,0 +1,47 @@
+node scripts/fix/shots.mjs F-124 before pressed saved -g F-124 --reporter=line --trace=off --workers=4 --fully-parallel
+On the src/ of 5e9590f with the new tests, on seeded data. All four tests failed; the fifth one that ran is the sign-in.
+Only the lines about what was expected and received were kept. The two sizes left out failed exactly as 1024 px did.
+
+  1) [phone] › e2e\saved.spec.ts:123:5 › F-124 a recipe says that it is being deleted until it is gone
+
+    Error: while it is deleted
+    expect(locator).toContainText(expected) failed
+    Expected substring: "Deleting"
+    Received string:    "Made-up recipe to deleteNo ingredients yet"
+
+    Error: states of the row until it went
+    - Expected  - 1
+    + Received  + 1
+
+  2) [phone] › e2e\pressed.spec.ts:226:7 › F-124 a recipe that is being deleted says so and is sent once at 1024 px
+
+    Error: while it is deleted
+    expect(locator).toContainText(expected) failed
+    Expected substring: "Deleting"
+    Received string:    "Turkey and rice skillet4 ingredients · 4 servings449 cal / serving"
+
+    Error: while it is deleted
+    expect(locator).toHaveAttribute(expected) failed
+    Expected: "true"
+    Received: ""
+
+    Error: asked again
+    expect(locator).toHaveCount(expected) failed
+    Expected: 0
+    Received: 1
+
+    Error: requests sent
+    Expected: 1
+    Received: 3
+
+    Error: after it failed
+    expect(locator).toContainText(expected) failed
+    Expected substring: "cal / serving"
+    Error: element(s) not found
+
+  4 failed
+    [phone] › e2e\pressed.spec.ts:226:7 › F-124 a recipe that is being deleted says so and is sent once at 360 px
+    [phone] › e2e\pressed.spec.ts:226:7 › F-124 a recipe that is being deleted says so and is sent once at 390 px
+    [phone] › e2e\pressed.spec.ts:226:7 › F-124 a recipe that is being deleted says so and is sent once at 1024 px
+    [phone] › e2e\saved.spec.ts:123:5 › F-124 a recipe says that it is being deleted until it is gone
+  1 passed (21.5s)

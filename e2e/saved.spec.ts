@@ -2,7 +2,7 @@ import { test, expect, type Locator, type Page } from "./test";
 import { contrastOf } from "../scripts/fix/measure/contrast.mjs";
 import * as paint from "../scripts/fix/measure/paint.mjs";
 import { SCREENS } from "../scripts/fix/measure/screens.mjs";
-import { open, pressAndExpect } from "./press";
+import { holdSaves, open, pressAndExpect, swipeLeft } from "./press";
 import { shot } from "./shots";
 
 const THEMES = ["dark", "light", "strawberry-matcha"];
@@ -119,6 +119,41 @@ for (const { view, field, button, done } of SAVES) {
     await save(page, was);
   });
 }
+
+test("F-124 a recipe says that it is being deleted until it is gone", async ({ page }) => {
+  const name = "Made-up recipe to delete";
+  await open(page, SCREENS.recipes);
+  await page.getByRole("button", { name: "New recipe" }).click();
+  await page.getByRole("dialog").getByRole("textbox").fill(name);
+  await page.getByRole("dialog").getByRole("button", { name: "Create" }).click();
+  await expect(page).toHaveURL(/\/recipes\/.+/);
+
+  await open(page, SCREENS.recipes);
+  const row = page.locator("main li a").filter({ hasText: name });
+  await expect(row).toHaveCount(1);
+  const { answer } = await holdSaves(page);
+  await swipeLeft(page, row);
+  await page.getByRole("alertdialog").getByRole("button", { name: "Delete", exact: true }).click();
+  await expect.soft(row, "while it is deleted").toContainText("Deleting", { timeout: 2000 });
+
+  // A row that is back on for a moment could be opened or deleted again.
+  await page.evaluate((wanted) => {
+    const seen = ((globalThis as unknown as { seen: string[] }).seen = []) as string[];
+    const look = () => {
+      const row = [...document.querySelectorAll("main li a")].find((link) => link.textContent!.includes(wanted));
+      if (row) seen.push(row.getAttribute("aria-disabled") ?? "on");
+      requestAnimationFrame(look);
+    };
+    look();
+  }, name);
+  answer("save");
+  await expect(row, "deleted").toHaveCount(0);
+  const seen = await page.evaluate(() => [...new Set((globalThis as unknown as { seen: string[] }).seen)]);
+  expect(seen, "states of the row until it went").toEqual(["true"]);
+
+  await open(page, SCREENS.recipes);
+  await expect(row, "after a reload").toHaveCount(0);
+});
 
 test("F-254 a food's edits do not come back once they are saved", async ({ page }) => {
   const sheet = page.getByRole("dialog");

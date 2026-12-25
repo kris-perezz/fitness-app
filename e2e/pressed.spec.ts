@@ -2,7 +2,7 @@ import { test, expect, type Locator, type Page } from "./test";
 import { OVERLAYS } from "../scripts/fix/measure/overlays.mjs";
 import { SCREENS } from "../scripts/fix/measure/screens.mjs";
 import { answerLabel, upload } from "./label";
-import { open, pressAndExpect } from "./press";
+import { holdSaves, open, pressAndExpect, swipeLeft } from "./press";
 import { shot } from "./shots";
 
 /** Opens a food sheet and searches it for chicken. */
@@ -219,6 +219,47 @@ for (const view of ["addsheet", "foodsave", "addingredient"] as const) {
     await page.waitForTimeout(700);
     await label.click();
     await expect(sheet.getByText("Photograph the nutrition panel"), "the arrow makes room for a new label").toBeVisible();
+  });
+}
+
+for (const [width, height] of [[360, 780], [390, 844], [1024, 768]]) {
+  test(`F-124 a recipe that is being deleted says so and is sent once at ${width} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await open(page, SCREENS.recipes);
+    const row = page.locator("main li a").filter({ hasText: "Turkey and rice skillet" });
+    const other = page.locator("main li a").filter({ hasText: "Soup idea" });
+    const question = page.getByRole("alertdialog");
+    const { sent, answer } = await holdSaves(page);
+
+    await swipeLeft(page, row);
+    await question.getByRole("button", { name: "Delete", exact: true }).dblclick();
+    await expect(question).toHaveCount(0);
+    // Longer than a double click.
+    await page.waitForTimeout(700);
+    await expect.soft(row, "while it is deleted").toContainText("Deleting", { timeout: 1000 });
+    await expect.soft(row, "while it is deleted").toHaveAttribute("aria-disabled", "true", { timeout: 1000 });
+    await expect.soft(other, "another recipe").not.toContainText("Deleting");
+    await expect.soft(other, "another recipe").not.toHaveAttribute("aria-disabled", "true");
+    await shot(page, `deleting-${width}`);
+
+    await swipeLeft(page, row);
+    await page.waitForTimeout(500);
+    await expect.soft(question, "asked again").toHaveCount(0, { timeout: 1000 });
+    // An answer to the second question would be a second request.
+    if (await question.count()) await question.getByRole("button", { name: "Delete", exact: true }).click();
+    await page.waitForTimeout(500);
+    await row.click({ force: true });
+    await page.waitForTimeout(500);
+    await expect.soft(page, "pressed while it is deleted").toHaveURL(/\/recipes$/, { timeout: 1000 });
+
+    answer("fail");
+    await expect(page.getByText("No connection. Try again.").first()).toBeVisible();
+    await page.waitForTimeout(700);
+    expect.soft(sent.length, "requests sent").toBe(1);
+    await expect(row, "after it failed").toContainText("cal / serving", { timeout: 1000 });
+    await expect(row, "after it failed").not.toHaveAttribute("aria-disabled", "true", { timeout: 1000 });
+    await swipeLeft(page, row);
+    await expect(question, "it can be tried again").toBeVisible();
   });
 }
 

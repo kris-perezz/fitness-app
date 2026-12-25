@@ -4,6 +4,7 @@ import { collectFields, collectFocus, unseen } from "../scripts/fix/measure/mark
 import * as paint from "../scripts/fix/measure/paint.mjs";
 import { SCREENS } from "../scripts/fix/measure/screens.mjs";
 import * as shown from "../scripts/fix/measure/shown.mjs";
+import { holdSaves } from "./press";
 import { shot } from "./shots";
 
 const THEMES = ["dark", "light", "strawberry-matcha"];
@@ -272,19 +273,6 @@ test("F-247 a half-typed set kept by the version before is still there", async (
   const left = await page.evaluate(() => Object.keys(localStorage).filter((name) => name.startsWith("set-draft:")));
   expect(left, "drafts left behind").toEqual([]);
 });
-
-/** Holds back every save until `answer` lets it fail, or reach the server. */
-async function holdSaves(page: Page) {
-  const sent: string[] = [];
-  let answer: (how: "fail" | "save") => void = () => {};
-  const answered = new Promise<"fail" | "save">((resolve) => (answer = resolve));
-  await page.route("**/*", async (route) => {
-    if (route.request().method() !== "POST") return route.fallback();
-    sent.push(route.request().postData() ?? "");
-    return (await answered) === "fail" ? route.abort() : route.continue();
-  });
-  return { sent, answer };
-}
 
 /** Counted after the answer, because the app sends a second save only once the first is done. */
 async function failAndCount(page: Page, answer: (how: "fail") => void, sent: string[], what: string) {
