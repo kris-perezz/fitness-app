@@ -1683,6 +1683,18 @@ Protection of main (2026-12-22): Kristian confirmed that GitHub requires a pull 
   - Not covered: the set form, which has checks of its own and still names a lone point in Load at once; goal weight in kg; a screen reader, a real phone and Safari.
   - Browser suite green in its two parts (555 and 127, sign-in counted in both), run on this fix; each took 5.3 minutes. `measure --save` changed nothing: 0 lower, none higher. `npm test` 257 pass, type check and `check:ui` clean, lint 0 errors and 27 warnings, coverage and guard pass.
 
+- CI, read on 2026-12-25: dbf9a4c (F-235) is fully green, `ci` included. Its browser parts took 12 to 17 minutes of the 30 they may take.
+
+- F-236, a double click that closed the dialog, N6 of critic round C-1 (2026-12-25): on wide screens the amount of the food now stays open with its field ready to type in (test 932e22b, fix d53d52b).
+  - The change is in `src/components/ui/drawer.tsx`, for every dialog on a wide screen. A press outside is ignored when it comes within half a second of a press inside and lands where the dialog was at that first press. Every other press outside closes it as before. The dialogs keep their height from F-049.
+  - The ignored press also leaves the focus in the amount; the browser would have taken it away.
+  - Red proof in `docs/fix/red/F-236.txt`: eight of the ten tests failed, for the add sheet and Add ingredient at 1440 and 768 px, with 60 and 300 ms between the presses. The other two are guards: a press beside the dialog closes it at once, and one where the dialog was closes it a second later. Its last lines say what changed in the test after that run.
+  - `measure` does not count INT-07, so "8 → 0" is the number of tests that failed.
+  - Pictures in `docs/fix/shots/F-236/`; one before and two after the fix were looked at.
+  - For a critic: the second press can also land inside the new step. For the eight foods of the add sheet it never hit Add: once it hit the amount "2" at 1440 px, and at 390 px it hit no button. But the fourth row sits at the height of the Add button of a food with a short amount step (518 px, where that button goes from 502 to 544 px at 1440 px), so with other foods a double click may add one unasked. That was not seen happening and has no row.
+  - Not covered: a third press more than half a second after the first, which closes the dialog; a dialog that gets shorter while someone types and is pressed at that moment; the exercise picker and Save a food, which use the same code; sheets on a phone, which are not changed; a touch screen and Safari.
+  - Browser suite green in its two parts (565 and 127, sign-in counted in both), run on this fix; they took 5.4 and 5.3 minutes. `measure --save` changed nothing: 0 lower and 0 new. `npm test` 257 pass, type check and `check:ui` clean, lint 0 errors and 27 warnings, coverage and guard pass.
+
 ## Gate lines
 
 GATE 0: AWAITING KRISTIAN 2026-12-22 Not every suite is green: four browser tests fail on two real app faults (question 5), and on GitHub a fifth failed by 0.1 ms (question 7). Everything else passed: coverage 825/825 mapped; baseline committed and matched on this PC and on GitHub; both scratch commits refused and reverted (docs/fix/red/gate0-guard.txt); guard, unit tests, lint, types and check:ui green on this PC and in CI run 51154902763 on 393cf8d. Kristian must confirm: (1) the backlog grouping, question 3; (2) how the four known failures count, question 5; (3) how to treat the frame-time test, question 7; (4) in GitHub settings, that main requires a pull request and blocks force pushes and deletion, leaving `ci` not required until it is green.
@@ -1721,7 +1733,7 @@ Run `node scripts/fix/coverage.mjs`. Stage the files, then run `node scripts/fix
 Gates 0, L, A and B have passed. Phase C is next. What Kristian decided for Gate A is in question 13, and the terms for Gate C are in question 16.
 
 1. **First, check CI on the newest pushed commit; steps below.** If a test is red there, repair that before any new row (section 8 of the plan).
-   - 8646acb (F-240) is fully green, `ci` included. Still to be read: the push with F-235. Older ones that were red: 07a324a (F-041) and 1dce9e2 (F-042) are red on tests at 200% text that F-227 has repaired since. 734c497 and fab6440 are red only because the browser job ran into its 30 minutes; 5f137a6 split it into three jobs, about 12 minutes each. If one part comes near 30 minutes, add a part; do not raise the limit. 66d3af2 and e033e15 are red only because the database could not start there; see the run log. The next free row id is F-241.
+   - dbf9a4c (F-235) is fully green, `ci` included. Still to be read: the push with F-236. Older ones that were red: 07a324a (F-041) and 1dce9e2 (F-042) are red on tests at 200% text that F-227 has repaired since. 734c497 and fab6440 are red only because the browser job ran into its 30 minutes; 5f137a6 split it into three jobs, about 12 minutes each. If one part comes near 30 minutes, add a part; do not raise the limit. 66d3af2 and e033e15 are red only because the database could not start there; see the run log. The next free row id is F-241.
 2. **Then phase C, one row per run, in the order of `backlog.md`** (section 7 of the plan).
    - The first 21 rows, F-033 to F-049, F-171, F-172, F-198 and F-227, are all `fixed`. Critic round 1 added F-232 to F-239, and the run for F-234 added F-240.
    - Done: critic round 1, in `docs/fix/critic/C-1.md`.
@@ -1732,11 +1744,11 @@ Gates 0, L, A and B have passed. Phase C is next. What Kristian decided for Gate
      3. Done: N2, a tab pressed offline (F-234). Read its entry in the run log before F-240.
         Done: the links inside screens (F-240). For any new link to another screen use `ScreenLink` (`src/components/screen-link.tsx`), and `useScreenRouter` (`src/lib/offline.ts`) in place of `useRouter`. If Kristian says yes to question 18, `IntentLink` in `src/components/train-home.tsx` gets `ScreenLink` too, and the F-034 test changes with it.
      4. Done: N4, a right value called wrong while it is typed (F-235). For any new number field, give `CheckedInput` or `useChecked` its `range` beside its `fault`.
-     5. **Next: N6 (F-236)**, a double click on a food low in the add sheet closes the sheet on a desktop. The first click opens the amount step, which is shorter, so the second lands outside the dialog (1440 × 900, last of eight foods). Ignore a press outside for a moment after the dialog changes its height, or keep the height of the step before; do not bring back the empty room of F-049. The dialog is `src/components/ui/drawer.tsx` (`ModalRoom`), and the F-049 tests in `e2e/desktop.spec.ts` show how to open it on a desktop. A click beside or under the dialog must still close it; F-049 has a guard for that.
-     6. N5 (F-237), "Pick a day up to today" beside a day that is fine.
+     5. Done: N6, a double click that closed a dialog (F-236).
+     6. **Next: N5 (F-237)**, "Pick a day up to today" beside a day that is fine, in the sheet of an entry on Food (`entrydrawer` in `scripts/fix/measure/overlays.mjs`). Keep the refused day on screen with its message, and clear both when a day that is fine is chosen. The F-036 test about the day in `e2e/field-errors.spec.ts` expects the message right after the refusal, so just taking the message away would break it. Read N5 in section C of the report first.
      7. N8 (F-238), Profile jumps down when it has loaded.
      8. N7 (F-239), "the numbers above" on Trends.
-   - After that comes critic round 2, in `docs/fix/critic/C-2.md`, done as round 1 was: put the old `src/` back with `git restore --source=<hash> -- src` for the red proofs, undo it with `git restore -- src`, and measure with `e2e/zz-critic.spec.ts`, which only this PC has. It judges what changed after 8525ae5, and phase C as a whole again.
+   - After that comes critic round 2, in `docs/fix/critic/C-2.md`. Try there whether a double click on a food can add it at once (entry of F-236 in the run log). It is done as round 1 was: put the old `src/` back with `git restore --source=<hash> -- src` for the red proofs, undo it with `git restore -- src`, and measure with `e2e/zz-critic.spec.ts`, which only this PC has. It judges what changed after 8525ae5, and phase C as a whole again.
    - For reference, how the desktop screens of F-046 are built and tested:
      - For a screen with two columns, add it to `SPLITS` in `e2e/desktop.spec.ts`, with the blocks of the left and the right column in reading order. That gives it the tests at 1440, 1024, 768 and 390 px. Its loading screen goes in the list at the end of that file, or gets a test of its own as log has when the narrow column is on the left.
      - In the screen, use `PAGE_SPLIT_STACKED` and wrap a column of several cards in `COLUMN`, as `src/components/trends-screen.tsx` does. Add `NARROW_FIRST` when the short block comes first in the page, as `src/components/log-screen.tsx` does. An empty state needs `lg:col-span-2`. The tests expect a `header` 8 px above the cards.
@@ -1828,10 +1840,10 @@ Only `measure --save` writes `docs/fix/baseline.json`; never edit it by hand. Te
 
 ```
 Phase: C (gates 0, L, A and B passed)
-Rows: 94 fixed / 0 red / 145 open / 1 wontfix (of 240), grouping approved and frozen
-This run: F-235 fixed (a right value was called wrong while it was typed, 10 → 0)
+Rows: 95 fixed / 0 red / 144 open / 1 wontfix (of 240), grouping approved and frozen
+This run: F-236 fixed (a double click on a food closed the dialog on a desktop, 8 → 0)
 Baseline: unchanged; no count went up
-CI: green on 8646acb; it has not run on 38f08ab yet
-Next: read CI on the newest pushed commit, then F-236 (a double click in the add sheet closes it on a desktop)
+CI: green on dbf9a4c; it has not run on d53d52b yet
+Next: read CI on the newest pushed commit, then F-237 (an entry's day field stays marked wrong beside a day that is fine)
 Blocked: none (questions 17 and 18 are open and do not block)
 ```
