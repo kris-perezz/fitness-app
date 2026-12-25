@@ -654,7 +654,7 @@ function EntryDetail({
                 aria-label="Meal"
               >
                 {MEALS.map((meal) => (
-                  <ToggleGroupItem key={meal} value={meal} className="h-10 flex-1 text-xs">
+                  <ToggleGroupItem key={meal} value={meal} className="h-11 flex-1 text-xs">
                     {meal}
                   </ToggleGroupItem>
                 ))}
