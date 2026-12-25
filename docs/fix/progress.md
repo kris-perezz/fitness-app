@@ -1415,6 +1415,17 @@ Protection of main (2026-12-22): Kristian confirmed that GitHub requires a pull 
 
 - CI, read on 2026-12-24: on 1dce9e2 (F-042) `checks` and `measure` are green; `test:e2e` was still running when this was written, so it has to be read again. It still has the old `resize()`, so the slider test can be red there too.
 
+- F-044, the meal buttons of an entry (2026-12-24): Breakfast, Lunch, Dinner and Snacks are 44 px tall (test 48c4fed, fix b3410e1). One class in `src/components/log-screen.tsx`.
+  - The fifth small target that `measure` counted was the group around the four, which was as low as they were. It is gone with the same change.
+  - Red proof in `docs/fix/red/F-044.txt`: the test at 100% text failed. The one at 200% passed on the old code, because the buttons grow with the text; it is a guard only.
+  - Pictures in `docs/fix/shots/F-044/`; one before and two after the fix were looked at. The drawer is 4 px taller.
+  - Seen on the way: at 200% text the meal names run out of their buttons, and part of "Breakfast" cannot be read. F-078 names only Delete, so this is a new row, F-228 (phase D).
+  - Not covered: 320 and 360 px, moving an entry by tapping another meal, themes other than the system's in the pictures, a real phone and Safari.
+  - Browser suite green in its two parts (368 and 127, sign-in counted in both), run on this fix. `measure --save` lowered INT-01 on entrydrawer from 5 to 0, and no count rose. `npm test` 255 pass, type check and `check:ui` clean, lint 0 errors and 27 warnings, coverage and guard pass.
+  - New helper on this PC: `node scripts/fix/measure/out/small.mjs <view>` lists every control of a view with its size.
+
+- CI, read on 2026-12-24: 1dce9e2 (F-042) is red on two tests, both at 200% text; the other 479 passed. One is the rate slider (F-227). The other is `F-042 the exercise names in a workout answer over 48 px at 200% text`: 3.6 px between Barbell overhead press and its Remove, where 8 is asked for. That commit has the old `resize()`, and the test reads the name's place before Remove's, so a Remove that is still growing in between would give this. That is the likely cause, not a proven one; the test passes here. On 321bdb5, which has the repaired `resize()`, `checks` and `measure` are green and `test:e2e` was still running.
+
 ## Gate lines
 
 GATE 0: AWAITING KRISTIAN 2026-12-22 Not every suite is green: four browser tests fail on two real app faults (question 5), and on GitHub a fifth failed by 0.1 ms (question 7). Everything else passed: coverage 825/825 mapped; baseline committed and matched on this PC and on GitHub; both scratch commits refused and reverted (docs/fix/red/gate0-guard.txt); guard, unit tests, lint, types and check:ui green on this PC and in CI run 51154902763 on 393cf8d. Kristian must confirm: (1) the backlog grouping, question 3; (2) how the four known failures count, question 5; (3) how to treat the frame-time test, question 7; (4) in GitHub settings, that main requires a pull request and blocks force pushes and deletion, leaving `ci` not required until it is green.
@@ -1453,15 +1464,16 @@ Run `node scripts/fix/coverage.mjs`. Stage the files, then run `node scripts/fix
 Gates 0, L, A and B have passed. Phase C is next. What Kristian decided for Gate A is in question 13, and the terms for Gate C are in question 16.
 
 1. **First, check CI on the newest pushed commit; steps below.** If a test is red there, repair that before any new row (section 8 of the plan).
-   - The last fully green commit is 2e71421. 07a324a (F-041) is red on the rate slider test at 200% text, which F-227 repairs (bd736e8). On 1dce9e2 (F-042) `test:e2e` still has to be read; if only that slider test is red there, nothing has to be done. The first commit with the repair is the docs commit after bd736e8: the slider test must be green there. If it is not, the cause in F-227 is wrong or incomplete, so look again before any new row. 66d3af2 is red only because the database could not start there; see the run log. The next free row id is F-228.
+   - The last fully green commit is 2e71421. 07a324a (F-041) is red on the rate slider test at 200% text, which F-227 repairs (bd736e8). 1dce9e2 (F-042) is red on the slider test and on `F-042 the exercise names in a workout answer over 48 px at 200% text`, both probably from the same cause. 321bdb5 is the first pushed commit with the repair, and its `test:e2e` still has to be read: both tests must be green there. If one is not, the cause in F-227 is wrong or incomplete, so look again before any new row. 66d3af2 is red only because the database could not start there; see the run log. The next free row id is F-229.
 2. **Then phase C, one row per run, in the order of `backlog.md`** (section 7 of the plan).
-   - The 21 rows: F-033 to F-049, F-171, F-172, F-198 and F-227. F-033 to F-043 and F-227 are done; the others are open and have no test yet.
-   - **Start here: F-044 (rule INT-01, S2, 1 count): the meal buttons in the entry drawer on Food are 40 px tall.**
-     - `measure` counts INT-01 as 5 on `entrydrawer`. Four are Breakfast, Lunch, Dinner and Snacks; which control is the fifth was not looked up. `scripts/fix/measure/out/pages.json` has the sizes. If it belongs to no open row, repair it here too, so the count reaches 0.
-     - The meal buttons are the `ToggleGroup` in the entry detail in `src/components/log-screen.tsx`, near line 636: `ToggleGroupItem` with `h-10 flex-1 text-xs`. Give it `h-11`, as the Lose, Maintain and Gain buttons in `src/components/goals-form.tsx` have (`h-11 min-w-fit flex-1 px-1`).
-     - The review measured the four 7.5 px apart. INT-02, which asks for 8 px, passes neighbours of a full 44 px (see F-039).
-     - At 200% text all four words run out of their buttons (A11Y-06 on `entrydrawer` is 8). Look in `backlog.md` for the row that names that, and leave it to that row unless this change settles it. The count may not rise.
-     - Tests: `e2e/targets.spec.ts` has `open()`, `resize()`, `box()` and `missed(target, answers, sides, least)`, and `OVERLAYS.entrydrawer` opens the drawer. Pressing another meal saves at once, and this spec has to leave the test data as it is. So check the sizes and what lies at each point with `missed()`, and tap only the meal that is already chosen, which does nothing. At 200% text a 40 px button is 80 px and passes on the old code, so only 100% gives a red proof. Run `measure` before the full browser suite: it takes a minute and can still change the code.
+   - The 21 rows: F-033 to F-049, F-171, F-172, F-198 and F-227. F-033 to F-044 and F-227 are done; the others are open and have no test yet.
+   - **Start here: F-045 (rules INT-01 and INT-02, S2, 2 counts): the items of a dropdown menu are 28 px tall and touch each other.**
+     - `measure` counts INT-01 as 4 on `thememenu`: Light, Dark, Strawberry matcha and System, each 28 px. It is the only screen where INT-01 is not 0.
+     - The app has two dropdown menus. Appearance on Profile (`src/components/theme-toggle.tsx`) uses `DropdownMenuItem`. The meal menu of the add sheet (`src/components/add-sheet.tsx`, near line 201) uses `DropdownMenuRadioItem` with its own `h-11` and passes.
+     - Make the change in the shared place, `src/components/ui/dropdown-menu.tsx`: the plain, checkbox and radio item have `py-1` and no least height. Try `min-h-11` on all three, then take the `h-11` out of `add-sheet.tsx`. Look at whether the submenu trigger in the same file needs it too; the app does not use it.
+     - INT-02 asks for 8 px between targets. It passes neighbours of a full 44 px (see F-039), so the items may keep touching.
+     - Do not touch the menu's width: that is F-048. `A11Y-01` on `thememenu` is 2 in each theme and is not part of this row.
+     - Tests: `e2e/targets.spec.ts` has `open()`, `resize()`, `box()` and `missed(target, answers, sides, least)`; `OVERLAYS.thememenu` and `OVERLAYS.addsheetmenu` open the menus. Choosing a theme is stored in the browser only (`next-themes`), so a tap near the edge of an item may choose one: look at the class on `<html>`. In the meal menu, a choice only sets which meal the sheet adds to. At 200% text 28 px becomes 56 and passes on the old code, so only 100% gives a red proof. Check too that the whole menu is on screen, on a phone on its side as well, where it has to scroll. `focus`, `shadow`, `shape` and `spacing` also open this menu. Run `measure` before the full browser suite: it takes a minute and can still change the code.
    - Phase C ends with its own critic rounds, at most four, and then the Gate C line. Write the phone checklist of section 10 as a list for Kristian (question 16), and add: turning a phone with its keyboard up in a sheet (F-221), and Enter in an ingredient's amount, which keeps the keyboard up (F-215), and opening the installed app in airplane mode, then Try again with the connection back (F-034), and a half-typed set after the phone has closed the app in the background (F-035), and a wrong amount in a sheet with the keyboard up, where the message has to be in sight (F-036).
    - A question only Kristian can answer goes under "Questions for Kristian"; leave that row open and go on with the next.
    - Phase B, for reference; all of it is done:
@@ -1545,10 +1557,10 @@ Only `measure --save` writes `docs/fix/baseline.json`; never edit it by hand. Te
 
 ```
 Phase: C (gates 0, L, A and B passed)
-Rows: 80 fixed / 0 red / 146 open / 1 wontfix (of 227), grouping approved and frozen
-This run: F-043 fixed (44 px buttons in confirmations and on the 404 page; 2 → 0, 3 failing browser tests → 0) and F-227 fixed (a tap test that failed on GitHub; tests only)
-Baseline: INT-01 lower on deleterecipeconfirm (2 → 0) and notfound (1 → 0); no count went up
-CI: fully green on 2e71421; red on 07a324a on the test F-227 repairs; on 1dce9e2 test:e2e was still running, the rest green; not run yet on this run's commits
-Next: F-044, the meal buttons in the entry drawer
+Rows: 81 fixed / 0 red / 146 open / 1 wontfix (of 228), grouping approved and frozen
+This run: F-044 fixed (44 px meal buttons in the entry drawer; 1 → 0); new row F-228 (phase D): the meal names run out of these buttons at 200% text
+Baseline: INT-01 lower on entrydrawer (5 → 0); no count went up
+CI: fully green on 2e71421; red on 07a324a and 1dce9e2 on 200% text tests that F-227 should repair; on 321bdb5 test:e2e was still running, the rest green; not run yet on this run's commits
+Next: read test:e2e on 321bdb5, then F-045, the items of the dropdown menus
 Blocked: none
 ```

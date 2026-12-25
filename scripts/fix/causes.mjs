@@ -137,6 +137,7 @@ export const CAUSES = [
   { id: "F-076", phase: "D", title: "Progress hides calendar columns and the last range button at 200% text", fail: { "A11Y-06": "progress" } },
   { id: "F-077", phase: "D", title: "The add sheet's buttons run off screen at 200% text, Upload in the label and describe steps included", fail: { "A11Y-06": "addsheet" } },
   { id: "F-078", phase: "D", title: "The entry drawer's Delete runs off screen at 200% text", fail: { "A11Y-06": "entrydrawer" } },
+  { id: "F-228", phase: "D", source: "run F-044", sev: "S2", title: "At 200% text, the meal names in the entry drawer run out of their buttons", rules: "A11Y-06", screens: "entrydrawer" },
   { id: "F-079", phase: "D", title: "Info popovers are wider than the phone at 200% text", fail: { "A11Y-06": "goalshint" } },
   { id: "F-080", phase: "D", title: "Workout and lift titles are cut off at 200% text with no way to read them", fail: { "A11Y-06": "exercise", "TYP-10": "*" } },
 
