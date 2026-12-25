@@ -459,6 +459,38 @@ for (const text of [100, 200]) {
   });
 }
 
+for (const text of [100, 200]) {
+  test(`F-044 the meal buttons of an entry are 44 px at ${text}% text`, async ({ page }) => {
+    const drawer = await open(page, OVERLAYS.entrydrawer);
+    await resize(page, text);
+    const meals = drawer.getByRole("radiogroup", { name: "Meal" }).getByRole("radio");
+    await shot(page, `meals-${text}`);
+    await expect(meals).toHaveCount(4);
+
+    for (const meal of await meals.all()) {
+      const name = await meal.textContent();
+      const { x, width, height } = await box(meal);
+      expect.soft(height, `height of ${name}`).toBeGreaterThanOrEqual(TARGET);
+      expect.soft(width, `width of ${name}`).toBeGreaterThanOrEqual(TARGET);
+      expect.soft(x, `left side of ${name}`).toBeGreaterThanOrEqual(0);
+      expect.soft(x + width, `right side of ${name}`).toBeLessThanOrEqual(page.viewportSize()!.width);
+      expect.soft(await missed(meal, "[role=radio]"), `around ${name}`).toEqual([]);
+    }
+
+    // Another meal would be saved at once, so only the one already chosen is tapped.
+    const chosen = drawer.getByRole("radio", { checked: true });
+    await chosen.evaluate((node) => node.scrollIntoView({ block: "center" }));
+    const { x, y, width, height } = await box(chosen);
+    for (const [edge, at] of [["top", y + 2], ["bottom", y + height - 2]] as const) {
+      await chosen.evaluate((node) => (node as HTMLElement).blur());
+      await page.touchscreen.tap(x + width / 2, at);
+      await expect.soft(chosen, `after a tap at the ${edge}`).toBeFocused({ timeout: 2_000 });
+    }
+    await expect(chosen).toBeChecked();
+    await expect(drawer).toBeVisible();
+  });
+}
+
 test("F-041 the count of small targets takes in what answers around a control, and nothing else", async ({ page }) => {
   for (const helper of Object.values(shown)) await page.addInitScript(`globalThis.${helper.name} = ${helper}`);
   await page.goto("about:blank");

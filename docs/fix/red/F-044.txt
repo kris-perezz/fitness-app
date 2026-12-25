@@ -1,0 +1,22 @@
+F-044, the final tests on the old code (src/ as of 321bdb5). Shortened: only the messages and values.
+The other test in the count is the sign-in. The test at 200% text passes on the old code, because the buttons
+grow with the text (40 px becomes 80). It only guards that size and proves nothing about the fix.
+
+Command: node scripts/fix/shots.mjs F-044 before targets -g F-044 --workers=2 --fully-parallel --reporter=list
+
+  ok 1 [setup] e2e\auth.setup.ts:3:6 sign in and set targets (1.4s)
+  ok 2 [phone] e2e\targets.spec.ts:463:7 F-044 the meal buttons of an entry are 44 px at 200% text (3.2s)
+  x  3 [phone] e2e\targets.spec.ts:463:7 F-044 the meal buttons of an entry are 44 px at 100% text (3.1s)
+
+F-044 the meal buttons of an entry are 44 px at 100% text
+    Error: height of Breakfast    Expected: >= 44  Received: 40
+    Error: around Breakfast       Expected: []     Received: -21,-21  -21,21  0,-21  0,21  21,-21  21,21
+    Error: height of Lunch        Expected: >= 44  Received: 40
+    Error: around Lunch           Expected: []     Received: the same six points
+    Error: height of Dinner       Expected: >= 44  Received: 40
+    Error: around Dinner          Expected: []     Received: the same six points
+    Error: height of Snacks       Expected: >= 44  Received: 40
+    Error: around Snacks          Expected: []     Received: the same six points
+
+  1 failed
+  2 passed (14.2s)
