@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { authUser, createClient, must } from "@/lib/supabase/server";
-import { catalog, visibleFoods } from "@/lib/catalog";
-import type { Food } from "@/lib/food";
+import { catalog, visibleFoods, withLogged } from "@/lib/catalog";
+import { recentFoods, type Food } from "@/lib/food";
 import type { RecipeRow } from "@/app/actions";
 import { recipeFoodId } from "@/lib/recipe";
 import { RecipeEditor, type EditorLine } from "@/components/recipe-editor";
@@ -21,7 +21,7 @@ export default async function RecipePage({ params }: PageProps<"/recipes/[id]">)
   const supabase = await createClient();
   const user = await authUser(supabase);
 
-  const [recipe, ingredients, foods] = await Promise.all([
+  const [recipe, ingredients, foods, logged] = await Promise.all([
     // RLS scopes this to the caller, so somebody else's recipe id is a 404
     // rather than a permission error -- which is the honest answer, since as
     // far as this user is concerned the recipe does not exist.
@@ -33,6 +33,15 @@ export default async function RecipePage({ params }: PageProps<"/recipes/[id]">)
       .order("sort_order", { ascending: true })
       .then(must),
     catalog(supabase, user?.id ?? null).then(must),
+    // Enough entries for eight different foods, although the same few come back every day.
+    supabase
+      .from("intake_entries")
+      .select("food_id")
+      .not("food_id", "is", null)
+      .order("log_date", { ascending: false })
+      .order("created_at", { ascending: false })
+      .limit(60)
+      .then(must),
   ]);
 
   if (!recipe) notFound();
@@ -47,11 +56,17 @@ export default async function RecipePage({ params }: PageProps<"/recipes/[id]">)
     }))
     .filter((line) => line.food != null);
 
+  const loggedIds = (logged ?? []).map((entry) => entry.food_id as string);
+  const known = await withLogged(supabase, foods ?? [], loggedIds);
+  const usable = visibleFoods(known, user?.id ?? null).filter((food) => food.id !== recipeFoodId(id));
+  const used = new Set(lines.map((line) => line.food.id));
+
   return (
     <RecipeEditor
       recipe={recipe as RecipeRow}
       lines={lines}
-      foods={visibleFoods(foods ?? [], user?.id ?? null).filter((food) => food.id !== recipeFoodId(id))}
+      foods={usable}
+      recent={recentFoods(usable, loggedIds.filter((foodId) => !used.has(foodId)))}
     />
   );
 }

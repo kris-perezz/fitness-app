@@ -40,12 +40,14 @@ type Step = PickerStep | { kind: "qty"; food: Food; scanned: boolean };
 export function IngredientSheet({
   recipeId,
   foods,
+  recent,
   open,
   onOpenChange,
   onAdded,
 }: {
   recipeId: string;
   foods: Food[];
+  recent: Food[];
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onAdded?: () => void;
@@ -91,6 +93,7 @@ export function IngredientSheet({
         {open && (
           <FoodPicker
             foods={foods}
+            recent={recent}
             step={step.kind === "qty" ? { kind: "search" } : step}
             hidden={step.kind === "qty"}
             onStep={go}

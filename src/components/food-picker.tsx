@@ -96,6 +96,7 @@ export function FoodPicker({
   onCustom,
   hidden = false,
   recent = [],
+  recentTitle = "Recent",
 }: {
   foods: Food[];
   step: PickerStep;
@@ -114,6 +115,7 @@ export function FoodPicker({
   hidden?: boolean;
   /** Shown before anything is typed, most recent first. */
   recent?: Food[];
+  recentTitle?: string;
 }) {
   useStepFocus(hidden ? "hidden" : step.kind);
   // Stays mounted, because the phone's Back can be pressed by accident and a read label is work to redo.
@@ -163,6 +165,7 @@ export function FoodPicker({
         <SearchStep
           foods={foods}
           recent={recent}
+          recentTitle={recentTitle}
           active={!hidden && step.kind === "search"}
           onPick={onPick}
           onScan={() => onStep({ kind: "scan" })}
@@ -180,6 +183,7 @@ export function FoodPicker({
 function SearchStep({
   foods,
   recent,
+  recentTitle,
   active,
   onPick,
   onScan,
@@ -188,6 +192,7 @@ function SearchStep({
 }: {
   foods: Food[];
   recent: Food[];
+  recentTitle: string;
   /** On screen. Coming back to it re-enables the rows a pick disabled. */
   active: boolean;
   /**
@@ -297,7 +302,7 @@ function SearchStep({
       >
         {query === "" && recent.length > 0 && (
           <>
-            <p className="px-5 pb-1 text-xs font-medium text-muted-foreground">Recent</p>
+            <p className="px-5 pb-1 text-xs font-medium text-muted-foreground">{recentTitle}</p>
             <ul className="divide-y divide-border">{recent.map(row)}</ul>
           </>
         )}

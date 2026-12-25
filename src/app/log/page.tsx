@@ -1,5 +1,5 @@
 import { authUser, createClient, must } from "@/lib/supabase/server";
-import { catalog, visibleFoods } from "@/lib/catalog";
+import { catalog, visibleFoods, withLogged } from "@/lib/catalog";
 import {
   LOG_WINDOW_DAYS,
   shiftDate,
@@ -87,22 +87,17 @@ export default async function LogPage({
         .then(must),
     ]);
 
-  // A shared Health Canada or Open Food Facts row someone else added is outside
-  // the catalog, but once logged it has to stay findable in Recent and search.
-  const known = new Set((foods ?? []).map((f) => f.id));
-  const missing = [...new Set((entries ?? []).map((e) => e.food_id as string | null))].filter(
-    (id): id is string => id !== null && !known.has(id),
+  const known = await withLogged(
+    supabase,
+    foods ?? [],
+    (entries ?? []).map((e) => e.food_id as string | null),
   );
-  if (missing.length > 0) {
-    const extra = await supabase.from("foods").select("*").in("id", missing);
-    if (!extra.error) foods?.push(...(extra.data as typeof foods));
-  }
 
   return (
     <LogScreen
       loadedFrom={from}
       loadedTo={to}
-      foods={visibleFoods(foods ?? [], user?.id ?? null)}
+      foods={visibleFoods(known, user?.id ?? null)}
       entries={(entries ?? []) as IntakeEntry[]}
       dayGoals={withTodayGoal(
         (dayGoals ?? []).map(toDayGoal),

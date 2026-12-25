@@ -68,6 +68,8 @@ export function FoodShelf({ foods }: { foods: Food[] }) {
   );
   const page = usePaged(results, query);
   const mine = useMemo(() => new Set(foods.map((f) => f.id)), [foods]);
+  // A recipe is corrected on its own page, not in the sheet a food opens here.
+  const savedLast = useMemo(() => foods.filter((f) => f.source !== "recipe").slice(0, 8), [foods]);
 
   function open() {
     setStep({ kind: "search" });
@@ -225,7 +227,16 @@ export function FoodShelf({ foods }: { foods: Food[] }) {
             </DrawerDescription>
           </DrawerHeader>
 
-          {step && <FoodPicker foods={foods} step={step} onStep={go} onPick={keep} />}
+          {step && (
+            <FoodPicker
+              foods={foods}
+              recent={savedLast}
+              recentTitle="Recently saved"
+              step={step}
+              onStep={go}
+              onPick={keep}
+            />
+          )}
         </DrawerContent>
       </Drawer>
 

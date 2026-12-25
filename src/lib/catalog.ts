@@ -27,6 +27,22 @@ export function visibleFoods(rows: CatalogRow[], userId: string | null): Food[] 
 }
 
 /**
+ * A shared Health Canada or Open Food Facts row someone else added is outside
+ * the catalog, but once logged it has to stay findable in Recent and search.
+ */
+export async function withLogged(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  rows: CatalogRow[],
+  loggedIds: (string | null)[],
+): Promise<CatalogRow[]> {
+  const known = new Set(rows.map((r) => r.id));
+  const missing = [...new Set(loggedIds)].filter((id): id is string => id !== null && !known.has(id));
+  if (missing.length === 0) return rows;
+  const extra = await supabase.from("foods").select("*").in("id", missing);
+  return extra.error ? rows : [...rows, ...(extra.data as CatalogRow[])];
+}
+
+/**
  * The seed set and your own rows. Shared Health Canada and Open Food Facts rows
  * other people added are left to the online search, or this would grow with
  * every user's catalog and ship whole on every load.

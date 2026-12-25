@@ -400,6 +400,12 @@ export type IntakeEntry = Macros & {
  */
 export const LOG_WINDOW_DAYS = 30;
 
+/** What a food search offers before anything is typed: the first eight different foods of `ids`, newest first. */
+export function recentFoods(foods: Food[], ids: (string | null)[]): Food[] {
+  const byId = new Map(foods.map((f) => [f.id, f]));
+  return [...new Set(ids)].flatMap((id) => (id && byId.get(id)) || []).slice(0, 8);
+}
+
 /** Extend once you are this close to either edge of the window held. */
 export const LOG_BUFFER_DAYS = 7;
 

@@ -81,10 +81,13 @@ export function RecipeEditor({
   recipe,
   lines,
   foods,
+  recent,
 }: {
   recipe: RecipeRow;
   lines: EditorLine[];
   foods: Food[];
+  /** Logged last, without the ones this recipe already has. */
+  recent: Food[];
 }) {
   const router = useScreenRouter();
   const [name, setName] = useState(recipe.name);
@@ -423,6 +426,7 @@ export function RecipeEditor({
       <IngredientSheet
         recipeId={recipe.id}
         foods={foods}
+        recent={recent}
         open={adding}
         onOpenChange={setAdding}
       />
