@@ -41,8 +41,9 @@ export const PAGE =
  *
  * Wider than `PAGE` at `lg`, and Profile is not the reason to hold it back --
  * that screen is `PAGE`, which stops at `md` and never reaches this cap. The
- * calendar column is a fixed 22rem, so every pixel added here goes to the
- * chart beside it, which is the half that gets better with room.
+ * calendar column stops at 22rem, so every pixel added here goes to the
+ * chart beside it, which is the half that gets better with room. Its share of
+ * the page is capped too, or larger text would leave the chart next to none.
  *
  * `content-start` alongside `items-start`, and they are not the same rule.
  * `flex-1` makes this element as tall as the viewport, and a grid with room
@@ -52,7 +53,7 @@ export const PAGE =
  * row; `content-start` is what stops the rows being handed the slack.
  */
 export const PAGE_SPLIT =
-  `${PAGE_MARGIN} mx-auto w-full max-w-md flex-1 space-y-3 pb-[calc(6rem+env(safe-area-inset-bottom))] pt-1 md:max-w-3xl md:pb-10 md:pt-8 lg:grid lg:max-w-6xl lg:grid-cols-[minmax(0,1fr)_22rem] lg:content-start lg:items-start lg:gap-3 lg:space-y-0`;
+  `${PAGE_MARGIN} mx-auto w-full max-w-md flex-1 space-y-3 pb-[calc(6rem+env(safe-area-inset-bottom))] pt-1 md:max-w-3xl md:pb-10 md:pt-8 lg:grid lg:max-w-6xl lg:grid-cols-[minmax(0,1fr)_min(22rem,45%)] lg:content-start lg:items-start lg:gap-3 lg:space-y-0`;
 
 /**
  * `PAGE_SPLIT` for a screen with a back arrow. Its title bar belongs to what follows it, as on
@@ -65,7 +66,7 @@ export const PAGE_SPLIT_STACKED =
  * Added to a split page whose short block comes first in reading order: the narrow column moves to
  * the left, so the order on screen stays the order of Tab and of a screen reader.
  */
-export const NARROW_FIRST = "lg:grid-cols-[22rem_minmax(0,1fr)]";
+export const NARROW_FIRST = "lg:grid-cols-[min(22rem,45%)_minmax(0,1fr)]";
 
 /**
  * Added to a split page that is a list of equal cards. They fill row by row, so the order stays the

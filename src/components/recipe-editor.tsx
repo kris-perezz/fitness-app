@@ -54,7 +54,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
-import { PAGE, SURFACE, SURFACE_PAD } from "@/lib/ui";
+import { COLUMN, NARROW_FIRST, PAGE_SPLIT_STACKED, SURFACE, SURFACE_PAD } from "@/lib/ui";
 
 /** An ingredient row joined to its food, which is what the maths needs. */
 export type EditorLine = RecipeLine & { id: string };
@@ -176,7 +176,7 @@ export function RecipeEditor({
 
   return (
     <>
-      <main className={cn(PAGE, "touch-pan-y")} {...back}>
+      <main className={cn(PAGE_SPLIT_STACKED, NARROW_FIRST, "touch-pan-y")} {...back}>
         <header className="flex items-center gap-1 py-1">
           <Button size="icon-xl" variant="ghost" aria-label="All recipes" onClick={goBack}>
             <ChevronLeft className="size-5" />
@@ -184,6 +184,7 @@ export function RecipeEditor({
           <h1 className="min-w-0 wrap-break-word text-sm font-medium">{name || "Untitled recipe"}</h1>
         </header>
 
+        <div className={COLUMN}>
         <Card className={cn(SURFACE, SURFACE_PAD)}>
           <Field>
             <FieldLabel htmlFor="recipe_name" className="text-xs font-normal text-muted-foreground">
@@ -312,7 +313,9 @@ export function RecipeEditor({
             </AlertDescription>
           </Alert>
         )}
+        </div>
 
+        <div className={COLUMN}>
         <Card className={SURFACE}>
           <div className="flex items-center justify-between px-4 pb-2 pt-3">
             <h2 className="text-sm font-semibold">Ingredients</h2>
@@ -382,6 +385,7 @@ export function RecipeEditor({
           <p className="mt-2 text-xs text-muted-foreground">
             This dish is logged like any food. Portions already logged keep their numbers.
           </p>
+        </div>
         </div>
       </main>
 

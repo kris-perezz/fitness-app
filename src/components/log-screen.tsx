@@ -230,7 +230,7 @@ export function LogScreen({
     <>
       <main className={cn(PAGE_SPLIT_STACKED, NARROW_FIRST, "touch-pan-y")} {...swipe}>
         {/* The padding keeps the two arrows over the day's column instead of a screen apart. */}
-        <header className="flex items-center gap-1 py-1 lg:pr-[calc(100%-22rem)]">
+        <header className="flex items-center gap-1 py-1 lg:pr-[max(100%-22rem,55%)]">
           <Button
             size="icon-xl"
             variant="ghost"
