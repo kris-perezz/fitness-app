@@ -1,0 +1,41 @@
+F-198, the final tests on the old code (src/ as of e033e15). Shortened: only the messages and values.
+"Above and below" stands for the points 0,-21 and 0,21, "left and right" for -21,0 and 21,0.
+The other test in the count is the sign-in. Four of the five tests at 200% text pass on the old code, because the
+controls grow with the text (28 px becomes 56). They only guard that size and prove nothing about the fix.
+
+Command: node scripts/fix/shots.mjs F-198 before targets -g F-198 --workers=5 --fully-parallel --reporter=list
+
+F-198 every control in the step amount answers over 44 px at 100% text
+    Error: too small                    Expected: []   Received: Back: 74.8 x 28   servings g: 115.2 x 28
+                                                                 servings: 73.9 x 28   g: 33.3 x 28
+    Error: around Back, y                Expected: []   Received: above and below
+    Error: around servings, y            Expected: []   Received: above and below
+    Error: around g, x                   Expected: []   Received: left and right
+    Error: around g, y                   Expected: []   Received: above and below
+
+F-198 every control in the step label answers over 44 px at 100% text
+    Error: too small                    Expected: []   Received: Back: 74.8 x 28   Vitamins and minerals: 170.2 x 28
+    Error: around Back, y                Expected: []   Received: above and below
+    Error: around Vitamins and minerals, y   Expected: []   Received: above and below
+
+F-198 every control in the step describe answers over 44 px at 100% text
+    Error: too small                    Expected: []   Received: Back: 74.8 x 28   Grams of Rice: 77.5 x 32
+    Error: around Back, y                Expected: []   Received: above and below
+    Error: around Grams of Rice, y       Expected: []   Received: above and below
+
+F-198 every control in the step new-exercise answers over 44 px at 100% text
+    Error: too small                    Expected: []   Received: Back: 74.8 x 28
+    Error: around Back, y                Expected: []   Received: above and below
+
+F-198 every control in the step edit-food answers over 44 px at 100% text
+    Error: too small                    Expected: []   Received: g ml: 81.2 x 28   g: 33.3 x 28   ml: 39.9 x 28
+    Error: around g, x                   Expected: []   Received: left and right
+    Error: around g, y                   Expected: []   Received: above and below
+    Error: around ml, x                  Expected: []   Received: left and right
+    Error: around ml, y                  Expected: []   Received: above and below
+
+F-198 every control in the step amount answers over 44 px at 200% text
+    Error: right side of g against its field   Expected: < 351   Received: 386.484375
+
+  6 failed
+  5 passed (24.9s)

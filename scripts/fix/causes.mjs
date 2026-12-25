@@ -87,7 +87,7 @@ export const CAUSES = [
 
   // Phase C: tap targets
   { id: "F-038", phase: "C", title: "Search fields and the add sheet's Close button are 32 px tall", fail: { "INT-01": "foods addsheet foodsave addingredient exercisepicker", "GYM-03": "exercisepicker" } },
-  { id: "F-198", phase: "C", source: "critic A-3", sev: "S2", title: "In the steps of the add sheet, Back and Vitamins and minerals are 28 px tall and the grams field 32", rules: "INT-01", screens: "addsheet" },
+  { id: "F-198", phase: "C", source: "critic A-3", sev: "S2", title: "In the steps of the add sheet, Back, Vitamins and minerals and the unit switches are 28 px tall and the grams field 32", rules: "INT-01", screens: "addsheet" },
   { id: "F-039", phase: "C", title: "Calendar days are 40 px and closer than 8 px", fail: { "INT-01": "train", "INT-02": "progress train", "GYM-03": "train" } },
   { id: "F-040", phase: "C", title: "Weigh-in rows look tappable but only the small number responds; pinned lift links are 20 px tall", fail: { "INT-01": "progress", "INT-03": "progress", "VIS-03": "progress" } },
   { id: "F-041", phase: "C", title: "Profile's slider handle, switches, unit buttons and footer links are too small to tap", fail: { "INT-01": "goals" } },

@@ -4,6 +4,7 @@ import { OVERLAYS } from "../scripts/fix/measure/overlays.mjs";
 import { SCREENS } from "../scripts/fix/measure/screens.mjs";
 import * as shown from "../scripts/fix/measure/shown.mjs";
 import { collectTargets, tooSmall } from "../scripts/fix/measure/targets.mjs";
+import { answerLabel, upload } from "./label";
 import { shot } from "./shots";
 
 const TARGET = 44;
@@ -562,6 +563,108 @@ test("F-045 a tap just inside the edge of a theme chooses that theme", async ({ 
     await expect.soft(page.locator("html"), `after a tap at the ${edge} of ${label}`).toHaveClass(new RegExp(`(^| )${theme}( |$)`));
   }
 });
+
+const inDialog = (name: string) => (page: Page) => page.getByRole("dialog").getByRole("button", { name, exact: true });
+// Sold by the serving and with a weight, so its amount can be given either way.
+const servedFood = (page: Page) =>
+  page.getByRole("dialog").locator("[data-slot=item]").filter({ visible: true, hasText: "Plain Greek yogurt" }).first();
+
+type Named = (area: Locator) => Locator;
+const back: Named = (area) => area.getByRole("button", { name: "Back", exact: true });
+const choices: Named = (area) => area.getByRole("radio");
+
+const STEPS: Record<
+  string,
+  { on: string; press: ((page: Page) => Locator)[]; area: (page: Page) => Locator; arrive?: (page: Page, area: Locator) => Promise<void>; targets: Named[] }
+> = {
+  amount: { ...OVERLAYS.addsheet, press: [...OVERLAYS.addsheet.press, servedFood], targets: [back, choices] },
+  label: {
+    ...OVERLAYS.addsheet,
+    press: [...OVERLAYS.addsheet.press, inDialog("Label")],
+    arrive: async (page, area) => {
+      await upload(page, area, "tap");
+      await area.getByRole("button", { name: "Vitamins and minerals" }).waitFor();
+    },
+    targets: [back, (area) => area.getByRole("button", { name: "Vitamins and minerals" })],
+  },
+  describe: {
+    ...OVERLAYS.addsheet,
+    press: [...OVERLAYS.addsheet.press, inDialog("Describe")],
+    arrive: async (_, area) => {
+      await area.getByLabel("Description").fill("Rice");
+      await area.getByRole("button", { name: "Estimate", exact: true }).click();
+      await area.getByLabel("Grams of Rice").waitFor();
+    },
+    targets: [back, (area) => area.getByLabel("Grams of Rice")],
+  },
+  "new-exercise": {
+    ...OVERLAYS.exercisepicker,
+    press: [...OVERLAYS.exercisepicker.press, inDialog("Create an exercise")],
+    targets: [back],
+  },
+  "edit-food": {
+    on: "foods",
+    press: [(page) => page.getByRole("button", { name: "Corner cafe grilled" })],
+    area: (page) => page.getByRole("dialog"),
+    targets: [choices],
+  },
+};
+
+for (const text of [100, 200]) {
+  for (const [name, { arrive, targets, ...where }] of Object.entries(STEPS)) {
+    test(`F-198 every control in the step ${name} answers over 44 px at ${text}% text`, async ({ page }) => {
+      for (const helper of Object.values(shown)) await page.addInitScript(`globalThis.${helper.name} = ${helper}`);
+      const macros = { protein_g: 4, fat_g: 1, carb_g: 50, fiber_g: 1, sodium_mg: 5 };
+      // Made up, because a real estimate costs money.
+      await page.route("**/api/estimate", (route) =>
+        route.fulfill({
+          json: {
+            status: "ok",
+            estimate: { title: "Rice", assumptions: "", components: [{ item: "Rice", grams: 180, kcal: 230, ...macros }], kcal: 230, ...macros },
+          },
+        }),
+      );
+      await answerLabel(page);
+      const area = await open(page, where);
+      await arrive?.(page, area);
+      await resize(page, text);
+      await page.waitForTimeout(400);
+
+      const small = tooSmall(await area.evaluate(collectTargets));
+      expect.soft(small.map(({ name, w, h }: { name: string; w: number; h: number }) => `${name}: ${w} x ${h}`), "too small").toEqual([]);
+
+      // Before anything scrolls, because that can also slide the step sideways, which hides a control that is too far right.
+      for (const choice of await choices(area).all()) {
+        const [own, field] = [await box(choice), await box(area.locator("#qty, #edit_serving"))];
+        const label = await choice.textContent();
+        expect.soft(own.x + own.width, `right side of ${label} against its field`).toBeLessThan(field.x + field.width + 1);
+      }
+
+      for (const [index, named] of targets.entries()) {
+        const found = await named(area).all();
+        expect.soft(found.length, `controls of kind ${index}`).toBeGreaterThan(0);
+        for (const target of found) {
+          const label = (await target.getAttribute("aria-label")) ?? (await target.textContent());
+          // Not the corners: a control of exactly 44 px has round ones.
+          for (const side of ["x", "y"] as const) {
+            expect.soft(await missed(target, "button, input", [side]), `around ${label}, ${side}`).toEqual([]);
+          }
+          const { x, width } = await box(target);
+          expect.soft(x, `left side of ${label}`).toBeGreaterThanOrEqual(0);
+          expect.soft(x + width, `right side of ${label}`).toBeLessThanOrEqual(page.viewportSize()!.width);
+        }
+        await shot(page, `${name}-${index}-${text}`, found[0]);
+      }
+
+      if (name === "edit-food") return;
+      const way = back(area);
+      await way.evaluate((node) => node.scrollIntoView({ block: "center" }));
+      const { x, y, width, height } = await box(way);
+      await page.touchscreen.tap(x + width / 2, y + height / 2 + TARGET / 2 - 1);
+      await expect(way).toBeHidden();
+    });
+  }
+}
 
 test("F-041 the count of small targets takes in what answers around a control, and nothing else", async ({ page }) => {
   for (const helper of Object.values(shown)) await page.addInitScript(`globalThis.${helper.name} = ${helper}`);
