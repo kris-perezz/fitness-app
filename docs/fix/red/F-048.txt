@@ -1,0 +1,21 @@
+F-048, the final tests on the old code (src/ as of 3ae6817). Shortened: only the messages and values.
+One of the two passing tests is the sign-in. The other, for the phone, is a guard and proves nothing about the fix.
+
+Command: node scripts/fix/shots.mjs F-048 before desktop -g F-048 --workers=4 --fully-parallel --reporter=dot
+
+  1) [phone] e2e\desktop.spec.ts:521:9 F-048 the Appearance menu is as wide as its themes at 1440 px and 100% text
+    Error: room after the longest theme    Expected: <= 48  Received: 192.109375
+  2) [phone] e2e\desktop.spec.ts:521:9 F-048 the Appearance menu is as wide as its themes at 1440 px and 200% text
+    Error: room after the longest theme    Expected: <= 48  Received: 208.265625
+  3) [phone] e2e\desktop.spec.ts:521:9 F-048 the Appearance menu is as wide as its themes at 1024 px and 100% text
+    Error: room after the longest theme    Expected: <= 48  Received: 192.109375
+  4) [phone] e2e\desktop.spec.ts:521:9 F-048 the Appearance menu is as wide as its themes at 1024 px and 200% text
+    Error: room after the longest theme    Expected: <= 48  Received: 123.328125
+    Error: themes on more than one line    Expected: []     Received: Strawberry matcha, 2 lines
+  5) [phone] e2e\desktop.spec.ts:521:9 F-048 the Appearance menu is as wide as its themes at 768 px and 100% text
+    Error: room after the longest theme    Expected: <= 48  Received: 465.109375
+  6) [phone] e2e\desktop.spec.ts:521:9 F-048 the Appearance menu is as wide as its themes at 768 px and 200% text
+    Error: room after the longest theme    Expected: <= 48  Received: 179.21875
+
+  6 failed
+  2 passed (20.6s)

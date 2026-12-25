@@ -1,4 +1,5 @@
 import { test, expect, type Locator, type Page } from "./test";
+import { OVERLAYS } from "../scripts/fix/measure/overlays.mjs";
 import { SCREENS } from "../scripts/fix/measure/screens.mjs";
 import { shot } from "./shots";
 
@@ -486,6 +487,62 @@ test("F-046 Tab goes through the foods pair by pair at 1440 px", async ({ page }
   const [first, second] = [await boxOf(buttons.nth(0)), await boxOf(buttons.nth(1))];
   expect.soft(second.left, "the second stands beside the first").toBeGreaterThanOrEqual(first.right - 1);
   expect.soft(second.bottom - second.top, "both can be tapped over the height of the row").toBeCloseTo(first.bottom - first.top, 0);
+});
+
+/** An open menu hides its own button from screen readers, and so from a plain search by role. */
+const appearance = (page: Page) => page.getByRole("button", { name: "Appearance", includeHidden: true });
+
+/** Larger text moves the button, so the text grows before the menu opens. */
+async function openThemes(page: Page, width: number, text: number) {
+  await openScreen(page, "goals", width);
+  await page.evaluate((size) => void (document.documentElement.style.fontSize = `${size}%`), text);
+  await page.waitForTimeout(600);
+  await appearance(page).click();
+  const menu = OVERLAYS.thememenu.area(page);
+  await expect(menu).toBeVisible();
+  // The menu grows as it opens.
+  await page.waitForTimeout(600);
+  await shot(page, `menu-${width}-text${text}`);
+  return menu;
+}
+
+/** Where the words of each theme end, and how many lines they take. */
+const themeLabels = (menu: Locator) =>
+  menu.getByRole("menuitem").evaluateAll((items) =>
+    items.map((item) => {
+      const words = document.createRange();
+      words.selectNodeContents(item.lastChild!);
+      return { name: item.textContent, right: words.getBoundingClientRect().right, lines: words.getClientRects().length };
+    }),
+  );
+
+for (const width of [1440, 1024, 768]) {
+  for (const text of [100, 200]) {
+    test(`F-048 the Appearance menu is as wide as its themes at ${width} px and ${text}% text`, async ({ page }) => {
+      const menu = await openThemes(page, width, text);
+      const box = await boxOf(menu);
+      const labels = await themeLabels(menu);
+      expect(labels.map(({ name }) => name)).toEqual(["Light", "Dark", "Strawberry matcha", "System"]);
+
+      const room = box.right - Math.max(...labels.map(({ right }) => right));
+      expect.soft(room, "room after the longest theme").toBeGreaterThanOrEqual(8);
+      expect.soft(room, "room after the longest theme").toBeLessThanOrEqual(48);
+      expect.soft(labels.filter(({ lines }) => lines > 1), "themes on more than one line").toEqual([]);
+      expect.soft(await cutIn(menu), "wider than its room").toEqual([]);
+      // The menu is placed on whole pixels, the row on half ones.
+      const beside = Math.abs(box.left - (await boxOf(appearance(page))).left);
+      expect.soft(beside, "px between the left sides of the menu and its row").toBeLessThanOrEqual(1);
+      expect.soft(box.right, "inside the screen").toBeLessThanOrEqual(width);
+      expect.soft(await sideways(page), "scrolls sideways").toBeLessThanOrEqual(0);
+    });
+  }
+}
+
+test("F-048 the Appearance menu stays as wide as its row on a phone", async ({ page }) => {
+  const menu = await boxOf(await openThemes(page, 390, 100));
+  const row = await boxOf(appearance(page));
+  expect.soft(menu.left, "left side").toBeCloseTo(row.left, 0);
+  expect.soft(menu.right, "right side").toBeCloseTo(row.right, 0);
 });
 
 test.describe("loading screens", () => {
