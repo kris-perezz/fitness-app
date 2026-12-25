@@ -33,7 +33,7 @@ import { Item, ItemContent, ItemDescription, ItemTitle } from "@/components/ui/i
 import { liftForKeyboard } from "@/lib/sheet";
 import { useSwipe } from "@/lib/swipe";
 import { useBack } from "@/lib/back";
-import { PAGE, SURFACE } from "@/lib/ui";
+import { PAGE_WIDE, ROW_PAIRS, SURFACE } from "@/lib/ui";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 
@@ -114,7 +114,7 @@ export function FoodShelf({ foods }: { foods: Food[] }) {
 
   return (
     <>
-      <main className={cn(PAGE, "touch-pan-y")} {...back}>
+      <main className={cn(PAGE_WIDE, "touch-pan-y")} {...back}>
         <header className="flex items-center gap-1 py-1">
           <Button size="icon-xl" variant="ghost" aria-label="Back to the log" onClick={goBack}>
             <ChevronLeft className="size-5" />
@@ -168,10 +168,11 @@ export function FoodShelf({ foods }: { foods: Food[] }) {
                   </EmptyHeader>
                 </Empty>
               )}
-              <ul className="divide-y divide-border">
+              <ul className={cn("divide-y divide-border", ROW_PAIRS)}>
                 {page.visible.map((f) => (
-                  <li key={f.id}>
-                    <Item asChild size="sm" className="rounded-none px-4 py-3 active:bg-accent">
+                  // A grid, so a short row can be tapped down to the line it shares with a tall one.
+                  <li key={f.id} className="grid grid-cols-1">
+                    <Item asChild size="sm" className="content-start rounded-none px-4 py-3 active:bg-accent">
                       {/* Tapping opens the correction sheet: the shelf is where
                           a number read off a crowded packet gets fixed, and
                           that was reachable only mid-log. */}

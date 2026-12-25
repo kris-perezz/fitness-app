@@ -1,5 +1,5 @@
 import { Skeleton } from "@/components/ui/skeleton";
-import { EVEN_COLUMNS, NARROW_FIRST, PAGE, PAGE_SPLIT, PAGE_SPLIT_STACKED } from "@/lib/ui";
+import { EVEN_COLUMNS, NARROW_FIRST, PAGE, PAGE_SPLIT, PAGE_SPLIT_STACKED, PAGE_WIDE } from "@/lib/ui";
 import { cn } from "@/lib/utils";
 
 /**
@@ -16,6 +16,7 @@ export function PageSkeleton({
   aside,
   narrowFirst = false,
   even = false,
+  wide = false,
 }: {
   /** A back chevron and title, as on every stacked screen. */
   back?: boolean;
@@ -32,11 +33,13 @@ export function PageSkeleton({
   narrowFirst?: boolean;
   /** The blocks stand two in a row, as on a stacked screen that is a list of cards. */
   even?: boolean;
+  /** One column at the full width, as on a screen that is one long list. */
+  wide?: boolean;
 }) {
   return (
     <main
       className={cn(
-        aside || even ? PAGE_SPLIT_STACKED : split ? PAGE_SPLIT : PAGE,
+        aside || even ? PAGE_SPLIT_STACKED : split ? PAGE_SPLIT : wide ? PAGE_WIDE : PAGE,
         // The last row takes what the right column is taller, or the blocks on the left drift apart.
         aside && "lg:grid-rows-[auto_auto_auto_1fr]",
         narrowFirst && NARROW_FIRST,

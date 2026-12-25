@@ -31,7 +31,7 @@ import { SwipeToDelete } from "@/components/swipe-to-delete";
 import { useSwipe } from "@/lib/swipe";
 import { useBack } from "@/lib/back";
 import { cn } from "@/lib/utils";
-import { PAGE, SURFACE } from "@/lib/ui";
+import { PAGE_WIDE, ROW_PAIRS, SURFACE } from "@/lib/ui";
 import { leaveSheet } from "@/lib/sheet-back";
 
 export type RecipeSummary = {
@@ -68,7 +68,7 @@ export function RecipeList({ recipes }: { recipes: RecipeSummary[] }) {
 
   return (
     <>
-      <main className={cn(PAGE, "touch-pan-y")} {...back}>
+      <main className={cn(PAGE_WIDE, "touch-pan-y")} {...back}>
         <header className="flex items-center gap-1 py-1">
           <Button size="icon-xl" variant="ghost" aria-label="Back to the log" onClick={goBack}>
             <ChevronLeft className="size-5" />
@@ -97,7 +97,7 @@ export function RecipeList({ recipes }: { recipes: RecipeSummary[] }) {
 
         {recipes.length > 0 && (
           <Card className={SURFACE}>
-            <ul>
+            <ul className={ROW_PAIRS}>
               {page.visible.map((r) => (
                 <li key={r.id}>
                   <SwipeToDelete

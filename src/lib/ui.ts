@@ -31,6 +31,16 @@ export const PAGE_MARGIN = "px-[min(--spacing(4),5vw)] md:px-6";
 export const PAGE =
   `${PAGE_MARGIN} mx-auto w-full max-w-md flex-1 space-y-3 pb-[calc(6rem+env(safe-area-inset-bottom))] pt-1 [&>header]:mb-2 md:max-w-3xl md:pb-10 md:pt-8`;
 
+/** `PAGE` for a screen that is one long list: as wide as `PAGE_SPLIT`, for the rows of `ROW_PAIRS`. */
+export const PAGE_WIDE = `${PAGE} lg:max-w-6xl`;
+
+/**
+ * On the list of a `PAGE_WIDE` screen. Rows fill pair by pair, so the order stays the order of Tab.
+ * `divide-y` only knows the last row, so the one beside it has to lose its line here.
+ */
+export const ROW_PAIRS =
+  "lg:grid lg:grid-cols-2 lg:[&>li:nth-last-child(2):nth-child(odd)]:border-b-0";
+
 /**
  * `PAGE`, but as a two-column grid from `lg` up: a wide chart or calendar on
  * the left, the list it summarizes on the right, instead of the phone's
