@@ -4,8 +4,9 @@ import { Fragment, useState, useTransition } from "react";
 import { deleteMyAccount, exportMyData, saveGoals, signOut } from "@/app/actions";
 import { ConfirmAction } from "@/components/confirm-action";
 import { ScreenLink } from "@/components/screen-link";
+import { forgetAllKept } from "@/lib/kept";
+import { useKeptEdits } from "@/lib/kept-edits";
 import { reach } from "@/lib/reach";
-import { dropAllDrafts } from "@/lib/set-draft";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -47,6 +48,7 @@ import { COLUMN, PAGE_SPLIT_STACKED, SURFACE, SURFACE_PAD } from "@/lib/ui";
 
 type Goals =
   | ({
+      user_id: string;
       calorie_goal: number;
       goal_weight_lb: number | null;
       goal_rate_pct: number | null;
@@ -198,7 +200,7 @@ export function GoalsForm({
 
   function endSession() {
     // Before the answer: whoever hands the phone on may not wait for it.
-    dropAllDrafts();
+    forgetAllKept();
     startAccount(async () => {
       const res = await reach<{ error: string } | void>(signOut());
       if (res?.error) toast.error(res.error);
@@ -208,7 +210,7 @@ export function GoalsForm({
   function deleteAccount() {
     startAccount(async () => {
       const res = await reach(deleteMyAccount()).catch((redirected: unknown) => {
-        dropAllDrafts();
+        forgetAllKept();
         throw redirected;
       });
       if (res?.error) toast.error(res.error);
@@ -254,6 +256,32 @@ export function GoalsForm({
     return JSON.stringify([values, g.goal_weight_lb, g.goal_rate_pct, g.display_weight_unit, g.strict_mode, strict && burn]);
   };
   const [savedSnapshot, setSavedSnapshot] = useState(snapshot);
+  const dirty = snapshot() !== savedSnapshot;
+
+  useKeptEdits("edits:goals", {
+    // With the user's id, so that edits left behind by a login that ran out never reach another account.
+    base: JSON.stringify([
+      goals?.user_id,
+      goals?.calorie_goal,
+      MACRO_KEYS.map((key) => goals?.[key]),
+      goals?.goal_weight_lb,
+      goals?.goal_rate_pct,
+      goals?.display_weight_unit,
+      goals?.strict_mode,
+      goals?.expenditure_enabled,
+    ]),
+    edits: { form, savedForm, unit, strict, burn, direction, pct },
+    dirty,
+    show: (edits) => {
+      setForm(edits.form);
+      setSavedForm(edits.savedForm);
+      setUnit(edits.unit);
+      setStrict(edits.strict);
+      setBurn(edits.burn);
+      setDirection(edits.direction);
+      setPct(edits.pct);
+    },
+  });
 
   /**
    * Switching the unit REWRITES THE FIELDS rather than relabelling them.
@@ -669,7 +697,7 @@ export function GoalsForm({
         <Button
           className="h-11 w-full text-base"
           onClick={save}
-          disabled={pending || snapshot() === savedSnapshot || fields.some(unusable)}
+          disabled={pending || !dirty || fields.some(unusable)}
         >
           {pending ? "Saving" : "Save"}
         </Button>

@@ -20,6 +20,8 @@ import {
   type RecipeRow,
 } from "@/app/actions";
 import { AMOUNT, NAME_LENGTH, lengthFault, numberFault } from "@/lib/faults";
+import { forgetKept } from "@/lib/kept";
+import { useKeptEdits } from "@/lib/kept-edits";
 import { reach } from "@/lib/reach";
 import { CheckedInput, useChecked } from "@/components/checked-input";
 import { IngredientSheet } from "@/components/ingredient-sheet";
@@ -118,6 +120,18 @@ export function RecipeEditor({
   const [saved, setSaved] = useState({ name, servings, cooked });
   const dirty = name !== saved.name || servings !== saved.servings || cooked !== saved.cooked;
 
+  const keptKey = `edits:recipe:${recipe.id}` as const;
+  useKeptEdits(keptKey, {
+    base: JSON.stringify([recipe.name, recipe.servings, recipe.cooked_weight_g]),
+    edits: { name, servings, cooked },
+    dirty,
+    show: (edits) => {
+      setName(edits.name);
+      setServings(edits.servings);
+      setCooked(edits.cooked);
+    },
+  });
+
   /**
    * True when nothing is left unsaved. `discard` puts a way out on the error,
    * so a draft the server rejects cannot trap you on the screen.
@@ -165,6 +179,7 @@ export function RecipeEditor({
         toast.error(res.error);
         return;
       }
+      forgetKept(keptKey);
       router.replace("/recipes");
     });
   }
@@ -173,9 +188,13 @@ export function RecipeEditor({
   // there is no browser edge-swipe to fall back on, so a stacked screen that
   // cannot be swiped back can only be left by aiming at the corner.
   const leave = useBack("/recipes");
+  const discard = () => {
+    forgetKept(keptKey);
+    leave();
+  };
   const goBack = () =>
     startTransition(async () => {
-      if (await persist(leave)) leave();
+      if (await persist(discard)) leave();
     });
   const back = useSwipe({ onRight: goBack });
 

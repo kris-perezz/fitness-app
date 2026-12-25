@@ -1,0 +1,43 @@
+const PREFIXES = ["set-draft:", "edits:"] as const;
+
+/** Names what was typed and not saved yet. Its prefix is how signing out finds it. */
+export type KeptKey = `${(typeof PREFIXES)[number]}${string}`;
+
+// For a browser that refuses storage: what was typed must still last until the app is closed.
+const memory = new Map<string, string>();
+
+/** Whatever was kept last, so its shape is for the caller to check. */
+export function readKept(key: KeptKey): unknown {
+  try {
+    return JSON.parse(memory.get(key) ?? localStorage.getItem(key) ?? "null");
+  } catch {
+    return null;
+  }
+}
+
+export function keep(key: KeptKey, value: unknown) {
+  const text = JSON.stringify(value);
+  try {
+    localStorage.setItem(key, text);
+    memory.delete(key);
+  } catch {
+    memory.set(key, text);
+  }
+}
+
+export function forgetKept(key: KeptKey) {
+  memory.delete(key);
+  try {
+    localStorage.removeItem(key);
+  } catch {}
+}
+
+/** The next person to use this phone must not find what was typed. */
+export function forgetAllKept() {
+  memory.clear();
+  try {
+    for (const key of Object.keys(localStorage)) {
+      if (PREFIXES.some((prefix) => key.startsWith(prefix))) localStorage.removeItem(key);
+    }
+  } catch {}
+}
