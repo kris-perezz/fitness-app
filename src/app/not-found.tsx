@@ -1,28 +1,5 @@
-import { ScreenLink } from "@/components/screen-link";
-import { Button } from "@/components/ui/button";
-import {
-  Empty,
-  EmptyContent,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyTitle,
-} from "@/components/ui/empty";
-import { PAGE } from "@/lib/ui";
+import { Missing } from "@/components/missing";
 
 export default function NotFound() {
-  return (
-    <main className={PAGE}>
-      <Empty className="py-24">
-        <EmptyHeader>
-          <EmptyTitle>Nothing here</EmptyTitle>
-          <EmptyDescription>It may have been deleted.</EmptyDescription>
-        </EmptyHeader>
-        <EmptyContent>
-          <Button className="h-11" asChild>
-            <ScreenLink href="/log">Go to Food</ScreenLink>
-          </Button>
-        </EmptyContent>
-      </Empty>
-    </main>
-  );
+  return <Missing what="Page" why="The link may be mistyped or out of date." href="/log" to="Food" />;
 }

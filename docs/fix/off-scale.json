@@ -2,7 +2,6 @@
   "src/app/error.tsx": { "py-24": 1 },
   "src/app/layout.tsx": { "pl-20": 1 },
   "src/app/login/page.tsx": { "space-y-5": 2 },
-  "src/app/not-found.tsx": { "py-24": 1 },
   "src/app/privacy/page.tsx": { "py-10": 1, "pl-5": 1 },
   "src/app/reset-password/page.tsx": { "space-y-5": 1 },
   "src/app/terms/page.tsx": { "py-10": 1 },
