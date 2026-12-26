@@ -157,7 +157,42 @@ test.describe(() => {
   }
 });
 
-const CALENDAR_SCREENS = ["logmonth", "progress", "train"] as const;
+/** The page is no wider than the narrowest phone, and nothing to press reaches past its edge. */
+async function checkNarrow(context: BrowserContext, view: string) {
+  const page = await context.newPage();
+  await page.setViewportSize({ width: 320, height: 640 });
+  const overlay = OVERLAYS[view as keyof typeof OVERLAYS];
+  await page.goto(SCREENS[(overlay?.on ?? view) as keyof typeof SCREENS], { waitUntil: "networkidle" });
+  await page.locator("main:not([aria-busy])").waitFor();
+  for (const target of overlay?.press ?? []) await target(page).click();
+  if (overlay) await overlay.area(page).waitFor();
+  // Sheets slide in.
+  await page.waitForTimeout(600);
+  if (view === "train" || view === "whichday") await shot(page, `${view}-320`);
+  const seen = await page.evaluate(() => ({
+    width: document.documentElement.scrollWidth,
+    past: [...document.querySelectorAll("button, a, input, [role=switch]")]
+      .filter((el) => (globalThis as unknown as typeof shown).isShown(el))
+      .filter((el) => el.getBoundingClientRect().right > 320.5 || el.getBoundingClientRect().left < -0.5)
+      .map((el) => el.getAttribute("aria-label") ?? el.textContent),
+  }));
+  expect.soft(seen.width, `${view}: width of the page`).toBeLessThanOrEqual(320);
+  expect.soft(seen.past, `${view}: past the edge`).toEqual([]);
+  await page.close();
+}
+
+test.describe(() => {
+  test.use({ isMobile: true, hasTouch: true });
+
+  for (let from = 0; from < VIEWS.length; from += 7) {
+    const views = VIEWS.slice(from, from + 7);
+    test(`F-068 no screen is wider than a 320 px phone: ${views.join(", ")}`, async ({ context }) => {
+      await Promise.all(views.map((view) => checkNarrow(context, view)));
+    });
+  }
+});
+
+const CALENDAR_SCREENS =["logmonth", "progress", "train"] as const;
 
 async function checkCalendarCard(context: BrowserContext, view: (typeof CALENDAR_SCREENS)[number]) {
   const page = await context.newPage();

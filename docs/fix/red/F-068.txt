@@ -1,0 +1,41 @@
+node scripts/fix/shots.mjs F-068 before spacing -g F-068 --workers=4 --fully-parallel --reporter=line
+NOT a failure of the current code: the fault was already repaired by 68cb239 (F-028), and on ef5e570 all four F-068 tests pass.
+For this run only, the row of Train's top buttons was put back as it was before 68cb239, by hand, in src/components/train-home.tsx.
+Two of the four tests failed then. Shortened.
+
+  1) [phone] › e2e\spacing.spec.ts:189:9 › F-068 no screen is wider than a 320 px phone: goalshint, thememenu, whichday, weighin, exercisepicker, setform
+
+    Error: whichday: width of the page
+    Expected: <= 320
+    Received:    342
+
+    Error: whichday: past the edge
+    + Array [
+    +   " Past day",
+    +   "Profile",
+    +   "Go to the Next Month",
+    +   "Saturday, December 5th, 2026",
+    +   "Saturday, December 12th, 2026",
+    +   "Saturday, December 19th, 2026",
+    +   "Saturday, December 26th, 2026",
+    +   "Saturday, January 2nd, 2027",
+    +   "Saturday, January 9th, 2027",
+    +   "Log Mon, Dec 21",
+    + ]
+
+  2) [phone] › e2e\spacing.spec.ts:189:9 › F-068 no screen is wider than a 320 px phone: trends, train, workout, exercise, privacy, terms, notfound
+
+    Error: train: width of the page
+    Expected: <= 320
+    Received:    342
+
+    Error: train: past the edge
+    + Array [
+    +   " Past day",
+    +   "Profile",
+    + ]
+
+  2 failed
+    [phone] › e2e\spacing.spec.ts:189:9 › F-068 no screen is wider than a 320 px phone: trends, train, workout, exercise, privacy, terms, notfound
+    [phone] › e2e\spacing.spec.ts:189:9 › F-068 no screen is wider than a 320 px phone: goalshint, thememenu, whichday, weighin, exercisepicker, setform
+  3 passed (17.7s)
