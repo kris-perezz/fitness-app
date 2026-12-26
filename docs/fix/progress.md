@@ -126,7 +126,7 @@ Phase: D (everything else). Phases 0, L, A, B and C are done.
 19. (Not blocking) Should Finish session ask first when a set is half typed? Today the half-typed set is dropped without a word, and so it is with Done on a finished workout. A test from F-035 asks for this of Finish session, so changing it needs your approval. Critic round 3 of phase C measured it for Done.
    - Suggestion: yes, one question, "Finish without the set you typed?", only when something is half typed. Until you answer, it stays as it is.
    - Answered by Kristian (2026-12-25): "Yes". Finish session, and Done on a finished workout, ask "Finish without the set you typed?" when something is half typed, and only then.
-   - For the next run that starts a new row: add a phase D row for this with the next free number, and put this in its `approved` column: `kristian: Yes, Finish session asks before it drops a half-typed set, so the F-035 test answers that question first (2026-12-25)`. The approval covers only that step of the F-035 test. Signing out still deletes the set without asking (question 17).
+   - Done as F-267. What its `approved` column says: `kristian: Yes, Finish session asks before it drops a half-typed set, so the F-035 test answers that question first (2026-12-25)`. The approval covers only that step of the F-035 test. Signing out still deletes the set without asking (question 17).
 
 20. (Needed at Gate D, for F-068 only) May F-068, Train being 2 px too wide on a 320 px phone, be closed as `fixed`? The fault is gone: the repair of F-028 (68cb239) lets Train's top buttons take a row each. A run cannot close it alone, because the plan asks for a test that failed before the fix (R3), and this test was written after it.
    - What there is instead: the new test passes on every screen and sheet at 320 px, and it fails (342 px wide) when the old row of buttons is put back by hand. See `docs/fix/red/F-068.txt` and `docs/fix/shots/F-068/`.
@@ -2201,6 +2201,20 @@ Protection of main (2026-12-22): Kristian confirmed that GitHub requires a pull 
   - Not covered: the loading screen of Food at large text, which still shows one row of tools and so is much shorter than the page (F-067 is that kind of fault), themes other than the system's, a real phone and Safari.
   - Browser suite green in its two parts (829 and 144, sign-in counted in both), run on this fix; they took 7.5 and 7.3 minutes. `measure --save` gave 1 lower and 0 new, and a second run on the final code changed nothing. `npm test` 267 pass, type check and `check:ui` clean, lint 0 errors and 27 warnings, coverage and guard pass.
 
+- CI, read on 2026-12-25: 147ce6b (F-074) is fully green, `ci` included. Its slowest browser part took 17 minutes.
+
+- F-267, finishing with a half-typed set (2026-12-25, question 19): Finish session, and Done on a finished workout, ask "Finish without the set you typed?" and name the lifts (test 66c4cfd, fix eb3ca5e).
+  - It asks about what was typed for a new set, a changed set, a set whose save failed, and a set in a form that was left for another one. Cancel changes nothing and puts the focus back on the button; Finish drops the set.
+  - It asks nothing when a form was only opened, what was typed was cancelled, emptied or put back as it was, or the set is on its way to the server. Offline, Done says that it cannot leave, as before, and asks nothing.
+  - Finish in the question is pale red, as in every confirmation (`ConfirmAction`), because it deletes what was typed. Kristian chose the question's title; the sentence below it and the colour are new to Kristian.
+  - The F-035 test in `e2e/train.spec.ts` presses Finish in the question now, as Kristian approved. No assertion, limit or timeout changed.
+  - Red proof in `docs/fix/red/F-267.txt`: six of the 13 tests failed, and the F-035 test with its new step. The other seven are guards for when nothing is asked. `measure` does not count RES-04.
+  - Pictures in `docs/fix/shots/F-267/`; one before and three after the fix were looked at.
+  - For a critic, read in the code and not tried: a set still on its way when Finish session or Done is pressed is lost if its save then fails, because the drafts go once the workout is finished. It was so before.
+  - Not covered: only the warm-up button changed (on a new set it asks nothing, on a saved set it asks), a load in kg, this question at 200% text and in the other themes, a real phone, a screen reader and Safari.
+  - Browser suite green in its two parts (841 and 145, sign-in counted in both), run on this fix; they took 7.4 and 7.3 minutes. `measure --save` changed nothing: 0 lower and 0 new. `npm test` 267 pass, type check and `check:ui` clean, lint 0 errors and 27 warnings, coverage and guard pass.
+  - Lint can fail with "no such file" for `test-results` when it starts together with the browser suite, which empties that folder. Run it again.
+
 ## Gate lines
 
 GATE 0: AWAITING KRISTIAN 2026-12-22 Not every suite is green: four browser tests fail on two real app faults (question 5), and on GitHub a fifth failed by 0.1 ms (question 7). Everything else passed: coverage 825/825 mapped; baseline committed and matched on this PC and on GitHub; both scratch commits refused and reverted (docs/fix/red/gate0-guard.txt); guard, unit tests, lint, types and check:ui green on this PC and in CI run 51154902763 on 393cf8d. Kristian must confirm: (1) the backlog grouping, question 3; (2) how the four known failures count, question 5; (3) how to treat the frame-time test, question 7; (4) in GitHub settings, that main requires a pull request and blocks force pushes and deletion, leaving `ci` not required until it is green.
@@ -2252,20 +2266,20 @@ Gates 0, L, A, B and C have passed. Phase D is next. What Kristian decided for G
 - Done: F-068, Train at 320 px, repaired by F-028 and closed as `fixed` on Kristian's yes (question 20).
 - Done: F-069, the bottom bar over the focused control. A new page below the tabs needs `BAR_ROOM` (`src/lib/ui.ts`) at its end; `PAGE` and `PAGE_SPLIT` have it already.
 - Done: F-074, the top of Food at large text. For another row of buttons that must wrap at large text, use `flex flex-wrap` with `flex-1` on each button: they stay equal while they fit. For a test, `faultsInButtons` in `e2e/large-text.spec.ts` names the buttons of an area that leave the screen, spill their text or touch. A button that goes away when pressed can name where the focus goes, with the third argument of `changeAndHandOn`. After wrapping buttons in a new element, run `pressed` and `focus` first: they notice a focus that goes elsewhere.
-- **Next: the row for question 19**, Kristian's yes of 2026-12-25: Finish session, and Done on a finished workout, ask "Finish without the set you typed?" when a set is half typed. The question has the text for the `approved` column. Add the row to `scripts/fix/causes.mjs` with the next free number, phase D, then run `node scripts/fix/backlog.mjs`. The F-035 test concerned is about Finish session; find it with a search for F-035 in `e2e/`.
-- **After that: F-075**, Profile at 200% text (A11Y-06, screen goals), in `src/components/goals-form.tsx`.
+- Done: F-267, the question before finishing with a half-typed set (question 19). `liftsWithTyped` (`src/lib/set-draft.ts`) says which lifts have a typed set that is neither saved nor on its way. A test that leaves a workout by Finish session or Done with something typed has to answer that question now.
+- **Next: F-075**, Profile at 200% text (A11Y-06, screen goals), in `src/components/goals-form.tsx`.
   - Measure it again before changing anything, because earlier rows repaired much of it. `measure` counts 2 now, both the text of a macro field that is cut: the three fields share a `grid grid-cols-3`, near line 594. The rem container of a recipe's fields (`@container` with `@3xs:grid-cols-2` in `recipe-editor.tsx`) puts them below each other at large text.
   - The review also named the strict mode switch, the "Experimental" badge, the lb/kg buttons, the words of the rate buttons ("Maintain") and Delete my account. Those are not in the count today, so test them at 390, 360 and 320 px before calling them repaired.
   - F-076 to F-080 are the same kind of fault on other screens, one row each.
 - F-060 (S3, later): since F-059 "Search your foods" shows in Save a food only while nothing but recipes, or nothing at all, is saved. The words themselves are still wrong there.
 - Done: F-266, a test that deleted test data for good. A test that deletes a food entry, a weigh-in or a set has to press Undo (`MESSAGES.toast.undo`) before it ends: the app sends a waiting delete when the page closes, and `page.route` cannot hold that one back.
-- For a critic: the second press on Delete that F-124 left (would be F-267) belongs in `ConfirmAction` too; keep it a row of its own.
+- For a critic: the second press on Delete that F-124 left (it has no row yet) belongs in `ConfirmAction` too; keep it a row of its own.
 - F-265 is the row that critic round 4 of phase C left for this phase. Since F-057 the row of Save on a recipe holds two buttons instead of three, so measure it again first.
 - When a row gets its tests, fill in its `test` column in `backlog.md` by hand. Points 2 to 7 below hold the helpers and the habits of phase C, which still apply.
 
 1. **First, check CI on the newest pushed commit; steps below.** If a test is red there, repair that before any new row (section 8 of the plan).
-   - Read the docs commit of F-074, the first one pushed after 1d03adb.
-   - 1d03adb (F-069), ef5e570 (F-062), e46e946 (F-059), f79171f (F-058), 5b19971 (F-057, the first with the browser suite in five parts, the slowest 16 minutes), ea0e571 (F-050), 9d3797f (F-124), 5e9590f (F-264), 1b1f202 (F-263), 60a4761 (F-262), 86e8041 (F-261), 369f39a (F-260), f0c19db (F-259), 104d4ea (critic round 4), c7d2d06 (F-257), b867df1 (F-258), 3f24026 (F-256), c044631 (F-255), 2857af9 (F-254), 07930b6 (F-253), 22c1694 (F-252), 40d8071 (critic round 3), b2400af (F-250), 7c7a5a3 (F-249), 3c95cb6 (F-248), 2d24ece (F-247), 9ce6128 (F-246), fb160d7 (F-245), 6078060 (F-244), 13f4dad (F-251), c461fe1 (F-243), 2655391 (F-242), afb6db5 (critic round 2) and 76c76b5 (F-239) are fully green, `ci` included, and so are 37c4f9a, 34de788, 872b2bc and a351cb7 before them. Older ones that were red: 07a324a (F-041) and 1dce9e2 (F-042) are red on tests at 200% text that F-227 has repaired since. 734c497 and fab6440 are red only because the browser job ran into its 30 minutes; 5f137a6 split it into three jobs, about 12 minutes each. If one part comes near 30 minutes, add a part; do not raise the limit. 66d3af2 and e033e15 are red only because the database could not start there; see the run log. The next free row id is F-267.
+   - Read the docs commit of F-267, the first one pushed after 147ce6b.
+   - 147ce6b (F-074), 1d03adb (F-069), ef5e570 (F-062), e46e946 (F-059), f79171f (F-058), 5b19971 (F-057, the first with the browser suite in five parts, the slowest 16 minutes), ea0e571 (F-050), 9d3797f (F-124), 5e9590f (F-264), 1b1f202 (F-263), 60a4761 (F-262), 86e8041 (F-261), 369f39a (F-260), f0c19db (F-259), 104d4ea (critic round 4), c7d2d06 (F-257), b867df1 (F-258), 3f24026 (F-256), c044631 (F-255), 2857af9 (F-254), 07930b6 (F-253), 22c1694 (F-252), 40d8071 (critic round 3), b2400af (F-250), 7c7a5a3 (F-249), 3c95cb6 (F-248), 2d24ece (F-247), 9ce6128 (F-246), fb160d7 (F-245), 6078060 (F-244), 13f4dad (F-251), c461fe1 (F-243), 2655391 (F-242), afb6db5 (critic round 2) and 76c76b5 (F-239) are fully green, `ci` included, and so are 37c4f9a, 34de788, 872b2bc and a351cb7 before them. Older ones that were red: 07a324a (F-041) and 1dce9e2 (F-042) are red on tests at 200% text that F-227 has repaired since. 734c497 and fab6440 are red only because the browser job ran into its 30 minutes; 5f137a6 split it into three jobs, about 12 minutes each. If one part comes near 30 minutes, add a part; do not raise the limit. 66d3af2 and e033e15 are red only because the database could not start there; see the run log. The next free row id is F-268.
 2. **Phase C, for reference; all of it is done.** What it left for later rows to use:
    - The first 21 rows, F-033 to F-049, F-171, F-172, F-198 and F-227, are all `fixed`. Critic round 1 added F-232 to F-239, the run for F-234 added F-240, and the run for F-237 added F-241.
    - Done: critic round 1, in `docs/fix/critic/C-1.md`.
@@ -2403,10 +2417,10 @@ Only `measure --save` writes `docs/fix/baseline.json`; never edit it by hand. Te
 
 ```
 Phase: D (gates 0, L, A, B and C passed)
-Rows: 132 fixed / 0 red / 133 open / 1 wontfix (of 266), grouping approved and frozen; all open rows are in phase D
-This run: F-074 fixed, the top of Food at large text (A11Y-06 on log 5 → 0); F-068 closed on Kristian's yes (question 20)
-Baseline: 1 count lower; no count went up
-CI: fully green on 1d03adb (F-069); not yet run on this run's commits
-Next: read CI on this run's docs commit, then the new row for question 19 (Finish session asks about a half-typed set), then F-075, Profile at 200% text
+Rows: 133 fixed / 0 red / 133 open / 1 wontfix (of 267), grouping approved and frozen; all open rows are in phase D
+This run: F-267 added and fixed, finishing a workout asks before it drops a half-typed set (question 19)
+Baseline: unchanged; no count went up
+CI: fully green on 147ce6b (F-074); not yet run on this run's commits
+Next: read CI on this run's docs commit, then F-075, Profile at 200% text
 Blocked: none
 ```
