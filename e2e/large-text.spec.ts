@@ -833,6 +833,63 @@ test("F-220 the three macros on Food stay apart at large text", async ({ page })
   await check("long-figures");
 });
 
+/** Buttons and links that reach past the screen, hide some of their own text or touch the next one, and the rows they stand in. */
+function faultsInButtons(area: Element) {
+  const width = document.documentElement.clientWidth;
+  const buttons = [...area.querySelectorAll("button, a[href]")].map((el) => {
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    return {
+      name: el.getAttribute("aria-label") ?? el.textContent!.trim(),
+      box: el.getBoundingClientRect(),
+      lines: [...range.getClientRects()].filter((line) => line.width > 0),
+    };
+  });
+  const faults = buttons.flatMap(({ name, box, lines }, i) => [
+    ...(box.left < 0 || box.right > width ? [`${name} is past the screen`] : []),
+    ...(lines.some((l) => l.left < box.left - 1 || l.right > box.right + 1 || l.top < box.top - 1 || l.bottom > box.bottom + 1)
+      ? [`${name} is wider or higher than its button`]
+      : []),
+    ...buttons
+      .slice(i + 1)
+      .filter(({ box: b }) => box.left < b.right && box.right > b.left && box.top < b.bottom && box.bottom > b.top)
+      .map((other) => `${name} covers ${other.name}`),
+  ]);
+  const rows = new Set(buttons.map(({ box }) => Math.round(box.top + box.height / 2))).size;
+  return { names: buttons.map(({ name }) => name), rows, faults };
+}
+
+for (const [day, date] of [
+  ["today", "2026-12-22"],
+  ["yesterday", "2026-12-21"],
+  ["a day this year", "2026-12-16"],
+  ["a day last year", "2025-12-17"],
+]) {
+  test(`F-074 the top of Food stays on screen at large text, on ${day}`, async ({ page }) => {
+    await page.goto(`${SCREENS.log}?date=${date}`, { waitUntil: "networkidle" });
+    await page.locator("main:not([aria-busy])").waitFor();
+    const past = date !== "2026-12-22";
+    const header = page.locator("main > header");
+    const tools = page.getByRole("navigation", { name: "Food tools" });
+    for (const [width, percent] of [[390, 100], [360, 100], [320, 100], [390, 150], [390, 200], [360, 200], [320, 200], [1024, 100], [1024, 200], [1440, 200]]) {
+      const state = `${percent}% text at ${width} px`;
+      await page.setViewportSize({ width, height: 844 });
+      await textSize(page, percent);
+      await page.waitForTimeout(300);
+      const top = await header.evaluate(faultsInButtons);
+      const nav = await tools.evaluate(faultsInButtons);
+      expect.soft(top.names.length, `${state}: buttons above the day`).toBe(past ? 4 : 3);
+      expect.soft(nav.names, `${state}: tools`).toEqual(["My foods", "Recipes", "Trends"]);
+      expect.soft(top.faults, `${state}: above the day`).toEqual([]);
+      expect.soft(nav.faults, `${state}: tools`).toEqual([]);
+      if (percent === 100 && width > 320) {
+        expect.soft([top.rows, nav.rows], `${state}: rows`).toEqual([1, 1]);
+      }
+      await shot(page, `log-${day.replaceAll(" ", "-")}-${percent}-${width}`);
+    }
+  });
+}
+
 /** Totals that run into each other or leave the card, and a title that hides part of the name. */
 function faultsInSummary(main: Element) {
   const title = main.querySelector("h1")!;
