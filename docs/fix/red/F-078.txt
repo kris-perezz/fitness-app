@@ -1,0 +1,69 @@
+node scripts/fix/shots.mjs F-078 before large-text -g F-078 --workers=4 --fully-parallel --reporter=line
+Run on the old code, before the fix. All three tests failed; the one that passed is the sign-in.
+Shortened: the screen cut the output, so the list of "a scanned food" ends early here.
+
+Running 4 tests using 3 workers
+
+F-078 the sheet of a logged food shows all its words, figures and buttons at large text, a refused amount
+    Error: expect(received).toEqual(expected) // deep equality
+    +   "150% text at 390 px: Breakfast is past its edge",
+    +   "200% text at 390 px: Breakfast is past its edge",
+    +   "200% text at 390 px: Breakfast covers Lunch",
+    +   "200% text at 390 px: Lunch is past its edge",
+    +   "200% text at 390 px: Dinner is past its edge",
+    +   "200% text at 390 px: Snacks is past its edge",
+    +   "200% text at 390 px: toggle-group \"BreakfastLunchDinnerSnacks\" holds something wider than itself",
+    +   "200% text at 360 px: Dinner covers Snacks",
+    +   "200% text at 320 px: Calories covers Protein",
+    +   "200% text at 320 px: DL \"Calories195Protein26 gCarbs11 \" holds something wider than itself",
+    +   "200% text at 320 px: DIV \"Sodium98 mg\" holds something wider than itself",
+
+F-078 the sheet of a logged food shows all its words, figures and buttons at large text, a scanned food
+    Error: expect(received).toEqual(expected) // deep equality
+    +   "150% text at 390 px: Breakfast is past its edge",
+    +   "200% text at 390 px: Open Food Facts is past its edge",
+    +   "200% text at 390 px: Breakfast is past its edge",
+    +   "200% text at 390 px: Breakfast covers Lunch",
+    +   "200% text at 390 px: DIV \"Northfield Crunchy Oat & Honey\" holds something wider than itself",
+    +   "200% text at 360 px: Open Food Facts is past its edge",
+
+F-078 the sheet of a logged food shows all its words, figures and buttons at large text, an estimate
+    Error: expect(received).toEqual(expected) // deep equality
+    +   "150% text at 390 px: the button  Save as food is past the card's edge",
+    +   "150% text at 390 px: Breakfast is past its edge",
+    +   "150% text at 390 px: button-group \" Edit amount Save as food\" holds something wider than itself",
+    +   "200% text at 390 px: the button  Save as food is past the card's edge",
+    +   "200% text at 390 px: Breakfast covers Lunch",
+    +   "200% text at 360 px: the button  Save as food is past the card's edge",
+    +   "200% text at 360 px: DIV \"Sodium2,150 mg\" holds something wider than itself",
+    +   "200% text at 320 px: the button  Save as food is past the card's edge",
+    +   "200% text at 320 px: Calories covers Protein",
+    +   "200% text at 320 px: icon of  Save as food is past its edge",
+
+  3 failed
+  1 passed (1.2m)
+
+----
+node scripts/fix/with-local-db.mjs test:e2e --project=phone large-text -g "F-078 the sheet of an estimate" --reporter=line
+The fourth test was not run on the old code. It was written while the fix was being made, and this is its run on
+the first version of the fix, where three buttons below each other covered the field that had the focus. Shortened.
+
+F-078 the sheet of an estimate keeps the focused control clear of its buttons on an upright phone
+    Error: 200% text at 390 × 844: focused but not in full view
+    +   "Tab: Dinner",
+    +   "Tab: entry_date",
+    +   "Shift+Tab: entry_date",
+    Error: 200% text at 360 × 740: focused but not in full view
+    +   "Tab: entry_date",
+    +   "Tab: Dinner",
+    +   "Shift+Tab: entry_date",
+    Error: 200% text at 360 × 640: never in full view
+    +   "entry_date",
+    Error: 200% text at 360 × 640: focused but not in full view
+    +   "Tab: entry_date",
+    +   "Tab: Dinner",
+    +   "Shift+Tab: entry_date",
+    +   "Shift+Tab: Dinner",
+
+  1 failed
+  1 passed (19.0s)

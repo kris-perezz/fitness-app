@@ -1130,6 +1130,85 @@ for (const { step, overlay = "addsheet", go } of FOOD_STEPS) {
   });
 }
 
+// Nothing is ever saved, so the test data stays as it is.
+for (const { state: kind, date, food, buttons, change = false } of [
+  { state: "a scanned food", date: "2026-12-19", food: "Northfield Crunchy", buttons: ["Edit amount", "Delete"] },
+  { state: "an estimate", date: "2026-12-18", food: "Restaurant ramen", buttons: ["Edit amount", "Save as food", "Delete"] },
+  { state: "a refused amount", date: "2026-12-20", food: "Plain Greek yogurt", buttons: ["Save", "Delete"], change: true },
+]) {
+  test(`F-078 the sheet of a logged food shows all its words, figures and buttons at large text, ${kind}`, async ({ page }) => {
+    await page.goto(`${SCREENS.log}?date=${date}`, { waitUntil: "networkidle" });
+    await page.locator("main:not([aria-busy])").waitFor();
+    await page.addStyleTag({ content: "*{transition:none!important}" });
+    await page.locator("main li").getByRole("button", { name: food }).first().click();
+    const sheet = OVERLAYS.entrydrawer.area(page);
+    await sheet.waitFor();
+    // The sheet slides in.
+    await page.waitForTimeout(700);
+    if (change) {
+      await sheet.getByRole("button", { name: "Edit amount" }).click();
+      const amount = sheet.getByLabel(/^Amount in/);
+      await amount.fill("");
+      await amount.blur();
+      await expect(sheet.getByRole("alert")).toHaveText("Enter an amount");
+    }
+    const all: string[] = [];
+    for (const [width, percent] of [[390, 100], [360, 100], [320, 100], [390, 130], [390, 150], [390, 200], [360, 200], [320, 200], [1024, 200]]) {
+      const state = `${percent}% text at ${width} px`;
+      await textSize(page, percent);
+      // So tall that nothing scrolls, or a line under the buttons at the end would count as covered.
+      await page.setViewportSize({ width, height: 5000 });
+      await page.waitForTimeout(500);
+      expect.soft(await page.evaluate(() => innerWidth), `${state}: width of the page`).toBe(width);
+      const { parts, faults } = await sheet.evaluate(faultsInCards, { above: 0.1, below: 0.1 });
+      expect.soft(parts, `${state}: texts and controls`).toBeGreaterThan(18);
+      all.push(...[...faults, ...(await sheet.evaluate(overfullBoxes))].map((fault) => `${state}: ${fault}`));
+      if (percent === 100) {
+        expect.soft(await sheet.getByRole("radio").evaluateAll(rowsOf), `${state}: rows of meals`).toBe(1);
+        expect.soft(await sheet.locator("dl > div").evaluateAll(rowsOf), `${state}: rows of figures`).toBe(2);
+      }
+      await page.setViewportSize({ width, height: 844 });
+      await page.waitForTimeout(300);
+      await shot(page, `${food.split(" ")[0].toLowerCase()}-${percent}-${width}`);
+      for (const name of buttons) {
+        const button = sheet.getByRole("button", { name, exact: true });
+        await expect.soft(button, `${state}: ${name} without scrolling`).toBeInViewport({ ratio: 1 });
+      }
+    }
+    expect(all).toEqual([]);
+  });
+}
+
+test("F-078 the sheet of an estimate keeps the focused control clear of its buttons on an upright phone", async ({ page }) => {
+  test.slow();
+  await page.goto(`${SCREENS.log}?date=2026-12-18`, { waitUntil: "networkidle" });
+  await page.locator("main:not([aria-busy])").waitFor();
+  await page.addStyleTag({ content: "*{transition:none!important}" });
+  await page.locator("main li").getByRole("button", { name: "Restaurant ramen" }).click();
+  const sheet = OVERLAYS.entrydrawer.area(page);
+  for (const [width, height, percent] of [[390, 844, 200], [360, 740, 200], [360, 640, 200], [320, 568, 200], [360, 640, 150], [390, 844, 100]]) {
+    const state = `${percent}% text at ${width} × ${height}`;
+    await page.setViewportSize({ width, height });
+    await textSize(page, percent);
+    // The sheet takes its new size.
+    await page.waitForTimeout(700);
+    const { controls, missed } = await sheet.evaluate(neverInFull);
+    expect.soft(controls, `${state}: controls`).toBe(8);
+    expect.soft(missed, `${state}: never in full view`).toEqual([]);
+    const hidden = new Set<string>();
+    for (const key of ["Tab", "Shift+Tab"]) {
+      for (let presses = 0; presses < 12; presses++) {
+        await page.keyboard.press(key);
+        const now = await sheet.evaluate(focusInView);
+        if (!now.shows) hidden.add(`${key}: ${now.name}`);
+      }
+    }
+    await sheet.getByLabel("Day").focus();
+    await shot(page, `estimate-day-${percent}-${width}-${height}`);
+    expect.soft([...hidden], `${state}: focused but not in full view`).toEqual([]);
+  }
+});
+
 /** Totals that run into each other or leave the card, and a title that hides part of the name. */
 function faultsInSummary(main: Element) {
   const title = main.querySelector("h1")!;
