@@ -2251,6 +2251,18 @@ Protection of main (2026-12-22): Kristian confirmed that GitHub requires a pull 
   - Browser suite green in its two parts (853 and 145, sign-in counted in both), run on this fix. `measure --save`: 1 lower, 0 new. `npm test` 267 pass, type check and `check:ui` clean, lint 0 errors and 27 warnings, coverage and guard pass.
 - CI on 6399930 (F-076): fully green, `ci` included. Its slowest browser part took 20 minutes.
 
+- F-078, the sheet of a logged food at large text (2026-12-25): it shows its words, figures and buttons at 390, 360 and 320 px on a phone and at 1024 px, from 100% to 200% text (test db3d6e9, fix 8703393). A11Y-06 on entrydrawer fell from 5 to 0.
+  - Delete was fine already, since F-057 gave it a row of its own. What was wrong: "Save as food" on an estimate ran off the screen from 150% on; the names of the meals ran out of their buttons from 150% on; the badge "Open Food Facts" left the sheet at 200%, and so did the figures at 320 px.
+  - How: the sheet has a container of its own now, named `sheet`, so `SHEET_GROUP` works in it. The meals wrap two by two, the badge moves below the name, the figures stand in two columns, and Edit amount and Save as food stand below each other. At normal text nothing moved at 390 px.
+  - An estimate then has three buttons below each other, and the first version of the fix let them cover the Day field when it had the focus. `sheet-three-actions` (`src/app/globals.css`) keeps more room for them, and lets them scroll along on a screen lower than 26rem (832 px at 200% text) instead of 20rem. There Edit amount, Save as food and Delete are at the end of the sheet.
+  - `sheet-scroll` now always keeps 1rem below a focused field on a screen higher than 450 px. The sheet for editing a food uses it too.
+  - Red proof in `docs/fix/red/F-078.txt`: three tests failed on the old code. The fourth, about the focus, was only run on the first version of the fix, where it failed; it was not run on the old code.
+  - Pictures in `docs/fix/shots/F-078/`; ten after the fix and two before it were looked at. The six `estimate-day-*` have no picture before.
+  - For a critic, seen in the pictures: at 200% text on a phone 844 px high, the three buttons of an estimate leave a bit less than half of the sheet for the rest.
+  - Not covered: the wait after pressing Save ("Saving"), the sheet when it opens as a window on a wide screen (the test opens it at phone width and widens it), themes other than the system's, a real phone and Safari.
+  - Browser suite green in its two parts (857 and 145, sign-in counted in both; 7.6 and 7.3 minutes), run on this fix. `measure --save`: 1 lower, 0 new. `npm test` 267 pass, type check and `check:ui` clean, lint 0 errors and 27 warnings, coverage and guard pass.
+- CI on cff6e65 (F-077): fully green, `ci` included. Its slowest browser part, 2/5, took 21 of its 30 minutes; the others took 9 to 15.
+
 ## Gate lines
 
 GATE 0: AWAITING KRISTIAN 2026-12-22 Not every suite is green: four browser tests fail on two real app faults (question 5), and on GitHub a fifth failed by 0.1 ms (question 7). Everything else passed: coverage 825/825 mapped; baseline committed and matched on this PC and on GitHub; both scratch commits refused and reverted (docs/fix/red/gate0-guard.txt); guard, unit tests, lint, types and check:ui green on this PC and in CI run 51154902763 on 393cf8d. Kristian must confirm: (1) the backlog grouping, question 3; (2) how the four known failures count, question 5; (3) how to treat the frame-time test, question 7; (4) in GitHub settings, that main requires a pull request and blocks force pushes and deletion, leaving `ci` not required until it is green.
@@ -2290,7 +2302,7 @@ Run `node scripts/fix/coverage.mjs`. Stage the files, then run `node scripts/fix
 
 Gates 0, L, A, B and C have passed. Phase D is next. What Kristian decided for Gate A is in question 13. Kristian's phone checklist is in question 16 and is still to be done.
 
-**Start here, phase D:** one row per run, in the order of `backlog.md`, worst severity first (section 7 of the plan). There are 130 open rows. Check CI first (point 1).
+**Start here, phase D:** one row per run, in the order of `backlog.md`, worst severity first (section 7 of the plan). There are 129 open rows. Check CI first (point 1).
 
 - Done: F-124, deleting a recipe from the list.
 - F-169 is the licence of the repo. Kristian chose AGPL version 3 on 2026-12-25; question 4 says how. Do it as the last ordinary row of phase D.
@@ -2305,12 +2317,13 @@ Gates 0, L, A, B and C have passed. Phase D is next. What Kristian decided for G
 - Done: F-267, the question before finishing with a half-typed set (question 19). `liftsWithTyped` (`src/lib/set-draft.ts`) says which lifts have a typed set that is neither saved nor on its way. A test that leaves a workout by Finish session or Done with something typed has to answer that question now.
 - Done: F-075, Profile at large text. For fields that share a row, use a rem container (`@min-[15rem]/field-group:grid-cols-3` in `goals-form.tsx`).
 - Done: F-076, Progress at large text. `faultsInCards` in `e2e/large-text.spec.ts` names every text and control of a screen that is cut, leaves the padding of its card or covers another; pass `{ above: 0.25, below: 0.1 }` when a large figure stands close to a line. On a screen with a chart, set the text size before the page draws it, as the F-076 test does. For a button whose words may need two lines, use `h-auto min-h-12 py-2 whitespace-normal`.
-- Done: F-077, the add sheet at large text. For joined buttons in a snapped sheet use `SHEET_GROUP`, and for the four figures `SHEET_FIGURES` (both in `src/lib/ui.ts`). They need the `sheet` container, which only a sheet with `snapped` has.
-- **Next: F-078**, the entry drawer at 200% text (A11Y-06, screen entrydrawer): Delete runs off the screen. It is the drawer in `src/components/log-screen.tsx` that opens on a logged food.
-  - `measure` counts 5 there. `node scripts/fix/measure/out/large.mjs entrydrawer` (this PC only) names what: the words Breakfast, Lunch, Dinner and Snacks spill out of their buttons, and Lunch is covered. Delete is not in that list, so F-057, which gave it a row of its own, may have repaired it; let the test say.
-  - Write the test first, as F-077 does: `OVERLAYS.entrydrawer` opens the drawer, `faultsInCards` and `overfullBoxes` in `e2e/large-text.spec.ts` judge it at 390, 360 and 320 px and 100 to 200%, in a window 5000 px high so that nothing scrolls. Take the focus out of a field before changing the size, or the sheet keeps its old height. Save nothing.
-  - This drawer is not `snapped`, so it has no `sheet` container: the classes of F-077 would always show the narrow form there. Use `flex-wrap`, or give the drawer a container of its own.
-  - F-079 and F-080 are the same kind of fault elsewhere, one row each. `measure` counts 1 on goalshint (F-079) and 1 each on workout and exercise (F-080).
+- Done: F-077, the add sheet at large text. For joined buttons in a snapped sheet use `SHEET_GROUP`, and for the four figures `SHEET_FIGURES` (both in `src/lib/ui.ts`). They need the `sheet` container, which only a sheet with `snapped` has; another one gets it with `@container/sheet` on the box inside it, as the sheet of a logged food does.
+- Done: F-078, the sheet of a logged food at large text. A sheet with `sheet-scroll` whose buttons can stand three high gets `sheet-three-actions` beside it. After making the buttons at the end of a sheet taller, check with `neverInFull` and `focusInView` (`e2e/large-text.spec.ts`) on low upright phones, such as 360 × 640 at 200% text, that they do not cover the focused field.
+- **Next: F-079**, the popovers behind the info marks on Profile are wider than the phone at 200% text (A11Y-06, screen goalshint). It is `FieldHint` in `src/components/goals-form.tsx`, whose `PopoverContent` is `w-72`, so 576 px at 200%.
+  - `measure` counts 1 there; `node scripts/fix/measure/out/large.mjs goalshint` (this PC only) names the text that is cut. The popover has no name for screen readers either (A11Y-01, `aria-dialog-name`). Look in `backlog.md` for the row that holds that one, and leave it to that row.
+  - Write the test first: `OVERLAYS.goalshint` opens the first popover; open every info mark on Profile, at 390, 360 and 320 px and 100 to 200% text. The popover has to stay on screen, sideways and up and down, with all its text in reach. On a low phone it may need to scroll.
+  - For the fix, look at the shared `src/components/ui/popover.tsx` first: a width that never passes the screen belongs there, not in one caller. Radix gives the room as `--radix-popover-content-available-width` and `-height`.
+  - F-080 is the same kind of fault on workout and exercise, whose titles are cut; `measure` counts 1 on each.
   - In `shots.mjs`, name only the row's own test with `-g F-NNN`, or the pictures of other rows land in its folder and stay there.
 - F-060 (S3, later): since F-059 "Search your foods" shows in Save a food only while nothing but recipes, or nothing at all, is saved. The words themselves are still wrong there.
 - Done: F-266, a test that deleted test data for good. A test that deletes a food entry, a weigh-in or a set has to press Undo (`MESSAGES.toast.undo`) before it ends: the app sends a waiting delete when the page closes, and `page.route` cannot hold that one back.
@@ -2319,8 +2332,9 @@ Gates 0, L, A, B and C have passed. Phase D is next. What Kristian decided for G
 - When a row gets its tests, fill in its `test` column in `backlog.md` by hand. Points 2 to 7 below hold the helpers and the habits of phase C, which still apply.
 
 1. **First, check CI on the newest pushed commit; steps below.** If a test is red there, repair that before any new row (section 8 of the plan).
-   - Read the docs commit of F-077, the first one pushed after 6399930. The slowest browser part took 20 of its 30 minutes on 6399930, and F-077 adds nine long tests; if one comes near 30, add a part.
-   - 6399930 (F-076), 183e42c (F-075), 629b918 (F-267), 147ce6b (F-074), 1d03adb (F-069), ef5e570 (F-062), e46e946 (F-059), f79171f (F-058), 5b19971 (F-057, the first with the browser suite in five parts, the slowest 16 minutes), ea0e571 (F-050), 9d3797f (F-124), 5e9590f (F-264), 1b1f202 (F-263), 60a4761 (F-262), 86e8041 (F-261), 369f39a (F-260), f0c19db (F-259), 104d4ea (critic round 4), c7d2d06 (F-257), b867df1 (F-258), 3f24026 (F-256), c044631 (F-255), 2857af9 (F-254), 07930b6 (F-253), 22c1694 (F-252), 40d8071 (critic round 3), b2400af (F-250), 7c7a5a3 (F-249), 3c95cb6 (F-248), 2d24ece (F-247), 9ce6128 (F-246), fb160d7 (F-245), 6078060 (F-244), 13f4dad (F-251), c461fe1 (F-243), 2655391 (F-242), afb6db5 (critic round 2) and 76c76b5 (F-239) are fully green, `ci` included, and so are 37c4f9a, 34de788, 872b2bc and a351cb7 before them. Older ones that were red: 07a324a (F-041) and 1dce9e2 (F-042) are red on tests at 200% text that F-227 has repaired since. 734c497 and fab6440 are red only because the browser job ran into its 30 minutes; 5f137a6 split it into three jobs, about 12 minutes each. If one part comes near 30 minutes, add a part; do not raise the limit. 66d3af2 and e033e15 are red only because the database could not start there; see the run log. The next free row id is F-268.
+   - Read the docs commit of F-078, the first one pushed after cff6e65. The slowest browser part took 21 of its 30 minutes on cff6e65, and F-078 adds four tests to `large-text.spec.ts`.
+   - Playwright divides the parts by whole files, because `fullyParallel` is off, so more parts cannot shorten one that holds a single long file. If one comes near 30 minutes, first find out which files it holds; a long file then has to be split up, or the parts divided by test. Neither has been tried. Do not raise the limit.
+   - cff6e65 (F-077), 6399930 (F-076), 183e42c (F-075), 629b918 (F-267), 147ce6b (F-074), 1d03adb (F-069), ef5e570 (F-062), e46e946 (F-059), f79171f (F-058), 5b19971 (F-057, the first with the browser suite in five parts, the slowest 16 minutes), ea0e571 (F-050), 9d3797f (F-124), 5e9590f (F-264), 1b1f202 (F-263), 60a4761 (F-262), 86e8041 (F-261), 369f39a (F-260), f0c19db (F-259), 104d4ea (critic round 4), c7d2d06 (F-257), b867df1 (F-258), 3f24026 (F-256), c044631 (F-255), 2857af9 (F-254), 07930b6 (F-253), 22c1694 (F-252), 40d8071 (critic round 3), b2400af (F-250), 7c7a5a3 (F-249), 3c95cb6 (F-248), 2d24ece (F-247), 9ce6128 (F-246), fb160d7 (F-245), 6078060 (F-244), 13f4dad (F-251), c461fe1 (F-243), 2655391 (F-242), afb6db5 (critic round 2) and 76c76b5 (F-239) are fully green, `ci` included, and so are 37c4f9a, 34de788, 872b2bc and a351cb7 before them. Older ones that were red: 07a324a (F-041) and 1dce9e2 (F-042) are red on tests at 200% text that F-227 has repaired since. 734c497 and fab6440 are red only because the browser job ran into its 30 minutes; 5f137a6 split it into three jobs, about 12 minutes each. If one part comes near 30 minutes, add a part; do not raise the limit. 66d3af2 and e033e15 are red only because the database could not start there; see the run log. The next free row id is F-268.
 2. **Phase C, for reference; all of it is done.** What it left for later rows to use:
    - The first 21 rows, F-033 to F-049, F-171, F-172, F-198 and F-227, are all `fixed`. Critic round 1 added F-232 to F-239, the run for F-234 added F-240, and the run for F-237 added F-241.
    - Done: critic round 1, in `docs/fix/critic/C-1.md`.
@@ -2458,10 +2472,10 @@ Only `measure --save` writes `docs/fix/baseline.json`; never edit it by hand. Te
 
 ```
 Phase: D (gates 0, L, A, B and C passed)
-Rows: 136 fixed / 0 red / 130 open / 1 wontfix (of 267), grouping approved and frozen; all open rows are in phase D
-This run: F-077 fixed, the add sheet at large text (A11Y-06 on addsheet 2 → 0)
-Baseline: A11Y-06 on addsheet 2 → 0; no count went up
-CI: fully green on 6399930 (F-076); not yet run on this run's commits
-Next: read CI on this run's docs commit, then F-078, the entry drawer at 200% text
+Rows: 137 fixed / 0 red / 129 open / 1 wontfix (of 267), grouping approved and frozen; all open rows are in phase D
+This run: F-078 fixed, the sheet of a logged food at large text (A11Y-06 on entrydrawer 5 → 0)
+Baseline: A11Y-06 on entrydrawer 5 → 0; no count went up
+CI: fully green on cff6e65 (F-077); not yet run on this run's commits
+Next: read CI on this run's docs commit, then F-079, the info popovers on Profile at 200% text
 Blocked: none
 ```
