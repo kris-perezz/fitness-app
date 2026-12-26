@@ -2215,6 +2215,17 @@ Protection of main (2026-12-22): Kristian confirmed that GitHub requires a pull 
   - Browser suite green in its two parts (841 and 145, sign-in counted in both), run on this fix; they took 7.4 and 7.3 minutes. `measure --save` changed nothing: 0 lower and 0 new. `npm test` 267 pass, type check and `check:ui` clean, lint 0 errors and 27 warnings, coverage and guard pass.
   - Lint can fail with "no such file" for `test-results` when it starts together with the browser suite, which empties that folder. Run it again.
 
+- F-075, Profile at large text (2026-12-25): the macro fields stand below each other when three do not fit, and nothing on Profile leaves its card or is cut any more at 390, 360 and 320 px (test d198323, fix f8c3c6c). A11Y-06 on goals fell from 2 to 0.
+  - What was still wrong before: the macro figures were cut at 200% on every phone; a long e-mail address made the page wider than the phone from 150% on; at 320 px and 200% the strict mode switch, "Use 2,780 cal", the macro total, Export my data and the arrow of Appearance left the card or its padding. The "Experimental" badge, the lb/kg buttons, the rate buttons and Delete my account had no fault left.
+  - How: a rem container for the macros (three in a row from 15rem, so 320 px at normal text keeps its row), rows that wrap, and `ACTION_ROW` in `goals-form.tsx` for Sign out, Export and Delete. The arrow of Appearance is hidden when its card is narrower than 11rem.
+  - New to Kristian: at 390 px and 200% text the info mark of strict mode stands on a line of its own below the words. At normal text nothing moved, at 390, 360 and 320 px.
+  - Red proof in `docs/fix/red/F-075.txt`: both tests failed on the old code. Pictures in `docs/fix/shots/F-075/`; seven after the fix and two before it were looked at.
+  - After the browser suite had run, one missing space in the type annotation of `MACRO_LABELS` was put back; only the type check was run again.
+  - For a critic, seen in the pictures and without a row: at 320 px and 200% text the bottom bar cuts the last letter of "Profile" (`docs/fix/shots/F-075/after/goals-gain-200-320-top.png`).
+  - Not covered: the error messages and Discard changes at large text, strict mode switched off, a real phone, and Safari. The popover behind the info marks is F-079.
+  - Browser suite green in its two parts (843 and 145, sign-in counted in both; 7.4 and 7.3 minutes). `measure --save`: 1 lower, 0 new. `npm test` 267 pass, type check and `check:ui` clean, lint 0 errors and 27 warnings, coverage and guard pass.
+- CI on 629b918 (F-267): fully green, `ci` included.
+
 ## Gate lines
 
 GATE 0: AWAITING KRISTIAN 2026-12-22 Not every suite is green: four browser tests fail on two real app faults (question 5), and on GitHub a fifth failed by 0.1 ms (question 7). Everything else passed: coverage 825/825 mapped; baseline committed and matched on this PC and on GitHub; both scratch commits refused and reverted (docs/fix/red/gate0-guard.txt); guard, unit tests, lint, types and check:ui green on this PC and in CI run 51154902763 on 393cf8d. Kristian must confirm: (1) the backlog grouping, question 3; (2) how the four known failures count, question 5; (3) how to treat the frame-time test, question 7; (4) in GitHub settings, that main requires a pull request and blocks force pushes and deletion, leaving `ci` not required until it is green.
@@ -2254,7 +2265,7 @@ Run `node scripts/fix/coverage.mjs`. Stage the files, then run `node scripts/fix
 
 Gates 0, L, A, B and C have passed. Phase D is next. What Kristian decided for Gate A is in question 13. Kristian's phone checklist is in question 16 and is still to be done.
 
-**Start here, phase D:** one row per run, in the order of `backlog.md`, worst severity first (section 7 of the plan). There are 133 open rows. Check CI first (point 1).
+**Start here, phase D:** one row per run, in the order of `backlog.md`, worst severity first (section 7 of the plan). There are 132 open rows. Check CI first (point 1).
 
 - Done: F-124, deleting a recipe from the list.
 - F-169 is the licence of the repo. Kristian chose AGPL version 3 on 2026-12-25; question 4 says how. Do it as the last ordinary row of phase D.
@@ -2267,10 +2278,11 @@ Gates 0, L, A, B and C have passed. Phase D is next. What Kristian decided for G
 - Done: F-069, the bottom bar over the focused control. A new page below the tabs needs `BAR_ROOM` (`src/lib/ui.ts`) at its end; `PAGE` and `PAGE_SPLIT` have it already.
 - Done: F-074, the top of Food at large text. For another row of buttons that must wrap at large text, use `flex flex-wrap` with `flex-1` on each button: they stay equal while they fit. For a test, `faultsInButtons` in `e2e/large-text.spec.ts` names the buttons of an area that leave the screen, spill their text or touch. A button that goes away when pressed can name where the focus goes, with the third argument of `changeAndHandOn`. After wrapping buttons in a new element, run `pressed` and `focus` first: they notice a focus that goes elsewhere.
 - Done: F-267, the question before finishing with a half-typed set (question 19). `liftsWithTyped` (`src/lib/set-draft.ts`) says which lifts have a typed set that is neither saved nor on its way. A test that leaves a workout by Finish session or Done with something typed has to answer that question now.
-- **Next: F-075**, Profile at 200% text (A11Y-06, screen goals), in `src/components/goals-form.tsx`.
-  - Measure it again before changing anything, because earlier rows repaired much of it. `measure` counts 2 now, both the text of a macro field that is cut: the three fields share a `grid grid-cols-3`, near line 594. The rem container of a recipe's fields (`@container` with `@3xs:grid-cols-2` in `recipe-editor.tsx`) puts them below each other at large text.
-  - The review also named the strict mode switch, the "Experimental" badge, the lb/kg buttons, the words of the rate buttons ("Maintain") and Delete my account. Those are not in the count today, so test them at 390, 360 and 320 px before calling them repaired.
-  - F-076 to F-080 are the same kind of fault on other screens, one row each.
+- Done: F-075, Profile at large text. For fields that share a row, use a rem container (`@min-[15rem]/field-group:grid-cols-3` in `goals-form.tsx`). `faultsInProfile` in `e2e/large-text.spec.ts` names every text and control of a screen that is cut, leaves the padding of its card or covers another; make it general before a second screen uses it.
+- **Next: F-076**, Progress at 200% text (A11Y-06, screen progress): the columns of the calendar and the last range button.
+  - `measure` counts 0 there already, so an earlier row (F-028, F-030 or F-203) may have repaired it. Write the test first, at 390, 360 and 320 px, on the whole screen.
+  - If it fails anywhere, repair that as usual. If it passes everywhere, no test that failed first exists (R3): do as was done for F-068. Commit the test, name the commit that repaired it, show that the test fails when the old code is put back, ask Kristian under "Questions for Kristian" to close the row, leave it `open` and go on with F-077.
+  - F-077 to F-080 are the same kind of fault on other screens, one row each.
 - F-060 (S3, later): since F-059 "Search your foods" shows in Save a food only while nothing but recipes, or nothing at all, is saved. The words themselves are still wrong there.
 - Done: F-266, a test that deleted test data for good. A test that deletes a food entry, a weigh-in or a set has to press Undo (`MESSAGES.toast.undo`) before it ends: the app sends a waiting delete when the page closes, and `page.route` cannot hold that one back.
 - For a critic: the second press on Delete that F-124 left (it has no row yet) belongs in `ConfirmAction` too; keep it a row of its own.
@@ -2278,8 +2290,8 @@ Gates 0, L, A, B and C have passed. Phase D is next. What Kristian decided for G
 - When a row gets its tests, fill in its `test` column in `backlog.md` by hand. Points 2 to 7 below hold the helpers and the habits of phase C, which still apply.
 
 1. **First, check CI on the newest pushed commit; steps below.** If a test is red there, repair that before any new row (section 8 of the plan).
-   - Read the docs commit of F-267, the first one pushed after 147ce6b.
-   - 147ce6b (F-074), 1d03adb (F-069), ef5e570 (F-062), e46e946 (F-059), f79171f (F-058), 5b19971 (F-057, the first with the browser suite in five parts, the slowest 16 minutes), ea0e571 (F-050), 9d3797f (F-124), 5e9590f (F-264), 1b1f202 (F-263), 60a4761 (F-262), 86e8041 (F-261), 369f39a (F-260), f0c19db (F-259), 104d4ea (critic round 4), c7d2d06 (F-257), b867df1 (F-258), 3f24026 (F-256), c044631 (F-255), 2857af9 (F-254), 07930b6 (F-253), 22c1694 (F-252), 40d8071 (critic round 3), b2400af (F-250), 7c7a5a3 (F-249), 3c95cb6 (F-248), 2d24ece (F-247), 9ce6128 (F-246), fb160d7 (F-245), 6078060 (F-244), 13f4dad (F-251), c461fe1 (F-243), 2655391 (F-242), afb6db5 (critic round 2) and 76c76b5 (F-239) are fully green, `ci` included, and so are 37c4f9a, 34de788, 872b2bc and a351cb7 before them. Older ones that were red: 07a324a (F-041) and 1dce9e2 (F-042) are red on tests at 200% text that F-227 has repaired since. 734c497 and fab6440 are red only because the browser job ran into its 30 minutes; 5f137a6 split it into three jobs, about 12 minutes each. If one part comes near 30 minutes, add a part; do not raise the limit. 66d3af2 and e033e15 are red only because the database could not start there; see the run log. The next free row id is F-268.
+   - Read the docs commit of F-075, the first one pushed after 629b918.
+   - 629b918 (F-267), 147ce6b (F-074), 1d03adb (F-069), ef5e570 (F-062), e46e946 (F-059), f79171f (F-058), 5b19971 (F-057, the first with the browser suite in five parts, the slowest 16 minutes), ea0e571 (F-050), 9d3797f (F-124), 5e9590f (F-264), 1b1f202 (F-263), 60a4761 (F-262), 86e8041 (F-261), 369f39a (F-260), f0c19db (F-259), 104d4ea (critic round 4), c7d2d06 (F-257), b867df1 (F-258), 3f24026 (F-256), c044631 (F-255), 2857af9 (F-254), 07930b6 (F-253), 22c1694 (F-252), 40d8071 (critic round 3), b2400af (F-250), 7c7a5a3 (F-249), 3c95cb6 (F-248), 2d24ece (F-247), 9ce6128 (F-246), fb160d7 (F-245), 6078060 (F-244), 13f4dad (F-251), c461fe1 (F-243), 2655391 (F-242), afb6db5 (critic round 2) and 76c76b5 (F-239) are fully green, `ci` included, and so are 37c4f9a, 34de788, 872b2bc and a351cb7 before them. Older ones that were red: 07a324a (F-041) and 1dce9e2 (F-042) are red on tests at 200% text that F-227 has repaired since. 734c497 and fab6440 are red only because the browser job ran into its 30 minutes; 5f137a6 split it into three jobs, about 12 minutes each. If one part comes near 30 minutes, add a part; do not raise the limit. 66d3af2 and e033e15 are red only because the database could not start there; see the run log. The next free row id is F-268.
 2. **Phase C, for reference; all of it is done.** What it left for later rows to use:
    - The first 21 rows, F-033 to F-049, F-171, F-172, F-198 and F-227, are all `fixed`. Critic round 1 added F-232 to F-239, the run for F-234 added F-240, and the run for F-237 added F-241.
    - Done: critic round 1, in `docs/fix/critic/C-1.md`.
@@ -2417,10 +2429,10 @@ Only `measure --save` writes `docs/fix/baseline.json`; never edit it by hand. Te
 
 ```
 Phase: D (gates 0, L, A, B and C passed)
-Rows: 133 fixed / 0 red / 133 open / 1 wontfix (of 267), grouping approved and frozen; all open rows are in phase D
-This run: F-267 added and fixed, finishing a workout asks before it drops a half-typed set (question 19)
-Baseline: unchanged; no count went up
-CI: fully green on 147ce6b (F-074); not yet run on this run's commits
-Next: read CI on this run's docs commit, then F-075, Profile at 200% text
+Rows: 134 fixed / 0 red / 132 open / 1 wontfix (of 267), grouping approved and frozen; all open rows are in phase D
+This run: F-075 fixed, Profile at large text (A11Y-06 on goals 2 → 0)
+Baseline: 1 count lower; no count went up
+CI: fully green on 629b918 (F-267); not yet run on this run's commits
+Next: read CI on this run's docs commit, then F-076, Progress at 200% text
 Blocked: none
 ```
