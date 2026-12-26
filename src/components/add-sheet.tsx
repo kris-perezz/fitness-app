@@ -80,7 +80,7 @@ import { MACROS, rowsFrom, scaleOf, totals, type Row } from "@/lib/portion";
 import { changeAndHandOn } from "@/lib/return-focus";
 import { liftForKeyboard } from "@/lib/sheet";
 import { useSwipe } from "@/lib/swipe";
-import { SHEET_PANE } from "@/lib/ui";
+import { SHEET_FIGURES, SHEET_GROUP, SHEET_PANE } from "@/lib/ui";
 import { cn } from "@/lib/utils";
 import { downscaleToDataUrl } from "@/lib/image";
 import { toast } from "sonner";
@@ -191,11 +191,14 @@ export function AddSheet({
       onStepBack={step.kind === "search" ? undefined : () => go({ kind: "search" })}
     >
       <DrawerContent snapped onFocusCapture={liftForKeyboard(setSnap)}>
-        <DrawerHeader className="flex-row items-center justify-between gap-2 px-5 pb-2 pt-0">
-          <DrawerTitle className="text-base">
+        <DrawerHeader className="flex-row items-center justify-between gap-2 px-5 pb-2 pt-0 @max-[11rem]/sheet:gap-0">
+          <DrawerTitle className="min-w-0 text-left text-base">
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="ghost" className="-ml-2 h-11 px-2 text-base font-semibold">
+                <Button
+                  variant="ghost"
+                  className="-ml-2 h-auto min-h-11 max-w-[calc(100%+--spacing(2))] px-2 text-left text-base font-semibold whitespace-normal @max-[11rem]/sheet:gap-0 @max-[11rem]/sheet:pr-0"
+                >
                   Add to {meal}
                   <ChevronDown className="size-4 text-muted-foreground" />
                 </Button>
@@ -213,7 +216,13 @@ export function AddSheet({
                 </DropdownMenuRadioGroup>
               </DropdownMenuContent>
             </DropdownMenu>
-            {dayLabel && <span className="font-normal text-muted-foreground"> · {dayLabel}</span>}
+            {dayLabel && (
+              <>
+                {" "}
+                {/* One block, so that the dot never ends the line above the day. */}
+                <span className="inline-block font-normal text-muted-foreground">· {dayLabel}</span>
+              </>
+            )}
           </DrawerTitle>
           <Button
             size="icon-xl"
@@ -434,7 +443,7 @@ function QtyStep({
       <div className={cn(SHEET_PANE, "px-5 pb-4")}>
         <StepBack onClick={onBack} />
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 @min-[20rem]/sheet:flex-nowrap">
           <h3 className="text-base font-semibold leading-tight">{food.name}</h3>
           <FoodSourceBadge source={food.source} />
         </div>
@@ -471,11 +480,12 @@ function QtyStep({
                 // A single ToggleGroup deselects when its active item is pressed
                 // again, which would leave no mode at all; ignore the empty value.
                 onValueChange={(next) => next && switchMode(next as "count" | "measure")}
+                className="flex-wrap"
               >
-                <ToggleGroupItem value="count" className="h-11 min-w-11 px-3 text-xs">
+                <ToggleGroupItem value="count" className="h-11 min-w-11 px-3 text-xs @max-[11rem]/sheet:px-2">
                   {countNoun(food)}
                 </ToggleGroupItem>
-                <ToggleGroupItem value="measure" className="h-11 min-w-11 px-3 text-xs">
+                <ToggleGroupItem value="measure" className="h-11 min-w-11 px-3 text-xs @max-[11rem]/sheet:px-2">
                   {food.weight_unit}
                 </ToggleGroupItem>
               </ToggleGroup>
@@ -498,7 +508,7 @@ function QtyStep({
           />
         </Field>
 
-        <ButtonGroup className="mt-3 w-full">
+        <ButtonGroup className={cn(SHEET_GROUP, "mt-3")}>
           {presets.map((p) => (
             <Button
               key={p}
@@ -514,7 +524,7 @@ function QtyStep({
 
         {/* Hand-rolled: see ingredient-sheet.tsx -- Chart is the only registry
             option and it would pull recharts in to render four numbers. */}
-        <dl className="mt-6 grid grid-cols-4 gap-2 border-t border-border pt-4 text-center">
+        <dl className={SHEET_FIGURES}>
           {previewRows.map((row) => (
             <div key={row.label}>
               <dd className="text-xl tabular-nums">{row.value ?? "—"}</dd>
@@ -1021,10 +1031,10 @@ function CustomStep({
             above says what it cannot show -- the oil, the milk, the sauce, a
             weight off a scale. Neither is the whole question, which is why both
             go in the same request and why this sits directly under the text. */}
-        <ButtonGroup className="mt-2 w-full">
+        <ButtonGroup className={cn(SHEET_GROUP, "mt-2")}>
           <Button
             variant="outline"
-            className="h-11 flex-1"
+            className="h-11 flex-1 gap-1 px-2"
             onClick={() => cameraRef.current?.click()}
             disabled={saving}
           >
@@ -1032,7 +1042,7 @@ function CustomStep({
           </Button>
           <Button
             variant="outline"
-            className="h-11 flex-1"
+            className="h-11 flex-1 gap-1 px-2"
             onClick={() => uploadRef.current?.click()}
             disabled={saving}
           >
@@ -1041,7 +1051,7 @@ function CustomStep({
           {photo && (
             <Button
               variant="outline"
-              className="h-11 flex-1"
+              className="h-11 flex-1 gap-1 px-2"
               onClick={(e) =>
                 changeAndHandOn(e.currentTarget, () => {
                   discardInFlight();
@@ -1083,7 +1093,7 @@ function CustomStep({
             adding a control that is dead most of the time. */}
         <Button
           variant="outline"
-          className="mt-2 h-11 w-full"
+          className="mt-2 h-auto min-h-11 w-full whitespace-normal"
           onClick={estimating ? discardInFlight : estimate}
           disabled={
             !estimating && description.trim() === "" && f.name.trim() === "" && photo === null
@@ -1132,7 +1142,7 @@ function CustomStep({
           </div>
         )}
 
-        <FieldGroup className="mt-4 grid grid-cols-2 gap-3">
+        <FieldGroup className="mt-4 grid grid-cols-2 gap-3 @max-[11rem]/sheet:grid-cols-1">
           {fields.map(([key, label]) => (
             <Field key={key}>
               <FieldLabel htmlFor={key} className="text-xs font-normal text-muted-foreground">

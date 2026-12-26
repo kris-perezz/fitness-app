@@ -23,7 +23,7 @@ import { AMOUNT, numberFault } from "@/lib/faults";
 import { liftForKeyboard } from "@/lib/sheet";
 import { toast } from "sonner";
 import { useSwipe } from "@/lib/swipe";
-import { SHEET_PANE } from "@/lib/ui";
+import { SHEET_FIGURES, SHEET_GROUP, SHEET_PANE } from "@/lib/ui";
 import { cn } from "@/lib/utils";
 
 /** Same snap behaviour as the add sheet, for the same reasons (see add-sheet.tsx). */
@@ -201,7 +201,7 @@ function IngredientQtyStep({
       <div className={cn(SHEET_PANE, "px-5 pb-4")}>
         <StepBack onClick={onBack} />
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 @min-[20rem]/sheet:flex-nowrap">
           <h3 className="text-base font-semibold leading-tight">{food.name}</h3>
           <FoodSourceBadge source={food.source} />
         </div>
@@ -235,7 +235,7 @@ function IngredientQtyStep({
           />
         </Field>
 
-        <ButtonGroup className="mt-3 w-full">
+        <ButtonGroup className={cn(SHEET_GROUP, "mt-3")}>
           {presets.map((p) => (
             <Button
               key={p}
@@ -251,7 +251,7 @@ function IngredientQtyStep({
         {/* Hand-rolled: the registry's only figure-display component is Chart,
             which would pull recharts in to render four numbers. A description
             list is the correct element for label/value pairs anyway. */}
-        <dl className="mt-6 grid grid-cols-4 gap-2 border-t border-border pt-4 text-center">
+        <dl className={SHEET_FIGURES}>
           {previewRows.map(([label, value]) => (
             <div key={label}>
               <dd className="text-xl tabular-nums">{value ?? "—"}</dd>

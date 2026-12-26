@@ -66,7 +66,7 @@ import {
 import { toast } from "sonner";
 import { changeAndGoTo, useAnswerFocus, useStepFocus } from "@/lib/return-focus";
 import { useSwipe } from "@/lib/swipe";
-import { SHEET_PANE } from "@/lib/ui";
+import { SHEET_GROUP, SHEET_PANE } from "@/lib/ui";
 import { cn } from "@/lib/utils";
 
 /**
@@ -275,7 +275,7 @@ function SearchStep({
             the bottom of the content sits below the fold until the sheet is
             dragged all the way up. These are the entry points to three of the
             four ways to add a food; they have to be visible on open. */}
-        <ButtonGroup className="mt-2 w-full">
+        <ButtonGroup className={cn(SHEET_GROUP, "mt-2")}>
           <Button variant="outline" className="h-11 flex-1 gap-1 px-2" onClick={onScan}>
             <ScanBarcode className="size-4" /> Scan
           </Button>
@@ -451,7 +451,7 @@ function CnfSection({ query, onPick }: { query: string; onPick: (food: Food) => 
   if (hits === null) {
     return (
       <div className="px-5 py-4">
-        <Button variant="outline" className="h-11 w-full" onClick={search} disabled={pending}>
+        <Button variant="outline" className="h-auto min-h-11 w-full py-1 whitespace-normal" onClick={search} disabled={pending}>
           {pending ? <Spinner /> : <Leaf className="size-4" />}
           Search Health Canada
         </Button>
@@ -573,7 +573,7 @@ function OffSection({
   if (hits === null) {
     return (
       <div className="border-t border-border px-5 py-4">
-        <Button variant="outline" className="h-11 w-full" onClick={search} disabled={pending}>
+        <Button variant="outline" className="h-auto min-h-11 w-full py-1 whitespace-normal" onClick={search} disabled={pending}>
           {pending ? <Spinner /> : <Barcode className="size-4" />}
           Search Open Food Facts
         </Button>
@@ -951,7 +951,7 @@ function LabelStep({
               />
             </Field>
 
-            <FieldGroup className="mt-4 grid grid-cols-2 gap-3">
+            <FieldGroup className="mt-4 grid grid-cols-2 gap-3 @max-[11rem]/sheet:grid-cols-1">
               {macroFields.map(([key, label]) => (
                 <Field key={key}>
                   <FieldLabel
@@ -1000,7 +1000,7 @@ function LabelStep({
                   Read from the bottom of the panel. Blank means it was not printed — leave it
                   blank rather than entering 0.
                 </p>
-                <FieldGroup className="mt-3 grid grid-cols-2 gap-3">
+                <FieldGroup className="mt-3 grid grid-cols-2 gap-3 @max-[11rem]/sheet:grid-cols-1">
                   {moreFields.map(
                     ([key, label]) => (
                       <Field key={key}>
@@ -1033,9 +1033,9 @@ function LabelStep({
 
       <div className="shrink-0 border-t border-border px-5 pt-3 pb-safe">
         {draft === null ? (
-          <ButtonGroup className="w-full">
+          <ButtonGroup className={SHEET_GROUP}>
             <Button
-              className="h-11 flex-1 text-base"
+              className="h-auto min-h-11 flex-1 px-2 text-base @max-[11rem]/sheet:whitespace-normal"
               disabled={phase.kind === "reading"}
               onClick={() => cameraRef.current?.click()}
             >
@@ -1048,7 +1048,7 @@ function LabelStep({
             </Button>
             <Button
               variant="outline"
-              className="h-11 flex-1 text-base"
+              className="h-11 flex-1 px-2 text-base"
               disabled={phase.kind === "reading"}
               onClick={() => uploadRef.current?.click()}
             >

@@ -112,6 +112,17 @@ export const SHEET_PANE = "min-h-0 flex-1 overflow-y-auto overscroll-contain sho
 /** Grows with the text only as far as a phone on its side has room for the content above it. */
 export const SHEET_BUTTON = "h-[min(--spacing(11),14dvh)]";
 
+/**
+ * On a `ButtonGroup` in a snapped sheet. Large text leaves no room side by side, so the group comes
+ * apart into whole buttons that wrap. Important, because it squares its corners with a stronger selector.
+ */
+export const SHEET_GROUP =
+  "w-full @max-[20rem]/sheet:flex-wrap @max-[20rem]/sheet:gap-2 @max-[20rem]/sheet:*:rounded-lg! @max-[20rem]/sheet:*:border-l!";
+
+/** The four figures of an amount in a snapped sheet: two by two where large text would push them together. */
+export const SHEET_FIGURES =
+  "mt-6 grid grid-cols-4 gap-2 border-t border-border pt-4 text-center @max-[20rem]/sheet:grid-cols-2";
+
 /** Padding inside a surface that holds a block of content rather than a list. */
 export const SURFACE_PAD = "p-4";
 

@@ -192,7 +192,7 @@ export function BarcodeScanner({
             )}
             {/* The digits under the bars, for when the camera can't be used. */}
             <form
-              className="mt-4 flex gap-2"
+              className="mt-4 flex flex-wrap gap-2"
               onSubmit={(e) => {
                 e.preventDefault();
                 if (code.length >= 8) void lookup(code);
@@ -206,7 +206,8 @@ export function BarcodeScanner({
                 autoComplete="off"
                 placeholder="Barcode number"
                 aria-label="Barcode number"
-                className="h-11 flex-1 text-base tabular-nums"
+                // A width in rem, so with large text the button moves below the number.
+                className="h-11 min-w-0 flex-1 basis-40 text-base tabular-nums @max-[11rem]/sheet:px-1 @max-[11rem]/sheet:text-sm"
               />
               <Button type="submit" variant="outline" className="h-11" disabled={code.length < 8}>
                 Look up
