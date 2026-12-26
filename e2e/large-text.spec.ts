@@ -1025,6 +1025,111 @@ test("F-076 Progress shows all its words, figures and buttons at large text", as
   }
 });
 
+/** The boxes in a sheet that hold something wider than themselves. */
+function overfullBoxes(sheet: Element) {
+  return [sheet, ...sheet.querySelectorAll("div, dl, form, header")]
+    // Not the handle, whose touch area is wider than what is drawn.
+    .filter((el) => !el.matches(".sr-only, [data-vaul-handle]") && el.clientWidth > 1 && el.scrollWidth > el.clientWidth + 1)
+    .map((el) => `${el.getAttribute("data-slot") ?? el.tagName} "${el.textContent!.slice(0, 30)}" holds something wider than itself`);
+}
+
+/** Opens one step after another in the sheets that find a food. Nothing is ever saved, so the test data stays as it is. */
+const FOOD_STEPS: { step: string; overlay?: "addsheet" | "addingredient"; go: (sheet: Locator, page: Page) => Promise<unknown> }[] = [
+  { step: "recent", go: (sheet) => sheet.getByRole("listitem").first().waitFor() },
+  {
+    step: "search",
+    go: async (sheet) => {
+      await sheet.getByPlaceholder("Search for a food").fill("Northfield");
+      await sheet.getByRole("button", { name: "Search Open Food Facts" }).waitFor();
+    },
+  },
+  {
+    step: "amount",
+    go: async (sheet) => {
+      await sheet.getByPlaceholder("Search for a food").fill("Northfield");
+      await sheet.getByRole("listitem").getByRole("button").first().click();
+      // In grams, because those buttons have the longest words.
+      await sheet.getByRole("radio", { name: "g", exact: true }).click();
+    },
+  },
+  {
+    step: "ingredient",
+    overlay: "addingredient",
+    go: async (sheet) => {
+      await sheet.getByPlaceholder("Search for a food").fill("Northfield");
+      await sheet.getByRole("listitem").getByRole("button").first().click();
+      await sheet.getByRole("button", { name: "Add ingredient", exact: true }).waitFor();
+    },
+  },
+  {
+    step: "scan",
+    // The test's browser has no camera, so the field for the number shows.
+    go: (sheet) => sheet.getByRole("button", { name: "Scan" }).click().then(() => sheet.getByLabel("Barcode number").fill("012345678905")),
+  },
+  { step: "label", go: (sheet) => sheet.getByRole("button", { name: "Label", exact: true }).click() },
+  {
+    step: "label-read",
+    go: async (sheet, page) => {
+      await answerLabel(page);
+      await sheet.getByRole("button", { name: "Label", exact: true }).click();
+      await upload(page, sheet, "tap");
+      await sheet.getByRole("button", { name: "Vitamins and minerals" }).click();
+    },
+  },
+  { step: "describe", go: (sheet) => sheet.getByRole("button", { name: "Describe" }).click() },
+  {
+    step: "described",
+    go: async (sheet, page) => {
+      const macros = { protein_g: 20, fat_g: 10, carb_g: 30, fiber_g: 2, sodium_mg: 300 };
+      const components = [{ item: "Rice", grams: 180, kcal: 230, ...macros }];
+      // Made up, because a real estimate costs money.
+      await page.route("**/api/estimate", (route) =>
+        route.fulfill({ json: { status: "ok", estimate: { title: "Rice", assumptions: "", components, kcal: 230, ...macros } } }),
+      );
+      await sheet.getByRole("button", { name: "Describe" }).click();
+      await upload(page, sheet, "tap");
+      await sheet.getByRole("button", { name: "Remove" }).waitFor();
+      await sheet.getByRole("button", { name: "Estimate", exact: true }).click();
+      await sheet.getByRole("button", { name: "Estimate again" }).waitFor();
+    },
+  },
+];
+
+for (const { step, overlay = "addsheet", go } of FOOD_STEPS) {
+  test(`F-077 the sheet that finds a food shows all its words and buttons at large text, ${step}`, async ({ page }) => {
+    test.slow();
+    const { on, press, area } = OVERLAYS[overlay];
+    // A past day, because the title of the sheet names it.
+    await page.goto(SCREENS[on as keyof typeof SCREENS] + (on === "log" ? "?date=2026-12-16" : ""), { waitUntil: "networkidle" });
+    await page.locator("main:not([aria-busy])").waitFor();
+    await page.addStyleTag({ content: "*{transition:none!important}" });
+    for (const target of press) await target(page).click();
+    const sheet: Locator = area(page);
+    await sheet.waitFor();
+    await go(sheet, page);
+    // A field takes the focus a moment later, and with one in use the sheet keeps clear of a keyboard.
+    await page.waitForTimeout(700);
+    await page.evaluate(() => (document.activeElement as HTMLElement).blur());
+    const all: string[] = [];
+    for (const [width, percent] of [[390, 100], [360, 100], [320, 100], [390, 130], [390, 150], [390, 200], [360, 200], [320, 200]]) {
+      const state = `${percent}% text at ${width} px`;
+      await textSize(page, percent);
+      // So tall that nothing scrolls, or a line under the buttons at the end would count as covered.
+      await page.setViewportSize({ width, height: 5000 });
+      await page.waitForTimeout(500);
+      expect.soft(await page.evaluate(() => innerWidth), `${state}: width of the page`).toBe(width);
+      const { parts, faults } = await sheet.evaluate(faultsInCards, { above: 0.1, below: 0.1 });
+      expect.soft(parts, `${state}: texts and controls`).toBeGreaterThan(5);
+      // Free text slides along in its field at any text size.
+      const wrong = faults.filter((fault) => !/^(entry_name|entry_description|label_name) is cut$/.test(fault));
+      all.push(...[...wrong, ...(await sheet.evaluate(overfullBoxes))].map((fault) => `${state}: ${fault}`));
+      await page.setViewportSize({ width, height: 844 });
+      await shot(page, `${step}-${percent}-${width}`);
+    }
+    expect(all).toEqual([]);
+  });
+}
+
 /** Totals that run into each other or leave the card, and a title that hides part of the name. */
 function faultsInSummary(main: Element) {
   const title = main.querySelector("h1")!;

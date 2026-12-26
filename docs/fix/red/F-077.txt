@@ -1,0 +1,78 @@
+node scripts/fix/shots.mjs F-077 before large-text -g F-077 --workers=4 --fully-parallel --reporter=dot
+Run on the old code, before the fix. All nine tests failed; the dot after "workers" is the sign-in.
+Shortened: the whole list of the step "recent", and of the others the lines at 100%, 130% and 150% text plus a few at 200%.
+
+Running 10 tests using 4 workers
+·FFFFFFFFF
+
+F-077 the sheet that finds a food shows all its words and buttons at large text, recent
+    +   "150% text at 390 px: button-group \" Scan Label Describe\" holds something wider than itself",
+    +   "200% text at 390 px: the button Close is past the card's edge",
+    +   "200% text at 390 px: the button  Describe is past the card's edge",
+    +   "200% text at 390 px: Close is past its edge",
+    +   "200% text at 390 px: drawer-content \"Add to Breakfast · Wed, Dec 16\" holds something wider than itself",
+    +   "200% text at 390 px: DIV \"Add to Breakfast · Wed, Dec 16\" holds something wider than itself",
+    +   "200% text at 390 px: drawer-body \"Add to Breakfast · Wed, Dec 16\" holds something wider than itself",
+    +   "200% text at 390 px: drawer-header \"Add to Breakfast · Wed, Dec 16\" holds something wider than itself",
+    +   "200% text at 390 px: DIV \" Scan Label DescribeRecentButt\" holds something wider than itself",
+    +   "200% text at 390 px: DIV \" Scan Label Describe\" holds something wider than itself",
+    +   "200% text at 390 px: button-group \" Scan Label Describe\" holds something wider than itself",
+    +   "200% text at 360 px: the button Add to Breakfast is past the card's edge",
+    +   "200% text at 360 px: the button Close is past the card's edge",
+    +   "200% text at 360 px: the button  Describe is past the card's edge",
+    +   "200% text at 360 px: Close is past its edge",
+    +   "200% text at 360 px: icon of  Describe is past its edge",
+    +   "200% text at 360 px: drawer-content \"Add to Breakfast · Wed, Dec 16\" holds something wider than itself",
+    +   "200% text at 360 px: DIV \"Add to Breakfast · Wed, Dec 16\" holds something wider than itself",
+    +   "200% text at 360 px: drawer-body \"Add to Breakfast · Wed, Dec 16\" holds something wider than itself",
+    +   "200% text at 360 px: drawer-header \"Add to Breakfast · Wed, Dec 16\" holds something wider than itself",
+    +   "200% text at 360 px: DIV \" Scan Label DescribeRecentButt\" holds something wider than itself",
+    +   "200% text at 360 px: DIV \" Scan Label Describe\" holds something wider than itself",
+    +   "200% text at 360 px: button-group \" Scan Label Describe\" holds something wider than itself",
+    +   "200% text at 320 px: the button Add to Breakfast is past the card's edge",
+    +   "200% text at 320 px: the button Close is past the card's edge",
+    +   "200% text at 320 px: the button  Label is past the card's edge",
+    +   "200% text at 320 px: the button  Describe is past the card's edge",
+    +   "200% text at 320 px: icon of Add to Breakfast is past its edge",
+    +   "200% text at 320 px: Close is past its edge",
+    +   "200% text at 320 px: icon of  Describe is past its edge",
+    +   "200% text at 320 px: drawer-content \"Add to Breakfast · Wed, Dec 16\" holds something wider than itself",
+    +   "200% text at 320 px: DIV \"Add to Breakfast · Wed, Dec 16\" holds something wider than itself",
+    +   "200% text at 320 px: drawer-body \"Add to Breakfast · Wed, Dec 16\" holds something wider than itself",
+    +   "200% text at 320 px: drawer-header \"Add to Breakfast · Wed, Dec 16\" holds something wider than itself",
+    +   "200% text at 320 px: DIV \" Scan Label DescribeRecentButt\" holds something wider than itself",
+    +   "200% text at 320 px: DIV \" Scan Label Describe\" holds something wider than itself",
+    +   "200% text at 320 px: button-group \" Scan Label Describe\" holds something wider than itself",
+
+..., search
+    +   "150% text at 390 px: button-group \" Scan Label Describe\" holds something wider than itself",
+
+..., amount
+    +   "200% text at 390 px: Calories covers Protein",
+    +   "200% text at 360 px: Calories covers Protein",
+    +   "200% text at 320 px: Calories covers 3 g",
+    +   "200% text at 320 px: Protein covers Carbs",
+
+..., ingredient
+    +   "200% text at 360 px: Protein covers Carbs",
+    +   "200% text at 320 px: 452 covers 7.1 g",
+    +   "200% text at 320 px: Calories covers 7.1 g",
+    +   "200% text at 320 px: Protein covers Carbs",
+
+..., scan (the field for the barcode number has no id, so its name is empty here)
+    +   "150% text at 390 px:  is cut",
+
+..., label
+    +   "150% text at 390 px: the button  Upload is past the card's edge",
+    +   "150% text at 390 px: button-group \"Take a photo Upload\" holds something wider than itself",
+    +   "200% text at 390 px: the button  Upload is past the card's edge",
+    +   "200% text at 320 px: the button Take a photo is past the card's edge",
+
+..., described
+    +   "100% text at 320 px: button-group \" Retake Upload Remove\" holds something wider than itself",
+    +   "130% text at 390 px: the button  Remove is past the card's edge",
+    +   "130% text at 390 px: button-group \" Retake Upload Remove\" holds something wider than itself",
+    +   "150% text at 390 px: the button  Remove is past the card's edge",
+
+  9 failed
+  1 passed
