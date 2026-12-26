@@ -1,0 +1,33 @@
+node scripts/fix/shots.mjs F-076 before large-text -g "F-07[56]"
+Run on the old code, before the fix. The two F-075 tests share the measuring function and passed.
+
+  ok 1 [setup] › e2e\auth.setup.ts:3:6 › sign in and set targets (1.4s)
+  ok 2 [phone] › e2e\large-text.spec.ts:966:7 › F-075 Profile shows all its words, figures and buttons at large text, losing in lb (19.4s)
+  ok 3 [phone] › e2e\large-text.spec.ts:966:7 › F-075 Profile shows all its words, figures and buttons at large text, gaining in kg (19.1s)
+  x  4 [phone] › e2e\large-text.spec.ts:998:5 › F-076 Progress shows all its words, figures and buttons at large text (32.0s)
+
+    Error: 200% text at 360 px
+    expect(received).toEqual(expected) // deep equality
+    - Array []
+    + Array [
+    +   "Weighed in · 160.9 lb is past its edge",
+    +   "icon of Weighed in · 160.9 lb is past its edge",
+    + ]
+
+    Error: 200% text at 320 px: width of the page
+    expect(received).toBe(expected) // Object.is equality
+    Expected: 320
+    Received: 336
+
+    Error: 200% text at 320 px
+    expect(received).toEqual(expected) // deep equality
+    - Array []
+    + Array [
+    +   "Weighed in · 160.9 lb is past its edge",
+    +   "lb is past its edge",
+    +   "icon of Weighed in · 160.9 lb is past its edge",
+    + ]
+
+  1 failed
+    [phone] › e2e\large-text.spec.ts:998:5 › F-076 Progress shows all its words, figures and buttons at large text
+  3 passed (1.4m)

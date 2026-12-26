@@ -890,9 +890,12 @@ for (const [day, date] of [
   });
 }
 
-/** Texts and controls of Profile that leave their card, are cut or cover each other, and the rows the macro fields stand in. */
-function faultsInProfile(main: Element) {
-  const parts: { name: string; el: Element; boxes: DOMRect[]; edge: DOMRect }[] = [];
+/**
+ * Texts and controls of a screen that leave their card, are cut or cover each other. `air` is the part of the font size
+ * that a line's box keeps empty above and below its letters, where a large figure may reach over a line and not touch it.
+ */
+function faultsInCards(main: Element, air = { above: 0, below: 0 }) {
+  const parts: { name: string; el: Element; boxes: DOMRect[]; edge: DOMRect; em?: number }[] = [];
   /** The inside of a card's padding. */
   const edgeOf = (el: Element) => {
     const card = el.closest("[data-slot=card]") ?? main;
@@ -903,14 +906,15 @@ function faultsInProfile(main: Element) {
   const texts = document.createTreeWalker(main, NodeFilter.SHOW_TEXT);
   for (let node = texts.nextNode(); node; node = texts.nextNode()) {
     const el = node.parentElement!;
-    if (!node.textContent!.trim() || el.closest(".sr-only")) continue;
+    if (!node.textContent!.trim() || el.closest(".sr-only, style")) continue;
     const range = document.createRange();
     range.selectNodeContents(node);
     // A button is the edge its own words have to stay in.
-    const edge = el.closest("button")?.getBoundingClientRect() ?? edgeOf(el);
-    parts.push({ name: node.textContent!.trim(), el, boxes: [...range.getClientRects()], edge });
+    const edge = el.closest("button, a[href]")?.getBoundingClientRect() ?? edgeOf(el);
+    const em = parseFloat(getComputedStyle(el).fontSize);
+    parts.push({ name: node.textContent!.trim(), el, boxes: [...range.getClientRects()], edge, em });
   }
-  const buttons = [...main.querySelectorAll("button:not([role=switch])")];
+  const buttons = [...main.querySelectorAll("button:not([role=switch]), a[href]")];
   for (const el of main.querySelectorAll("input:not([type=hidden], [aria-hidden=true]), [role=switch], [role=slider], button svg")) {
     // An icon of another theme, which is not drawn.
     if (el.getBoundingClientRect().width === 0) continue;
@@ -926,30 +930,33 @@ function faultsInProfile(main: Element) {
   const faults = [
     ...cut.map((el) => `${el.id} is cut`),
     ...past.map((el) => `the button ${el.getAttribute("aria-label") ?? el.textContent} is past the card's edge`),
-    ...parts.flatMap(({ name, el, boxes, edge }, i) => [
+    ...parts.flatMap(({ name, el, boxes, edge, em = 0 }, i) => [
       ...(boxes.some((b) => b.left < edge.left - 1 || b.right > edge.right + 1 || b.top < edge.top - 1 || b.bottom > edge.bottom + 1)
         ? [`${name} is past its edge`]
         : []),
       ...parts
         .slice(i + 1)
         .filter((other) => !el.contains(other.el) && !other.el.contains(el))
-        .filter((other) =>
-          boxes.some((a) =>
+        .filter((other) => {
+          const [first, second] = [em, other.em ?? 0];
+          return boxes.some((a) =>
             other.boxes.some(
-              (b) => a.left < b.right - 1 && a.right > b.left + 1 && a.top < b.bottom - 2 && a.bottom > b.top + 2,
+              (b) =>
+                a.left < b.right - 1 &&
+                a.right > b.left + 1 &&
+                a.top + air.above * first < b.bottom - air.below * second - 2 &&
+                a.bottom - air.below * first > b.top + air.above * second + 2,
             ),
-          ),
-        )
+          );
+        })
         .map((other) => `${name} covers ${other.name}`),
     ]),
   ];
-  const macros = ["protein_goal_g", "carb_goal_g", "fat_goal_g"].map((id) => document.getElementById(id)!);
-  return {
-    parts: parts.length,
-    macroRows: new Set(macros.map((el) => Math.round(el.getBoundingClientRect().top))).size,
-    faults,
-  };
+  return { parts: parts.length, faults };
 }
+
+/** How many rows these stand in. */
+const rowsOf = (all: Element[]) => new Set(all.map((el) => Math.round(el.getBoundingClientRect().top))).size;
 
 // Save is never pressed, so the test data stays as it is.
 for (const [name, goal, unit] of [
@@ -974,7 +981,8 @@ for (const [name, goal, unit] of [
       await textSize(page, percent);
       await page.waitForTimeout(300);
       expect.soft(await page.evaluate(() => innerWidth), `${state}: width of the page`).toBe(width);
-      const { parts, macroRows, faults } = await main.evaluate(faultsInProfile);
+      const { parts, faults } = await main.evaluate(faultsInCards);
+      const macroRows = await main.locator("#protein_goal_g, #carb_goal_g, #fat_goal_g").evaluateAll(rowsOf);
       expect.soft(parts, `${state}: texts and controls`).toBeGreaterThan(30);
       expect.soft(faults, state).toEqual([]);
       if (percent === 100) expect.soft(macroRows, `${state}: rows of macro fields`).toBe(1);
@@ -986,6 +994,36 @@ for (const [name, goal, unit] of [
     }
   });
 }
+
+test("F-076 Progress shows all its words, figures and buttons at large text", async ({ page }) => {
+  test.slow();
+  const main = page.locator("main");
+  const windows = main.getByRole("radiogroup", { name: "Chart window" }).getByRole("radio");
+  for (const [width, percent] of [[390, 100], [360, 100], [320, 100], [390, 150], [390, 200], [360, 200], [320, 200], [1024, 200]]) {
+    const state = `${percent}% text at ${width} px`;
+    await page.setViewportSize({ width, height: 844 });
+    // Before the charts are drawn, because they measure the width of a label only once.
+    await page.addInitScript((size) => {
+      document.addEventListener("DOMContentLoaded", () => (document.documentElement.style.fontSize = `${size}%`));
+    }, percent);
+    await open(page, "progress");
+    await expect(main.locator(".recharts-surface")).toHaveCount(2);
+    // As on a day that has a weigh-in, which the test data has not got.
+    await main.getByRole("button", { name: "Weigh in" }).evaluate((el) => (el.lastChild!.textContent = "Weighed in · 160.9 lb"));
+    await page.waitForTimeout(300);
+    expect.soft(await page.evaluate(() => innerWidth), `${state}: width of the page`).toBe(width);
+    expect.soft(await windows.count(), `${state}: range buttons`).toBeGreaterThan(3);
+    expect.soft(await main.locator("[data-slot=calendar] th").count(), `${state}: weekdays`).toBe(7);
+    const { parts, faults } = await main.evaluate(faultsInCards, { above: 0.25, below: 0.1 });
+    expect.soft(parts, `${state}: texts and controls`).toBeGreaterThan(80);
+    expect.soft(faults, state).toEqual([]);
+    await page.evaluate(() => scrollTo(0, 0));
+    await shot(page, `progress-${percent}-${width}-top`);
+    await shot(page, `progress-${percent}-${width}-ranges`, windows.last());
+    await shot(page, `progress-${percent}-${width}-lifts`, main.getByRole("heading", { name: "Pinned lifts" }));
+    await shot(page, `progress-${percent}-${width}-calendar`, main.locator("[data-slot=calendar]"));
+  }
+});
 
 /** Totals that run into each other or leave the card, and a title that hides part of the name. */
 function faultsInSummary(main: Element) {
