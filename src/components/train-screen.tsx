@@ -55,6 +55,7 @@ import {
   editBase,
   editForm,
   keepDraft,
+  liftsWithTyped,
   openDraft,
   othersWait,
   type DraftPlace,
@@ -150,6 +151,11 @@ export function TrainScreen({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [workout.id]);
 
+  // By form and out here, because a form can be left for another one and opened again while it saves.
+  const [savingForms, setSavingForms] = useState<string[]>([]);
+  // The lifts stay while the question fades out, so that its text does not change.
+  const [asking, setAsking] = useState({ open: false, lifts: "" });
+
   const [pending, startTransition] = useTransition();
 
   // S26. A session left open from a previous day cannot absorb today's sets, so
@@ -205,6 +211,30 @@ export function TrainScreen({
     (v, s) => v + s.sets.filter(isWorkingSet).reduce((t, x) => t + x.load_lb * (x.reps ?? 0), 0),
     0,
   );
+
+  function finish() {
+    // Already finished: Done only leaves, rather than re-finishing it.
+    if (workout.ended_at) {
+      // Before the drafts go: staying must not lose a half-typed set.
+      if (stayWhileOffline()) return;
+      dropWorkoutDrafts(workout.id);
+      router.replace("/train?browse=1");
+      return;
+    }
+    run(() => reach(finishWorkout(workout.id)), () => {
+      dropWorkoutDrafts(workout.id);
+      // The server deletes a session with no lifts rather than keeping it.
+      toast.success(slots.length === 0 ? "Empty session discarded" : "Session finished");
+      router.replace("/train");
+    });
+  }
+
+  function askToFinish() {
+    const lifts = liftsWithTyped(workout.id, slots, savingForms);
+    // Offline, Done only says that it cannot leave, so nothing would be lost.
+    if (lifts.length === 0 || (workout.ended_at && !navigator.onLine)) return finish();
+    setAsking({ open: true, lifts: new Intl.ListFormat("en").format(lifts) });
+  }
 
   // The back chevron as a gesture, and it carries ?browse=1 for the same reason
   // the chevron does: /train sends you straight back into an open session.
@@ -274,6 +304,8 @@ export function TrainScreen({
             onRemoving={markRemoving}
             openForm={openForm}
             onOpenForm={setOpenForm}
+            savingForms={savingForms}
+            onSavingForms={setSavingForms}
           />
         ))}
 
@@ -294,25 +326,18 @@ export function TrainScreen({
           <Button
             className="h-11 flex-1"
             disabled={pending}
-            onClick={() => {
-              // Already finished: Done only leaves, rather than re-finishing it.
-              if (workout.ended_at) {
-                // Before the drafts go: staying must not lose a half-typed set.
-                if (stayWhileOffline()) return;
-                dropWorkoutDrafts(workout.id);
-                router.replace("/train?browse=1");
-              } else {
-                run(() => reach(finishWorkout(workout.id)), () => {
-                  dropWorkoutDrafts(workout.id);
-                  // The server deletes a session with no lifts rather than keeping it.
-                  toast.success(slots.length === 0 ? "Empty session discarded" : "Session finished");
-                  router.replace("/train");
-                });
-              }
-            }}
+            onClick={askToFinish}
           >
             {pending ? "Finishing" : workout.ended_at ? "Done" : "Finish session"}
           </Button>
+          <ConfirmAction
+            open={asking.open}
+            onOpenChange={(open) => setAsking((now) => ({ ...now, open }))}
+            title="Finish without the set you typed?"
+            description={`What you typed for ${asking.lifts} is not saved, and will be lost.`}
+            confirmLabel="Finish"
+            onConfirm={finish}
+          />
           {/* Offered whatever is in the session, not only while it is empty.
               It used to appear only for an empty one, which meant a single
               logged set made a session permanent: a mistyped date or a day
@@ -433,6 +458,8 @@ function SlotSection({
   onRemoving,
   openForm,
   onOpenForm,
+  savingForms,
+  onSavingForms,
   unit,
   workoutId,
 }: {
@@ -446,6 +473,9 @@ function SlotSection({
   onRemoving: (slotId: string) => void;
   openForm: string | null;
   onOpenForm: Dispatch<SetStateAction<string | null>>;
+  /** The forms of changed sets that are being saved. */
+  savingForms: string[];
+  onSavingForms: Dispatch<SetStateAction<string[]>>;
   unit: DisplayUnit;
   workoutId: string;
 }) {
@@ -453,8 +483,6 @@ function SlotSection({
   const adding = openForm === addKey;
   const setAdding = (open: boolean) => onOpenForm(open ? addKey : adding ? null : openForm);
   const [pending, startTransition] = useTransition();
-  // By id and out here, because a form can be left for another one and opened again while it saves.
-  const [savingIds, setSavingIds] = useState<string[]>([]);
 
   /**
    * The set appears the instant you press the button, not when the server
@@ -635,16 +663,16 @@ function SlotSection({
                       exercise={exercise}
                       confirmLabel="Save"
                       onCancel={() => setEditing(null)}
-                      saving={savingIds.includes(editing.id)}
+                      saving={savingForms.includes(editForm(slot.id, editing.id))}
                       onSubmit={(draft, rir, place) => {
-                        setSavingIds((ids) => [...ids, editing.id]);
+                        onSavingForms((forms) => [...forms, place.form]);
                         startTransition(async () => {
                           const res = await reach(updateSet(editing.id, {
                             ...draft,
                             rir,
                             skipped: editing.skipped,
                           }));
-                          setSavingIds((ids) => ids.filter((id) => id !== editing.id));
+                          onSavingForms((forms) => forms.filter((form) => form !== place.form));
                           if (res.error) {
                             toast.error(res.error);
                             return;

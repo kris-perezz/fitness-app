@@ -170,19 +170,52 @@ function newSets(drafts: StoredDraft[], sets: WorkoutSet[]): StoredDraft[] {
     }));
 }
 
-/** The form to open again when a workout is shown. Drafts that no longer fit their set are dropped. */
-export function draftedForm(workoutId: string, slots: WorkoutSlot[]): string | null {
+/** The drafts of sets the server does not hold, without those that no longer fit their set. */
+function fittingDrafts(workoutId: string, slots: WorkoutSlot[]): StoredDraft[] {
   const drafts = read(workoutId);
   const forms = [...new Set(drafts.map((draft) => draft.form))];
-  const fitting = forms.flatMap((form) => {
+  return forms.flatMap((form) => {
     const ofForm = drafts.filter((draft) => draft.form === form);
     const slot = slots.find((one) => form === addForm(one.id));
     if (slot) return newSets(ofForm, slot.sets);
     const sets = slots.flatMap((one) => one.sets.map((set) => ({ form: editForm(one.id, set.id), base: editBase(set) })));
     return ofForm.filter((draft) => sets.some((set) => set.form === form && set.base === draft.base));
   });
+}
+
+/** The form to open again when a workout is shown. */
+export function draftedForm(workoutId: string, slots: WorkoutSlot[]): string | null {
+  const fitting = fittingDrafts(workoutId, slots);
   write(workoutId, fitting);
   return fitting.at(-1)?.form ?? null;
+}
+
+/** A draft stays when its fields are emptied again, or put back to what the set already says. */
+function holdsTyped({ load, reps, rir, warmup, touched, base, unit }: StoredDraft): boolean {
+  if (base === undefined) {
+    return Object.entries({ load, reps, rir }).some(([key, value]) => touched[key] && value.trim() !== "");
+  }
+  const [savedReps, savedLb, savedRir, savedType] = JSON.parse(base);
+  const savedLoad = savedLb === 0 ? "" : trim(toDisplay(savedLb, unit));
+  return (
+    load !== savedLoad ||
+    reps !== String(savedReps ?? "") ||
+    rir !== String(savedRir ?? "") ||
+    warmup !== (savedType === "warmup")
+  );
+}
+
+/** The lifts with a typed set that is neither saved nor on its way. `saving` holds the edit forms being saved. */
+export function liftsWithTyped(workoutId: string, slots: WorkoutSlot[], saving: string[]): string[] {
+  const waiting = read(workoutId).filter((draft) => isWaiting(draft) && !saving.includes(draft.form));
+  const typed = fittingDrafts(workoutId, slots).filter(
+    (draft) =>
+      holdsTyped(draft) &&
+      waiting.some((one) => one.form === draft.form && (one.id === undefined || one.id === draft.id)),
+  );
+  return [
+    ...new Set(slots.filter((slot) => typed.some(({ form }) => form.startsWith(`${slot.id}:`))).map((slot) => slot.name)),
+  ];
 }
 
 export const dropWorkoutDrafts = (workoutId: string) => write(workoutId, []);
