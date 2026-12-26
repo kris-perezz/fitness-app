@@ -547,6 +547,14 @@ html {
   scrollbar-gutter: stable;
 }
 
+/* The page scrolls under the bottom bar, and the browser would bring a control reached by keyboard only to the
+   screen's edge. 3rem and 1px are the bar without its bottom padding, 4px the focus ring. */
+@media (width < 48rem) {
+  html {
+    scroll-padding-bottom: calc(3rem + 1px + max(1rem, env(safe-area-inset-bottom)) + 4px);
+  }
+}
+
 html body[data-scroll-locked] {
   margin-right: 0 !important;
 }

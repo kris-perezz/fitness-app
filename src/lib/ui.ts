@@ -15,6 +15,9 @@ export const SURFACE =
 /** Capped by the screen's width, so larger text does not also lose room to wider margins. */
 export const PAGE_MARGIN = "px-[min(--spacing(4),5vw)] md:px-6";
 
+/** Lets the end of a page scroll clear of the bottom bar. */
+export const BAR_ROOM = "pb-[calc(6rem+env(safe-area-inset-bottom))] md:pb-10";
+
 /**
  * The gutter, the rhythm between surfaces and the room the nav bar needs.
  *
@@ -29,7 +32,7 @@ export const PAGE_MARGIN = "px-[min(--spacing(4),5vw)] md:px-6";
  * what follows it.
  */
 export const PAGE =
-  `${PAGE_MARGIN} mx-auto w-full max-w-md flex-1 space-y-3 pb-[calc(6rem+env(safe-area-inset-bottom))] pt-1 [&>header]:mb-2 md:max-w-3xl md:pb-10 md:pt-8`;
+  `${PAGE_MARGIN} ${BAR_ROOM} mx-auto w-full max-w-md flex-1 space-y-3 pt-1 [&>header]:mb-2 md:max-w-3xl md:pt-8`;
 
 /** `PAGE` for a screen that is one long list: as wide as `PAGE_SPLIT`, for the rows of `ROW_PAIRS`. */
 export const PAGE_WIDE = `${PAGE} lg:max-w-6xl`;
@@ -62,7 +65,7 @@ export const ROW_PAIRS =
  * row; `content-start` is what stops the rows being handed the slack.
  */
 export const PAGE_SPLIT =
-  `${PAGE_MARGIN} mx-auto w-full max-w-md flex-1 space-y-3 pb-[calc(6rem+env(safe-area-inset-bottom))] pt-1 md:max-w-3xl md:pb-10 md:pt-8 lg:grid lg:max-w-6xl lg:grid-cols-[minmax(0,1fr)_min(22rem,45%)] lg:content-start lg:items-start lg:gap-3 lg:space-y-0`;
+  `${PAGE_MARGIN} ${BAR_ROOM} mx-auto w-full max-w-md flex-1 space-y-3 pt-1 md:max-w-3xl md:pt-8 lg:grid lg:max-w-6xl lg:grid-cols-[minmax(0,1fr)_min(22rem,45%)] lg:content-start lg:items-start lg:gap-3 lg:space-y-0`;
 
 /**
  * `PAGE_SPLIT` for a screen that opens with its title. The title belongs to what follows it, as on
