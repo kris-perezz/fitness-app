@@ -90,6 +90,10 @@ const PinnedLiftsChart = dynamic(
 
 const STALE_DAYS = 14;
 
+/** Wraps, because at large text the figure alone can fill the line and leave its unit no room. */
+const HEADLINE_FIGURE =
+  "mt-1 flex flex-wrap items-baseline gap-x-1 text-4xl font-semibold leading-none tracking-[-0.03em] tabular-nums";
+
 export type WeightGoal = { weightLb: number | null; rateLbPerWeek: number | null };
 
 
@@ -272,7 +276,7 @@ export function ProgressHome({
             have already done. Spans both desktop columns -- it is not the
             trend's action or the calendar's, it is the screen's. */}
         <header className="pt-1 lg:order-1 lg:col-span-2">
-          <Button className="h-12 w-full text-base" onClick={() => openWeighIn(today)}>
+          <Button className="h-auto min-h-12 w-full py-2 text-base whitespace-normal" onClick={() => openWeighIn(today)}>
             <Scale className="size-4" />
             {byDate.has(today) ? `Weighed in · ${toDisplay(byDate.get(today)!.weightLb, unit).toFixed(1)} ${unit}` : "Weigh in"}
           </Button>
@@ -497,9 +501,9 @@ function Headline({
         <p className="text-xs font-semibold uppercase tracking-[0.08em] text-muted-foreground">
           Last reading
         </p>
-        <p className="mt-1 text-4xl font-semibold leading-none tracking-[-0.03em] tabular-nums">
+        <p className={HEADLINE_FIGURE}>
           {toDisplay(head.latest.weightLb, unit).toFixed(1)}
-          <span className="ml-1 text-xl font-medium text-muted-foreground">{unit}</span>
+          <span className="text-xl font-medium text-muted-foreground">{unit}</span>
         </p>
         <p className="mt-1 text-xs text-muted-foreground">
           {shortDate(head.latest.date)} · {need} more {need === 1 ? "weigh-in" : "weigh-ins"} and
@@ -522,9 +526,9 @@ function Headline({
       {/* Both weights to one decimal. `trim` drops a trailing .0, which printed
           the trend as "163" next to a reading of "161.8" and made two
           measurements of one quantity look like two kinds of number. */}
-      <p className="mt-1 text-4xl font-semibold leading-none tracking-[-0.03em] tabular-nums">
+      <p className={HEADLINE_FIGURE}>
         {toDisplay(head.trendLb, unit).toFixed(1)}
-        <span className="ml-1 text-xl font-medium text-muted-foreground">{unit}</span>
+        <span className="text-xl font-medium text-muted-foreground">{unit}</span>
       </p>
       {rate ? (
         <p className="mt-1 text-sm text-muted-foreground">
