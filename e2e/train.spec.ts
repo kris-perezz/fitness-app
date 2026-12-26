@@ -271,6 +271,39 @@ test("F-260 a set with other numbers is stored beside the one whose answer was l
   });
 });
 
+test("F-267 Finish session asks about a set that is not saved, and only then", async ({ page }) => {
+  await withLift(page, ["answer lost"], async ({ form, load, reps, send, offered, submit }) => {
+    const path = new URL(page.url()).pathname;
+    const finish = page.getByRole("button", { name: "Finish session" });
+    const question = page.getByRole("alertdialog", { name: "Finish without the set you typed?" });
+
+    try {
+      await send("112", "4");
+      await offered("112", "4", 1);
+      await reps.fill("5");
+      await finish.press("Enter");
+      await shot(page, "finish-session");
+      await expect(question, "a set whose save failed").toBeVisible({ timeout: 5000 });
+      await question.getByRole("button", { name: "Cancel" }).press("Enter");
+      await expect(question).toHaveCount(0);
+      await expect.soft(finish, "after Cancel").toBeFocused();
+      await expect(load, "after Cancel").toHaveValue("112");
+      await expect(reps, "after Cancel").toHaveValue("5");
+
+      await submit();
+      await expect(form).toHaveCount(0);
+      await expect(page.getByRole("button", { name: "Edit set 2" })).toBeEnabled();
+      await finish.click();
+      await expect(page, "once everything is saved").toHaveURL(/\/train$/);
+      await expect(page.getByRole("alertdialog")).toHaveCount(0);
+    } finally {
+      // Finishing leaves the workout, and it is discarded from its own page.
+      await page.goto(path, { waitUntil: "networkidle" });
+    }
+    await expect(page.getByRole("button", { name: "Done", exact: true })).toBeVisible();
+  });
+});
+
 test("F-035 a half-typed set comes back until it is saved, and never over a set that has changed", async ({ page, browser }) => {
   const settled = async (target: Page, path: string) => {
     await target.goto(path, { waitUntil: "networkidle" });
@@ -339,6 +372,7 @@ test("F-035 a half-typed set comes back until it is saved, and never over a set 
 
     await reps.fill("12");
     await page.getByRole("button", { name: "Finish session" }).click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "Finish", exact: true }).click();
     await expect(page).toHaveURL(/\/train$/);
     await settled(page, path);
     await expect(form, "finishing the session drops what was half typed").toHaveCount(0);

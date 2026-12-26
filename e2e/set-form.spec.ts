@@ -545,6 +545,95 @@ test("F-262 Cancel works at the first press after a field was emptied, also when
   await expect(form).toHaveCount(0);
 });
 
+const done = (page: Page) => page.getByRole("button", { name: "Done", exact: true });
+const question = (page: Page) => page.getByRole("alertdialog", { name: "Finish without the set you typed?" });
+const answerWith = (page: Page, name: string) => question(page).getByRole("button", { name, exact: true });
+
+for (const [width, height] of [[390, 844], [1440, 900]]) {
+  for (const opener of ["Add set", "Edit set 1"]) {
+    test(`F-267 Done asks before it drops what was typed behind ${opener} at ${width} px`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      const form = await openForm(page, opener);
+      const asWarmup = await typeSet(form);
+      const lift = await page.locator("main h2 a").first().textContent();
+      await done(page).press("Enter");
+      await shot(page, `done-${opener.replaceAll(" ", "-").toLowerCase()}-${width}`);
+      await expect(question(page)).toBeVisible({ timeout: 5000 });
+      await expect.soft(question(page), "names the lift").toContainText(lift!);
+
+      await answerWith(page, "Cancel").press("Enter");
+      await expect(question(page)).toHaveCount(0);
+      await expect.soft(done(page), "after Cancel").toBeFocused();
+      await expectTyped(form, "after Cancel", asWarmup);
+
+      await done(page).press("Enter");
+      await answerWith(page, "Finish").press("Enter");
+      await expect(page).toHaveURL(/\/train\?browse=1$/);
+      await page.goto(SCREENS.workout, { waitUntil: "networkidle" });
+      await page.waitForTimeout(500);
+      await expect(form, "the set was dropped").toHaveCount(0);
+    });
+  }
+}
+
+test("F-267 Done names every lift with a half-typed set, also one whose form is closed", async ({ page }) => {
+  await typeInTwo(page, addSet(page, 1));
+  await done(page).click();
+  await expect(question(page)).toBeVisible({ timeout: 5000 });
+  const lifts = await page.locator("main h2 a").allTextContents();
+  for (const lift of lifts.slice(0, 2)) await expect.soft(question(page)).toContainText(lift);
+  for (const lift of lifts.slice(2)) await expect.soft(question(page)).not.toContainText(lift);
+});
+
+test("F-267 Done asks nothing without a connection, and keeps what was typed", async ({ page, context }) => {
+  const form = await openForm(page, "Add set");
+  await fill(form, FIRST);
+  await context.setOffline(true);
+  await done(page).click();
+  await expect(messages(page).filter({ hasText: "offline" })).toBeVisible();
+  await expect.soft(question(page)).toHaveCount(0);
+  await expectValues(form, FIRST, "still on the workout");
+});
+
+for (const [name, steps] of Object.entries({
+  "a form was only opened": async () => {},
+  "the typed set was cancelled": async (page: Page, form: Locator) => {
+    await fill(form, FIRST);
+    await form.getByRole("button", { name: "Cancel" }).click();
+  },
+  "what was typed was deleted again": async (page: Page, form: Locator) => {
+    await fill(form, FIRST);
+    await fill(form, { load: "", reps: "", left: "" });
+  },
+  "a changed set was put back as it was": async (page: Page, form: Locator) => {
+    await editSet(page).click();
+    const reps = await field(form, "Reps").inputValue();
+    await field(form, "Reps").fill("77");
+    await field(form, "Reps").fill(reps);
+  },
+  "a new set is on its way": async (page: Page, form: Locator) => {
+    await fill(form, FIRST);
+    await holdSaves(page);
+    await submitOf(form).click();
+    await expect(form).toHaveCount(0);
+  },
+  "a changed set is on its way": async (page: Page, form: Locator) => {
+    await editSet(page).click();
+    await fill(form, TYPED);
+    await holdSaves(page);
+    await submitOf(form).click();
+    await expect(submitOf(form)).toHaveText("Saving");
+  },
+})) {
+  test(`F-267 Done asks nothing when ${name}`, async ({ page }) => {
+    const form = await openForm(page, "Add set");
+    await steps(page, form);
+    await done(page).click();
+    await page.waitForTimeout(700);
+    await expect(page.getByRole("alertdialog")).toHaveCount(0);
+  });
+}
+
 test("F-019 a refused field, its focus and its message can be seen in every theme", async ({ page }) => {
   const form = await openForm(page, "Add set");
   await fill(form, { load: "abc", reps: "8.5", left: "11" });

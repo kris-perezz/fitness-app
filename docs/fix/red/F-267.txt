@@ -1,0 +1,37 @@
+F-267, run on the code before the fix (147ce6b) with the tests of the test commit.
+Command: node scripts/fix/shots.mjs F-267 before set-form train -g "F-267|F-035 a half-typed" --reporter=line
+Shortened: call logs, code frames and trace paths are left out.
+
+Running 15 tests using 1 worker
+
+  1) [phone] e2e/set-form.spec.ts:554:9 F-267 Done asks before it drops what was typed behind Add set at 390 px
+  2) [phone] e2e/set-form.spec.ts:554:9 F-267 Done asks before it drops what was typed behind Edit set 1 at 390 px
+  3) [phone] e2e/set-form.spec.ts:554:9 F-267 Done asks before it drops what was typed behind Add set at 1440 px
+  4) [phone] e2e/set-form.spec.ts:554:9 F-267 Done asks before it drops what was typed behind Edit set 1 at 1440 px
+  5) [phone] e2e/set-form.spec.ts:579:5 F-267 Done names every lift with a half-typed set, also one whose form is closed
+
+    Each of the five:
+    Error: expect(locator).toBeVisible() failed
+    Locator: getByRole('alertdialog', { name: 'Finish without the set you typed?' })
+    Expected: visible
+    Timeout: 5000ms
+    Error: element(s) not found
+
+  6) [phone] e2e/train.spec.ts:274:5 F-267 Finish session asks about a set that is not saved, and only then
+
+    Error: a set whose save failed
+    expect(locator).toBeVisible() failed
+    Locator: getByRole('alertdialog', { name: 'Finish without the set you typed?' })
+    Expected: visible
+    Timeout: 5000ms
+    Error: element(s) not found
+
+  7) [phone] e2e/train.spec.ts:307:5 F-035 a half-typed set comes back until it is saved, and never over a set that has changed
+
+    Test timeout of 60000ms exceeded.
+    (It answers the question first, as Kristian approved, and the question never came.)
+
+  7 failed
+  8 passed (2.2m)
+
+The other seven F-267 tests are guards: they check when nothing is asked, so they pass before and after.
