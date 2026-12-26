@@ -74,9 +74,9 @@ export function useReturnFocusInline(openerId: string | null): (event: MouseEven
   }, []);
 }
 
-/** Runs the change a button makes when that change removes the button, and focuses what was nearest to it. */
-export function changeAndHandOn(button: Element, change: () => void) {
-  const path = pathFrom(button);
+/** Runs the change a button makes when that change removes the button, and focuses `to`, or else what was nearest to it. */
+export function changeAndHandOn(button: Element, change: () => void, to: Element | null = null) {
+  const path = [...(to ? [to] : []), ...pathFrom(button)];
   flushSync(change);
   focusNearest(path);
 }

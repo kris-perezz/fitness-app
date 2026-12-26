@@ -108,6 +108,7 @@ export function LogScreen({
   const router = useRouter();
   const [addingTo, setAddingTo] = useState<Meal | null>(null);
   const [detail, setDetail] = useState<Entry | null>(null);
+  const title = useRef<HTMLHeadingElement>(null);
 
   // The day is state, not a server round trip: every entry in the window is
   // already here, so an arrow is a filter rather than a fetch. It is mirrored
@@ -225,37 +226,40 @@ export function LogScreen({
     <>
       <main className={cn(PAGE_SPLIT_STACKED, NARROW_FIRST, "touch-pan-y")} {...swipe}>
         {/* The padding keeps the two arrows over the day's column instead of a screen apart. */}
-        <header className="flex items-center gap-1 py-1 lg:pr-[max(100%-22rem,55%)]">
-          <Button
-            size="icon-xl"
-            variant="ghost"
-            aria-label="Previous day"
-            onClick={() => setDate(shiftDate(date, -1))}
-          >
-            <ChevronLeft className="size-5" />
-          </Button>
-
-          {/* S103. The one way into the month view: the date itself, with a
-              calendar beside it to say a tap opens one. */}
-          <h1 className="flex-1">
+        <header className="flex flex-wrap items-center gap-1 py-1 lg:pr-[max(100%-22rem,55%)]">
+          {/* One flex item, so that large text never leaves the arrow on a row without its day. */}
+          <div className="flex min-w-0 grow items-center gap-1">
             <Button
+              size="icon-xl"
               variant="ghost"
-              asChild
-              className="h-11 w-full justify-center gap-1 px-2 text-base font-semibold tracking-[-0.01em]"
+              aria-label="Previous day"
+              onClick={() => setDate(shiftDate(date, -1))}
             >
-              <ScreenLink href="/log/month" prefetch>
-                {label}
-                <CalendarDays className="size-4 text-muted-foreground" />
-              </ScreenLink>
+              <ChevronLeft className="size-5" />
             </Button>
-          </h1>
 
-          <div className="flex items-center gap-0.5">
+            {/* S103. The one way into the month view: the date itself, with a
+                calendar beside it to say a tap opens one. */}
+            <h1 ref={title} className="min-w-0 grow">
+              <Button
+                variant="ghost"
+                asChild
+                className="h-auto min-h-11 w-full justify-center gap-1 px-1 text-base font-semibold tracking-[-0.01em] whitespace-normal"
+              >
+                <ScreenLink href="/log/month" prefetch>
+                  {label}
+                  <CalendarDays className="size-4 text-muted-foreground" />
+                </ScreenLink>
+              </Button>
+            </h1>
+          </div>
+
+          <div className="ml-auto flex items-center gap-0.5">
             {date < today && (
               <Button
                 variant="ghost"
                 className="h-11 px-2 text-sm"
-                onClick={(e) => changeAndHandOn(e.currentTarget, () => setDate(today))}
+                onClick={(e) => changeAndHandOn(e.currentTarget, () => setDate(today), title.current)}
               >
                 Today
               </Button>
@@ -275,13 +279,13 @@ export function LogScreen({
         <div className={COLUMN}>
         {/* Food-section destinations with no tab of their own (see
             bottom-nav.tsx). Labeled, because three bare icons read as a guess. */}
-        <nav aria-label="Food tools" className="grid grid-cols-3 gap-2">
+        <nav aria-label="Food tools" className="flex flex-wrap gap-2">
           {[
             { href: "/foods", label: "My foods", Icon: Package },
             { href: "/recipes", label: "Recipes", Icon: CookingPot },
             { href: "/trends", label: "Trends", Icon: ChartNoAxesColumn },
           ].map(({ href, label: text, Icon }) => (
-            <Button key={href} variant="secondary" className="h-11 gap-1 px-2 text-sm" asChild>
+            <Button key={href} variant="secondary" className="h-11 flex-1 gap-1 px-2 text-sm" asChild>
               <ScreenLink href={href} prefetch>
                 <Icon className="size-4" /> {text}
               </ScreenLink>
