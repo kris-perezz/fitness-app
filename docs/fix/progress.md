@@ -123,6 +123,10 @@ Phase: D (everything else). Phases 0, L, A, B and C are done.
 19. (Not blocking) Should Finish session ask first when a set is half typed? Today the half-typed set is dropped without a word, and so it is with Done on a finished workout. A test from F-035 asks for this of Finish session, so changing it needs your approval. Critic round 3 of phase C measured it for Done.
    - Suggestion: yes, one question, "Finish without the set you typed?", only when something is half typed. Until you answer, it stays as it is.
 
+20. (Needed at Gate D, for F-068 only) May F-068, Train being 2 px too wide on a 320 px phone, be closed as `fixed`? The fault is gone: the repair of F-028 (68cb239) lets Train's top buttons take a row each. A run cannot close it alone, because the plan asks for a test that failed before the fix (R3), and this test was written after it.
+   - What there is instead: the new test passes on every screen and sheet at 320 px, and it fails (342 px wide) when the old row of buttons is put back by hand. See `docs/fix/red/F-068.txt` and `docs/fix/shots/F-068/`.
+   - Suggestion: yes, with 68cb239 as its fix. Until you answer, the row stays `open`.
+
 Protection of main (2026-12-22): Kristian confirmed that GitHub requires a pull request and blocks force pushes and deletion. `ci` stays not required until it is green.
 
 ## Run log
@@ -2164,6 +2168,20 @@ Protection of main (2026-12-22): Kristian confirmed that GitHub requires a pull 
   - The test now presses Undo before it ends. No assertion, limit or timeout changed.
   - The other tests that press Delete on an entry or a weigh-in were read only in part; F-020 and F-255 press Undo.
 
+- CI, read on 2026-12-25: ef5e570 (F-062 and F-266) is fully green, `ci` included. Its slowest browser part took 18 minutes.
+
+- F-068, Train at 320 px (2026-12-25): already repaired by F-028 (68cb239), so nothing in `src/` changed. All 27 screens and sheets are 320 px wide on a 320 px phone. The row stays `open` until Kristian answers question 20.
+  - Four guard tests in `e2e/spacing.spec.ts` check it. With the old row of buttons put back by hand, two of them failed: Train and "Which day?" were 342 px wide. The review measured 322.
+
+- F-069, the bottom bar over the focused control (2026-12-25): a control reached with Tab now stops above the bottom bar (test 5e95c7f, fix 0f4f179).
+  - The change is in `src/app/globals.css`: `scroll-padding-bottom` on the page below 768 px, as high as the bar plus 4 px for the focus ring. It is in rem, so it grows with the text as the bar does. Whoever changes the height of the bar must change it too; the tests at 200% text notice when it is too small.
+  - Privacy and terms had a second cause: they ended too early to scroll their last link clear of the bar, by keyboard or by finger. They now use `BAR_ROOM` (`src/lib/ui.ts`), the room every other screen keeps. Their top padding went from 40 to 32 px, which is on the scale, so the list in `off-scale.json` is three uses shorter (82).
+  - Red proof in `docs/fix/red/F-069.txt`: 15 of the 21 tests failed. The other six are guards: month, recipes, trends, exercise and the 404 page, and Profile beside the desktop rail. `measure` does not count LAY-09, so "5 → 0" is the review's rows, shown by the tests. They also found log, recipe, train and privacy.
+  - Pictures in `docs/fix/shots/F-069/`; two before and five after the fix were looked at.
+  - For a critic, seen in the pictures and not measured: at 200% text on a 320 px screen the bottom bar cuts "Profile" to "Profi". The test's browser takes 15 px of that width for a scrollbar, which a phone does not.
+  - Not covered: Tab with the offline bar and the bottom bar both showing, recipe, train and privacy at 200% text, themes other than the system's, a phone with a home indicator, a real phone and Safari.
+  - Browser suite green in its two parts (825 and 144, sign-in counted in both), run on this fix; they took 7.4 and 7.3 minutes. `measure --save` changed nothing: 0 lower and 0 new. `npm test` 267 pass, type check and `check:ui` clean, lint 0 errors and 27 warnings, coverage and guard pass.
+
 ## Gate lines
 
 GATE 0: AWAITING KRISTIAN 2026-12-22 Not every suite is green: four browser tests fail on two real app faults (question 5), and on GitHub a fifth failed by 0.1 ms (question 7). Everything else passed: coverage 825/825 mapped; baseline committed and matched on this PC and on GitHub; both scratch commits refused and reverted (docs/fix/red/gate0-guard.txt); guard, unit tests, lint, types and check:ui green on this PC and in CI run 51154902763 on 393cf8d. Kristian must confirm: (1) the backlog grouping, question 3; (2) how the four known failures count, question 5; (3) how to treat the frame-time test, question 7; (4) in GitHub settings, that main requires a pull request and blocks force pushes and deletion, leaving `ci` not required until it is green.
@@ -2203,7 +2221,7 @@ Run `node scripts/fix/coverage.mjs`. Stage the files, then run `node scripts/fix
 
 Gates 0, L, A, B and C have passed. Phase D is next. What Kristian decided for Gate A is in question 13. Kristian's phone checklist is in question 16 and is still to be done.
 
-**Start here, phase D:** one row per run, in the order of `backlog.md`, worst severity first (section 7 of the plan). There are 136 open rows. Check CI first (point 1).
+**Start here, phase D:** one row per run, in the order of `backlog.md`, worst severity first (section 7 of the plan). There are 135 open rows. Check CI first (point 1).
 
 - Done: F-124, deleting a recipe from the list.
 - F-169 is the licence of the repo. Only Kristian can choose it (question 4), so leave it `open`.
@@ -2212,9 +2230,13 @@ Gates 0, L, A, B and C have passed. Phase D is next. What Kristian decided for G
 - Done: F-058, the final Delete in every confirmation. A new confirmation uses `ConfirmAction`, which is red by itself; one built by hand gives `AlertDialogAction` `variant="destructive"`.
 - Done: F-059, recent foods in Save a food and Add ingredient. For another list of recent foods, use `recentFoods` (`src/lib/food.ts`), and `withLogged` (`src/lib/catalog.ts`) so that logged foods from another account's catalog rows are in it.
 - Done: F-062, the words on the 404 page. For another page with an id in its address, add a `not-found.tsx` beside it that shows `Missing` (`src/components/missing.tsx`) with `GONE`.
-- **Next row: F-068**, Train is 2 px wider than a 320 px phone (A11Y-07, LAY-02; screens train and whichday).
-  - The review measured a page 322 px wide at 320, with "Past day" touching the right edge, and the same with "Which day?" open; 360 px was clean. The header with that button is near line 232 of `src/components/train-home.tsx`; its buttons already wrap (`flex-wrap`). Measure it again first: later rows changed Train since the review (F-028, F-042), so it may be gone. If it is, no test can fail first (R3): write that down as a question for Kristian and go on with F-069.
-  - `setViewportSize` sets the width in a test. Compare `scrollWidth` of the page with 320, on every screen if it is cheap, because the review's month calendar failed the same rules (F-021 repaired that).
+- F-068, Train at 320 px, was already repaired by F-028 and has a guard test. Leave it `open` until Kristian answers question 20. On a yes, set it to `fixed` with "3 → 0" and the commits bd72fbe and 68cb239, in a docs commit.
+- Done: F-069, the bottom bar over the focused control. A new page below the tabs needs `BAR_ROOM` (`src/lib/ui.ts`) at its end; `PAGE` and `PAGE_SPLIT` have it already.
+- **Next row: F-074**, at 200% text the three tool buttons on Food (My foods, Recipes, Trends) run out of their row, and on a past day Today and Next day lie off screen (A11Y-06 and CNT-08, screen log).
+  - Both places are in `src/components/log-screen.tsx`: the `header` with the day, near line 228, and the `nav` "Food tools" with its `grid-cols-3`, near line 278.
+  - `measure` still sees the first part: A11Y-06 on log is 5, namely all three buttons wider than their box and two covered by a neighbour. It opens only today, so a past day needs a test of its own; press "Previous day" first, and measure that part again before changing it.
+  - A way that fits the rest of the app: a container measured in rem, as the macros below the ring have (`@container` with `@3xs:grid-cols-3`), so that large text puts the buttons below each other and normal text changes nothing. The header can wrap.
+  - The tests at 200% text are in `e2e/large-text.spec.ts`; test 390, 360 and 320 px. The loading screen of Food may need the same height (F-067 and F-238 are about that), and F-075 to F-080 are the same kind of fault on other screens, one row each.
 - F-060 (S3, later): since F-059 "Search your foods" shows in Save a food only while nothing but recipes, or nothing at all, is saved. The words themselves are still wrong there.
 - Done: F-266, a test that deleted test data for good. A test that deletes a food entry, a weigh-in or a set has to press Undo (`MESSAGES.toast.undo`) before it ends: the app sends a waiting delete when the page closes, and `page.route` cannot hold that one back.
 - For a critic: the second press on Delete that F-124 left (would be F-267) belongs in `ConfirmAction` too; keep it a row of its own.
@@ -2222,8 +2244,8 @@ Gates 0, L, A, B and C have passed. Phase D is next. What Kristian decided for G
 - When a row gets its tests, fill in its `test` column in `backlog.md` by hand. Points 2 to 7 below hold the helpers and the habits of phase C, which still apply.
 
 1. **First, check CI on the newest pushed commit; steps below.** If a test is red there, repair that before any new row (section 8 of the plan).
-   - Read the docs commit of F-062, the first one pushed after e46e946.
-   - e46e946 (F-059), f79171f (F-058), 5b19971 (F-057, the first with the browser suite in five parts, the slowest 16 minutes), ea0e571 (F-050), 9d3797f (F-124), 5e9590f (F-264), 1b1f202 (F-263), 60a4761 (F-262), 86e8041 (F-261), 369f39a (F-260), f0c19db (F-259), 104d4ea (critic round 4), c7d2d06 (F-257), b867df1 (F-258), 3f24026 (F-256), c044631 (F-255), 2857af9 (F-254), 07930b6 (F-253), 22c1694 (F-252), 40d8071 (critic round 3), b2400af (F-250), 7c7a5a3 (F-249), 3c95cb6 (F-248), 2d24ece (F-247), 9ce6128 (F-246), fb160d7 (F-245), 6078060 (F-244), 13f4dad (F-251), c461fe1 (F-243), 2655391 (F-242), afb6db5 (critic round 2) and 76c76b5 (F-239) are fully green, `ci` included, and so are 37c4f9a, 34de788, 872b2bc and a351cb7 before them. Older ones that were red: 07a324a (F-041) and 1dce9e2 (F-042) are red on tests at 200% text that F-227 has repaired since. 734c497 and fab6440 are red only because the browser job ran into its 30 minutes; 5f137a6 split it into three jobs, about 12 minutes each. If one part comes near 30 minutes, add a part; do not raise the limit. 66d3af2 and e033e15 are red only because the database could not start there; see the run log. The next free row id is F-267.
+   - Read the docs commit of F-069, the first one pushed after ef5e570.
+   - ef5e570 (F-062), e46e946 (F-059), f79171f (F-058), 5b19971 (F-057, the first with the browser suite in five parts, the slowest 16 minutes), ea0e571 (F-050), 9d3797f (F-124), 5e9590f (F-264), 1b1f202 (F-263), 60a4761 (F-262), 86e8041 (F-261), 369f39a (F-260), f0c19db (F-259), 104d4ea (critic round 4), c7d2d06 (F-257), b867df1 (F-258), 3f24026 (F-256), c044631 (F-255), 2857af9 (F-254), 07930b6 (F-253), 22c1694 (F-252), 40d8071 (critic round 3), b2400af (F-250), 7c7a5a3 (F-249), 3c95cb6 (F-248), 2d24ece (F-247), 9ce6128 (F-246), fb160d7 (F-245), 6078060 (F-244), 13f4dad (F-251), c461fe1 (F-243), 2655391 (F-242), afb6db5 (critic round 2) and 76c76b5 (F-239) are fully green, `ci` included, and so are 37c4f9a, 34de788, 872b2bc and a351cb7 before them. Older ones that were red: 07a324a (F-041) and 1dce9e2 (F-042) are red on tests at 200% text that F-227 has repaired since. 734c497 and fab6440 are red only because the browser job ran into its 30 minutes; 5f137a6 split it into three jobs, about 12 minutes each. If one part comes near 30 minutes, add a part; do not raise the limit. 66d3af2 and e033e15 are red only because the database could not start there; see the run log. The next free row id is F-267.
 2. **Phase C, for reference; all of it is done.** What it left for later rows to use:
    - The first 21 rows, F-033 to F-049, F-171, F-172, F-198 and F-227, are all `fixed`. Critic round 1 added F-232 to F-239, the run for F-234 added F-240, and the run for F-237 added F-241.
    - Done: critic round 1, in `docs/fix/critic/C-1.md`.
@@ -2332,7 +2354,7 @@ Gates 0, L, A, B and C have passed. Phase D is next. What Kristian decided for G
    - Done: critic round 4, the last one, in `docs/fix/critic/A-4.md`.
    - Done: the grader for round 4, the "after" pictures again, and the Gate A line.
 6. Run `git add`, the guard and `git commit` as separate plain commands, and wait for the guard's answer before committing. One line that joined them with a shell variable was denied, and so was one that piped a test run through `sed` and `tee`.
-7. To save time, run the checks that do not depend on each other at the same time (unit tests, types, lint, `check:ui`, coverage, reading CI). The browser suite and the measurement each still run alone, because they share a port, a build folder and an account. The suite is faster in two parts, one after the other, after a `seed`: first `test:e2e --workers=10 --reporter=dot --fully-parallel account badge calendar clock colour contrast desktop double-click edits failed field field-errors focus goals large-text licence missing offline pressed recent scroll set-form shadow shape size spacing targets toast type`, which leave the seeded account's data as it is (about 7 minutes; the quick checks can run beside it), then `test:e2e a11y exercise food perf routes rules saved sheets show-more tabs today train trends weigh`, which write or measure time and need the PC to themselves (6 to 7 minutes; run it in the background and write this file meanwhile). A row's own tests run faster with `--workers=4 --fully-parallel`, if they do not write to the same rows. Add each new spec to one of the two lists. `routes` breaks when split over workers (they open the same workout), and `trends` shares the empty test user, so both stay in the second part. Never give the second part more than one worker. A spec name matches scratch files too (`tabs` also runs `e2e/zz-tabs.spec.ts`), so empty a scratch spec before the suite. Runs may not delete files with `rm`, so settle a picture's name before the first `shots.mjs` run, and name only the row's own tests in it. For a row's pictures, add `-g F-NNN` to `shots.mjs` both times, so before and after hold the same set.
+7. To save time, run the checks that do not depend on each other at the same time (unit tests, types, lint, `check:ui`, coverage, reading CI). The browser suite and the measurement each still run alone, because they share a port, a build folder and an account. The suite is faster in two parts, one after the other, after a `seed`: first `test:e2e --workers=10 --reporter=dot --fully-parallel account badge calendar clock colour contrast desktop double-click edits failed field field-errors focus goals large-text licence missing nav-bar offline pressed recent scroll set-form shadow shape size spacing targets toast type`, which leave the seeded account's data as it is (about 7 minutes; the quick checks can run beside it), then `test:e2e a11y exercise food perf routes rules saved sheets show-more tabs today train trends weigh`, which write or measure time and need the PC to themselves (6 to 7 minutes; run it in the background and write this file meanwhile). A row's own tests run faster with `--workers=4 --fully-parallel`, if they do not write to the same rows. Add each new spec to one of the two lists. `routes` breaks when split over workers (they open the same workout), and `trends` shares the empty test user, so both stay in the second part. Never give the second part more than one worker. A spec name matches scratch files too (`tabs` also runs `e2e/zz-tabs.spec.ts`), so empty a scratch spec before the suite. Runs may not delete files with `rm`, so settle a picture's name before the first `shots.mjs` run, and name only the row's own tests in it. For a row's pictures, add `-g F-NNN` to `shots.mjs` both times, so before and after hold the same set.
 
 How to read a CI result:
 
@@ -2361,10 +2383,10 @@ Only `measure --save` writes `docs/fix/baseline.json`; never edit it by hand. Te
 
 ```
 Phase: D (gates 0, L, A, B and C passed)
-Rows: 129 fixed / 0 red / 136 open / 1 wontfix (of 266), grouping approved and frozen; all open rows are in phase D
-This run: F-062 fixed, the words on the 404 page (CNT-07 and USA-09 2 → 0, shown by tests); F-266 added and fixed, a test that deleted test data
+Rows: 130 fixed / 0 red / 135 open / 1 wontfix (of 266), grouping approved and frozen; all open rows are in phase D
+This run: F-069 fixed, the bottom bar over the focused control (LAY-09 5 → 0, shown by tests); F-068 found already repaired by F-028, guard test added, row still open
 Baseline: unchanged; no count went up
-CI: fully green on e46e946 (F-059); not yet run on this run's commits
-Next: read CI on this run's docs commit, then F-068, Train at 320 px
-Blocked: none; F-169 waits for Kristian's choice of a licence (question 4), and question 19 is not blocking
+CI: fully green on ef5e570 (F-062); not yet run on this run's commits
+Next: read CI on this run's docs commit, then F-074, Food's buttons at 200% text
+Blocked: F-068 waits for Kristian's yes (question 20) and F-169 for a licence (question 4); question 19 is not blocking
 ```
