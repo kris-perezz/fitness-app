@@ -107,6 +107,9 @@ function FieldHint({ label, children }: { label: string; children: React.ReactNo
 
 const FOOT_LINK = "inline-flex min-h-11 min-w-11 items-center justify-center underline-offset-4 hover:underline";
 
+/** An account action, free to take a second line when larger text needs it. */
+const ACTION_ROW = "h-auto min-h-12 py-2 text-left text-base font-normal whitespace-normal";
+
 const MACRO_LABELS: Record<MacroKey, string> = {
   protein_goal_g: "Protein (g)",
   carb_goal_g: "Carbs (g)",
@@ -369,7 +372,7 @@ export function GoalsForm({
             <Button
               type="button"
               variant="outline"
-              className="h-11"
+              className="h-auto min-h-11 max-w-full whitespace-normal"
               onClick={() => {
                 // A blank or wrong goal has no share to keep, so the saved split decides.
                 const fixed = balance(target, numbers(MACRO_KEYS.some(unusable) ? savedForm : form));
@@ -490,7 +493,7 @@ export function GoalsForm({
     <main className={PAGE_SPLIT_STACKED}>
       <header className="pt-1">
         <h1 className="text-base font-semibold tracking-[-0.01em]">Profile</h1>
-        {email && <p className="text-xs text-muted-foreground">{email}</p>}
+        {email && <p className="text-xs wrap-anywhere text-muted-foreground">{email}</p>}
       </header>
       <Card className={cn(SURFACE, SURFACE_PAD, "space-y-5")}>
         {/* S75/S79. FIRST ON THE SCREEN, because it now decides what the rest
@@ -507,7 +510,7 @@ export function GoalsForm({
               child label, which stretches it and strands the hint against the
               switch -- the one row where the mark sat on the right. */}
           <Field orientation="horizontal" className="justify-between">
-            <div className="flex items-center gap-1">
+            <div className="flex min-w-0 flex-wrap items-center gap-x-1 gap-y-2">
               <FieldLabel htmlFor="strict_mode">Strict mode</FieldLabel>
               <FieldHint label="What strict mode does">
                 Shows your macro targets on the log and trends tabs, and paints them red when you
@@ -576,7 +579,7 @@ export function GoalsForm({
                 goal is a transient state mid-type that `reconcile` fixes on
                 blur, not something the user has to correct. */}
             <FieldGroup className="gap-2">
-              <div className="mb-1 flex items-center gap-1">
+              <div className="mb-1 flex flex-wrap items-center gap-x-1 gap-y-2">
                 <FieldLabel className="text-xs font-normal text-muted-foreground">
                   Macros
                 </FieldLabel>
@@ -588,7 +591,8 @@ export function GoalsForm({
                   {caloriesOf(current)} cal
                 </span>
               </div>
-              <div className="grid grid-cols-3 gap-2">
+              {/* The group is measured in rem, so large text puts the fields below each other. */}
+              <div className="grid gap-2 @min-[15rem]/field-group:grid-cols-3">
                 {MACRO_KEYS.map((key) => (
                   <Field key={key}>
                     <FieldLabel htmlFor={key} className="text-xs font-normal text-muted-foreground">
@@ -616,7 +620,7 @@ export function GoalsForm({
                   </Field>
                 ))}
               </div>
-              {/* Below the row, because a sentence does not fit under a field this narrow. */}
+              {/* Below them all, because a sentence does not fit under a field in a row of three. */}
               {MACRO_KEYS.map((key) => (
                 <Fragment key={key}>{macroChecks[key].error}</Fragment>
               ))}
@@ -709,7 +713,7 @@ export function GoalsForm({
       </Card>
 
       <div className={COLUMN}>
-        <Card className={SURFACE}>
+        <Card className={cn(SURFACE, "@container")}>
           <ThemeToggle />
         </Card>
 
@@ -720,7 +724,7 @@ export function GoalsForm({
             type="button"
             variant="ghost"
             size="row"
-            className="text-base font-normal"
+            className={ACTION_ROW}
             onClick={endSession}
             disabled={accountPending}
           >
@@ -733,7 +737,7 @@ export function GoalsForm({
             type="button"
             variant="ghost"
             size="row"
-            className="text-base font-normal"
+            className={ACTION_ROW}
             onClick={exportData}
             disabled={accountPending}
           >
@@ -750,8 +754,7 @@ export function GoalsForm({
                 variant="ghost"
                 tone="destructive"
                 size="row"
-                // The longest label here: larger text needs a second line for it.
-                className="h-auto min-h-12 py-2 text-left text-base font-normal whitespace-normal"
+                className={ACTION_ROW}
                 disabled={accountPending}
               >
                 <Trash2 className="size-4" /> Delete my account

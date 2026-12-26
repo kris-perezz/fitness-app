@@ -37,7 +37,8 @@ export function ThemeToggle() {
           <Sun className="size-4 dark:hidden" />
           <Moon className="hidden size-4 dark:block" />
           Appearance
-          <ChevronRight className="ml-auto size-4 text-muted-foreground" />
+          {/* Only an ornament, so it gives way where large text needs the whole row. */}
+          <ChevronRight className="ml-auto hidden size-4 text-muted-foreground @min-[11rem]:block" />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="md:w-auto">
