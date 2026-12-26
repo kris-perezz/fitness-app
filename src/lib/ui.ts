@@ -113,8 +113,9 @@ export const SHEET_PANE = "min-h-0 flex-1 overflow-y-auto overscroll-contain sho
 export const SHEET_BUTTON = "h-[min(--spacing(11),14dvh)]";
 
 /**
- * On a `ButtonGroup` in a snapped sheet. Large text leaves no room side by side, so the group comes
- * apart into whole buttons that wrap. Important, because it squares its corners with a stronger selector.
+ * On a `ButtonGroup` in a snapped sheet, or under a `@container/sheet`. Large text leaves no room side by
+ * side, so the group comes apart into whole buttons that wrap. Important, because it squares its corners
+ * with a stronger selector.
  */
 export const SHEET_GROUP =
   "w-full @max-[20rem]/sheet:flex-wrap @max-[20rem]/sheet:gap-2 @max-[20rem]/sheet:*:rounded-lg! @max-[20rem]/sheet:*:border-l!";

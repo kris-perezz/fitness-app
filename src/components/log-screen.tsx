@@ -70,7 +70,7 @@ import { NotLoaded } from "@/components/not-loaded";
 import { OffNotice } from "@/components/off-notice";
 import { CalorieRing } from "@/components/calorie-ring";
 import { toast } from "sonner";
-import { COLUMN, NARROW_FIRST, PAGE_SPLIT_STACKED, SHEET_BUTTON, SURFACE, SURFACE_PAD } from "@/lib/ui";
+import { COLUMN, NARROW_FIRST, PAGE_SPLIT_STACKED, SHEET_BUTTON, SHEET_GROUP, SURFACE, SURFACE_PAD } from "@/lib/ui";
 import { useSwipe } from "@/lib/swipe";
 import { SwipeToDelete } from "@/components/swipe-to-delete";
 import type { DayGoal } from "@/lib/goals";
@@ -549,6 +549,7 @@ function EntryDetail({
   // Delete button announce "Deleting" while a save is what is actually running.
   const [saving, startSave] = useTransition();
   const pending = saving;
+  const canSaveAsFood = !food && entry?.food_id === null;
   // The amount being typed, or null when the sheet is just reading. Keyed by
   // the entry so opening a second one never inherits the first one's edit.
   const [amount, setAmount] = useState<string | null>(null);
@@ -652,9 +653,14 @@ function EntryDetail({
 
         {entry && (
           // Room above, because a browser brings only the digits of a date field into view, not its edge.
-          <div className="sheet-scroll min-h-0 flex-1 scroll-pt-4 overflow-y-auto overscroll-contain md:rounded-b-xl">
+          <div
+            className={cn(
+              "@container/sheet sheet-scroll min-h-0 flex-1 scroll-pt-4 overflow-y-auto overscroll-contain md:rounded-b-xl",
+              canSaveAsFood && "sheet-three-actions",
+            )}
+          >
             <div className="px-5 pb-4">
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 @max-[20rem]/sheet:flex-wrap">
                 <h2 className="text-base font-semibold leading-tight">{entry.name}</h2>
                 {food && <FoodSourceBadge source={food.source} />}
               </div>
@@ -701,7 +707,7 @@ function EntryDetail({
                 type="single"
                 variant="outline"
                 size="sm"
-                className="mt-4 w-full"
+                className="mt-4 w-full flex-wrap"
                 value={entry.meal}
                 onValueChange={(next) => {
                   if (!next || next === entry.meal) return;
@@ -718,7 +724,7 @@ function EntryDetail({
                 aria-label="Meal"
               >
                 {MEALS.map((meal) => (
-                  <ToggleGroupItem key={meal} value={meal} className="h-11 flex-1 text-xs">
+                  <ToggleGroupItem key={meal} value={meal} className="h-11 min-w-fit flex-1 px-1 text-xs">
                     {meal}
                   </ToggleGroupItem>
                 ))}
@@ -779,7 +785,7 @@ function EntryDetail({
               {/* Hand-rolled: see ingredient-sheet.tsx -- Chart is the only
                   registry option and it would pull recharts in to render six
                   numbers. */}
-              <dl className="mt-6 grid grid-cols-3 gap-y-5 border-t border-border pt-5">
+              <dl className="mt-6 grid grid-cols-3 gap-y-5 border-t border-border pt-5 @max-[20rem]/sheet:grid-cols-2 @max-[20rem]/sheet:gap-x-2">
                 {scaled && [
                   ["Calories", withCommas(scaled.kcal)],
                   ["Protein", `${round(scaled.protein_g)} g`],
@@ -803,11 +809,11 @@ function EntryDetail({
                   detail IS this screen's overflow, and a drawer already open
                   under a thumb should not need a second menu inside it.
                   Offered only when there is a catalog row to correct. */}
-              <ButtonGroup className="w-full">
+              <ButtonGroup className={SHEET_GROUP}>
                 {amount === null ? (
                   <Button
                     variant="outline"
-                    className={cn(SHEET_BUTTON, "flex-1")}
+                    className={cn(SHEET_BUTTON, "flex-1 @max-[11rem]/sheet:px-1")}
                     disabled={pending}
                     onClick={() => setAmount(String(entry.qty))}
                   >
@@ -829,10 +835,10 @@ function EntryDetail({
                     catalog row behind it can be corrected, and one without can
                     be turned into a row. Only ever one of the two shows, so
                     the group stays at two buttons under a thumb. */}
-                {!food && entry.food_id === null && (
+                {canSaveAsFood && (
                   <Button
                     variant="outline"
-                    className={cn(SHEET_BUTTON, "flex-1")}
+                    className={cn(SHEET_BUTTON, "flex-1 @max-[11rem]/sheet:px-1")}
                     disabled={pending}
                     onClick={() =>
                       startSave(async () => {
