@@ -890,6 +890,103 @@ for (const [day, date] of [
   });
 }
 
+/** Texts and controls of Profile that leave their card, are cut or cover each other, and the rows the macro fields stand in. */
+function faultsInProfile(main: Element) {
+  const parts: { name: string; el: Element; boxes: DOMRect[]; edge: DOMRect }[] = [];
+  /** The inside of a card's padding. */
+  const edgeOf = (el: Element) => {
+    const card = el.closest("[data-slot=card]") ?? main;
+    const { left, top, width, height } = card.getBoundingClientRect();
+    const { paddingLeft, paddingRight } = getComputedStyle(card);
+    return new DOMRect(left + parseFloat(paddingLeft), top, width - parseFloat(paddingLeft) - parseFloat(paddingRight), height);
+  };
+  const texts = document.createTreeWalker(main, NodeFilter.SHOW_TEXT);
+  for (let node = texts.nextNode(); node; node = texts.nextNode()) {
+    const el = node.parentElement!;
+    if (!node.textContent!.trim() || el.closest(".sr-only")) continue;
+    const range = document.createRange();
+    range.selectNodeContents(node);
+    // A button is the edge its own words have to stay in.
+    const edge = el.closest("button")?.getBoundingClientRect() ?? edgeOf(el);
+    parts.push({ name: node.textContent!.trim(), el, boxes: [...range.getClientRects()], edge });
+  }
+  const buttons = [...main.querySelectorAll("button:not([role=switch])")];
+  for (const el of main.querySelectorAll("input:not([type=hidden], [aria-hidden=true]), [role=switch], [role=slider], button svg")) {
+    // An icon of another theme, which is not drawn.
+    if (el.getBoundingClientRect().width === 0) continue;
+    // The icon and not its button, whose larger touch area may reach over a text.
+    const name = el.id || el.closest("[aria-label]")?.getAttribute("aria-label") || `icon of ${el.closest("button")?.textContent}`;
+    parts.push({ name, el, boxes: [el.getBoundingClientRect()], edge: edgeOf(el) });
+  }
+  const cut = [...main.querySelectorAll("input")].filter((el) => el.clientWidth > 1 && el.scrollWidth > el.clientWidth);
+  const past = buttons.filter((el) => {
+    const [box, card] = [el.getBoundingClientRect(), edgeOf(el)];
+    return box.left < card.left - 1 || box.right > card.right + 1;
+  });
+  const faults = [
+    ...cut.map((el) => `${el.id} is cut`),
+    ...past.map((el) => `the button ${el.getAttribute("aria-label") ?? el.textContent} is past the card's edge`),
+    ...parts.flatMap(({ name, el, boxes, edge }, i) => [
+      ...(boxes.some((b) => b.left < edge.left - 1 || b.right > edge.right + 1 || b.top < edge.top - 1 || b.bottom > edge.bottom + 1)
+        ? [`${name} is past its edge`]
+        : []),
+      ...parts
+        .slice(i + 1)
+        .filter((other) => !el.contains(other.el) && !other.el.contains(el))
+        .filter((other) =>
+          boxes.some((a) =>
+            other.boxes.some(
+              (b) => a.left < b.right - 1 && a.right > b.left + 1 && a.top < b.bottom - 2 && a.bottom > b.top + 2,
+            ),
+          ),
+        )
+        .map((other) => `${name} covers ${other.name}`),
+    ]),
+  ];
+  const macros = ["protein_goal_g", "carb_goal_g", "fat_goal_g"].map((id) => document.getElementById(id)!);
+  return {
+    parts: parts.length,
+    macroRows: new Set(macros.map((el) => Math.round(el.getBoundingClientRect().top))).size,
+    faults,
+  };
+}
+
+// Save is never pressed, so the test data stays as it is.
+for (const [name, goal, unit] of [
+  ["losing in lb", "Lose", "lb"],
+  ["gaining in kg", "Gain", "kg"],
+]) {
+  test(`F-075 Profile shows all its words, figures and buttons at large text, ${name}`, async ({ page }) => {
+    await open(page, "goals");
+    const main = page.locator("main");
+    for (const choice of [goal, unit]) {
+      const radio = main.getByRole("radio", { name: choice, exact: true });
+      // Pressing the chosen one would switch it off.
+      if ((await radio.getAttribute("aria-checked")) !== "true") await radio.click();
+      await expect(radio).toBeChecked();
+    }
+    await expect(main.getByRole("slider")).toBeVisible();
+    // Longer than the address of the test user, as many are.
+    await main.locator("header p").evaluate((el) => (el.textContent = "someone.with.a.long.name@mail.example.com"));
+    for (const [width, percent] of [[390, 100], [360, 100], [320, 100], [390, 150], [390, 200], [360, 200], [320, 200], [1024, 200]]) {
+      const state = `${percent}% text at ${width} px`;
+      await page.setViewportSize({ width, height: 844 });
+      await textSize(page, percent);
+      await page.waitForTimeout(300);
+      expect.soft(await page.evaluate(() => innerWidth), `${state}: width of the page`).toBe(width);
+      const { parts, macroRows, faults } = await main.evaluate(faultsInProfile);
+      expect.soft(parts, `${state}: texts and controls`).toBeGreaterThan(30);
+      expect.soft(faults, state).toEqual([]);
+      if (percent === 100) expect.soft(macroRows, `${state}: rows of macro fields`).toBe(1);
+      const at = `goals-${goal.toLowerCase()}-${percent}-${width}`;
+      await page.evaluate(() => scrollTo(0, 0));
+      await shot(page, `${at}-top`);
+      await shot(page, `${at}-macros`, main.locator("#carb_goal_g"));
+      await shot(page, `${at}-end`, main.getByRole("button", { name: "Delete my account" }));
+    }
+  });
+}
+
 /** Totals that run into each other or leave the card, and a title that hides part of the name. */
 function faultsInSummary(main: Element) {
   const title = main.querySelector("h1")!;

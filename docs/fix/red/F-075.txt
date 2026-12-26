@@ -1,0 +1,61 @@
+node scripts/fix/shots.mjs F-075 before large-text -g F-075 --workers=2 --fully-parallel --reporter=dot
+On the src/ of 629b918 with the new tests, on seeded data. The run failed (exit code 1): 2 failed, 1 passed (sign-in).
+The middle of the output was cut off on screen. What was shown is below, shortened;
+the pictures of the same run are in docs/fix/shots/F-075/before.
+
+  1) [phone] › e2e\large-text.spec.ts:959:7 › F-075 Profile shows all its words, figures and buttons at large text, losing in lb
+
+    Error: 150% text at 390 px: width of the page
+    Expected: 390
+    Received: 399
+
+    Error: 150% text at 390 px
+    + Array [
+    +   "someone.with.a.long.name@mail.example.com is past its edge",
+    + ]
+
+    Error: 200% text at 390 px: width of the page
+    Expected: 390
+    Received: 526
+
+    Error: 200% text at 390 px
+    + Array [
+    +   "protein_goal_g is cut",
+    +   "carb_goal_g is cut",
+    +   "someone.with.a.long.name@mail.example.com is past its edge",
+    + ]
+
+    Error: 200% text at 360 px: width of the page
+    Expected: 360
+    Received: 524
+
+    Error: 200% text at 360 px
+    + Array [
+    +   "protein_goal_g is cut",
+    +   "carb_goal_g is cut",
+    +   "someone.with.a.long.name@mail.example.com is past its edge",
+    + ]
+
+  (cut off here; the second test continues below)
+
+  2) [phone] › e2e\large-text.spec.ts:959:7 › F-075 Profile shows all its words, figures and buttons at large text, gaining in kg
+
+    Error: 200% text at 320 px: width of the page
+    Expected: 320
+    Received: 522
+
+    Error: 200% text at 320 px
+    + Array [
+    +   "protein_goal_g is cut",
+    +   "carb_goal_g is cut",
+    +   "fat_goal_g is cut",
+    +   "the button Use 2,780 cal is past the card's edge",
+    +   "someone.with.a.long.name@mail.example.com is past its edge",
+    +   "2200 is past its edge",
+    +   "Export my data is past its edge",
+    +   "strict_mode is past its edge",
+    +   "icon of Appearance is past its edge",
+    + ]
+
+  2 failed
+  1 passed (32.0s)
