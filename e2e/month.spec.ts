@@ -124,3 +124,16 @@ test("F-101 the legend stands in the card of the month and says which ring is wh
     await expect.soft(page.locator("main .bg-macro-calories"), `${state}: legends`).toHaveCount(1);
   }
 });
+
+test("F-229 a day of the month is read out with what its rings show", async ({ page }) => {
+  await openMonth(page);
+  const day = (date: string) => page.locator(`main td[data-day="${date}"]`);
+  const values = String.raw`: [\d,]+ of 2,200 cal, \d+ of 160 g protein, \d+ of 230 g carbs, \d+ of 70 g fat$`;
+  await expect.soft(day("2026-12-21").getByRole("button")).toHaveAccessibleName(new RegExp(`^Monday, December 21st, 2026${values}`));
+  await expect.soft(day("2026-12-22").getByRole("button")).toHaveAccessibleName(new RegExp(`^Today, Tuesday, December 22nd, 2026${values}`));
+  // Nothing was logged on the first, and the second is still to come.
+  await expect.soft(day("2026-12-09").getByRole("button")).toHaveAccessibleName("Wednesday, December 9th, 2026");
+  await expect.soft(day("2026-12-24").getByRole("button")).toHaveAccessibleName("Thursday, December 24th, 2026");
+  const figure = await day("2026-12-21").locator("button > span").last().innerText();
+  await expect.soft(day("2026-12-21").getByRole("button")).toHaveAccessibleName(new RegExp(`: ${figure} of `));
+});

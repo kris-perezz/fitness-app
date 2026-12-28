@@ -1,0 +1,16 @@
+node scripts/fix/with-local-db.mjs test:e2e --project=phone month.spec -g F-229 --reporter=line
+Run on 3be2eba, before the fix. The test failed; the one that passed is the sign-in. Shortened.
+
+F-229 a day of the month is read out with what its rings show
+    Error: expect(locator).toHaveAccessibleName(expected) failed
+    Expected pattern: /^Monday, December 21st, 2026: [\d,]+ of 2,200 cal, \d+ of 160 g protein, \d+ of 230 g carbs, \d+ of 70 g fat$/
+    Received string:  "Monday, December 21st, 2026"
+    Error: expect(locator).toHaveAccessibleName(expected) failed
+    Expected pattern: /^Today, Tuesday, December 22nd, 2026: [\d,]+ of 2,200 cal, \d+ of 160 g protein, \d+ of 230 g carbs, \d+ of 70 g fat$/
+    Received string:  "Today, Tuesday, December 22nd, 2026"
+    Error: expect(locator).toHaveAccessibleName(expected) failed
+    Expected pattern: /: 2,034 of /
+    Received string:  "Monday, December 21st, 2026"
+The two days without rings passed before too, so they are guards.
+
+  1 failed
