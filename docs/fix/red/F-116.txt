@@ -1,0 +1,20 @@
+node scripts/fix/shots.mjs F-116 before spacing.spec -g F-116 --workers=1 --reporter=line
+Run on the old code, before the fix. The test failed; the one that passed is the sign-in.
+Shortened: 390 and 600 px report the same difference as 320 px. 700 and 1024 px passed.
+
+F-116 the two chart cards on Progress place what goes with their title alike
+    Error: 320 px: pinned lifts, like the weight chart
+    - Expected  - 2
+    + Received  + 2
+      Object {
+        "atEdge": true,
+    -   "gap": 8,
+    -   "place": "below the title",
+    +   "gap": null,
+    +   "place": "beside the title",
+      }
+    Error: 390 px: pinned lifts, like the weight chart
+    Error: 600 px: pinned lifts, like the weight chart
+
+  1 failed
+  1 passed (17.7s)

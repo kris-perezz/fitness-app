@@ -227,6 +227,38 @@ test.describe(() => {
   });
 });
 
+test("F-116 the two chart cards on Progress place what goes with their title alike", async ({ page }) => {
+  await page.goto(SCREENS.progress, { waitUntil: "networkidle" });
+  const cards = page.locator("main [data-slot=card]");
+  const heads = [
+    { card: cards.filter({ has: page.getByLabel("Chart window") }), beside: page.getByLabel("Chart window") },
+    { card: cards.filter({ hasText: "Pinned lifts" }), beside: page.getByText("Best 1RM, 6 weeks", { exact: true }) },
+  ];
+  for (const width of [320, 390, 600, 700, 1024]) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.waitForTimeout(300);
+    await shot(page, `heads-${width}`, heads[1].card);
+    const places = [];
+    for (const { card, beside } of heads) {
+      const area = await card.evaluate((el) => {
+        const box = el.getBoundingClientRect();
+        return { left: box.left + parseFloat(getComputedStyle(el).paddingLeft), right: box.right - parseFloat(getComputedStyle(el).paddingRight) };
+      });
+      const title = await card.getByRole("heading").evaluate((el) => el.getBoundingClientRect().toJSON() as DOMRect);
+      const box = await beside.evaluate((el) => el.getBoundingClientRect().toJSON() as DOMRect);
+      const below = box.top >= title.bottom;
+      places.push({
+        place: below ? "below the title" : "beside the title",
+        gap: below ? Math.round(box.top - title.bottom) : null,
+        // The card's border counts for 1 px.
+        atEdge: Math.abs(below ? box.left - area.left : area.right - box.right) <= 1.5,
+      });
+    }
+    expect.soft(places[1], `${width} px: pinned lifts, like the weight chart`).toEqual(places[0]);
+    expect.soft(places[0].atEdge, `${width} px: at the edge of the card`).toBe(true);
+  }
+});
+
 test("F-007 no class sets a spacing of 6, 10 or 14 px", () => {
   const files = readdirSync("src", { recursive: true, encoding: "utf8" }).filter((file) => /\.tsx?$/.test(file));
   const found = files.flatMap((file) =>
