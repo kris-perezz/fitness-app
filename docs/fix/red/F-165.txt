@@ -1,0 +1,20 @@
+F-165 on the code of a52987a: the test failed. Shortened by hand.
+It stood in e2e/icons.spec.ts then and moved to e2e/install.spec.ts unchanged.
+
+playwright test --project=phone icons -g F-165
+
+✖ F-165 the installed app has icons of 192 and 512 px whose mark survives a round crop
+    Error: any
+    expect(received).toEqual(expected)
+      Array [
+    -   "192x192",
+        "512x512",
+      ]
+    Error: maskable
+    expect(received).toEqual(expected)
+      Array [
+    -   "192x192",
+        "512x512",
+      ]
+
+The checks of the real size and of the round crop passed for the 512 px icon, so they are guards there.
