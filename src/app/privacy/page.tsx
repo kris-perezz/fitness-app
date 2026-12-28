@@ -1,6 +1,5 @@
+import { LegalPage } from "@/components/legal-page";
 import { ScreenLink } from "@/components/screen-link";
-import { BAR_ROOM, PAGE_MARGIN } from "@/lib/ui";
-import { cn } from "@/lib/utils";
 
 export const metadata = { title: "Privacy Policy" };
 
@@ -8,8 +7,7 @@ const H = "mt-6 text-xl font-semibold";
 
 export default function PrivacyPage() {
   return (
-    <main className={cn(PAGE_MARGIN, BAR_ROOM, "mx-auto w-full max-w-md space-y-3 pt-8 text-base leading-relaxed wrap-anywhere md:max-w-2xl")}>
-      <h1 className="text-2xl font-semibold tracking-tight">Privacy Policy</h1>
+    <LegalPage title="Privacy Policy">
       <p className="text-muted-foreground">Last updated 2026-10-22</p>
       <p>
         Jacked AF is a personal food and training log. This explains what it
@@ -78,6 +76,6 @@ export default function PrivacyPage() {
           Terms of Use
         </ScreenLink>
       </p>
-    </main>
+    </LegalPage>
   );
 }

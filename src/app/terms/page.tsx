@@ -1,6 +1,5 @@
+import { LegalPage } from "@/components/legal-page";
 import { ScreenLink } from "@/components/screen-link";
-import { BAR_ROOM, PAGE_MARGIN } from "@/lib/ui";
-import { cn } from "@/lib/utils";
 
 export const metadata = { title: "Terms of Use" };
 
@@ -8,8 +7,7 @@ const H = "mt-6 text-xl font-semibold";
 
 export default function TermsPage() {
   return (
-    <main className={cn(PAGE_MARGIN, BAR_ROOM, "mx-auto w-full max-w-md space-y-3 pt-8 text-base leading-relaxed wrap-anywhere md:max-w-2xl")}>
-      <h1 className="text-2xl font-semibold tracking-tight">Terms of Use</h1>
+    <LegalPage title="Terms of Use">
       <p className="text-muted-foreground">Last updated 2026-10-22</p>
 
       <h2 className={H}>Personal use</h2>
@@ -52,6 +50,6 @@ export default function TermsPage() {
           Privacy Policy
         </ScreenLink>
       </p>
-    </main>
+    </LegalPage>
   );
 }
