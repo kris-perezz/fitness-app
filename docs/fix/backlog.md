@@ -144,7 +144,7 @@ The first number in `before → after` is how many review rows failed for this c
 | F-077 | The add sheet's buttons run off screen at 200% text, Upload in the label and describe steps included | review | A11Y-06 | S2 | addsheet | D | e2e/large-text.spec.ts "F-077 the sheet that finds a food shows all its words and buttons at large text, ${step}" |  | fixed |  | 1 → 0 | 64f945f, 3d7cd46 |
 | F-078 | The entry drawer's Delete runs off screen at 200% text | review | A11Y-06 | S2 | entrydrawer | D | e2e/large-text.spec.ts "F-078 the sheet of a logged food shows all its words, figures and buttons at large text, ${kind}"; e2e/large-text.spec.ts "F-078 the sheet of an estimate keeps the focused control clear of its buttons on an upright phone" |  | fixed |  | 1 → 0 | db3d6e9, 8703393 |
 | F-079 | Info popovers are wider than the phone at 200% text | review | A11Y-06 | S2 | goalshint | D | e2e/large-text.spec.ts "F-079 the info popovers on Profile stay on screen with all their text in reach at ${percent}% text" |  | fixed |  | 1 → 0 | bb3192b, c247ef6 |
-| F-080 | Workout and lift titles are cut off at 200% text with no way to read them | review | A11Y-06, TYP-10 | S2 | workout, exercise | D |  |  | open |  | 2 → |  |
+| F-080 | Workout and lift titles are cut off at 200% text with no way to read them | review | A11Y-06, TYP-10 | S2 | workout, exercise | D | e2e/large-text.spec.ts "F-080 the top of ${screen} shows its whole title at large text" |  | fixed |  | 2 → 0 | 19ded57, 876bb90 |
 | F-089 | Pinned lift lines differ only by colour and reuse the macro colours | review | COL-03, COL-04 | S2 | progress | D |  |  | open |  | 2 → |  |
 | F-090 | Some delete buttons are grey while others are red | review | COL-04 | S2 | recipe, weighin | D |  |  | open |  | 2 → |  |
 | F-097 | The selected tab is marked only by a faint shade change and a tiny dot | review | SHP-08 | S2 | log, logmonth, foods, recipes, recipe, goals, progress, trends, train, workout, exercise, privacy, terms, notfound | D |  |  | open |  | 14 → |  |
@@ -216,7 +216,7 @@ The first number in `before → after` is how many review rows failed for this c
 | F-114 | Trends shows two equal charts with no focal point | review | VIS-01 | S3 | trends | D |  |  | open |  | 1 → |  |
 | F-115 | Profile puts 8 groups of settings in one card | review | VIS-02 | S3 | goals | D |  |  | open |  | 1 → |  |
 | F-116 | The two chart cards on Progress place their controls differently | review | VIS-02 | S3 | progress | D |  |  | open |  | 1 → |  |
-| F-117 | Sets run together in the lift history | review | VIS-02 | S3 | exercise | D |  |  | open |  | 1 → |  |
+| F-117 | Sets run together in the lift history | review | VIS-02 | S3 | exercise | D | e2e/exercise.spec.ts "F-117 the sets of a session stand apart in the history of a lift" |  | fixed |  | 1 → 0 | 8edb720, 429dcab |
 | F-118 | Bottom sheets use two header layouts | review | VIS-03 | S3 | addsheet, entrydrawer, addingredient, exercisepicker | D |  |  | open |  | 4 → |  |
 | F-119 | The Appearance row's arrow suggests a new page but opens a menu | review | VIS-03 | S3 | thememenu | D |  |  | open |  | 1 → |  |
 | F-122 | The log and the 404 page show no app name or mark | review | VIS-06 | S3 | log, notfound | D |  |  | open |  | 2 → |  |

@@ -2277,6 +2277,19 @@ Protection of main (2026-12-22): Kristian confirmed that GitHub requires a pull 
   - Browser suite green in its two parts (862 and 145, sign-in counted in both; 8.2 and 7.4 minutes), run once on the final code of the three rows. `measure --save`: 4 lower, 0 new. `npm test` 267 pass, type check and `check:ui` clean, lint 0 errors and 27 warnings, coverage and guard pass.
 - CI on e547fb5 (F-078): fully green, `ci` included. Its slowest browser part, 2/5, took 21 of its 30 minutes; the others took 12 to 14.
 
+- A batch of two rows on the page of a lift and of a workout (2026-12-28): F-080 and F-117.
+  - F-080, the titles at large text (test 19ded57, fix 876bb90): the name of a lift takes as many lines as it needs, and the sets and volume of a workout move below its date when they do not fit beside it. A11Y-06 fell from 1 to 0 on workout and on exercise. TYP-10 is not measured; the test shows it.
+    - The two tests try three titles per screen, put in by the test, at 390, 360 and 320 px and at 1024 px, from 100% to 200% text. On the old code a long name of a lift was cut at 100% text too, and a workout's date from 150% on. With the titles of the test data the top is still 52 px high at 100% text.
+    - The names of the lifts in a workout wrapped already. The test covers only the top of the screen.
+    - Pictures in `docs/fix/shots/F-080/`; four after the fix and one before it were looked at.
+    - For a critic, seen in the pictures at 200% text and 320 px, without a row: a very long name of a lift takes nine lines and breaks inside words; "10 sessions" beside "Estimated 1RM" runs into the padding of its card; and "Profile" in the bottom bar runs off the screen.
+  - F-117, the sets in the history (test 8edb720, fix 429dcab): 16 px between two sets, and a dot only between the parts of one set. A set that does not fit moves to the next line as a whole. VIS-02 is not measured; the test shows it by comparing the gap between sets with the gap at a dot.
+    - The first two versions of the test had a wrong check of the page's width, because a scrollbar takes 15 px there. It now looks for rows wider than their card, and the red proof is of the final test.
+    - Pictures in `docs/fix/shots/F-117/`; two after the fix and one before it were looked at.
+  - Not covered: themes other than the system's, a real screen reader, a real phone and Safari.
+  - Browser suite green in its two parts (864 and 146, sign-in counted in both; 8.2 and 7.4 minutes), run once on the final code of both rows. `measure --save`: 2 lower, 0 new. `npm test` 267 pass, type check and `check:ui` clean, lint 0 errors and 27 warnings, coverage and guard pass.
+- CI on bcf69ab (F-079, F-142 and F-151): fully green, `ci` included. Its slowest browser part, 2/5, took 18 of its 30 minutes; the others took 11 to 13.
+
 ## Gate lines
 
 GATE 0: AWAITING KRISTIAN 2026-12-22 Not every suite is green: four browser tests fail on two real app faults (question 5), and on GitHub a fifth failed by 0.1 ms (question 7). Everything else passed: coverage 825/825 mapped; baseline committed and matched on this PC and on GitHub; both scratch commits refused and reverted (docs/fix/red/gate0-guard.txt); guard, unit tests, lint, types and check:ui green on this PC and in CI run 51154902763 on 393cf8d. Kristian must confirm: (1) the backlog grouping, question 3; (2) how the four known failures count, question 5; (3) how to treat the frame-time test, question 7; (4) in GitHub settings, that main requires a pull request and blocks force pushes and deletion, leaving `ci` not required until it is green.
@@ -2316,7 +2329,7 @@ Run `node scripts/fix/coverage.mjs`. Stage the files, then run `node scripts/fix
 
 Gates 0, L, A, B and C have passed. Phase D is next. What Kristian decided for Gate A is in question 13. Kristian's phone checklist is in question 16 and is still to be done.
 
-**Start here, phase D:** one batch per run since 2026-12-28, on Kristian's yes: the next row in the order of `backlog.md`, worst severity first, plus one or two small rows from the same screen. Section 7 of the plan says how to pick them, which rows go alone and what to do when one fails. There are 126 open rows. Check CI first (point 1).
+**Start here, phase D:** one batch per run since 2026-12-28, on Kristian's yes: the next row in the order of `backlog.md`, worst severity first, plus one or two small rows from the same screen. Section 7 of the plan says how to pick them, which rows go alone and what to do when one fails. There are 124 open rows. Check CI first (point 1).
 
 - Done: F-124, deleting a recipe from the list.
 - F-169 is the licence of the repo. Kristian chose AGPL version 3 on 2026-12-25; question 4 says how. Do it as the last ordinary row of phase D.
@@ -2334,10 +2347,13 @@ Gates 0, L, A, B and C have passed. Phase D is next. What Kristian decided for G
 - Done: F-077, the add sheet at large text. For joined buttons in a snapped sheet use `SHEET_GROUP`, and for the four figures `SHEET_FIGURES` (both in `src/lib/ui.ts`). They need the `sheet` container, which only a sheet with `snapped` has; another one gets it with `@container/sheet` on the box inside it, as the sheet of a logged food does.
 - Done: F-078, the sheet of a logged food at large text. A sheet with `sheet-scroll` whose buttons can stand three high gets `sheet-three-actions` beside it. After making the buttons at the end of a sheet taller, check with `neverInFull` and `focusInView` (`e2e/large-text.spec.ts`) on low upright phones, such as 360 × 640 at 200% text, that they do not cover the focused field.
 - Done: F-079, F-142 and F-151, the info popovers and the macro total on Profile. `PopoverContent` now stays 16 px from the edges and scrolls by itself; a new one still needs its own `aria-label` or `aria-labelledby`.
-- **Next: F-080**, the titles of a workout and of a lift are cut at 200% text with no way to read them (A11Y-06 and TYP-10, screens workout and exercise). `measure` counts 1 of A11Y-06 on each; `node scripts/fix/measure/out/large.mjs workout exercise` (this PC only) names what is cut.
-  - The lift's name is a `truncate` in `src/components/exercise-screen.tsx`. The review also named the workout's date, which shared a row with its set and volume figures, and the names of the lifts in a workout. `src/components/train-screen.tsx` has one `truncate` left; earlier rows changed that screen, so look first at what is still wrong.
-  - Write the test first, in `e2e/large-text.spec.ts`: `faultsInCards` finds texts that leave their card or cover each other, but not a name cut by `truncate`, so check that as well. Use 390, 360 and 320 px and 100 to 200% text.
-  - Possible small row beside it: F-117 (sets run together in the lift history, exercise). Check first that it is small.
+- Done: F-080 and F-117, the titles of a workout and a lift, and the sets in a lift's history. For a title beside a button, use `min-w-0 wrap-break-word`; for a title beside figures, a `flex flex-wrap` box around the two, as at the top of `src/components/train-screen.tsx`.
+- **Next: F-089**, the lines of the pinned lifts on Progress differ only by colour, and those colours are the ones of the macros (COL-03 and COL-04, screen progress).
+  - The lines and the legend under them are in `PinnedLiftsChart` (`src/components/lift-chart.tsx`), which takes `--lift-1` to `--lift-4` in turn, up to `MAX_PINS`. The colours are in `src/app/globals.css`, once per theme.
+  - COL-03: give each line a second mark that the legend shows too, such as its own dash pattern or a name at its end. F-110 (values only readable with a mouse) and F-106 (no text alternative) are about the same chart; keep them for their own runs.
+  - COL-04: the review found the teal of `--lift-3` close to the protein teal, and in strawberry `--lift-1` to `--lift-3` looked like protein, calories and carbs. Compare with the `--macro-*` values of today first, because phase A changed colours. New colours must keep 3:1 (COL-02 and COL-07) and pass `src/lib/theme-contrast.test.mts`.
+  - Write the test first: no two lines share a dash pattern or mark, the legend shows the same mark, and no lift colour is close to a macro colour in any theme. The test data has two pinned lifts, so more must be pinned in the test and unpinned after it; put such a test in the second part of the suite.
+  - Possible small row beside it: F-116 (the two chart cards on Progress place their controls differently). Check first that it is small.
   - In `shots.mjs`, name only the row's own test with `-g F-NNN`, or the pictures of other rows land in its folder and stay there.
 - F-060 (S3, later): since F-059 "Search your foods" shows in Save a food only while nothing but recipes, or nothing at all, is saved. The words themselves are still wrong there.
 - Done: F-266, a test that deleted test data for good. A test that deletes a food entry, a weigh-in or a set has to press Undo (`MESSAGES.toast.undo`) before it ends: the app sends a waiting delete when the page closes, and `page.route` cannot hold that one back.
@@ -2346,9 +2362,9 @@ Gates 0, L, A, B and C have passed. Phase D is next. What Kristian decided for G
 - When a row gets its tests, fill in its `test` column in `backlog.md` by hand. Points 2 to 7 below hold the helpers and the habits of phase C, which still apply.
 
 1. **First, check CI on the newest pushed commit; steps below.** If a test is red there, repair that before any new row (section 8 of the plan).
-   - Read the docs commit of F-079, F-142 and F-151, the first one pushed after e547fb5. The slowest browser part took 21 of its 30 minutes on e547fb5, and F-079 adds three tests to `large-text.spec.ts`.
+   - Read the docs commit of F-080 and F-117, the first one pushed after bcf69ab. The slowest browser part took 18 of its 30 minutes on bcf69ab and 21 on e547fb5; F-080 adds two tests to `large-text.spec.ts`.
    - Playwright divides the parts by whole files, because `fullyParallel` is off, so more parts cannot shorten one that holds a single long file. If one comes near 30 minutes, first find out which files it holds; a long file then has to be split up, or the parts divided by test. Neither has been tried. Do not raise the limit.
-   - e547fb5 (F-078), cff6e65 (F-077), 6399930 (F-076), 183e42c (F-075), 629b918 (F-267), 147ce6b (F-074), 1d03adb (F-069), ef5e570 (F-062), e46e946 (F-059), f79171f (F-058), 5b19971 (F-057, the first with the browser suite in five parts, the slowest 16 minutes), ea0e571 (F-050), 9d3797f (F-124), 5e9590f (F-264), 1b1f202 (F-263), 60a4761 (F-262), 86e8041 (F-261), 369f39a (F-260), f0c19db (F-259), 104d4ea (critic round 4), c7d2d06 (F-257), b867df1 (F-258), 3f24026 (F-256), c044631 (F-255), 2857af9 (F-254), 07930b6 (F-253), 22c1694 (F-252), 40d8071 (critic round 3), b2400af (F-250), 7c7a5a3 (F-249), 3c95cb6 (F-248), 2d24ece (F-247), 9ce6128 (F-246), fb160d7 (F-245), 6078060 (F-244), 13f4dad (F-251), c461fe1 (F-243), 2655391 (F-242), afb6db5 (critic round 2) and 76c76b5 (F-239) are fully green, `ci` included, and so are 37c4f9a, 34de788, 872b2bc and a351cb7 before them. Older ones that were red: 07a324a (F-041) and 1dce9e2 (F-042) are red on tests at 200% text that F-227 has repaired since. 734c497 and fab6440 are red only because the browser job ran into its 30 minutes; 5f137a6 split it into three jobs, about 12 minutes each. If one part comes near 30 minutes, add a part; do not raise the limit. 66d3af2 and e033e15 are red only because the database could not start there; see the run log. The next free row id is F-268.
+   - bcf69ab (F-079, F-142 and F-151), e547fb5 (F-078), cff6e65 (F-077), 6399930 (F-076), 183e42c (F-075), 629b918 (F-267), 147ce6b (F-074), 1d03adb (F-069), ef5e570 (F-062), e46e946 (F-059), f79171f (F-058), 5b19971 (F-057, the first with the browser suite in five parts, the slowest 16 minutes), ea0e571 (F-050), 9d3797f (F-124), 5e9590f (F-264), 1b1f202 (F-263), 60a4761 (F-262), 86e8041 (F-261), 369f39a (F-260), f0c19db (F-259), 104d4ea (critic round 4), c7d2d06 (F-257), b867df1 (F-258), 3f24026 (F-256), c044631 (F-255), 2857af9 (F-254), 07930b6 (F-253), 22c1694 (F-252), 40d8071 (critic round 3), b2400af (F-250), 7c7a5a3 (F-249), 3c95cb6 (F-248), 2d24ece (F-247), 9ce6128 (F-246), fb160d7 (F-245), 6078060 (F-244), 13f4dad (F-251), c461fe1 (F-243), 2655391 (F-242), afb6db5 (critic round 2) and 76c76b5 (F-239) are fully green, `ci` included, and so are 37c4f9a, 34de788, 872b2bc and a351cb7 before them. Older ones that were red: 07a324a (F-041) and 1dce9e2 (F-042) are red on tests at 200% text that F-227 has repaired since. 734c497 and fab6440 are red only because the browser job ran into its 30 minutes; 5f137a6 split it into three jobs, about 12 minutes each. If one part comes near 30 minutes, add a part; do not raise the limit. 66d3af2 and e033e15 are red only because the database could not start there; see the run log. The next free row id is F-268.
 2. **Phase C, for reference; all of it is done.** What it left for later rows to use:
    - The first 21 rows, F-033 to F-049, F-171, F-172, F-198 and F-227, are all `fixed`. Critic round 1 added F-232 to F-239, the run for F-234 added F-240, and the run for F-237 added F-241.
    - Done: critic round 1, in `docs/fix/critic/C-1.md`.
@@ -2486,10 +2502,10 @@ Only `measure --save` writes `docs/fix/baseline.json`; never edit it by hand. Te
 
 ```
 Phase: D (gates 0, L, A, B and C passed)
-Rows: 140 fixed / 0 red / 126 open / 1 wontfix (of 267), grouping approved and frozen; all open rows are in phase D
-This run: F-079, F-142 and F-151 fixed, the info popovers and the macro total on Profile
-Baseline: on goalshint A11Y-06 1 → 0 and A11Y-01 1 → 0 in all three themes; no count went up
-CI: fully green on e547fb5 (F-078); not yet run on this run's commits
-Next: read CI on this run's docs commit, then F-080, the titles of a workout and a lift at 200% text
+Rows: 142 fixed / 0 red / 124 open / 1 wontfix (of 267), grouping approved and frozen; all open rows are in phase D
+This run: F-080 and F-117 fixed, the titles of a workout and a lift, and the sets in a lift's history
+Baseline: A11Y-06 1 → 0 on workout and on exercise; no count went up
+CI: fully green on bcf69ab (F-079, F-142 and F-151); not yet run on this run's commits
+Next: read CI on this run's docs commit, then F-089, the lines of the pinned lifts on Progress
 Blocked: none
 ```
