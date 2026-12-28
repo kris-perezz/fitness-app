@@ -1,5 +1,6 @@
 // Checks every commit since origin/main plus whatever is staged:
-//   node scripts/fix/guard.mjs [--message "the commit message you are about to use"]
+//   node scripts/fix/guard.mjs [--new] [--message "the commit message you are about to use"]
+// --new checks only the commits that are not pushed yet. The runner and CI check them all at every push.
 // R3 and R9 are not here: critic rounds and the runner settings cover them. For R6 only the list of
 // allowed uses is checked here; scripts/fix/scale.mjs compares it with the code.
 import { execFileSync, spawnSync } from "node:child_process";
@@ -7,7 +8,8 @@ import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { raisedOrNew, raisedOrRemoved } from "./baseline.mjs";
 
-const BASE = "origin/main";
+const PUSHED = "origin/fix/ui-backlog";
+const BASE = process.argv.includes("--new") ? PUSHED : "origin/main";
 const BACKLOG = "docs/fix/backlog.md";
 const BASELINE = "docs/fix/baseline.json";
 const OFF_SCALE = "docs/fix/off-scale.json";
@@ -230,5 +232,5 @@ if (import.meta.main) {
     console.error(`guard: ${problems.length} problem(s)`);
     process.exit(1);
   }
-  console.log(`guard: ok, ${hashes.length} commits and the staged files`);
+  console.log(`guard: ok, ${hashes.length} commits since ${BASE} and the staged files`);
 }
