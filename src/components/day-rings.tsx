@@ -170,24 +170,21 @@ function ratiosOf(info: DayRingInfo | undefined): Record<RingKey, number> | null
   };
 }
 
-/** "Wednesday, September 3: calories 62% of goal, protein 40%, carbs 71%,
- * fat 55%" -- words carry the same identity the ring positions and colours
- * do, so the mark survives a screen reader as well as greyscale. Uncapped,
- * and the only place the exact size of an overshoot is stated: the mark itself
- * stops separating them once the second lap is round. */
-function ringsLabel(date: Date, ratios: Record<RingKey, number> | null): string {
-  const base = date.toLocaleDateString("en-US", {
-    weekday: "long",
-    month: "long",
-    day: "numeric",
-    year: date.getFullYear() === new Date().getFullYear() ? undefined : "numeric",
-  });
-  if (!ratios) return base;
-  const pct = (f: number) => `${Math.round(f * 100)}%`;
-  return (
-    `${base}: calories ${pct(ratios.calories)} of goal, ` +
-    `protein ${pct(ratios.protein)}, carbs ${pct(ratios.carbs)}, fat ${pct(ratios.fat)}`
-  );
+/**
+ * ": 1,850 of 2,200 cal, 140 of 160 g protein, 210 of 230 g carbs, 60 of 70 g fat", to follow the
+ * calendar's own name for the day, which also says when it is today.
+ */
+function ringsLabel(info: DayRingInfo | undefined): string {
+  if (!info) return "";
+  const { goal } = info;
+  const whole = (n: number) => Math.round(n).toLocaleString();
+  if (!goal) return info.kcal > 0 ? `: ${whole(info.kcal)} cal` : "";
+  return `: ${[
+    `${whole(info.kcal)} of ${whole(goal.calorie_goal)} cal`,
+    `${whole(info.protein_g)} of ${whole(goal.protein_goal_g)} g protein`,
+    `${whole(info.carb_g)} of ${whole(goal.carb_goal_g)} g carbs`,
+    `${whole(info.fat_g)} of ${whole(goal.fat_goal_g)} g fat`,
+  ].join(", ")}`;
 }
 
 /** One arc, from twelve o'clock clockwise, with a round end at each stop. */
@@ -243,7 +240,6 @@ export function DayRingsButton({
       variant="ghost"
       size="icon"
       data-day={day.date.toISOString()}
-      aria-label={ringsLabel(day.date, ratios)}
       // NUMERAL ABOVE, RING BELOW, stacked rather than stacked-on: the two
       // shared one centre point at the mark's original size and the numeral
       // always lost that fight. A column has room for both because this
@@ -253,6 +249,7 @@ export function DayRingsButton({
         className,
       )}
       {...props}
+      aria-label={`${props["aria-label"]}${ringsLabel(info)}`}
     >
       <span aria-hidden className="text-xs leading-none tabular-nums">
         {day.date.getDate()}
