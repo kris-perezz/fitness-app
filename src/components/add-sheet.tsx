@@ -953,7 +953,7 @@ function CustomStep({
 
         <h3 className="text-base font-semibold leading-tight">Describe a food</h3>
         <p className="mt-1 text-xs text-muted-foreground">
-          Type it, photograph it, or both. Then estimate.
+          Type it, photograph it, or both. An AI estimates the numbers and can be wrong, so check them.
         </p>
         {discard && notice && !saving && (
           <KeptNotice
