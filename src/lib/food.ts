@@ -411,6 +411,23 @@ export function recentFoods(foods: Food[], ids: (string | null)[]): Food[] {
   return [...new Set(ids)].flatMap((id) => (id && byId.get(id)) || []).slice(0, 8);
 }
 
+/** Newest day first, and the entry added last on top of its day. `entries` come in the order they were added. */
+export function newestFirst(entries: IntakeEntry[]): IntakeEntry[] {
+  return [...entries].reverse().sort((a, b) => b.log_date.localeCompare(a.log_date));
+}
+
+/** The last amount logged of a food, or null when it is new or its unit has changed since. */
+export function lastPortion(food: Food, newest: IntakeEntry[]): { mode: "count" | "measure"; qty: number } | null {
+  const last = newest.find((e) => e.food_id === food.id);
+  if (!last) return null;
+  const { qty, unit } = last;
+  const measurable = canMeasure(food) || food.basis === "per_100g";
+  if (measurable && unit === measureLabel(food)) return { mode: "measure", qty };
+  const countable = canMeasure(food) || food.basis === "per_unit";
+  if (countable && (unit === countLabel(food, 1) || unit === countLabel(food, 2))) return { mode: "count", qty };
+  return null;
+}
+
 /** Extend once you are this close to either edge of the window held. */
 export const LOG_BUFFER_DAYS = 7;
 

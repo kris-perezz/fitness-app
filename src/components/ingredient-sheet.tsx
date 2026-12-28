@@ -41,6 +41,7 @@ export function IngredientSheet({
   recipeId,
   foods,
   recent,
+  lastUsed,
   open,
   onOpenChange,
   onAdded,
@@ -48,6 +49,8 @@ export function IngredientSheet({
   recipeId: string;
   foods: Food[];
   recent: Food[];
+  /** By food id, the amount in the recipe it was added to last. A portion eaten says little about a pot. */
+  lastUsed: Record<string, number>;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onAdded?: () => void;
@@ -109,6 +112,7 @@ export function IngredientSheet({
             recipeId={recipeId}
             food={step.food}
             scanned={step.scanned}
+            last={lastUsed[step.food.id]}
             onBack={() => go({ kind: "search" })}
             onDone={() => {
               onAdded?.();
@@ -130,16 +134,18 @@ function IngredientQtyStep({
   recipeId,
   food,
   scanned,
+  last,
   onBack,
   onDone,
 }: {
   recipeId: string;
   food: Food;
   scanned: boolean;
+  last: number | undefined;
   onBack: () => void;
   onDone: () => void;
 }) {
-  const [qty, setQty] = useState(() => (food.basis === "per_100g" ? "100" : "1"));
+  const [qty, setQty] = useState(() => String(last ?? (food.basis === "per_100g" ? 100 : 1)));
   const [pending, startTransition] = useTransition();
   const inputRef = useRef<HTMLInputElement>(null);
 

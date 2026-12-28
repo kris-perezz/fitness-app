@@ -21,6 +21,7 @@ import {
   MEALS,
   amountLabel,
   unitLabel,
+  newestFirst,
   recentFoods,
   shiftDate,
   todayDate,
@@ -194,13 +195,12 @@ export function LogScreen({
 
   // What the add sheet offers before anything is typed: the foods logged most
   // recently, this meal's first. Breakfast is mostly the same few things.
+  const newest = useMemo(() => newestFirst(entries), [entries]);
   const recent = useMemo(() => {
     if (!addingTo) return [];
-    // Reversed first, so the stable sort keeps a day's later entries on top.
-    const newest = [...entries].reverse().sort((a, b) => b.log_date.localeCompare(a.log_date));
     const ordered = [...newest.filter((e) => e.meal === addingTo), ...newest.filter((e) => e.meal !== addingTo)];
     return recentFoods(foods, ordered.map((e) => e.food_id));
-  }, [addingTo, entries, foods]);
+  }, [addingTo, newest, foods]);
 
   // Shared by the swipe on a row and the Delete button in the entry detail --
   // one place decides what a removed entry does to the window on screen.
@@ -427,6 +427,7 @@ export function LogScreen({
         onOpenChange={(open) => !open && setAddingTo(null)}
         foods={foods}
         recent={recent}
+        logged={newest}
         date={date}
         dayLabel={date === today ? null : label}
         // The window is what the screen reads now, so a saved entry has to land

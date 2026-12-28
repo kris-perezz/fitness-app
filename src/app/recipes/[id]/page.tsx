@@ -21,7 +21,7 @@ export default async function RecipePage({ params }: PageProps<"/recipes/[id]">)
   const supabase = await createClient();
   const user = await authUser(supabase);
 
-  const [recipe, ingredients, foods, logged] = await Promise.all([
+  const [recipe, ingredients, foods, logged, used] = await Promise.all([
     // RLS scopes this to the caller, so somebody else's recipe id is a 404
     // rather than a permission error -- which is the honest answer, since as
     // far as this user is concerned the recipe does not exist.
@@ -42,6 +42,12 @@ export default async function RecipePage({ params }: PageProps<"/recipes/[id]">)
       .order("created_at", { ascending: false })
       .limit(60)
       .then(must),
+    supabase
+      .from("recipe_ingredients")
+      .select("food_id, qty")
+      .order("created_at", { ascending: false })
+      .limit(500)
+      .then(must),
   ]);
 
   if (!recipe) notFound();
@@ -59,14 +65,19 @@ export default async function RecipePage({ params }: PageProps<"/recipes/[id]">)
   const loggedIds = (logged ?? []).map((entry) => entry.food_id as string);
   const known = await withLogged(supabase, foods ?? [], loggedIds);
   const usable = visibleFoods(known, user?.id ?? null).filter((food) => food.id !== recipeFoodId(id));
-  const used = new Set(lines.map((line) => line.food.id));
+  const here = new Set(lines.map((line) => line.food.id));
+  // Oldest first, so that the newest amount of a food is the one that stays.
+  const lastUsed = Object.fromEntries(
+    (used ?? []).toReversed().map((row) => [row.food_id as string, row.qty as number]),
+  );
 
   return (
     <RecipeEditor
       recipe={recipe as RecipeRow}
       lines={lines}
       foods={usable}
-      recent={recentFoods(usable, loggedIds.filter((foodId) => !used.has(foodId)))}
+      recent={recentFoods(usable, loggedIds.filter((foodId) => !here.has(foodId)))}
+      lastUsed={lastUsed}
     />
   );
 }

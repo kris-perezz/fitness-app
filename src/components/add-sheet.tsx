@@ -11,6 +11,7 @@ import {
   canMeasure,
   countLabel,
   countToMeasure,
+  lastPortion,
   measureLabel,
   measureToCount,
   qtyFromCount,
@@ -111,6 +112,7 @@ export function AddSheet({
   onOpenChange,
   foods,
   recent,
+  logged,
   date,
   dayLabel,
   onAdded,
@@ -119,6 +121,8 @@ export function AddSheet({
   onOpenChange: (open: boolean) => void;
   foods: Food[];
   recent: Food[];
+  /** Newest first, for the amount a food starts from. */
+  logged: IntakeEntry[];
   /** Named in the title when it is not today, so a back-dated add is never a surprise. */
   dayLabel: string | null;
   date: string;
@@ -255,6 +259,7 @@ export function AddSheet({
           <QtyStep
             food={step.food}
             scanned={step.scanned}
+            last={lastPortion(step.food, logged)}
             date={date}
             meal={meal}
             onBack={() => go({ kind: "search" })}
@@ -302,6 +307,7 @@ function countFieldLabel(food: Food): string {
 function QtyStep({
   food,
   scanned,
+  last,
   date,
   meal,
   onBack,
@@ -309,6 +315,7 @@ function QtyStep({
 }: {
   food: Food;
   scanned: boolean;
+  last: ReturnType<typeof lastPortion>;
   date: string;
   meal: Meal;
   onBack: () => void;
@@ -325,10 +332,10 @@ function QtyStep({
     // Counting is the default wherever there is something to count: "1 bottle"
     // and "1 cup" are how people describe what they had. A per_100g food with
     // no serving size has nothing countable, so it opens on grams.
-    switchable || food.basis === "per_unit" ? "count" : "measure",
+    last?.mode ?? (switchable || food.basis === "per_unit" ? "count" : "measure"),
   );
 
-  const [qty, setQty] = useState(() => (switchable || food.basis === "per_unit" ? "1" : "100"));
+  const [qty, setQty] = useState(() => String(last?.qty ?? (mode === "count" ? 1 : 100)));
   const [pending, startTransition] = useTransition();
   const inputRef = useRef<HTMLInputElement>(null);
 
