@@ -551,7 +551,7 @@ function IngredientRow({ line }: { line: EditorLine }) {
                 <Button
                   size="icon-xl"
                   variant="ghost"
-                  className="text-muted-foreground"
+                  tone="destructive"
                   aria-label={`Remove ${line.food.name}`}
                   disabled={removing}
                 >

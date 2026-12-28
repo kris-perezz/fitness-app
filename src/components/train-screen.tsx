@@ -573,7 +573,7 @@ function SlotSection({
               <Button
                 size="icon-xl"
                 variant="ghost"
-                className="shrink-0 text-muted-foreground"
+                tone="destructive"
                 aria-label={`Remove ${slot.name}`}
                 disabled={pending}
               >
