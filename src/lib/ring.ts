@@ -31,10 +31,9 @@ export function ringGeometry(
 }
 
 /**
- * The floor a ring's fill fraction is clamped to, so a logged-but-zero day
- * still draws a visible sliver rather than reading as though the ring were
- * empty of a value entirely. Shared by every ring this app draws -- the
- * calorie ring and the day mark's four both clamp to the same floor.
+ * The floor the fill of any value above zero is clamped to, so a small one
+ * still draws a visible sliver. A true zero draws no arc at all. Shared by
+ * every ring this app draws -- the calorie ring and the day mark's four.
  */
 export const RING_MIN_FRACTION = 0.006;
 

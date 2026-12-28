@@ -104,21 +104,21 @@ export function CalorieRing({
             // the class list is not something a palette can reach.
             className="stroke-calorie-track"
           />
-          <circle
-            cx={RING_SIZE / 2}
-            cy={RING_SIZE / 2}
-            r={RING_RADIUS}
-            fill="none"
-            strokeWidth={RING_STROKE}
-            strokeLinecap="round"
-            strokeDasharray={RING_CIRCUMFERENCE}
-            // A floor of about two degrees, so a day with nothing logged still
-            // shows where the arc starts. At a true zero the round cap has no
-            // length to draw and the ring reads as having no fill at all rather
-            // than as empty.
-            strokeDashoffset={RING_CIRCUMFERENCE * (1 - Math.max(fraction, RING_MIN_FRACTION))}
-            className={ARC[paint]}
-          />
+          {/* Nothing at a true zero, as on the month's rings: a dot there would
+              read as something eaten. */}
+          {fraction > 0 && (
+            <circle
+              cx={RING_SIZE / 2}
+              cy={RING_SIZE / 2}
+              r={RING_RADIUS}
+              fill="none"
+              strokeWidth={RING_STROKE}
+              strokeLinecap="round"
+              strokeDasharray={RING_CIRCUMFERENCE}
+              strokeDashoffset={RING_CIRCUMFERENCE * (1 - Math.max(fraction, RING_MIN_FRACTION))}
+              className={ARC[paint]}
+            />
+          )}
         </svg>
 
         <div className="absolute inset-0 flex flex-col items-center justify-center">
