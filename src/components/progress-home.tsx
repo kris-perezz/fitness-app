@@ -406,14 +406,16 @@ export function ProgressHome({
                       type="button"
                       onClick={() => openWeighIn(e.date)}
                       className="text-left"
-                      aria-label={`Edit ${day}, ${weight}${change === null ? "" : `, change ${change}`}`}
+                      // Nothing between the parts: voice control needs the words as they are on screen.
+                      aria-label={`Edit ${day}, ${weight}${change === null ? "" : `, ${change}`}`}
                     >
                       {/* No min-w-0: the weight has to move below a day that does not fit beside it. */}
                       <ItemContent>
                         <ItemTitle className="font-normal">{day}</ItemTitle>
-                      </ItemContent>
+                      </ItemContent>{" "}
+                      {/* The spaces draw nothing here, but without them the row's text reads "Yesterday160.9 lb". */}
                       <ItemActions className="shrink-0 items-baseline tabular-nums">
-                        <span className="text-sm">{weight}</span>
+                        <span className="text-sm">{weight}</span>{" "}
                         {/* The delta is why the list is worth reading rather than
                             the chart: the chart shows the shape, these are the
                             numbers that made it. Muted, never coloured -- a gain
