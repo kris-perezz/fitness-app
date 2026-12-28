@@ -40,6 +40,8 @@ export const RING_MIN_FRACTION = 0.006;
 /** `size-41` in the component. Any smaller and four digits do not fit at 40px. */
 export const RING_SIZE = 164;
 export const RING_STROKE = 14;
+/** The empty part. Thinner, because its colour alone is too close to some of the fills. */
+export const RING_TRACK = 4;
 const { radius: SINGLE_RADIUS, circumference: SINGLE_CIRCUMFERENCE } = ringGeometry(
   RING_SIZE,
   0,

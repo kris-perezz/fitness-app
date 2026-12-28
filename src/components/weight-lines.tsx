@@ -57,7 +57,6 @@ export function WeightLines({
             y={goalWeight}
             stroke="var(--muted-foreground)"
             strokeDasharray="4 4"
-            strokeOpacity={0.7}
             label={{
               value: `${trim(goalWeight)} ${unit}`,
               position: "insideTopRight",
@@ -105,9 +104,8 @@ export function WeightLines({
 
             Held apart from the line by THREE differences at once, because on
             a phone in daylight one is not enough: shape (dots vs a stroke),
-            weight (r 1.6 vs a 2.5px line) and opacity. Colour alone failed --
-            muted-foreground against primary is a brightness step this theme
-            barely renders, so the two series read as one texture. */}
+            weight (r 1.9 vs a 2.5px line) and colour. Never opacity: a faded
+            dot this small cannot be seen on the card. */}
         <Line
           {...SERIES}
           dataKey="weightLb"
@@ -115,7 +113,7 @@ export function WeightLines({
           stroke="none"
           // The one place a series overrides the contract's `dot: false`, and
           // it is the point of this series: the readings ARE the dots.
-          dot={{ r: 1.9, fill: "var(--color-weightLb)", fillOpacity: 0.75, strokeWidth: 0 }}
+          dot={{ r: 1.9, fill: "var(--color-weightLb)", strokeWidth: 0 }}
         />
         <Line
           {...SERIES}

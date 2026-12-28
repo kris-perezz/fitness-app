@@ -22,7 +22,7 @@ export function DayBars({
   goalValues: (number | null)[];
 }) {
   return (
-    <ChartContainer config={config} className={`mt-3 ${CHART_CLASS}`}>
+    <ChartContainer config={config} className={`mt-3 ${CHART_CLASS} [&_.recharts-line-curve]:gap-in-bars`}>
       <BarChart data={points} margin={{ left: 0, right: 8, top: 4 }} accessibilityLayer>
         <CartesianGrid vertical={false} />
         <XAxis dataKey="date" {...X_AXIS} tickFormatter={dayTick} />
@@ -65,8 +65,8 @@ export function DayBars({
           dataKey={goalKey}
           type="stepAfter"
           stroke="var(--muted-foreground)"
+          // `gap-in-bars` fills spaces of this length.
           strokeDasharray="4 4"
-          strokeOpacity={0.7}
           strokeWidth={1.5}
           dot={false}
           isAnimationActive={false}

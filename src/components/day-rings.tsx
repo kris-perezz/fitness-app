@@ -78,6 +78,10 @@ const DEPTH = "15%";
 /** The empty groove, the same on every ring. */
 const TRACK = "var(--macro-track)";
 
+/** Every ring of a neighbouring month's day. Without colours it stays behind the month being read; faded, or with
+ * its first lap dimmed, it could not be seen. */
+const OUTSIDE = { lit: "var(--input)", dimmed: "var(--input)" };
+
 /**
  * FLAT ARCS, NO SWEEP. A gradient that travels around a circumference is what
  * Apple's rings do and what this drew for a while, via a conic gradient masked
@@ -134,6 +138,8 @@ export const FIGURES_DAY = "h-15 max-lg:@min-[17.5rem]:h-19 lg:@min-[37rem]:h-19
 const MARK_SIZE = 40;
 const MARK_STROKE = 2.5;
 const MARK_GAP = 1;
+/** Thinner than the arcs, because its colour alone is too close to some of theirs. */
+const MARK_TRACK = 1;
 
 /**
  * What one day needs to draw its rings: the totals it actually logged, and
@@ -193,6 +199,7 @@ function Arc({
   circumference,
   fraction,
   color,
+  stroke = MARK_STROKE,
   coiled = false,
 }: {
   /** Centre of the stroke, as `ringGeometry` returns it. */
@@ -201,6 +208,7 @@ function Arc({
   /** How far round, 0 to 1. */
   fraction: number;
   color: string;
+  stroke?: number;
   /** A lap wound over one already full, which needs an edge to sit on. */
   coiled?: boolean;
 }) {
@@ -210,7 +218,7 @@ function Arc({
       cy={MARK_SIZE / 2}
       r={radius}
       fill="none"
-      strokeWidth={MARK_STROKE}
+      strokeWidth={stroke}
       strokeLinecap="round"
       strokeDasharray={circumference}
       strokeDashoffset={circumference * (1 - fraction)}
@@ -264,9 +272,7 @@ export function DayRingsButton({
           // `[&_svg:not([class*='size-'])]:size-4` rule, which would otherwise
           // shrink the whole mark to 16px whatever the width attribute says.
           // Start every ring at 12 o'clock, matching the calorie ring.
-          // A neighbouring month's day has food on it, so its rings are drawn,
-          // but behind the month being read.
-          className={cn("size-[calc(var(--cell-size)_-_--spacing(1))] shrink-0 -rotate-90", modifiers.outside && "opacity-40")}
+          className="size-[calc(var(--cell-size)_-_--spacing(1))] shrink-0 -rotate-90"
         >
           {RING_ORDER.map(({ key, color }, i) => {
             const { radius, circumference } = ringGeometry(
@@ -276,7 +282,7 @@ export function DayRingsButton({
               MARK_STROKE,
               MARK_GAP,
             );
-            const { lit, dimmed } = shades(color);
+            const { lit, dimmed } = modifiers.outside ? OUTSIDE : shades(color);
             const ratio = ratios[key];
             // Under the goal the arc is the whole reading. At or past it the
             // ring is full and the reading moves to the lap wound ON TOP of
@@ -291,7 +297,7 @@ export function DayRingsButton({
                     one reads as a fifth value on the day rather than as the
                     absence of this one. Position is what says which macro an
                     empty ring belongs to. */}
-                <Arc {...arc} fraction={1} color={TRACK} />
+                <Arc {...arc} fraction={1} color={TRACK} stroke={MARK_TRACK} />
                 {fill > 0 && <Arc {...arc} fraction={fill} color={over > 0 ? dimmed : lit} />}
                 {over > 0 && <Arc {...arc} fraction={over} color={lit} coiled />}
               </React.Fragment>

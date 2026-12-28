@@ -84,7 +84,7 @@ export function LiftChart({ points: stored, unit }: { points: LiftPoint[]; unit:
           {...SERIES}
           dataKey="e1rm"
           stroke="none"
-          dot={{ r: 2, fill: "var(--color-e1rm)", fillOpacity: 0.6, strokeWidth: 0 }}
+          dot={{ r: 2, fill: "var(--color-e1rm)", fillOpacity: 0.75, strokeWidth: 0 }}
           activeDot={false}
         />
         <Line

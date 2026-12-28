@@ -9,6 +9,7 @@ import {
   RING_RADIUS,
   RING_SIZE,
   RING_STROKE,
+  RING_TRACK,
   ringFigureClass,
 } from "@/lib/ring";
 
@@ -98,11 +99,8 @@ export function CalorieRing({
             cy={RING_SIZE / 2}
             r={RING_RADIUS}
             fill="none"
-            strokeWidth={RING_STROKE}
-            // A theme token rather than a mix written here: a palette whose
-            // neutrals carry a hue needs to name its own groove, and a mix in
-            // the class list is not something a palette can reach.
-            className="stroke-calorie-track"
+            strokeWidth={RING_TRACK}
+            className="stroke-macro-track"
           />
           {/* Nothing at a true zero, as on the month's rings: a dot there would
               read as something eaten. */}
