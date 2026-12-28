@@ -1,0 +1,16 @@
+node scripts/fix/shots.mjs F-141 before weigh.spec -g F-141 --workers=1 --reporter=line
+Run on the old code, before the fix. The test failed; the one that passed is the sign-in.
+Shortened: the first two of the ten rows on screen. The other eight fail alike.
+
+F-141 the name of a weigh-in row holds its day, weight and change
+    Error: Yesterday
+    expect(locator).toHaveAccessibleName(expected) failed
+    Expected pattern: /^Edit Yesterday.*160.9 lb.*\+1.3$/
+    Received string:  "Edit Mon, Dec 21"
+    Error: Sun, Dec 20
+    expect(locator).toHaveAccessibleName(expected) failed
+    Expected pattern: /^Edit Sun, Dec 20.*159.6 lb.*−1.8$/
+    Received string:  "Edit Sun, Dec 20"
+
+  1 failed
+  1 passed (18.1s)

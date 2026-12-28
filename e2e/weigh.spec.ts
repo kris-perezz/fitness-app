@@ -25,6 +25,21 @@ test("a weigh-in saves, lists and deletes for good", async ({ page }) => {
   await expect(page.getByRole("button", { name: /^Weighed in/ })).toHaveCount(0);
 });
 
+test("F-141 the name of a weigh-in row holds its day, weight and change", async ({ page }) => {
+  await open(page, "/progress");
+  const rows = page.locator("main li button[data-slot=item]");
+  await expect(rows.first()).toBeVisible();
+  await shot(page, "rows", rows.first());
+  expect(await rows.count(), "rows").toBeGreaterThan(3);
+  for (const row of await rows.all()) {
+    const [day, weight, change] = (await row.innerText()).split("\n").map((part) => part.trim()).filter(Boolean);
+    expect(weight).toMatch(/^\d+\.\d (lb|kg)$/);
+    // The first weigh-in of all shows a dash, which says nothing aloud.
+    const spoken = [day, weight, ...(change === "—" ? [] : [change])].join(".*").replaceAll("+", "\\+");
+    await expect.soft(row, day).toHaveAccessibleName(new RegExp(`^Edit ${spoken}$`), { timeout: 500 });
+  }
+});
+
 test("F-222 Progress says that it could not load older weigh-ins, and Try again brings them back", async ({ page }) => {
   const dialog = page.getByRole("dialog");
   const day = page.getByRole("button", { name: /May 10th, 2026/ });

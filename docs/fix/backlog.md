@@ -162,7 +162,7 @@ The first number in `before → after` is how many review rows failed for this c
 | F-135 | Lift and legal pages light no tab | review | NAV-02 | S2 | exercise, privacy, terms | D |  |  | open |  | 3 → |  |
 | F-136 | Legal pages have no back button | review | NAV-03 | S2 | privacy, terms | D |  |  | open |  | 2 → |  |
 | F-140 | Calendar day buttons have names that do not contain the visible number | review | A11Y-01, A11Y-04 | S2 | logmonth, progress, train, whichday | D |  |  | open |  | 7 → |  |
-| F-141 | Weigh-in rows never read out the weight | review | A11Y-04 | S2 | progress | D |  |  | open |  | 1 → |  |
+| F-141 | Weigh-in rows never read out the weight | review | A11Y-04 | S2 | progress | D | e2e/weigh.spec.ts "F-141 the name of a weigh-in row holds its day, weight and change" |  | red |  | 1 → |  |
 | F-142 | Info popovers are dialogs without a name | review | A11Y-01, A11Y-04, A11Y-11 | S2 | goalshint | D | e2e/goals.spec.ts "F-142 every info popover on Profile carries the name of the mark that opens it" |  | fixed |  | 3 → 0 | 9949d1f, 804d4ea |
 | F-143 | An open menu hides the page from screen readers but leaves its links focusable | review | A11Y-01, A11Y-11 | S2 | thememenu | D |  |  | open |  | 2 → |  |
 | F-159 | The log's main content takes just over 2.5 s on a slow phone | review | PRF-01, USA-13 | S2 | log | D |  |  | open |  | 2 → |  |
