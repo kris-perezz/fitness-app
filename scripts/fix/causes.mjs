@@ -144,6 +144,7 @@ export const CAUSES = [
   { id: "F-269", phase: "D", source: "run F-109", sev: "S3", title: "At 200% text on a narrow phone, figures in Sets per muscle are cut, so 22.5 reads as 22", rules: "A11Y-06", screens: "train" },
   { id: "F-270", phase: "D", source: "run F-109", sev: "S3", title: "Flaky: with six workers, F-013 on shadows failed in two full runs, and one other test beside it each time finds its page closed (tests only)", rules: "" },
   { id: "F-271", phase: "D", source: "run F-089", sev: "S3", title: "Flaky: with six workers, F-254 on a corrected estimate failed once, probably because the test types the fat before the estimate has arrived (tests only)", rules: "" },
+  { id: "F-272", phase: "D", source: "run F-130", sev: "S3", title: "Flaky: with twelve workers, F-236 at 768 px with 300 ms between the presses failed once on addingredient, perhaps because the busy PC stretched the pause past the 500 ms of a double click (tests only)", rules: "" },
 
   // Phase D: usability
   { id: "F-050", phase: "D", title: "The current theme is marked only by a slightly bolder word", fail: { "USA-01": "thememenu", "SHP-08": "thememenu", "TYP-05": "thememenu" } },
