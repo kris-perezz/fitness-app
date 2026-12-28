@@ -2302,7 +2302,7 @@ Run `node scripts/fix/coverage.mjs`. Stage the files, then run `node scripts/fix
 
 Gates 0, L, A, B and C have passed. Phase D is next. What Kristian decided for Gate A is in question 13. Kristian's phone checklist is in question 16 and is still to be done.
 
-**Start here, phase D:** one row per run, in the order of `backlog.md`, worst severity first (section 7 of the plan). There are 129 open rows. Check CI first (point 1).
+**Start here, phase D:** one batch per run since 2026-12-28, on Kristian's yes: the next row in the order of `backlog.md`, worst severity first, plus one or two small rows from the same screen. Section 7 of the plan says how to pick them, which rows go alone and what to do when one fails. There are 129 open rows. Check CI first (point 1).
 
 - Done: F-124, deleting a recipe from the list.
 - F-169 is the licence of the repo. Kristian chose AGPL version 3 on 2026-12-25; question 4 says how. Do it as the last ordinary row of phase D.
@@ -2319,8 +2319,9 @@ Gates 0, L, A, B and C have passed. Phase D is next. What Kristian decided for G
 - Done: F-076, Progress at large text. `faultsInCards` in `e2e/large-text.spec.ts` names every text and control of a screen that is cut, leaves the padding of its card or covers another; pass `{ above: 0.25, below: 0.1 }` when a large figure stands close to a line. On a screen with a chart, set the text size before the page draws it, as the F-076 test does. For a button whose words may need two lines, use `h-auto min-h-12 py-2 whitespace-normal`.
 - Done: F-077, the add sheet at large text. For joined buttons in a snapped sheet use `SHEET_GROUP`, and for the four figures `SHEET_FIGURES` (both in `src/lib/ui.ts`). They need the `sheet` container, which only a sheet with `snapped` has; another one gets it with `@container/sheet` on the box inside it, as the sheet of a logged food does.
 - Done: F-078, the sheet of a logged food at large text. A sheet with `sheet-scroll` whose buttons can stand three high gets `sheet-three-actions` beside it. After making the buttons at the end of a sheet taller, check with `neverInFull` and `focusInView` (`e2e/large-text.spec.ts`) on low upright phones, such as 360 × 640 at 200% text, that they do not cover the focused field.
+- Suggested batch: F-079 with F-142 (the same popovers have no name) and, if there is time, F-151 (the macro total on Profile). Check first that each is small.
 - **Next: F-079**, the popovers behind the info marks on Profile are wider than the phone at 200% text (A11Y-06, screen goalshint). It is `FieldHint` in `src/components/goals-form.tsx`, whose `PopoverContent` is `w-72`, so 576 px at 200%.
-  - `measure` counts 1 there; `node scripts/fix/measure/out/large.mjs goalshint` (this PC only) names the text that is cut. The popover has no name for screen readers either (A11Y-01, `aria-dialog-name`). Look in `backlog.md` for the row that holds that one, and leave it to that row.
+  - `measure` counts 1 there; `node scripts/fix/measure/out/large.mjs goalshint` (this PC only) names the text that is cut. The popover has no name for screen readers either (A11Y-01, `aria-dialog-name`). That is F-142, a row of its own with its own test and commits.
   - Write the test first: `OVERLAYS.goalshint` opens the first popover; open every info mark on Profile, at 390, 360 and 320 px and 100 to 200% text. The popover has to stay on screen, sideways and up and down, with all its text in reach. On a low phone it may need to scroll.
   - For the fix, look at the shared `src/components/ui/popover.tsx` first: a width that never passes the screen belongs there, not in one caller. Radix gives the room as `--radix-popover-content-available-width` and `-height`.
   - F-080 is the same kind of fault on workout and exercise, whose titles are cut; `measure` counts 1 on each.

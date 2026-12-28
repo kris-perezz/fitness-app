@@ -1,7 +1,7 @@
 You are one unattended step of a long UI fix plan. Nobody will answer questions. Your context is fresh; everything you know comes from files.
 
 1. Read docs/fix-plan.md in full and follow it exactly, above all the hard rules R1 to R12. Then read docs/fix/progress.md.
-2. Do the next unfinished step: one coherent chunk that finishes well within this run. In phase 0 that is one item from the phase 0 list in progress.md. From phase L on it is one backlog row, following section 7 of the plan. If "Runner notes" below reports leftover changes, finish or discard those first.
+2. Do the next unfinished step: one coherent chunk that finishes well within this run. In phase 0 that is one item from the phase 0 list in progress.md. From phase L on it is one batch of backlog rows, picked and done as section 7 of the plan says: the most serious open row, plus one or two small ones from the same screen when they fit. If "Runner notes" below reports leftover changes, finish or discard those first.
 3. Before stopping: update progress.md (done, next in enough detail for a stranger, blocked, and the status report from section 11), commit, and leave `git status` clean. Then stop.
 
 Fixed facts:
