@@ -132,6 +132,40 @@ test("F-196 the edge of a field stands out from the strongest pink behind the st
   assert.ok(ratio >= MARK, `input on the pink ${ratio.toFixed(2)}, needs ${MARK}`);
 });
 
+/** How different two colours look: 0 is the same colour, 100 is black beside white. */
+function distance(one: number[], other: number[]) {
+  const [p, q] = [one, other].map((rgb) => {
+    const [r, g, b] = rgb.slice(0, 3).map((v) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4));
+    const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+    const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+    const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+    return [
+      0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s,
+      1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s,
+      0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s,
+    ];
+  });
+  return 100 * Math.hypot(...p.map((v, i) => v - q[i]));
+}
+
+test("F-089 no pinned lift has the colour of a macro, of deleting or of another lift, in any theme", () => {
+  assert.ok(Math.abs(distance([0, 0, 0], [255, 255, 255]) - 100) < 0.1);
+  const lifts = ["lift-1", "lift-2", "lift-3", "lift-4"];
+  const taken = ["macro-calories", "macro-protein", "macro-carbs", "macro-fat", "destructive"];
+  const close: string[] = [];
+  for (const [theme, selector] of Object.entries(THEMES)) {
+    const tokens = tokensOf(selector);
+    lifts.forEach((lift, i) => {
+      for (const other of [...taken, ...lifts.slice(i + 1)]) {
+        const apart = distance(paint(tokens, lift), paint(tokens, other));
+        if (apart < 10) close.push(`${theme}: ${lift} is ${apart.toFixed(1)} from ${other}, needs 10`);
+      }
+    });
+  }
+  assert.deepEqual(close, []);
+  assert.deepEqual(faintOf(lifts.map((lift): Pair => [lift, ["card"], MARK])), []);
+});
+
 test("ordinary and muted text and the focus ring stand out in every theme", () => {
   const pairs: Pair[] = [
     ["foreground", ["background", "card", "popover", "muted", "accent"], TEXT],

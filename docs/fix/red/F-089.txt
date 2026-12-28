@@ -31,3 +31,25 @@ F-089 the lines of the pinned lifts differ by more than colour, and the names sh
 
   1 failed
   1 passed (17.8s)
+
+----------------------------------------------------------------------
+Second half, the colours (COL-04):
+node --test --test-name-pattern=F-089 src/lib/theme-contrast.test.mts
+Run on the old colours, before the fix. The unit test failed.
+
+F-089 no pinned lift has the colour of a macro, of deleting or of another lift, in any theme
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  + [
+  +   'light: lift-2 is 3.8 from macro-calories, needs 10',
+  +   'dark: lift-2 is 6.0 from macro-calories, needs 10',
+  +   'dark: lift-3 is 9.4 from macro-protein, needs 10',
+  +   'strawberry: lift-1 is 0.0 from macro-protein, needs 10',
+  +   'strawberry: lift-2 is 9.5 from destructive, needs 10',
+  +   'strawberry: lift-3 is 9.1 from macro-calories, needs 10',
+  +   'strawberry: lift-3 is 0.0 from macro-carbs, needs 10',
+  +   'strawberry: lift-4 is 0.0 from macro-fat, needs 10'
+  + ]
+  - []
+
+  tests 1, pass 0, fail 1
