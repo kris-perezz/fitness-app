@@ -1,0 +1,27 @@
+node scripts/fix/shots.mjs F-127 before field.spec -g F-127 --workers=5 --fully-parallel --reporter=line
+Run on the old code, before the fix. All 5 tests failed; the one that passed is the sign-in.
+Shortened: the errors of one state on two screens. The other states and screens say the same.
+
+F-127 the search field on foods keeps a label in sight while it is used
+
+    Error: 390 × 844, 100% text, empty: labels
+    - Array [
+    -   "Find a saved food",
+    - ]
+    + Array []
+
+    Error: 390 × 844, 100% text, empty: name
+    Expected: "Find a saved food"
+    Received: "Search 7 saved"
+
+F-127 the search field on foodsave keeps a label in sight while it is used
+
+    Error: 320 × 844, 200% text, typed: labels
+    - Array [
+    -   "Find a food",
+    - ]
+    + Array []
+
+    Error: 320 × 844, 200% text, typed: name
+    Expected: "Find a food"
+    Received: "Search for a food"

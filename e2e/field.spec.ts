@@ -80,6 +80,62 @@ for (const [view, { on, press, area }] of Object.entries(VIEWS)) {
   });
 }
 
+const SEARCHES = {
+  foods: { typed: "chicken", label: "Find a saved food" },
+  addsheet: { typed: "chicken", label: "Find a food" },
+  foodsave: { typed: "chicken", label: "Find a food" },
+  addingredient: { typed: "chicken", label: "Find a food" },
+  exercisepicker: { typed: "press", label: "Find an exercise" },
+};
+
+for (const [view, { typed, label }] of Object.entries(SEARCHES)) {
+  test(`F-127 the search field on ${view} keeps a label in sight while it is used`, async ({ page }) => {
+    const { on, press, area } = VIEWS[view];
+    for (const [width, height, percent] of [[390, 844, 100], [360, 640, 100], [320, 844, 200]]) {
+      const state = `${width} × ${height}, ${percent}% text`;
+      await page.setViewportSize({ width, height });
+      await page.goto(SCREENS[on as keyof typeof SCREENS], { waitUntil: "networkidle" });
+      await page.locator("main:not([aria-busy])").waitFor();
+      await page.evaluate((size) => void (document.documentElement.style.fontSize = `${size}%`), percent);
+      for (const target of press) await target(page).click();
+      const field = area(page).getByPlaceholder(/^Search /);
+      await field.waitFor();
+      // Sheets animate in, and their search takes the focus shortly after.
+      await page.waitForTimeout(800);
+      for (const text of ["", typed]) {
+        await field.fill(text);
+        await page.waitForTimeout(300);
+        if (percent === 100 || text) await shot(page, `${view}-${width}${text && "-typed"}`);
+        const what = `${state}, ${text ? "typed" : "empty"}`;
+        const labels = await field.evaluate((input: HTMLInputElement) =>
+          [...input.labels!].map((el) => {
+            const box = el.getBoundingClientRect();
+            const top = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+            return {
+              text: el.textContent,
+              inSight: box.height >= 12 && box.left >= 0 && box.right <= innerWidth && el.contains(top),
+              // In px at 100% text, because the gap grows with the text.
+              gap: ((input.getBoundingClientRect().top - box.bottom) * 16) / parseFloat(getComputedStyle(document.documentElement).fontSize),
+            };
+          }),
+        );
+        expect.soft(labels.map((each) => each.text), `${what}: labels`).toEqual([label]);
+        expect.soft(labels.every((each) => each.inSight), `${what}: in sight`).toBe(true);
+        for (const { gap } of labels) {
+          expect.soft(gap, `${what}: px above the field`).toBeGreaterThanOrEqual(4);
+          expect.soft(gap, `${what}: px above the field`).toBeLessThanOrEqual(12);
+        }
+        await expect.soft(field, `${what}: name`).toHaveAccessibleName(label, { timeout: 1000 });
+      }
+      if (press.length === 0 || percent === 200) continue;
+      // The ways to add something else stand under the field, and must not slip below the screen.
+      const last = area(page).getByRole("button", { name: /^(Scan|Label|Describe|Create an exercise)$/ }).last();
+      const { y, height: tall } = (await last.boundingBox())!;
+      expect.soft(y + tall, `${state}: end of the buttons under the field`).toBeLessThanOrEqual(height);
+    }
+  });
+}
+
 test("F-201 the rate slider shows how far it is filled and how far it can go in every theme", async ({ page }) => {
   await page.goto(SCREENS.goals, { waitUntil: "networkidle" });
   const slider = page.locator("main:not([aria-busy]) [data-slot=slider]");
