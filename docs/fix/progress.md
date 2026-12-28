@@ -148,6 +148,13 @@ Phase: D (everything else). Phases 0, L, A, B and C are done.
    - The alternative is that a first press on a day shows its four amounts below the calendar, with a button to open the day. That makes opening a day two presses instead of one.
    - Until you answer, F-100 stays `open` and the runs go on with the next row.
 
+23. (Needed at Gate D, for the last part of F-105) May protein and fat get darker ring colours on the month page in the light theme? Runs may not choose new ring colours (question 16). On the white card protein has 2.24:1 and fat 2.01:1, where 3:1 is asked. The first lap of a ring past its goal, which is dimmed, is as low as 2.76. Dark and strawberry are fine.
+   - Suggestion: yes, with protein `oklch(0.62 0.12 172)` (about 3.4:1) and fat `oklch(0.64 0.13 95)` (about 3.4:1), as `--macro-protein` and `--macro-fat` in the first theme block of `src/app/globals.css`. Protein stays a green and fat becomes a dark mustard. They were found by calculation and nobody has seen them in the app; a run would show pictures before the row is closed. The colours of today came out up to 0.3 higher in that calculation than in the browser, so check the new ones with the test.
+   - How far apart they are, as in question 21: fat is 15 from calories (17 today), 23 from the red of deleting and 11 from the amber of warnings; protein is 29 from calories and 30 from carbs.
+   - Only the rings of the month page and the dots of their legend use these two colours. F-092 is about the same colours (uneven brightness), so do both rows together.
+   - The alternative is to keep today's brighter colours and close the row as `wontfix` with your reason.
+   - Until you answer, F-105 stays `open` and the runs go on with the next row.
+
 Protection of main (2026-12-22): Kristian confirmed that GitHub requires a pull request and blocks force pushes and deletion. `ci` stays not required until it is green.
 
 ## Run log
@@ -2410,6 +2417,23 @@ Protection of main (2026-12-22): Kristian confirmed that GitHub requires a pull 
   - Browser suite green in its two parts (882 and 150, sign-in counted in both; 8.4 and 8.0 minutes), run once on the final code of the three rows. `measure --save`: 0 lower, 0 new. `npm test` 267 pass, type check and `check:ui` clean, lint 0 errors and 27 warnings, coverage and guard pass.
 - CI on f350942 (F-099, F-111 and F-120): fully green, `ci` included. Its slowest browser part, 2/5, took 21 of its 30 minutes; the others took 13 to 14.
 
+- Most of F-105, ring tracks, chart dots and goal lines under 3:1 (2026-12-28; test f456b87, fix 629a02f). Its six tests are in `e2e/colour.spec.ts`; all six failed on the old code.
+  - New to Kristian:
+    - The empty part of a ring is a stronger grey and thinner than the filled part: 4 px beside 14 on Food, 1 px beside 2.5 on the month page.
+    - The rings of a neighbouring month's days are grey instead of faded colours.
+    - The dots of single weigh-ins in strawberry are a deep strawberry instead of pale pink.
+    - On Trends the goal line cuts a small gap in every bar it crosses, so that it can be seen there.
+  - **The row stays `open`:** in light, this month's protein and fat rings are still under 3:1, and that needs new colours (question 23). The tests do not ask 3:1 of them.
+  - Session dots on a lift's page are stronger but not at full strength, because at full strength they look like the dots of high-rep sets.
+  - `measure --save`: 12 lower, 0 new, all COL-02. `logmonth` 35 → 0 dark, 82 → 47 light, 35 → 0 strawberry; `log`, `progress`, `trends` and `exercise` are 0 in every theme. The goal line over a bar is not measured; the test reads its pixels.
+  - Pictures in `docs/fix/shots/F-105/`. Of the final ones, four were looked at: the crossings of protein in dark and strawberry, Progress in light, and the month in dark; the others only in earlier versions or not at all.
+  - For a critic: a bar that ends within about 2 px of the goal line loses its tip there. Where the line begins in the middle of a bar, the gap covers half of that bar. The second lap of a neighbouring month's ring can be told from the first only by its shadow.
+  - Not covered: a real phone, and Safari, which may not draw a CSS filter on a part of an SVG. The gaps in the bars would then be missing on an iPhone, so look at Trends there.
+  - Browser suite, on the final code: the second part is green (150). In the first part 885 of 888 passed and 3 failed: F-255 (double click beside the add sheet at 768 px), F-013 (waited for "Create an exercise") and F-008 (its page was closed). The three files were run again with two workers and all 64 tests passed. None of the three is about what changed here; load is the likely cause, but that is not proven. If one fails again, look into it.
+  - `npm test` 267 pass, type check and `check:ui` clean, lint 0 errors and 27 warnings, coverage and guard pass.
+  - The PC ran out of memory with eight workers this time (Node stopped with "heap out of memory"), so the first part ran with `--workers=6` and took 15 minutes. Use six, or four if it happens again. `trends` and `exercise` store rows in the shared account: never run them with more than one worker.
+- CI on 3826a87 (F-100, F-101 and F-229): fully green, `ci` included. Its slowest browser part, 2/5, took 21 of its 30 minutes; the others took 13 to 15.
+
 ## Gate lines
 
 GATE 0: AWAITING KRISTIAN 2026-12-22 Not every suite is green: four browser tests fail on two real app faults (question 5), and on GitHub a fifth failed by 0.1 ms (question 7). Everything else passed: coverage 825/825 mapped; baseline committed and matched on this PC and on GitHub; both scratch commits refused and reverted (docs/fix/red/gate0-guard.txt); guard, unit tests, lint, types and check:ui green on this PC and in CI run 51154902763 on 393cf8d. Kristian must confirm: (1) the backlog grouping, question 3; (2) how the four known failures count, question 5; (3) how to treat the frame-time test, question 7; (4) in GitHub settings, that main requires a pull request and blocks force pushes and deletion, leaving `ci` not required until it is green.
@@ -2477,12 +2501,13 @@ Gates 0, L, A, B and C have passed. Phase D is next. What Kristian decided for G
 - Done: F-099, F-111 and F-120, the units on Food, the empty ring and the centred Today. Tests about the Food page go in `e2e/log.spec.ts`. Its `openDay` opens a day with figures changed on the way to the browser, for example strict mode off or a goal of 20,000, without storing anything. F-085 still has the goal in the ring to do, which is not tabular.
 - Mostly done: **F-100**, numbers for the rings of the month. Calories stand under every day and the goals in the legend; the amounts of protein, carbs and fat wait for Kristian (question 22). **Skip it until question 22 is answered.** On a yes, set it to `fixed`, `3 → 0`, with Kristian's words in `approved`.
 - Done: F-101 and F-229, the legend of the month and the names of its days. Tests about the month page go in `e2e/month.spec.ts`; its `openMonth` changes figures on the way to the browser. Anything that should show only while the figures do takes the class `FIGURES` (`src/components/day-rings.tsx`).
-- **Next: F-105**, ring tracks, chart dots and faded bars under 3:1 (CHT-06, S2, on log, logmonth, progress, trends and exercise). It touches five screens, so do it alone.
-  - What the review found: the empty track of the calorie ring (`--macro-track` in `src/app/globals.css`), the dots of single weigh-ins on Progress, the session dots on a lift's page, and on Trends the goal line where it crosses a bar. In light, some ring colours on the month page as well: protein green and fat amber. Today's faded bar on Trends is gone since F-018.
-  - `measure` counts most of it under COL-02, per theme: `logmonth` 35 dark, 82 light, 35 strawberry, and `log` 1 in each; read the others in `docs/fix/baseline.json`. It does not see the goal line over a bar.
-  - Watch out: a track that has 3:1 on the card comes closer to the ring drawn on it, and the filled part must stay easy to tell from the empty part. Measure both. A border on the track, or a thinner track, may do better than a darker one; neither was tried.
-  - Runs may not choose new colours for the rings (question 16). Tracks and dots can use a grey the theme has already. If the ring colours in light cannot be repaired without a new colour, do the rest, write that part as a question and leave the row `open`, as for F-089. F-092 is about the same ring colours; read it first.
-  - After it: F-106 (progress and train), then F-107, F-110 and F-127, in the order of `backlog.md`.
+- Mostly done: **F-105**, ring tracks, chart dots and goal lines. What is left are this month's protein and fat rings in light, which need new colours (question 23). **Skip it until question 23 is answered.** On a yes: add a test to `e2e/colour.spec.ts` that asks 3:1 of this month's coloured arcs too (`readRings` and `faint` there give them), see it fail, change the two values, take pictures with `node scripts/fix/shots.mjs F-105 after colour -g F-105`, and look at F-092 in the same run.
+  - For another ring, draw the empty part in `--macro-track` and thinner than the arc (`RING_TRACK` in `src/lib/ring.ts`). For a dashed line over bars, use the class `gap-in-bars` (`src/app/globals.css`) with dashes of "4 4".
+  - A chart mark never gets an opacity that takes it under 3:1. An inline `style` with fixed values counts under COD-09 and fails `check:ui`; use a class.
+- **Next: F-106**, the pinned lifts and Sets per muscle have no text alternative (CHT-07, S2, on progress and train). CHT-07 is not in `measure`, so the test is the proof.
+  - Read the review's rows for F-106 first: `docs/fix/row-map.json` lists them. The pinned lifts are in the card on Progress whose lines F-089 gave names; F-098 and F-089 have tests on them in `e2e/exercise.spec.ts`. Sets per muscle is the bar chart on Train (`src/components/volume-bars.tsx`).
+  - Look first at what each chart already says to a screen reader, and at how the calorie ring and the days of the month do it (F-229).
+  - After it: F-107, F-110 and F-127, in the order of `backlog.md`.
 - Do not raise a time limit in a test (R1).
   - In `shots.mjs`, name only the row's own test with `-g F-NNN`, or the pictures of other rows land in its folder and stay there.
 - F-060 (S3, later): since F-059 "Search your foods" shows in Save a food only while nothing but recipes, or nothing at all, is saved. The words themselves are still wrong there.
@@ -2492,9 +2517,9 @@ Gates 0, L, A, B and C have passed. Phase D is next. What Kristian decided for G
 - When a row gets its tests, fill in its `test` column in `backlog.md` by hand. Points 2 to 7 below hold the helpers and the habits of phase C, which still apply.
 
 1. **First, check CI on the newest pushed commit; steps below.** If a test is red there, repair that before any new row (section 8 of the plan).
-   - Read the docs commit of F-100, F-101 and F-229, the first one pushed after f350942. The slowest browser part, 2/5, took 21 of its 30 minutes on f350942 and on 5aec663, 19 on 6f9fbea, 20 on b083c27, 19 on f1cea16, 20 on ec94379 and 7154fc0, 18 on bcf69ab and 21 on e547fb5.
+   - Read the docs commit of F-105, the first one pushed after 3826a87. The slowest browser part, 2/5, took 21 of its 30 minutes on 3826a87, f350942 and 5aec663, 19 on 6f9fbea, 20 on b083c27, 19 on f1cea16, 20 on ec94379 and 7154fc0, 18 on bcf69ab and 21 on e547fb5.
    - Playwright divides the parts by whole files, because `fullyParallel` is off, so more parts cannot shorten one that holds a single long file. If one comes near 30 minutes, first find out which files it holds; a long file then has to be split up, or the parts divided by test. Neither has been tried. Do not raise the limit.
-   - f350942 (F-099, F-111 and F-120), 5aec663 (F-268), 6f9fbea (F-098 and F-141), b083c27 (F-097), f1cea16 (F-090, F-150 and F-156), ec94379 (F-089 and F-116), 7154fc0 (F-080 and F-117), bcf69ab (F-079, F-142 and F-151), e547fb5 (F-078), cff6e65 (F-077), 6399930 (F-076), 183e42c (F-075), 629b918 (F-267), 147ce6b (F-074), 1d03adb (F-069), ef5e570 (F-062), e46e946 (F-059), f79171f (F-058), 5b19971 (F-057, the first with the browser suite in five parts, the slowest 16 minutes), ea0e571 (F-050), 9d3797f (F-124), 5e9590f (F-264), 1b1f202 (F-263), 60a4761 (F-262), 86e8041 (F-261), 369f39a (F-260), f0c19db (F-259), 104d4ea (critic round 4), c7d2d06 (F-257), b867df1 (F-258), 3f24026 (F-256), c044631 (F-255), 2857af9 (F-254), 07930b6 (F-253), 22c1694 (F-252), 40d8071 (critic round 3), b2400af (F-250), 7c7a5a3 (F-249), 3c95cb6 (F-248), 2d24ece (F-247), 9ce6128 (F-246), fb160d7 (F-245), 6078060 (F-244), 13f4dad (F-251), c461fe1 (F-243), 2655391 (F-242), afb6db5 (critic round 2) and 76c76b5 (F-239) are fully green, `ci` included, and so are 37c4f9a, 34de788, 872b2bc and a351cb7 before them. Older ones that were red: 07a324a (F-041) and 1dce9e2 (F-042) are red on tests at 200% text that F-227 has repaired since. 734c497 and fab6440 are red only because the browser job ran into its 30 minutes; 5f137a6 split it into three jobs, about 12 minutes each. If one part comes near 30 minutes, add a part; do not raise the limit. 66d3af2 and e033e15 are red only because the database could not start there; see the run log. The next free row id is F-269.
+   - 3826a87 (F-100, F-101 and F-229), f350942 (F-099, F-111 and F-120), 5aec663 (F-268), 6f9fbea (F-098 and F-141), b083c27 (F-097), f1cea16 (F-090, F-150 and F-156), ec94379 (F-089 and F-116), 7154fc0 (F-080 and F-117), bcf69ab (F-079, F-142 and F-151), e547fb5 (F-078), cff6e65 (F-077), 6399930 (F-076), 183e42c (F-075), 629b918 (F-267), 147ce6b (F-074), 1d03adb (F-069), ef5e570 (F-062), e46e946 (F-059), f79171f (F-058), 5b19971 (F-057, the first with the browser suite in five parts, the slowest 16 minutes), ea0e571 (F-050), 9d3797f (F-124), 5e9590f (F-264), 1b1f202 (F-263), 60a4761 (F-262), 86e8041 (F-261), 369f39a (F-260), f0c19db (F-259), 104d4ea (critic round 4), c7d2d06 (F-257), b867df1 (F-258), 3f24026 (F-256), c044631 (F-255), 2857af9 (F-254), 07930b6 (F-253), 22c1694 (F-252), 40d8071 (critic round 3), b2400af (F-250), 7c7a5a3 (F-249), 3c95cb6 (F-248), 2d24ece (F-247), 9ce6128 (F-246), fb160d7 (F-245), 6078060 (F-244), 13f4dad (F-251), c461fe1 (F-243), 2655391 (F-242), afb6db5 (critic round 2) and 76c76b5 (F-239) are fully green, `ci` included, and so are 37c4f9a, 34de788, 872b2bc and a351cb7 before them. Older ones that were red: 07a324a (F-041) and 1dce9e2 (F-042) are red on tests at 200% text that F-227 has repaired since. 734c497 and fab6440 are red only because the browser job ran into its 30 minutes; 5f137a6 split it into three jobs, about 12 minutes each. If one part comes near 30 minutes, add a part; do not raise the limit. 66d3af2 and e033e15 are red only because the database could not start there; see the run log. The next free row id is F-269.
 2. **Phase C, for reference; all of it is done.** What it left for later rows to use:
    - The first 21 rows, F-033 to F-049, F-171, F-172, F-198 and F-227, are all `fixed`. Critic round 1 added F-232 to F-239, the run for F-234 added F-240, and the run for F-237 added F-241.
    - Done: critic round 1, in `docs/fix/critic/C-1.md`.
@@ -2633,9 +2658,9 @@ Only `measure --save` writes `docs/fix/baseline.json`; never edit it by hand. Te
 ```
 Phase: D (gates 0, L, A, B and C passed)
 Rows: 155 fixed / 0 red / 112 open / 1 wontfix (of 268), grouping approved and frozen; all open rows are in phase D
-This run: F-101 and F-229 fixed (the legend of the month, the names of its days); F-100 3 → 1 (calories under every day, goals in the legend), still open
-Baseline: unchanged; no count went up (none of the three rows' rules went down in it)
-CI: fully green on f350942 (F-099, F-111 and F-120); not yet run on this run's commits
-Next: read CI on this run's docs commit, then F-105, ring tracks and chart marks under 3:1, alone
-Blocked: F-089 waits for question 21 (new colours for the pinned lifts) and F-100 for question 22 (is one number per day enough); neither holds up other rows
+This run: F-105 5 → 1 (ring tracks, chart dots and goal lines have 3:1), still open for two ring colours in light
+Baseline: 12 counts lower, all COL-02 (log, logmonth, progress, trends, exercise); no count went up
+CI: fully green on 3826a87 (F-100, F-101 and F-229); not yet run on this run's commits
+Next: read CI on this run's docs commit, then F-106, a text alternative for the pinned lifts and Sets per muscle
+Blocked: F-089 waits for question 21 (new colours for the pinned lifts), F-100 for question 22 (is one number per day enough) and F-105 for question 23 (darker protein and fat rings in light); none holds up other rows
 ```

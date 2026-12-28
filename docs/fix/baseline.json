@@ -173,14 +173,14 @@
   },
   "COL-02": {
     "log": {
-      "dark": 1,
-      "light": 1,
-      "strawberry": 1
+      "dark": 0,
+      "light": 0,
+      "strawberry": 0
     },
     "logmonth": {
-      "dark": 35,
-      "light": 82,
-      "strawberry": 35
+      "dark": 0,
+      "light": 47,
+      "strawberry": 0
     },
     "foods": {
       "dark": 0,
@@ -203,13 +203,13 @@
       "strawberry": 0
     },
     "progress": {
-      "dark": 1,
-      "light": 2,
-      "strawberry": 1
+      "dark": 0,
+      "light": 0,
+      "strawberry": 0
     },
     "trends": {
       "dark": 0,
-      "light": 2,
+      "light": 0,
       "strawberry": 0
     },
     "train": {
@@ -224,8 +224,8 @@
     },
     "exercise": {
       "dark": 0,
-      "light": 1,
-      "strawberry": 1
+      "light": 0,
+      "strawberry": 0
     },
     "privacy": {
       "dark": 0,
