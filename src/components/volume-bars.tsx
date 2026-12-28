@@ -1,6 +1,6 @@
 "use client";
 
-import { Bar, BarChart, LabelList, XAxis, YAxis } from "recharts";
+import { Bar, BarChart, LabelList, Rectangle, XAxis, YAxis } from "recharts";
 import { AXIS_TICK, TOOLTIP } from "@/lib/chart";
 import { useFinePointer } from "@/lib/pointer";
 import type { MuscleVolume } from "@/lib/training";
@@ -75,6 +75,8 @@ export function VolumeBars({ volume, scale }: { volume: MuscleVolume[]; scale: n
           dataKey="sets"
           fill="var(--color-sets)"
           barSize={13}
+          // The default shape, named because recharts otherwise drops the rows at zero, figure and all.
+          shape={<Rectangle />}
           // Recharts animates a bar from its previous value to its new one,
           // so switching months slides the bars across rather than cutting.
           // That only works because the chart STAYS MOUNTED -- keying it on
@@ -94,8 +96,8 @@ export function VolumeBars({ volume, scale }: { volume: MuscleVolume[]; scale: n
             offset={6}
             fontSize={AXIS_TICK.fontSize}
             className="fill-muted-foreground tabular-nums"
-            // The empty row already says zero; a printed 0 on each is noise.
-            formatter={(v) => (v === 0 ? "" : v)}
+            // As text, because recharts leaves out the number 0, and an empty row looks unfinished.
+            formatter={(v) => String(v)}
           />
         </Bar>
 

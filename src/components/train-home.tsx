@@ -563,7 +563,10 @@ function MonthVolume({
               </li>
             ))}
           </ul>
-          <p className="text-xs text-muted-foreground">Assisting muscles count half a set.</p>
+          {/* Also in a month without zeros, so the calendar below stays put as the months change. */}
+          <p className="text-xs text-muted-foreground">
+            0 means no sets in {monthTitle(month, today)}. Assisting muscles count half a set.
+          </p>
         </>
       )}
     </Card>
