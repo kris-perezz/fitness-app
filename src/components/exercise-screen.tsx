@@ -103,7 +103,7 @@ export function ExerciseScreen({
         <Button size="icon-xl" variant="ghost" aria-label="Back to training" onClick={goBack}>
             <ChevronLeft className="size-5" />
           </Button>
-        <span className="truncate text-sm font-medium">{exercise.name}</span>
+        <span className="min-w-0 wrap-break-word text-sm font-medium">{exercise.name}</span>
         {/* Pushed to the right so it does not sit against the back arrow: it is
             a setting, not part of navigation. */}
         <Button

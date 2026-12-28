@@ -255,13 +255,16 @@ export function TrainScreen({
           >
             <ChevronLeft className="size-5" />
           </Button>
-          <span className="min-w-0 flex-1 truncate text-sm font-medium">
-            {past ? dayTitle(workout.log_date, today) : "Today's session"}
-          </span>
-          <span className="shrink-0 pr-1 text-xs tabular-nums text-muted-foreground">
-            {workingSets} {workingSets === 1 ? "set" : "sets"}
-            {volume > 0 && ` · ${Math.round(toDisplay(volume, unit)).toLocaleString()} ${unit}`}
-          </span>
+          {/* Large text leaves no room for the figures beside the title. */}
+          <div className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-1">
+            <span className="text-sm font-medium">
+              {past ? dayTitle(workout.log_date, today) : "Today's session"}
+            </span>
+            <span className="pr-1 text-xs tabular-nums text-muted-foreground">
+              {workingSets} {workingSets === 1 ? "set" : "sets"}
+              {volume > 0 && ` · ${Math.round(toDisplay(volume, unit)).toLocaleString()} ${unit}`}
+            </span>
+          </div>
         </header>
 
         {stale && (
