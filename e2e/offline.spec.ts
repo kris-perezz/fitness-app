@@ -323,6 +323,7 @@ const WAYS_OUT: [view: keyof typeof SCREENS, what: string, control: (page: Page)
   ["exercise", "Back", button("Back to training"), /\/train$/],
   ["privacy", "Terms", link("Terms of Use"), /\/terms$/],
   ["terms", "Privacy", link("Privacy Policy"), /\/privacy$/],
+  ["terms", "Back", button("Back"), /\/goals$/],
   ["notfound", "Go to Food", link("Go to Food"), /\/log$/],
 ];
 

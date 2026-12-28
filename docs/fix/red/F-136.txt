@@ -1,0 +1,28 @@
+node scripts/fix/shots.mjs F-136 before legal -g F-136 --workers=4 --fully-parallel --reporter=line
+Run on the old code, before the fix. All five tests failed; the one that passed is the sign-in. Shortened.
+
+  1) [phone] › e2e\legal.spec.ts › F-136 the back button of terms returns to Profile, from there and when the page was opened directly
+  2) [phone] › e2e\legal.spec.ts › F-136 the back button of privacy returns to Profile, from there and when the page was opened directly
+  5) [phone] › e2e\legal.spec.ts › signed out › F-136 signed out, the back button of the legal pages leads to signing in
+
+    TimeoutError: locator.click: Timeout 5000ms exceeded.
+      - waiting for locator('main').getByRole('button', { name: 'Back', exact: true })
+
+  3) and 4) [phone] › e2e\legal.spec.ts › F-136 the back button of terms (and of privacy) is a full target in sight beside the title
+
+    Error: 390 px, 100% text: in sight
+    Error: element(s) not found
+
+    Error: 390 px, 100% text: width
+    Expected: >= 44
+    Received:    0
+
+    The same at 320 px with 200% text and at 1440 px.
+
+node scripts/fix/with-local-db.mjs test:e2e --project=phone --reporter=line offline.spec -g "Back on terms"
+Run on the old code too:
+
+  1) [phone] › e2e\offline.spec.ts › F-240 offline, Back on terms leaves the screen open and says why, and works again with the connection
+
+    Error: locator.press: Test timeout of 60000ms exceeded.
+      - waiting for locator('main').getByRole('button', { name: 'Back' }).first()

@@ -1,0 +1,55 @@
+import { test, expect, type Page } from "./test";
+import { SCREENS } from "../scripts/fix/measure/screens.mjs";
+import { open } from "./press";
+import { shot } from "./shots";
+
+const LEGAL = [
+  ["privacy", "Privacy", "Privacy Policy"],
+  ["terms", "Terms", "Terms of Use"],
+] as const;
+
+const back = (page: Page) => page.locator("main").getByRole("button", { name: "Back", exact: true });
+
+for (const [view, link, title] of LEGAL) {
+  test(`F-136 the back button of ${view} returns to Profile, from there and when the page was opened directly`, async ({ page }) => {
+    await open(page, SCREENS.goals);
+    await page.locator("main").getByRole("link", { name: link, exact: true }).click();
+    await expect(page).toHaveURL(new RegExp(`/${view}$`));
+    await back(page).click({ timeout: 5000 });
+    await expect(page, "from Profile").toHaveURL(/\/goals$/);
+
+    await open(page, SCREENS[view]);
+    await back(page).press("Enter");
+    await expect(page, "opened directly").toHaveURL(/\/goals$/);
+  });
+
+  test(`F-136 the back button of ${view} is a full target in sight beside the title`, async ({ page }) => {
+    for (const [width, size] of [[390, "100%"], [320, "200%"], [1440, "100%"]] as const) {
+      const state = `${width} px, ${size} text`;
+      await page.setViewportSize({ width, height: 844 });
+      await open(page, SCREENS[view]);
+      await page.evaluate((to) => void (document.documentElement.style.fontSize = to), size);
+      await page.waitForTimeout(500);
+      await shot(page, `${view}-${width}`);
+      await expect.soft(back(page), `${state}: in sight`).toBeInViewport({ ratio: 1, timeout: 1000 });
+      const heading = page.getByRole("heading", { level: 1, name: title });
+      const [arrow, words] = [await back(page).boundingBox({ timeout: 1000 }).catch(() => null), (await heading.boundingBox())!];
+      expect.soft(arrow?.width ?? 0, `${state}: width`).toBeGreaterThanOrEqual(44);
+      expect.soft(arrow?.height ?? 0, `${state}: height`).toBeGreaterThanOrEqual(44);
+      expect.soft(words.x, `${state}: the title is beside it`).toBeGreaterThanOrEqual((arrow?.x ?? width) + (arrow?.width ?? 0));
+      expect.soft(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), `${state}: too wide`).toBeLessThanOrEqual(0);
+    }
+  });
+}
+
+test.describe("signed out", () => {
+  test.use({ storageState: { cookies: [], origins: [] } });
+
+  test("F-136 signed out, the back button of the legal pages leads to signing in", async ({ page }) => {
+    for (const [view] of LEGAL) {
+      await open(page, SCREENS[view]);
+      await back(page).click({ timeout: 5000 });
+      await expect(page, view).toHaveURL(/\/login/);
+    }
+  });
+});
