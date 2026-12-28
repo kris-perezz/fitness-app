@@ -564,7 +564,7 @@ export function GoalsForm({
                 value={form.calorie_goal}
                 onChange={(e) => setForm({ ...form, calorie_goal: e.target.value })}
                 onBlur={() => reconcile("calorie_goal")}
-                className="h-12 text-base tabular-nums"
+                className="h-12 max-w-32 text-base tabular-nums"
               />
               {expenditure.enabled && burn && burnBlock}
             </Field>
@@ -655,7 +655,7 @@ export function GoalsForm({
                 value={form.goal_weight_lb}
                 onChange={(e) => setForm({ ...form, goal_weight_lb: e.target.value })}
                 placeholder="None"
-                className="h-12 text-base tabular-nums"
+                className="h-12 max-w-32 text-base tabular-nums"
               />
             </Field>
           )}

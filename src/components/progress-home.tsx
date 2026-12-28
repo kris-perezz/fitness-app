@@ -670,7 +670,7 @@ function WeighInSheet({
           <FieldLabel htmlFor="weigh_in" className="text-xs font-normal text-muted-foreground">
             Weight in {unit === "kg" ? "kilograms" : "pounds"}
           </FieldLabel>
-          <InputGroup className="h-12">
+          <InputGroup className="h-12 max-w-32">
             <InputGroupInput
               id="weigh_in"
               // Decimal keypad, same treatment as the load field and the
