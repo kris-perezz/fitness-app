@@ -149,7 +149,7 @@ The first number in `before → after` is how many review rows failed for this c
 | F-090 | Some delete buttons are grey while others are red | review | COL-04 | S2 | recipe, weighin | D | e2e/colour.spec.ts "F-090 every button that deletes something is red, in every theme" |  | fixed |  | 2 → 0 | ad11a74, d162544 |
 | F-097 | The selected tab is marked only by a faint shade change and a tiny dot | review | SHP-08 | S2 | log, logmonth, foods, recipes, recipe, goals, progress, trends, train, workout, exercise, privacy, terms, notfound | D | e2e/colour.spec.ts "F-097 a filled shape marks the selected tab in ${where}, in every theme" |  | fixed |  | 14 → 0 | 437d9b8, 65683b8 |
 | F-098 | Chart axes and titles show no units | review | CHT-01, CNT-01 | S2 | progress, trends, exercise | D | e2e/exercise.spec.ts "F-098 the title of every chart says the unit of its axis"; e2e/exercise.spec.ts "F-098 a lift without a load is charted in reps, and its title says no weight" |  | fixed |  | 6 → 0 | ad07c9d, 12bc712 |
-| F-099 | The calorie ring and meal rows show no unit | review | CHT-01, CHT-10, CNT-01 | S2 | log | D |  |  | open |  | 3 → |  |
+| F-099 | The calorie ring and meal rows show no unit | review | CHT-01, CHT-10, CNT-01 | S2 | log | D | e2e/log.spec.ts "F-099 the calorie ring and the logged foods say cal, ${kind}" |  | fixed |  | 3 → 0 | ddd45d6, 3362c5f |
 | F-100 | The month rings show no numbers | review | CHT-01, CHT-10, CHT-11 | S2 | logmonth | D |  |  | open |  | 3 → |  |
 | F-101 | The month rings differ only by colour, and their legend sits outside the card | review | CHT-05, COL-03, VIS-02 | S2 | logmonth | D |  |  | open |  | 3 → |  |
 | F-105 | Ring tracks, chart dots and faded bars are under 3:1 | review | CHT-06 | S2 | log, logmonth, progress, trends, exercise | D |  |  | open |  | 5 → |  |
@@ -210,7 +210,7 @@ The first number in `before → after` is how many review rows failed for this c
 | F-104 | Charts have no shared axis settings: mixed date formats, uneven steps, plain numbers and text that does not scale | review | CHT-04, CNT-02, CNT-03, VIS-08 | S3 | progress, trends, train, exercise | D |  |  | open |  | 7 → |  |
 | F-108 | Sets per muscle bars use a fifth of the card | review | CHT-09 | S3 | train | D |  |  | open |  | 1 → |  |
 | F-109 | Untrained muscles show an empty row with no zero and no hint | review | VIS-08, VIS-09 | S3 | train | D |  |  | open |  | 2 → |  |
-| F-111 | The calorie ring draws a dot for zero calories, unlike the month rings | review | VIS-03 | S3 | log | D |  |  | open |  | 1 → |  |
+| F-111 | The calorie ring draws a dot for zero calories, unlike the month rings | review | VIS-03 | S3 | log | D | e2e/log.spec.ts "F-111 the calorie ring draws no arc on a day without calories" |  | fixed |  | 1 → 0 | a64dc95, b8081df |
 | F-112 | Delete recipe is the most prominent button on the recipe page | review | VIS-01, VIS-10 | S3 | recipe | D |  |  | open |  | 2 → |  |
 | F-113 | Selected segments on Profile outweigh the calorie target and Save | review | VIS-01, VIS-10 | S3 | goals | D |  |  | open |  | 2 → |  |
 | F-114 | Trends shows two equal charts with no focal point | review | VIS-01 | S3 | trends | D |  |  | open |  | 1 → |  |
@@ -267,7 +267,7 @@ The first number in `before → after` is how many review rows failed for this c
 | F-087 | Calendar cards use three greys for text | review | TYP-09 | S4 | progress, train | D |  |  | open |  | 2 → |  |
 | F-088 | Titles can wrap to a single word on the last line | review | TYP-11 | S4 | recipe, deleterecipeconfirm | D |  |  | open |  | 2 → |  |
 | F-095 | The same icon appears in different sizes | review | SHP-06 | S4 | log, goals | D |  |  | open |  | 2 → |  |
-| F-120 | The Today title sits off centre | review | VIS-05, VIS-07 | S4 | log | D |  |  | open |  | 2 → |  |
+| F-120 | The Today title sits off centre | review | VIS-05, VIS-07 | S4 | log | D | e2e/log.spec.ts "F-120 the word Today stands in the middle of the top of Food" |  | fixed |  | 2 → 0 | edaef08, 0dd8c87 |
 | F-121 | Today on the month page is a square outline among round rings | review | VIS-05, VIS-08 | S4 | logmonth | D |  |  | open |  | 2 → |  |
 | F-132 | Fields for short numbers span the full width | review | FRM-10 | S4 | goals, weighin | D |  |  | open |  | 2 → |  |
 | F-147 | The screen can sleep between sets | review | GYM-07 | S4 | workout | D |  |  | open |  | 1 → |  |
