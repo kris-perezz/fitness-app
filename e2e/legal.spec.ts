@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { test, expect, type Page } from "./test";
 import { SCREENS } from "../scripts/fix/measure/screens.mjs";
 import { open } from "./press";
@@ -79,8 +80,32 @@ for (const [view, link, title] of LEGAL) {
   });
 }
 
+test("F-170 the terms credit the icons, in sight at every width and text size", async ({ page }) => {
+  for (const [width, size] of [[390, "100%"], [320, "200%"], [1440, "100%"]] as const) {
+    const state = `${width} px, ${size} text`;
+    await page.setViewportSize({ width, height: 844 });
+    await open(page, SCREENS.terms);
+    await page.evaluate((to) => void (document.documentElement.style.fontSize = to), size);
+    await page.waitForTimeout(500);
+    const credit = page.locator("main").getByRole("link", { name: "Lucide", exact: true });
+    await shot(page, `terms-${width}`, credit);
+    await expect.soft(credit, state).toHaveAttribute("href", "https://lucide.dev", { timeout: 1000 });
+    expect.soft(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), `${state}: too wide`).toBeLessThanOrEqual(0);
+  }
+});
+
 test.describe("signed out", () => {
   test.use({ storageState: { cookies: [], origins: [] } });
+
+  test("F-170 anybody can read the whole licence of the icons from the terms", async ({ page }) => {
+    await open(page, SCREENS.terms);
+    const link = page.locator("main").getByRole("link", { name: "licence", exact: true });
+    const opened = page.waitForEvent("popup", { timeout: 5000 });
+    await link.click({ timeout: 5000 });
+    const text = await (await opened).locator("body").innerText();
+    const plain = (words: string) => words.replace(/\s+/g, " ").trim();
+    expect(plain(text)).toContain(plain(readFileSync("node_modules/lucide-react/LICENSE", "utf8")));
+  });
 
   test("F-136 signed out, the back button of the legal pages leads to signing in", async ({ page }) => {
     for (const [view] of LEGAL) {

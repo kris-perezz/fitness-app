@@ -1,0 +1,20 @@
+F-170 on the code of a52987a: all three tests failed. Shortened by hand.
+
+node --test src/lib/notices.test.mts
+
+✖ F-170 the repo carries the whole licence of the icons it uses
+  AssertionError [ERR_ASSERTION]: src/lib/licences/lucide.txt is missing or out of date
+
+playwright test --project=phone legal -g F-170
+
+✖ F-170 the terms credit the icons, in sight at every width and text size
+    Error: 1440 px, 100% text
+    expect(locator).toHaveAttribute(expected) failed
+    Locator: locator('main').getByRole('link', { name: 'Lucide', exact: true })
+    Expected: "https://lucide.dev"
+    Error: element(s) not found
+    (the messages for the other widths were cut off on the screen)
+
+✖ signed out › F-170 anybody can read the whole licence of the icons from the terms
+    TimeoutError: locator.click: Timeout 5000ms exceeded.
+      - waiting for locator('main').getByRole('link', { name: 'licence', exact: true })
