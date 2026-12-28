@@ -1,0 +1,55 @@
+F-164, on the code before the fix (a10f887), with the test of the `test:` commit.
+node scripts/fix/shots.mjs F-164 before resend -g F-164 --reporter=line
+
+The server stored the save, and only its answer was lost. Sending it again stored it once more.
+
+  1) F-164 a food whose answer was lost is stored once when it is sent again
+    Error: expect(received).toEqual(expected) // deep equality
+      Array [
+        3,
+    +   3,
+    +   3,
+      ]
+    > 116 |     expect((await added("intake_entries")).map(({ qty }) => qty)).toEqual([3]);
+
+  2) F-164 a food sent again with another amount, from a sheet opened again, is stored once with that amount
+      Array [
+        4,
+    +   3,
+      ]
+    > 131 |     expect((await added("intake_entries")).map(({ qty }) => qty)).toEqual([4]);
+
+  3) F-164 a described food whose answer was lost is stored once when it is sent again
+      Array [
+        "Made-up stew",
+    +   "Made-up stew",
+      ]
+    > 192 |     expect((await added("intake_entries")).map(({ name }) => name)).toEqual(["Made-up stew"]);
+
+  8) F-164 a lift whose answer was lost is in the workout once when it is picked again
+    Error: expect(received).toHaveLength(expected)
+    Expected length: 1
+    Received length: 2
+    > 279 |     expect(await added("workout_exercises")).toHaveLength(1);
+
+  9) F-164 a new exercise whose answer was lost is stored once when it is sent again
+      Array [
+        "Made-up press",
+    +   "Made-up press",
+      ]
+    > 302 |     expect((await added("exercises")).map(({ name }) => name)).toEqual(["Made-up press"]);
+
+  9 failed
+    [phone] › e2e\resend.spec.ts:104:5 › F-164 a food whose answer was lost is stored once when it is sent again
+    [phone] › e2e\resend.spec.ts:120:5 › F-164 a food sent again with another amount, from a sheet opened again, is stored once with that amount
+    [phone] › e2e\resend.spec.ts:176:5 › F-164 a described food whose answer was lost is stored once when it is sent again
+    [phone] › e2e\resend.spec.ts:196:5 › F-164 a label whose answer was lost is stored once when it is sent again
+    [phone] › e2e\resend.spec.ts:214:5 › F-164 a new recipe whose answer was lost is stored once when it is sent again
+    [phone] › e2e\resend.spec.ts:230:5 › F-164 a copied recipe whose answer was lost is stored once, with its ingredients, when it is sent again
+    [phone] › e2e\resend.spec.ts:247:5 › F-164 an ingredient whose answer was lost is stored once when it is sent again
+    [phone] › e2e\resend.spec.ts:263:5 › F-164 a lift whose answer was lost is in the workout once when it is picked again
+    [phone] › e2e\resend.spec.ts:288:5 › F-164 a new exercise whose answer was lost is stored once when it is sent again
+  3 passed (1.3m)
+
+The three that passed are the sign-in and two guards: the same food can be added twice on purpose, and a food
+can be added once more after it was seen on Food.
