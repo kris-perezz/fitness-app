@@ -80,6 +80,20 @@ for (const [view, { on, press, area }] of Object.entries(VIEWS)) {
   });
 }
 
+const labelsOf = (field: Locator) =>
+  field.evaluate((input: HTMLInputElement) =>
+    [...input.labels!].map((el) => {
+      const box = el.getBoundingClientRect();
+      const top = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+      return {
+        text: el.textContent,
+        inSight: box.height >= 12 && box.left >= 0 && box.right <= innerWidth && el.contains(top),
+        // In px at 100% text, because the gap grows with the text.
+        gap: ((input.getBoundingClientRect().top - box.bottom) * 16) / parseFloat(getComputedStyle(document.documentElement).fontSize),
+      };
+    }),
+  );
+
 const SEARCHES = {
   foods: { typed: "chicken", label: "Find a saved food" },
   addsheet: { typed: "chicken", label: "Find a food" },
@@ -107,18 +121,7 @@ for (const [view, { typed, label }] of Object.entries(SEARCHES)) {
         await page.waitForTimeout(300);
         if (percent === 100 || text) await shot(page, `${view}-${width}${text && "-typed"}`);
         const what = `${state}, ${text ? "typed" : "empty"}`;
-        const labels = await field.evaluate((input: HTMLInputElement) =>
-          [...input.labels!].map((el) => {
-            const box = el.getBoundingClientRect();
-            const top = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
-            return {
-              text: el.textContent,
-              inSight: box.height >= 12 && box.left >= 0 && box.right <= innerWidth && el.contains(top),
-              // In px at 100% text, because the gap grows with the text.
-              gap: ((input.getBoundingClientRect().top - box.bottom) * 16) / parseFloat(getComputedStyle(document.documentElement).fontSize),
-            };
-          }),
-        );
+        const labels = await labelsOf(field);
         expect.soft(labels.map((each) => each.text), `${what}: labels`).toEqual([label]);
         expect.soft(labels.every((each) => each.inSight), `${what}: in sight`).toBe(true);
         for (const { gap } of labels) {
@@ -132,6 +135,48 @@ for (const [view, { typed, label }] of Object.entries(SEARCHES)) {
       const last = area(page).getByRole("button", { name: /^(Scan|Label|Describe|Create an exercise)$/ }).last();
       const { y, height: tall } = (await last.boundingBox())!;
       expect.soft(y + tall, `${state}: end of the buttons under the field`).toBeLessThanOrEqual(height);
+    }
+  });
+}
+
+const NUMBERS: Record<string, { then: Target[]; name: RegExp }> = {
+  entrydrawer: {
+    then: [(page) => OVERLAYS.entrydrawer.area(page).getByRole("button", { name: "Edit amount" })],
+    name: /^Amount in \S/,
+  },
+  weighin: { then: [], name: /^Weight in pounds$/ },
+};
+
+for (const [view, { then, name }] of Object.entries(NUMBERS)) {
+  test(`F-128 the number field on ${view} keeps a label in sight while it is used`, async ({ page }) => {
+    const { on, press, area } = VIEWS[view];
+    for (const [width, height, percent] of [[390, 844, 100], [360, 640, 100], [320, 844, 200]]) {
+      await page.setViewportSize({ width, height });
+      await page.goto(SCREENS[on as keyof typeof SCREENS], { waitUntil: "networkidle" });
+      await page.locator("main:not([aria-busy])").waitFor();
+      await page.evaluate((size) => void (document.documentElement.style.fontSize = `${size}%`), percent);
+      for (const target of [...press, ...then]) {
+        await target(page).click();
+        // A second press at the same place counts as a double click for half a second.
+        await page.waitForTimeout(800);
+      }
+      const field = area(page).getByLabel(name);
+      await expect(field).toBeVisible();
+      for (const text of ["", "151.5"]) {
+        await field.fill(text);
+        await page.waitForTimeout(300);
+        await shot(page, `${view}-${width}-${percent}${text && "-typed"}`);
+        const what = `${width} × ${height}, ${percent}% text, ${text ? "typed" : "empty"}`;
+        const labels = await labelsOf(field);
+        expect.soft(labels.length, `${what}: labels`).toBe(1);
+        for (const label of labels) {
+          expect.soft(label.text, `${what}: label`).toMatch(name);
+          expect.soft(label.inSight, `${what}: in sight`).toBe(true);
+          expect.soft(label.gap, `${what}: px above the field`).toBeGreaterThanOrEqual(4);
+          expect.soft(label.gap, `${what}: px above the field`).toBeLessThanOrEqual(12);
+        }
+        await expect.soft(field, `${what}: name`).toHaveAccessibleName(name, { timeout: 1000 });
+      }
     }
   });
 }

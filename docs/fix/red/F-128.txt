@@ -1,0 +1,26 @@
+node scripts/fix/shots.mjs F-128 before field.spec -g F-128 --workers=2 --fully-parallel --reporter=line
+Run on the old code, before the fix. Both tests failed; the one that passed is the sign-in.
+Shortened: both failed in all six states (390 x 844 and 360 x 640 at 100% text, 320 x 844 at 200%, empty and typed).
+
+  1) [phone] › e2e\field.spec.ts › F-128 the number field on weighin keeps a label in sight while it is used
+
+    Error: 390 × 844, 100% text, empty: labels
+    Expected: 1
+    Received: 0
+
+    Error: 320 × 844, 200% text, typed: labels
+    Expected: 1
+    Received: 0
+
+  2) [phone] › e2e\field.spec.ts › F-128 the number field on entrydrawer keeps a label in sight while it is used
+
+    Error: 390 × 844, 100% text, empty: labels
+    Expected: 1
+    Received: 0
+
+    Error: 320 × 844, 200% text, typed: labels
+    Expected: 1
+    Received: 0
+
+  2 failed
+  1 passed (27.3s)
