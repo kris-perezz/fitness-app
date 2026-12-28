@@ -97,7 +97,7 @@ export function TrendsScreen({
         <>
           <div className={COLUMN}>
             <DayChart
-              title="Daily calories"
+              title="Daily calories (cal)"
               caption={`${logged} of the last 30 days logged`}
               points={points}
               dataKey="kcal"
@@ -110,7 +110,7 @@ export function TrendsScreen({
             />
 
             <DayChart
-              title="Daily protein"
+              title="Daily protein (g)"
               points={points}
               dataKey="protein_g"
               goalKey="proteinGoal"
@@ -258,7 +258,7 @@ function DayChart({
 
   return (
     <Card className={cn(SURFACE, SURFACE_PAD)}>
-      <div className="flex items-baseline justify-between gap-2">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-2">
         <h2 className="text-sm font-medium">{title}</h2>
         {caption && <span className="text-xs text-muted-foreground">{caption}</span>}
       </div>

@@ -731,7 +731,7 @@ function PinnedLiftsBlock({ pinned, unit }: { pinned: PinnedLift[]; unit: Displa
   return (
     <Card className={cn(SURFACE, SURFACE_PAD)}>
       <div className={CHART_HEAD}>
-        <h2 className="text-base font-semibold tracking-[-0.01em]">Pinned lifts</h2>
+        <h2 className="text-base font-semibold tracking-[-0.01em]">Pinned lifts ({unit})</h2>
         <span className="text-xs font-semibold uppercase tracking-[0.08em] text-muted-foreground">
           Best 1RM, 6 weeks
         </span>
@@ -830,8 +830,8 @@ function WeightChart({
   return (
     <Card className={cn(SURFACE, SURFACE_PAD)}>
       <div className={CHART_HEAD}>
-        <h2 className="whitespace-nowrap text-xs font-semibold uppercase tracking-[0.08em] text-muted-foreground">
-          {chartWindow(windowKey).title}
+        <h2 className="text-xs font-semibold uppercase tracking-[0.08em] text-muted-foreground sm:whitespace-nowrap">
+          {chartWindow(windowKey).title} <span className="normal-case">({unit})</span>
         </h2>
         {/* One container with a moving selection, not five outlined chips in a
             row -- a chip row makes five equal objects out of one control, and

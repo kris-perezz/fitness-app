@@ -134,8 +134,8 @@ export function ExerciseScreen({
       ) : (
         <>
           <Card className={cn(SURFACE, SURFACE_PAD)}>
-            <div className="flex items-baseline justify-between gap-2">
-              <h2 className="text-sm font-medium">{byReps ? "Best reps" : "Estimated 1RM"}</h2>
+            <div className="flex flex-wrap items-baseline justify-between gap-x-2">
+              <h2 className="text-sm font-medium">{byReps ? "Best reps" : `Estimated 1RM (${unit})`}</h2>
               <span className="text-xs text-muted-foreground">
                 {plottable.length} {plottable.length === 1 ? "session" : "sessions"}
               </span>
