@@ -29,3 +29,19 @@ they should: they guard what the fix could break. The fifth that passed is the s
 
   4 failed
   5 passed (22.9s)
+
+
+node scripts/fix/with-local-db.mjs test:e2e --project=phone menu.spec -g "F-143 Tab" --workers=4 --fully-parallel --reporter=line
+Run on 91cca53, the first fix, which switched off too much: Tab left the page when nothing had the focus, and the
+menu closed. All four tests failed; the one that passed is the sign-in. Shortened.
+
+  1) to 4) [phone] › e2e\menu.spec.ts › F-143 Tab from nowhere leads into the open thememenu (and addsheetmenu) at 390 px (and at 1440 px)
+
+    Error: Tab
+
+    Locator: getByRole('menu', { name: 'Appearance' })
+    Expected: visible
+    Error: element(s) not found
+
+  4 failed
+  1 passed (25.4s)

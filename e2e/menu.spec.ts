@@ -54,6 +54,18 @@ for (const width of [390, 1440]) {
       expect(violations.flatMap(({ nodes }) => nodes.map(({ target }) => target.join(" "))), "axe").toEqual([]);
     });
 
+    test(`F-143 Tab from nowhere leads into the open ${view} at ${width} px`, async ({ page }) => {
+      const menu = await openMenu(page, view, width);
+      for (const key of ["Tab", "Shift+Tab"]) {
+        await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+        await page.keyboard.press(key);
+        // A menu that closes takes a moment to fade.
+        await page.waitForTimeout(400);
+        await expect(menu, key).toBeVisible();
+        expect(await menu.evaluate((el: Element) => el.contains(document.activeElement)), `${key}: the focus is in the menu`).toBe(true);
+      }
+    });
+
     test(`F-143 the page works again once the ${view} is closed at ${width} px`, async ({ page }) => {
       const { opener, item, sheets } = MENUS[view];
       const button = page.getByRole("button", { name: opener }).first();
