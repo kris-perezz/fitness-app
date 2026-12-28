@@ -42,12 +42,12 @@ import { BarcodeScanner } from "@/components/barcode-scanner";
 import { FoodSourceBadge } from "@/components/food-source-badge";
 import { KeptNotice } from "@/components/kept-notice";
 import { OffNotice } from "@/components/off-notice";
+import { SearchField } from "@/components/search-field";
 import { StepBack } from "@/components/step-back";
 import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
 import { CheckedInput } from "@/components/checked-input";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
-import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 import { Item, ItemContent, ItemDescription, ItemTitle } from "@/components/ui/item";
 import { Spinner } from "@/components/ui/spinner";
 import {
@@ -251,23 +251,16 @@ function SearchStep({
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="shrink-0 px-5 pb-3">
-        <InputGroup className="h-11">
-          <InputGroupAddon>
-            <Search />
-          </InputGroupAddon>
-          <InputGroupInput
-            ref={inputRef}
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search for a food"
-            autoComplete="off"
-            enterKeyHint="search"
-            // Search runs as you type, so the key's job is to put the keyboard
-            // away and go on to the results under it.
-            onKeyDown={(e) => e.key === "Enter" && resultsRef.current?.focus({ preventScroll: true })}
-            className="text-base"
-          />
-        </InputGroup>
+        <SearchField
+          label="Find a food"
+          ref={inputRef}
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="Search for a food"
+          // Search runs as you type, so the key's job is to put the keyboard
+          // away and go on to the results under it.
+          onKeyDown={(e) => e.key === "Enter" && resultsRef.current?.focus({ preventScroll: true })}
+        />
 
         {/* Directly under the search field rather than pinned to the bottom.
             The sheet opens at its 60% snap point, but `snapped` makes

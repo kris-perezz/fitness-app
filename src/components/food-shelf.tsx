@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState, useTransition } from "react";
-import { ChevronLeft, Package, Plus, Search } from "lucide-react";
+import { ChevronLeft, Package, Plus } from "lucide-react";
 import { saveScannedFood } from "@/app/actions";
 import { reach } from "@/lib/reach";
 import { basisLabel, type Food } from "@/lib/food";
@@ -10,6 +10,7 @@ import { FoodPicker, type PickerStep } from "@/components/food-picker";
 import { EditFoodSheet } from "@/components/edit-food-sheet";
 import { FoodSourceBadge } from "@/components/food-source-badge";
 import { OffNotice } from "@/components/off-notice";
+import { SearchField } from "@/components/search-field";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ShowMore, usePaged } from "@/components/show-more";
@@ -27,7 +28,6 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
-import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 import { Item, ItemContent, ItemDescription, ItemTitle } from "@/components/ui/item";
 import { liftForKeyboard } from "@/lib/sheet";
 import { useSwipe } from "@/lib/swipe";
@@ -145,19 +145,12 @@ export function FoodShelf({ foods }: { foods: Food[] }) {
         {foods.length > 0 && (
           <>
             <div className="mb-2">
-              <InputGroup className="h-11">
-                <InputGroupAddon>
-                  <Search />
-                </InputGroupAddon>
-                <InputGroupInput
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  placeholder={`Search ${foods.length} saved`}
-                  autoComplete="off"
-                  enterKeyHint="search"
-                  className="text-base"
-                />
-              </InputGroup>
+              <SearchField
+                label="Find a saved food"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder={`Search ${foods.length} saved`}
+              />
             </div>
 
             <Card className={cn(SURFACE, "overflow-hidden")}>

@@ -8,6 +8,7 @@ import { createExercise } from "@/app/training-actions";
 import { useKeptEdits, useKeptSave } from "@/lib/kept-edits";
 import { reach } from "@/lib/reach";
 import { KeptNotice } from "@/components/kept-notice";
+import { SearchField } from "@/components/search-field";
 import { StepBack } from "@/components/step-back";
 import {
   Drawer,
@@ -20,7 +21,6 @@ import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
 import { CheckedInput } from "@/components/checked-input";
 import { Field, FieldLabel } from "@/components/ui/field";
-import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 import { Item, ItemContent, ItemDescription, ItemTitle } from "@/components/ui/item";
 import {
   Select,
@@ -158,20 +158,13 @@ function SearchStep({
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="shrink-0 px-5 pb-3">
-        <InputGroup className="h-11">
-          <InputGroupAddon>
-            <Search />
-          </InputGroupAddon>
-          <InputGroupInput
-            ref={inputRef}
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search exercises"
-            autoComplete="off"
-            enterKeyHint="search"
-            className="text-base"
-          />
-        </InputGroup>
+        <SearchField
+          label="Find an exercise"
+          ref={inputRef}
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="Search exercises"
+        />
 
         {/* Above the fold for the same reason as the add sheet's action row:
             `snapped` makes DrawerContent h-full, so anything pinned to the
