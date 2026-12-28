@@ -1,0 +1,22 @@
+node scripts/fix/shots.mjs F-150 before recipe.spec -g F-150 --workers=1 --reporter=line
+Run on the old code, before the fix. The test failed; the one that passed is the sign-in.
+
+F-150 a recipe gives its macros in whole grams everywhere
+    Error: weighed: with decimals
+    - Array []
+    + Array [
+    +   "33.5 g",
+    +   "46.1 g",
+    +   "15.9 g",
+    +   "3.6 g",
+    +   "13.5 g",
+    +   "12.4 g",
+    + ]
+    Error: counted: with decimals
+    - Array []
+    + Array [
+    +   "29.5 g",
+    + ]
+
+  1 failed
+  1 passed (13.3s)
