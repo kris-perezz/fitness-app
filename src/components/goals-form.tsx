@@ -89,13 +89,13 @@ function FieldHint({ label, children }: { label: string; children: React.ReactNo
           type="button"
           variant="ghost"
           size="icon-xl"
-          // Small mark, full-size target: the icon reads as 14px and the button
+          // Small mark, full-size target: the icon reads as 16px and the button
           // still answers to a thumb. `-my-2` pulls the extra height back out of
           // the row's layout; the hit box keeps it.
           className="-my-2 text-muted-foreground"
           aria-label={label}
         >
-          <Info className="size-3.5" />
+          <Info className="size-4" />
         </Button>
       </PopoverTrigger>
       <PopoverContent align="end" aria-label={label}>

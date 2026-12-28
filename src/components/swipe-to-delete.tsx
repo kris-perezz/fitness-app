@@ -86,7 +86,7 @@ export function SwipeToDelete({
         className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-5 text-destructive"
         style={{ opacity: Math.min(1, Math.abs(offset) / TRIGGER_PX) }}
       >
-        <Trash2 className="size-5" />
+        <Trash2 className="size-4" />
       </div>
 
       <div
