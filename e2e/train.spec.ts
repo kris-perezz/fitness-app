@@ -1,6 +1,42 @@
 import { test, expect, type Page } from "./test";
 import { shot } from "./shots";
 
+/** The rows of the chart as they are drawn. A row without a figure has none. */
+function drawnRows(chart: Element) {
+  const middle = (el: Element) => {
+    const { top, height } = el.getBoundingClientRect();
+    return top + height / 2;
+  };
+  const figures = [...chart.querySelectorAll(".recharts-label-list text")].filter((el) => el.textContent);
+  return [...chart.querySelectorAll(".recharts-yAxis-tick-labels .recharts-cartesian-axis-tick-value")].map((name) => {
+    const figure = figures.find((el) => Math.abs(middle(el) - middle(name)) < 5);
+    return { muscle: name.textContent!, figure: figure?.textContent ?? null };
+  });
+}
+
+test("F-106 Sets per muscle can be heard, for every muscle and every month", async ({ page }) => {
+  await page.goto("/train", { waitUntil: "networkidle" });
+  const card = page.locator("[data-slot=card]", { has: page.getByRole("heading", { name: /^Sets per muscle/ }) });
+  const chart = card.locator("[data-slot=chart]");
+  const heard: string[] = [];
+  for (const month of ["this month", "the month before"]) {
+    if (month !== "this month") await page.getByRole("button", { name: /previous month/i }).click();
+    // The bars slide to their new length.
+    await page.waitForTimeout(1200);
+    const rows = await chart.evaluate(drawnRows);
+    expect(rows.length, `${month}: muscles in the chart`).toBe(17);
+    const said = await card.getByRole("listitem").allTextContents();
+    expect.soft(said, `${month}: the list beside the chart`).toEqual(
+      rows.map(({ muscle, figure }) => `${muscle}: ${figure ?? 0} ${figure === "1" ? "set" : "sets"}`),
+    );
+    heard.push(said.join());
+  }
+  expect.soft(heard[0], "the list follows the month").not.toBe(heard[1]);
+  // Its figures would be read a second time, and without their names.
+  await expect.soft(chart, "the drawing is left out").toHaveAttribute("aria-hidden", "true");
+  await expect.soft(chart.locator("[tabindex='0']"), "stops for the keyboard in the drawing").toHaveCount(0);
+});
+
 async function discardSession(page: Page) {
   await page.getByRole("button", { name: /^(Discard|Delete) session$/ }).click();
   await page.getByRole("alertdialog").getByRole("button", { name: /^(Discard|Delete)$/ }).click();

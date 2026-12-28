@@ -1,0 +1,31 @@
+node scripts/fix/shots.mjs F-106 before exercise.spec -g F-106 --reporter=line
+node scripts/fix/with-local-db.mjs test:e2e --project=phone train.spec -g F-106 --reporter=line
+Run on the code before the fix (37e8cc6). Both tests failed; the one that passed in each run is the sign-in. Shortened.
+Afterwards the first test got another way to read the place of an axis value, which it uses only once the words are found.
+
+F-106 the pinned lifts say in words where each line starts and ends
+    Error: lb: "Barbell bench press" says the value and the change
+    Received: null
+    Error: lb: "Barbell back squat" says the value and the change
+    Received: null
+    Error: lb: name of the chart
+    Expected: 1
+    Received: 0
+    The same three in kg.
+
+F-106 Sets per muscle can be heard, for every muscle and every month
+    Error: this month: the list beside the chart
+    Expected: 17 lines, from "Chest: 9 sets" to "Core: 0 sets"
+    Received: Array []
+    Error: the month before: the list beside the chart
+    Received: Array []
+    Error: the list follows the month
+    Expected: not ""
+    Error: the drawing is left out
+    Expected: "true"
+    Received: ""
+    Error: stops for the keyboard in the drawing
+    Expected: 0
+    Received: 1
+
+  2 failed

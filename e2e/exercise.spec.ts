@@ -120,6 +120,21 @@ function chartTops(charts: Element[]) {
   });
 }
 
+/** What each line of a chart shows at both ends, read off its axis, and how far a reading may be out. */
+function endsOfLines(card: Element) {
+  const values = [...card.querySelectorAll(".recharts-yAxis-tick-labels .recharts-cartesian-axis-tick-value")]
+    .map((tick) => Number(tick.textContent!.replaceAll(",", "")));
+  // The labels at both ends are moved to fit, so the places come from the lines.
+  const ys = [...card.querySelectorAll(".recharts-cartesian-grid-horizontal line")].map((line) => Number(line.getAttribute("y1")));
+  const top = { y: Math.min(...ys), value: Math.max(...values) };
+  const bottom = { y: Math.max(...ys), value: Math.min(...values) };
+  const perPx = (top.value - bottom.value) / (bottom.y - top.y);
+  return [...card.querySelectorAll<SVGPathElement>("path.recharts-line-curve")].map((line) => {
+    const at = (length: number) => bottom.value + (bottom.y - line.getPointAtLength(length).y) * perPx;
+    return { first: at(0), last: at(line.getTotalLength()), near: Math.max(0.6, perPx) };
+  });
+}
+
 test.describe("units of the charts", () => {
   const setUnit = async (display_weight_unit: "lb" | "kg") => {
     const { error } = await db.from("nutrition_settings").update({ display_weight_unit }).eq("user_id", user_id);
@@ -155,6 +170,32 @@ test.describe("units of the charts", () => {
     }
     expect(tops.lb.length, "axes with a weight").toBe(3);
     expect.soft(tops.kg.every((top, i) => top > 0 && top < tops.lb[i]), `the axes follow the unit: ${JSON.stringify(tops)}`).toBe(true);
+  });
+
+  test("F-106 the pinned lifts say in words where each line starts and ends", async ({ page }) => {
+    for (const unit of ["lb", "kg"] as const) {
+      await setUnit(unit);
+      await page.goto("/progress", { waitUntil: "networkidle" });
+      const card = page.locator("[data-slot=card]", { has: page.getByRole("heading", { name: "Pinned lifts" }) });
+      await expect(card.locator("path.recharts-line-curve")).toHaveCount(2);
+      await shot(page, `lifts-${unit}`, card);
+      const drawn = await card.evaluate(endsOfLines);
+      const said = await card.getByRole("listitem").allTextContents();
+      expect(said.length, `${unit}: lifts under the chart`).toBe(drawn.length);
+      for (const [n, { first, last, near }] of drawn.entries()) {
+        const words = new RegExp(
+          `([\\d.]+) ${unit} on \\w{3}, \\w{3} \\d+, (?:(up|down) ([\\d.]+) ${unit} since|the same as on) \\w{3}, \\w{3} \\d+$`,
+        ).exec(said[n]);
+        expect.soft(words, `${unit}: "${said[n]}" says the value and the change`).not.toBeNull();
+        if (!words) continue;
+        const now = Number(words[1]);
+        const change = Number(words[3] ?? 0) * (words[2] === "down" ? -1 : 1);
+        expect.soft(Math.abs(now - last), `${unit}: ${now} against the end of the line, ${last}`).toBeLessThan(near);
+        expect.soft(Math.abs(now - change - first), `${unit}: ${now - change} against its start, ${first}`).toBeLessThan(near);
+        await expect.soft(card.getByRole("listitem").nth(n).getByText(`${words[1]} ${unit}`), `${unit}: on the screen`).toBeVisible();
+      }
+      await expect.soft(card.getByRole("application", { name: "Pinned lifts" }), `${unit}: name of the chart`).toHaveCount(1);
+    }
   });
 
   test("F-098 a lift without a load is charted in reps, and its title says no weight", async ({ page }) => {
