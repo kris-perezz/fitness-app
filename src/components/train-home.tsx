@@ -556,6 +556,13 @@ function MonthVolume({
       ) : (
         <>
           <VolumeBars volume={volume} scale={scale} />
+          <ul className="sr-only">
+            {volume.map(({ muscle, sets }) => (
+              <li key={muscle}>
+                {muscle}: {sets} {sets === 1 ? "set" : "sets"}
+              </li>
+            ))}
+          </ul>
           <p className="text-xs text-muted-foreground">Assisting muscles count half a set.</p>
         </>
       )}

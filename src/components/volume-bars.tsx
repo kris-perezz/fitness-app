@@ -28,9 +28,11 @@ export function VolumeBars({ volume, scale }: { volume: MuscleVolume[]; scale: n
   const hoverable = useFinePointer();
 
   return (
-    <ChartContainer config={volumeConfig} className="mt-2 h-75 w-full">
+    // Hidden from screen readers, which get the same figures as a list beside it.
+    <ChartContainer config={volumeConfig} className="mt-2 h-75 w-full" aria-hidden>
       <BarChart
-        accessibilityLayer
+        // On by default, and a hidden drawing must not take the focus.
+        accessibilityLayer={false}
         data={volume}
         layout="vertical"
         // Room on the right for the value labels, which sit outside the

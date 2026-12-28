@@ -176,6 +176,23 @@ function LineSample({ color, dashes }: { color: string; dashes?: string }) {
   );
 }
 
+/** Where a line ends, on screen, and how it got there, which only the drawing shows otherwise. */
+function LineInWords({ line, unit }: { line: { date: string; trend: number }[]; unit: DisplayUnit }) {
+  const first = line[0];
+  const last = line[line.length - 1];
+  const change = Math.round((last.trend - first.trend) * 10) / 10;
+  const since = change === 0 ? "the same as on" : `${change > 0 ? "up" : "down"} ${Math.abs(change)} ${unit} since`;
+  return (
+    <span className="whitespace-nowrap tabular-nums">
+      {last.trend} {unit}
+      <span className="sr-only">
+        {" "}
+        on {shortDate(last.date)}, {since} {shortDate(first.date)}
+      </span>
+    </span>
+  );
+}
+
 /**
  * Every pinned lift on one chart, a colour and a dash pattern each (S81).
  *
@@ -189,6 +206,7 @@ export function PinnedLiftsChart({ lifts, unit }: { lifts: PinnedLift[]; unit: D
     ...lift,
     key: `l${i}`,
     drawn: drawable(lift.points),
+    line: withTrend(inUnit(lift.points, unit)).flatMap(({ date, trend }) => (trend === null ? [] : [{ date, trend }])),
     color: `var(--lift-${i % MAX_PINS + 1})`,
     dashes: DASHES[i % MAX_PINS],
   }));
@@ -202,8 +220,7 @@ export function PinnedLiftsChart({ lifts, unit }: { lifts: PinnedLift[]; unit: D
   // days, and connectNulls carries its line across them.
   const byDate = new Map<string, Record<string, string | number>>();
   for (const s of drawn) {
-    for (const p of withTrend(inUnit(s.points, unit))) {
-      if (p.trend === null) continue;
+    for (const p of s.line) {
       const row = byDate.get(p.date) ?? { date: p.date, t: dayStamp(p.date) };
       row[s.key] = p.trend;
       byDate.set(p.date, row);
@@ -220,7 +237,7 @@ export function PinnedLiftsChart({ lifts, unit }: { lifts: PinnedLift[]; unit: D
     <>
       {drawn.length > 0 ? (
         <ChartContainer config={config} className={`mt-3 ${CHART_CLASS}`}>
-          <LineChart data={rows} margin={{ left: 0, right: 8, top: 4 }} accessibilityLayer>
+          <LineChart data={rows} margin={{ left: 0, right: 8, top: 4 }} accessibilityLayer aria-label="Pinned lifts">
             <CartesianGrid vertical={false} />
             <XAxis {...TIME_AXIS} />
             <YAxis domain={domain} {...Y_AXIS} tickCount={MEASURE_TICKS} />
@@ -282,18 +299,22 @@ export function PinnedLiftsChart({ lifts, unit }: { lifts: PinnedLift[]; unit: D
             ) : (
               <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-muted-foreground" />
             )}
-            <ScreenLink
-              href={`/exercise/${s.id}`}
-              className={cn(
-                "inline-flex min-h-11 min-w-11 items-center underline-offset-4 hover:underline",
-                !s.drawn && "text-muted-foreground",
+            <div className="flex min-w-0 flex-wrap items-center gap-x-2">
+              <ScreenLink
+                href={`/exercise/${s.id}`}
+                className={cn(
+                  "inline-flex min-h-11 min-w-11 items-center underline-offset-4 hover:underline",
+                  !s.drawn && "text-muted-foreground",
+                )}
+              >
+                {s.name}
+              </ScreenLink>
+              {s.drawn ? (
+                <LineInWords line={s.line} unit={unit} />
+              ) : (
+                <span className="text-xs text-muted-foreground">too few sessions</span>
               )}
-            >
-              {s.name}
-            </ScreenLink>
-            {!s.drawn && (
-              <span className="text-xs text-muted-foreground">too few sessions</span>
-            )}
+            </div>
           </li>
         ))}
       </ul>
