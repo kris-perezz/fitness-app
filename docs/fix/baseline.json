@@ -684,9 +684,9 @@
       "strawberry": 0
     },
     "goalshint": {
-      "dark": 1,
-      "light": 1,
-      "strawberry": 1
+      "dark": 0,
+      "light": 0,
+      "strawberry": 0
     },
     "thememenu": {
       "dark": 2,
@@ -741,7 +741,7 @@
     "newrecipe": 0,
     "addingredient": 0,
     "deleterecipeconfirm": 0,
-    "goalshint": 1,
+    "goalshint": 0,
     "thememenu": 0,
     "whichday": 0,
     "weighin": 0,

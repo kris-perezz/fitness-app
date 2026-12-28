@@ -143,7 +143,7 @@ The first number in `before → after` is how many review rows failed for this c
 | F-076 | Progress hides calendar columns and the last range button at 200% text | review | A11Y-06 | S2 | progress | D | e2e/large-text.spec.ts "F-076 Progress shows all its words, figures and buttons at large text" |  | fixed |  | 1 → 0 | e8113d0, 2919ac3 |
 | F-077 | The add sheet's buttons run off screen at 200% text, Upload in the label and describe steps included | review | A11Y-06 | S2 | addsheet | D | e2e/large-text.spec.ts "F-077 the sheet that finds a food shows all its words and buttons at large text, ${step}" |  | fixed |  | 1 → 0 | 64f945f, 3d7cd46 |
 | F-078 | The entry drawer's Delete runs off screen at 200% text | review | A11Y-06 | S2 | entrydrawer | D | e2e/large-text.spec.ts "F-078 the sheet of a logged food shows all its words, figures and buttons at large text, ${kind}"; e2e/large-text.spec.ts "F-078 the sheet of an estimate keeps the focused control clear of its buttons on an upright phone" |  | fixed |  | 1 → 0 | db3d6e9, 8703393 |
-| F-079 | Info popovers are wider than the phone at 200% text | review | A11Y-06 | S2 | goalshint | D | e2e/large-text.spec.ts "F-079 the info popovers on Profile stay on screen with all their text in reach at ${percent}% text" |  | red |  | 1 → |  |
+| F-079 | Info popovers are wider than the phone at 200% text | review | A11Y-06 | S2 | goalshint | D | e2e/large-text.spec.ts "F-079 the info popovers on Profile stay on screen with all their text in reach at ${percent}% text" |  | fixed |  | 1 → 0 | bb3192b, c247ef6 |
 | F-080 | Workout and lift titles are cut off at 200% text with no way to read them | review | A11Y-06, TYP-10 | S2 | workout, exercise | D |  |  | open |  | 2 → |  |
 | F-089 | Pinned lift lines differ only by colour and reuse the macro colours | review | COL-03, COL-04 | S2 | progress | D |  |  | open |  | 2 → |  |
 | F-090 | Some delete buttons are grey while others are red | review | COL-04 | S2 | recipe, weighin | D |  |  | open |  | 2 → |  |
@@ -163,7 +163,7 @@ The first number in `before → after` is how many review rows failed for this c
 | F-136 | Legal pages have no back button | review | NAV-03 | S2 | privacy, terms | D |  |  | open |  | 2 → |  |
 | F-140 | Calendar day buttons have names that do not contain the visible number | review | A11Y-01, A11Y-04 | S2 | logmonth, progress, train, whichday | D |  |  | open |  | 7 → |  |
 | F-141 | Weigh-in rows never read out the weight | review | A11Y-04 | S2 | progress | D |  |  | open |  | 1 → |  |
-| F-142 | Info popovers are dialogs without a name | review | A11Y-01, A11Y-04, A11Y-11 | S2 | goalshint | D | e2e/goals.spec.ts "F-142 every info popover on Profile carries the name of the mark that opens it" |  | red |  | 3 → |  |
+| F-142 | Info popovers are dialogs without a name | review | A11Y-01, A11Y-04, A11Y-11 | S2 | goalshint | D | e2e/goals.spec.ts "F-142 every info popover on Profile carries the name of the mark that opens it" |  | fixed |  | 3 → 0 | 9949d1f, 804d4ea |
 | F-143 | An open menu hides the page from screen readers but leaves its links focusable | review | A11Y-01, A11Y-11 | S2 | thememenu | D |  |  | open |  | 2 → |  |
 | F-159 | The log's main content takes just over 2.5 s on a slow phone | review | PRF-01, USA-13 | S2 | log | D |  |  | open |  | 2 → |  |
 | F-164 | Retrying a save after a lost reply can store it twice (may need a database change) | review | RES-07 | S2 | log, workout, addsheet, newrecipe, addingredient, exercisepicker | D |  |  | open |  | 6 → |  |
@@ -235,7 +235,7 @@ The first number in `before → after` is how many review rows failed for this c
 | F-148 | Load and reps have no plus and minus buttons | review | GYM-08 | S3 | workout | D |  |  | open |  | 1 → |  |
 | F-149 | Add on My foods and New on Recipes exist only in the top corner | review | GYM-10 | S3 | foods, recipes | D |  |  | open |  | 2 → |  |
 | F-150 | Recipe macros mix whole numbers and decimals in one row | review | CNT-02 | S3 | recipe | D |  |  | open |  | 1 → |  |
-| F-151 | The macro total on Profile has no thousands separator | review | CNT-02 | S3 | goals | D | e2e/goals.spec.ts "F-151 every figure of a thousand or more on Profile has a separator" |  | red |  | 1 → |  |
+| F-151 | The macro total on Profile has no thousands separator | review | CNT-02 | S3 | goals | D | e2e/goals.spec.ts "F-151 every figure of a thousand or more on Profile has a separator" |  | fixed |  | 1 → 0 | 58899fc, a9c0ffe |
 | F-152 | Legal pages show the date as year-month-day numbers | review | CNT-03 | S3 | privacy, terms | D |  |  | open |  | 2 → |  |
 | F-153 | Food and exercise names mix capital styles | review | CNT-04 | S3 | foods, workout, addsheet, exercisepicker | D |  |  | open |  | 4 → |  |
 | F-154 | The buttons New and Past day are not verbs | review | CNT-05 | S3 | recipes, train | D |  |  | open |  | 2 → |  |
