@@ -63,7 +63,7 @@ import {
 import { InputGroup, InputGroupInput, InputGroupAddon, InputGroupText } from "@/components/ui/input-group";
 import { Item, ItemActions, ItemContent, ItemTitle } from "@/components/ui/item";
 import { cn } from "@/lib/utils";
-import { CALENDAR_GRID, CALENDAR_PAD, DAY_MARK, PAGE_SPLIT, SURFACE, SURFACE_PAD } from "@/lib/ui";
+import { CALENDAR_GRID, CALENDAR_PAD, CHART_HEAD, DAY_MARK, PAGE_SPLIT, SURFACE, SURFACE_PAD } from "@/lib/ui";
 
 /**
  * S54-S59. The weight log, which is the training log with one number instead of
@@ -730,7 +730,7 @@ function WeighInSheet({
 function PinnedLiftsBlock({ pinned, unit }: { pinned: PinnedLift[]; unit: DisplayUnit }) {
   return (
     <Card className={cn(SURFACE, SURFACE_PAD)}>
-      <div className="flex items-baseline justify-between gap-2">
+      <div className={CHART_HEAD}>
         <h2 className="text-base font-semibold tracking-[-0.01em]">Pinned lifts</h2>
         <span className="text-xs font-semibold uppercase tracking-[0.08em] text-muted-foreground">
           Best 1RM, 6 weeks
@@ -829,7 +829,7 @@ function WeightChart({
 
   return (
     <Card className={cn(SURFACE, SURFACE_PAD)}>
-      <div className="flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
+      <div className={CHART_HEAD}>
         <h2 className="whitespace-nowrap text-xs font-semibold uppercase tracking-[0.08em] text-muted-foreground">
           {chartWindow(windowKey).title}
         </h2>

@@ -127,6 +127,10 @@ export const SHEET_FIGURES =
 /** Padding inside a surface that holds a block of content rather than a list. */
 export const SURFACE_PAD = "p-4";
 
+/** The top of a chart's card: its title, and the control or note that belongs to it below, or beside where there is room. */
+export const CHART_HEAD =
+  "flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3";
+
 /**
  * `SURFACE_PAD` for a month grid: seven full touch targets and the card's border come first,
  * and the sides share what a narrow phone has left. A container, for `CALENDAR_GRID`.
