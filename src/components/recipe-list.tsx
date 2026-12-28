@@ -30,6 +30,7 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty";
 import { toast } from "sonner";
+import { PrivateBadge } from "@/components/private-badge";
 import { SwipeToDelete } from "@/components/swipe-to-delete";
 import { useSwipe } from "@/lib/swipe";
 import { useBack } from "@/lib/back";
@@ -200,9 +201,12 @@ function NewRecipeSheet({
 
         <div className="px-5 pb-4">
           <Field>
-            <FieldLabel htmlFor="new_recipe_name" className="text-xs font-normal text-muted-foreground">
-              What is the dish called?
-            </FieldLabel>
+            <div className="flex flex-wrap items-center justify-between gap-x-2">
+              <FieldLabel htmlFor="new_recipe_name" className="text-xs font-normal text-muted-foreground">
+                What is the dish called?
+              </FieldLabel>
+              <PrivateBadge />
+            </div>
             <CheckedInput
               id="new_recipe_name"
               fault={fault}

@@ -8,6 +8,7 @@ import { createExercise } from "@/app/training-actions";
 import { useKeptEdits, useKeptSave } from "@/lib/kept-edits";
 import { once } from "@/lib/once";
 import { KeptNotice } from "@/components/kept-notice";
+import { PrivateBadge } from "@/components/private-badge";
 import { SearchField } from "@/components/search-field";
 import { StepBack } from "@/components/step-back";
 import {
@@ -306,7 +307,9 @@ function CreateStep({
   return (
     <div className="flex min-h-0 flex-1 flex-col touch-pan-y" {...back}>
       <div className={cn(SHEET_PANE, "px-5 pb-4")}>
-        <StepBack onClick={onBack} />
+        <StepBack onClick={onBack}>
+          <PrivateBadge />
+        </StepBack>
         {discard && !saving && <KeptNotice onDiscard={discard}>The exercise you started is back.</KeptNotice>}
 
         <Field className={discard && !saving ? "mt-4" : undefined}>

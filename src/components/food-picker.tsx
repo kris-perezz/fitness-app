@@ -43,6 +43,7 @@ import { BarcodeScanner } from "@/components/barcode-scanner";
 import { FoodSourceBadge } from "@/components/food-source-badge";
 import { KeptNotice } from "@/components/kept-notice";
 import { OffNotice } from "@/components/off-notice";
+import { PrivateBadge } from "@/components/private-badge";
 import { SearchField } from "@/components/search-field";
 import { StepBack } from "@/components/step-back";
 import { Button } from "@/components/ui/button";
@@ -838,7 +839,9 @@ function LabelStep({
             if (!saving) forgetKept(keptKey);
             onBack();
           }}
-        />
+        >
+          <PrivateBadge />
+        </StepBack>
 
         {/* Cleared on change so picking the same file again fires it again. */}
         <input
