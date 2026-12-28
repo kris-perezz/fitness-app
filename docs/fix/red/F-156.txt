@@ -2,6 +2,7 @@ node scripts/fix/shots.mjs F-156 before recipe.spec -g F-156 --workers=1 --repor
 Run on the old code, before the fix. The test failed; the one that passed is the sign-in.
 Shortened: the calls and the context of each error are left out.
 The check that the amount stays beside the name was added after this run, for a first version of the fix that broke it.
+The final test was run on the old code again (src/ of 2962aca) and failed with the same four errors.
 
 F-156 the unit of an ingredient agrees with its amount, also while it is typed
     Error: expect(locator).toHaveText(expected) failed

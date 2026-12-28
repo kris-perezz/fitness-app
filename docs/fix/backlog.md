@@ -146,7 +146,7 @@ The first number in `before → after` is how many review rows failed for this c
 | F-079 | Info popovers are wider than the phone at 200% text | review | A11Y-06 | S2 | goalshint | D | e2e/large-text.spec.ts "F-079 the info popovers on Profile stay on screen with all their text in reach at ${percent}% text" |  | fixed |  | 1 → 0 | bb3192b, c247ef6 |
 | F-080 | Workout and lift titles are cut off at 200% text with no way to read them | review | A11Y-06, TYP-10 | S2 | workout, exercise | D | e2e/large-text.spec.ts "F-080 the top of ${screen} shows its whole title at large text" |  | fixed |  | 2 → 0 | 19ded57, 876bb90 |
 | F-089 | Pinned lift lines differ only by colour and reuse the macro colours | review | COL-03, COL-04 | S2 | progress | D | e2e/exercise.spec.ts "F-089 the lines of the pinned lifts differ by more than colour, and the names show how" |  | open |  | 2 → 1 | 69280a7, 3e7de1d, bf9b47c |
-| F-090 | Some delete buttons are grey while others are red | review | COL-04 | S2 | recipe, weighin | D |  |  | open |  | 2 → |  |
+| F-090 | Some delete buttons are grey while others are red | review | COL-04 | S2 | recipe, weighin | D | e2e/colour.spec.ts "F-090 every button that deletes something is red, in every theme" |  | fixed |  | 2 → 0 | ad11a74, d162544 |
 | F-097 | The selected tab is marked only by a faint shade change and a tiny dot | review | SHP-08 | S2 | log, logmonth, foods, recipes, recipe, goals, progress, trends, train, workout, exercise, privacy, terms, notfound | D |  |  | open |  | 14 → |  |
 | F-098 | Chart axes and titles show no units | review | CHT-01, CNT-01 | S2 | progress, trends, exercise | D |  |  | open |  | 6 → |  |
 | F-099 | The calorie ring and meal rows show no unit | review | CHT-01, CHT-10, CNT-01 | S2 | log | D |  |  | open |  | 3 → |  |
@@ -234,13 +234,13 @@ The first number in `before → after` is how many review rows failed for this c
 | F-146 | Goal and set figures are too pale for bright light | review | GYM-04 | S3 | log, workout | D |  |  | open |  | 2 → |  |
 | F-148 | Load and reps have no plus and minus buttons | review | GYM-08 | S3 | workout | D |  |  | open |  | 1 → |  |
 | F-149 | Add on My foods and New on Recipes exist only in the top corner | review | GYM-10 | S3 | foods, recipes | D |  |  | open |  | 2 → |  |
-| F-150 | Recipe macros mix whole numbers and decimals in one row | review | CNT-02 | S3 | recipe | D |  |  | open |  | 1 → |  |
+| F-150 | Recipe macros mix whole numbers and decimals in one row | review | CNT-02 | S3 | recipe | D | e2e/recipe.spec.ts "F-150 a recipe gives its macros in whole grams everywhere" |  | fixed |  | 1 → 0 | b034406, 2962aca |
 | F-151 | The macro total on Profile has no thousands separator | review | CNT-02 | S3 | goals | D | e2e/goals.spec.ts "F-151 every figure of a thousand or more on Profile has a separator" |  | fixed |  | 1 → 0 | 58899fc, a9c0ffe |
 | F-152 | Legal pages show the date as year-month-day numbers | review | CNT-03 | S3 | privacy, terms | D |  |  | open |  | 2 → |  |
 | F-153 | Food and exercise names mix capital styles | review | CNT-04 | S3 | foods, workout, addsheet, exercisepicker | D |  |  | open |  | 4 → |  |
 | F-154 | The buttons New and Past day are not verbs | review | CNT-05 | S3 | recipes, train | D |  |  | open |  | 2 → |  |
 | F-155 | The Label button does not say it photographs a nutrition label | review | CNT-05 | S3 | addsheet, foodsave, addingredient | D |  |  | open |  | 3 → |  |
-| F-156 | Recipe units stay singular for amounts above one | review | CNT-09 | S3 | recipe | D |  |  | open |  | 1 → |  |
+| F-156 | Recipe units stay singular for amounts above one | review | CNT-09 | S3 | recipe | D | e2e/recipe.spec.ts "F-156 the unit of an ingredient agrees with its amount, also while it is typed" |  | fixed |  | 1 → 0 | dc6f9e1, de30dda |
 | F-157 | Recent foods mix four calorie bases, so rows cannot be compared | review | CNT-09 | S3 | addsheet | D |  |  | open |  | 1 → |  |
 | F-158 | The legal pages give a personal mailbox as the contact | review | CNT-10 | S3 | privacy, terms | D |  |  | open |  | 2 → |  |
 | F-160 | Progress, Trends and Train block input for too long while loading | review | PRF-04 | S3 | progress, trends, train | D |  |  | open |  | 3 → |  |
