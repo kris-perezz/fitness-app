@@ -35,8 +35,8 @@ const VIEWS: Record<string, View> = {
   exercise: { on: "exercise", hover: "main .recharts-surface" },
 };
 
-async function open(page: Page, name: string) {
-  const { on, press = [], hover } = VIEWS[name];
+async function open(page: Page, name: string, views = VIEWS) {
+  const { on, press = [], hover } = views[name];
   // A camera that never answers keeps the scanner on its first step.
   await page.addInitScript(() => {
     Object.defineProperty(navigator, "mediaDevices", { value: { getUserMedia: () => new Promise(() => {}) } });
@@ -238,6 +238,57 @@ test("F-018 today's bar on Trends is outlined, as its caption says, in every the
       expect.soft(past.length, `${what}: earlier days that are not solid`).toBe(0);
     }
   }
+});
+
+const DELETING: Record<string, View> = {
+  recipe: { on: "recipe" },
+  workout: { on: "workout" },
+  setform: { on: "workout", press: [(page) => page.getByRole("button", { name: "Edit set 1" }).first()] },
+  weighin: { on: "progress", press: OVERLAYS.weighin.press },
+  entrydrawer: { on: "log", press: OVERLAYS.entrydrawer.press },
+  editfood: { on: "foods", press: [(page) => page.getByRole("button", { name: /^Plain Greek yogurt/ }).first()] },
+  goals: { on: "goals" },
+};
+
+/** Every button that deletes something, and the ones that are not in the theme's red. */
+function readDeleting() {
+  const probe = document.body.appendChild(document.createElement("i"));
+  probe.style.color = "var(--destructive)";
+  const red = getComputedStyle(probe).color;
+  probe.remove();
+  const name = (el: Element) => el.getAttribute("aria-label") ?? el.textContent!.trim();
+  const all = [...document.querySelectorAll("button")].filter(
+    (el) => el.offsetWidth > 0 && (/^(Delete|Remove)\b/.test(name(el)) || el.querySelector("svg.lucide-trash-2")),
+  );
+  const colour = (el: Element) => getComputedStyle(el.querySelector("svg") ?? el).color;
+  return { names: all.map(name), other: all.filter((el) => colour(el) !== red).map(name) };
+}
+
+test("F-090 every button that deletes something is red, in every theme", async ({ context }) => {
+  await Promise.all(
+    Object.keys(DELETING).map(async (name) => {
+      const page = await context.newPage();
+      await open(page, name, DELETING);
+      // Under the pointer the red is deeper.
+      await page.mouse.move(0, 0);
+      for (const theme of THEMES) {
+        await page.evaluate(
+          ([all, wanted]) => {
+            document.documentElement.classList.remove(...all);
+            document.documentElement.classList.add(wanted as string);
+          },
+          [THEMES, theme] as const,
+        );
+        const { names, other } = await page.evaluate(readDeleting);
+        expect.soft(names.length, `${name} ${theme}: buttons that delete`).toBeGreaterThan(0);
+        expect.soft(other, `${name} ${theme}: not red`).toEqual([]);
+        const removing = name === "recipe" || name === "workout";
+        const subject = page.locator("main").getByRole("button", { name: /^Remove / }).first();
+        await shot(page, `${name}-${theme}`, removing ? subject : undefined);
+      }
+      await page.close();
+    }),
+  );
 });
 
 test("F-014 no component names a colour outside the theme", () => {

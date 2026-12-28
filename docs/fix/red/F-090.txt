@@ -1,0 +1,25 @@
+node scripts/fix/shots.mjs F-090 before colour.spec -g F-090 --workers=1 --reporter=line
+Run on the old code, before the fix. The test failed; the one that passed is the sign-in.
+Shortened: light and strawberry-matcha report the same names as dark, and so does the form of a set, which is on the
+page of the workout. The weigh-in, the logged food, the saved food and Profile passed.
+
+F-090 every button that deletes something is red, in every theme
+    Error: recipe dark: not red
+    - Array []
+    + Array [
+    +   "Remove Kirkland Extra Lean Ground Turkey",
+    +   "Remove Jasmine rice (cooked)",
+    +   "Remove Kirkland Stir Fry Blend (frozen veg)",
+    +   "Remove Olive oil",
+    + ]
+    Error: workout dark: not red
+    - Array []
+    + Array [
+    +   "Remove Barbell overhead press",
+    +   "Remove Pull-up",
+    +   "Remove Lateral raise",
+    +   "Remove Dumbbell curl",
+    + ]
+
+  1 failed
+  1 passed (18.0s)
