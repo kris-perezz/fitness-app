@@ -20,6 +20,7 @@ import {
   LOG_WINDOW_DAYS,
   MEALS,
   amountLabel,
+  unitLabel,
   recentFoods,
   shiftDate,
   todayDate,
@@ -681,14 +682,17 @@ function EntryDetail({
                   amount, not the food: two cups where one was logged. Changing
                   it scales this entry alone and leaves the catalog untouched. */}
               {amount !== null && (
-                <div className="mt-4 flex flex-wrap items-center gap-2">
+                <Field className="mt-4">
+                  <FieldLabel htmlFor="entry_amount" className="text-xs font-normal text-muted-foreground">
+                    Amount in {unitLabel(2, entry.unit)}
+                  </FieldLabel>
                   <Input
                     {...check.aria}
+                    id="entry_amount"
                     autoFocus
                     type="text"
                     inputMode="decimal"
                     enterKeyHint="done"
-                    aria-label={`Amount in ${entry.unit}`}
                     value={amount}
                     onChange={(e) => {
                       check.typed(e.target.value);
@@ -701,11 +705,10 @@ function EntryDetail({
                       check.sent();
                       save();
                     }}
-                    className="h-11 w-28 text-base tabular-nums"
+                    className="h-11 max-w-28 text-base tabular-nums"
                   />
-                  <span className="text-sm text-muted-foreground">{entry.unit}</span>
-                  {check.message && <div className="basis-full">{check.error}</div>}
-                </div>
+                  {check.error}
+                </Field>
               )}
 
               <ToggleGroup

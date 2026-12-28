@@ -60,6 +60,7 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
+import { Field, FieldLabel } from "@/components/ui/field";
 import { InputGroup, InputGroupInput, InputGroupAddon, InputGroupText } from "@/components/ui/input-group";
 import { Item, ItemActions, ItemContent, ItemTitle } from "@/components/ui/item";
 import { cn } from "@/lib/utils";
@@ -665,9 +666,13 @@ function WeighInSheet({
           </DrawerDescription>
         </DrawerHeader>
 
-        <div className="px-5 pb-3">
+        <Field className="px-5 pb-3">
+          <FieldLabel htmlFor="weigh_in" className="text-xs font-normal text-muted-foreground">
+            Weight in {unit === "kg" ? "kilograms" : "pounds"}
+          </FieldLabel>
           <InputGroup className="h-12">
             <InputGroupInput
+              id="weigh_in"
               // Decimal keypad, same treatment as the load field and the
               // quantity field -- a number entry in this app looks like a
               // number entry wherever it is.
@@ -687,19 +692,18 @@ function WeighInSheet({
               // rather than appending to it, the same fix the load field got.
               onFocus={(e) => e.currentTarget.select()}
               placeholder="0.0"
-              aria-label={`Weight in ${unit === "kg" ? "kilograms" : "pounds"}`}
             />
             <InputGroupAddon align="inline-end">
               <InputGroupText>{unit}</InputGroupText>
             </InputGroupAddon>
           </InputGroup>
-          {check.message && <div className="mt-2">{check.error}</div>}
+          {check.error}
           {confirming && (
-            <p role="alert" className="mt-2 text-sm text-warning">
+            <p role="alert" className="text-sm text-warning">
               Check this weight. Tap again to save.
             </p>
           )}
-        </div>
+        </Field>
 
         <div className="shrink-0 border-t border-border px-5 pt-3 pb-safe">
           <Button className="h-11 w-full text-base" onClick={save} disabled={pending || fault !== null || value.trim() === ""}>
