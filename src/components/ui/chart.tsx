@@ -65,6 +65,8 @@ function ChartContainer({
         data-slot="chart"
         data-chart={chartId}
         className={cn(
+          // A tap focuses a group inside the drawing, which would get the browser's own ring.
+          "[&_.recharts-surface_g]:outline-hidden",
           // A stroke that is not a theme variable is the chart library's own default.
           "flex aspect-video justify-center text-xs [&_.recharts-cartesian-axis-tick-value]:fill-muted-foreground [&_.recharts-cartesian-grid_line:not([stroke^='var'])]:stroke-border/50 [&_.recharts-curve.recharts-tooltip-cursor]:stroke-border [&_.recharts-dot[stroke]:not([stroke^='var'])]:stroke-transparent [&_.recharts-layer]:outline-hidden [&_.recharts-polar-grid_[stroke]:not([stroke^='var'])]:stroke-border [&_.recharts-radial-bar-background-sector]:fill-muted [&_.recharts-rectangle.recharts-tooltip-cursor]:fill-muted [&_.recharts-reference-line_[stroke]:not([stroke^='var'])]:stroke-border [&_.recharts-sector]:outline-hidden [&_.recharts-sector[stroke]:not([stroke^='var'])]:stroke-transparent [&_.recharts-surface]:outline-hidden [&_.recharts-surface:focus-visible]:-outline-offset-2 [&_.recharts-surface:focus-visible]:outline-2 [&_.recharts-surface:focus-visible]:outline-ring [&_.recharts-surface:focus-visible]:outline-solid",
           className
@@ -191,6 +193,8 @@ function ChartTooltipContent({
 
   return (
     <div
+      // The arrow keys change the figures without moving the focus.
+      role="status"
       className={cn(
         "grid min-w-32 items-start gap-1 rounded-lg border border-border/50 bg-background px-3 py-2 text-xs shadow-md",
         className

@@ -45,10 +45,12 @@ const MIN_DAYS = 5;
 
 const calorieConfig = {
   kcal: { label: "Calories", color: "var(--primary)" },
+  calorieGoal: { label: "Goal", color: "var(--muted-foreground)" },
 } satisfies ChartConfig;
 
 const proteinConfig = {
   protein_g: { label: "Protein", color: "var(--primary)" },
+  proteinGoal: { label: "Goal", color: "var(--muted-foreground)" },
 } satisfies ChartConfig;
 
 export function TrendsScreen({

@@ -47,9 +47,8 @@ const LiftChart = dynamic(() => import("@/components/lift-chart").then((m) => m.
  * lifted -- the same division of labour as the weight chart and its list (S57).
  * A chart alone is a claim the reader cannot check; the sets are the evidence.
  *
- * There is no tap-to-inspect on the chart. S79 rules out hover, and the honest
- * alternative it offers is "nothing, whenever the exact numbers are already
- * listed underneath" -- which they are, session by session, below.
+ * A tap on the chart, or the arrow keys, give the estimate of one session (S79
+ * rule 3): the rows underneath list the sets, which are not the plotted number.
  */
 export function ExerciseScreen({
   exercise,

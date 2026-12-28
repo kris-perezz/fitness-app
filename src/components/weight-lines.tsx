@@ -1,16 +1,11 @@
 "use client";
 
 import { CartesianGrid, Line, LineChart, ReferenceLine, XAxis, YAxis } from "recharts";
-import { shortDate, trim } from "@/lib/training";
+import { trim } from "@/lib/training";
 import type { DisplayUnit } from "@/lib/weight";
-import { AXIS_TICK, CHART_CLASS, MEASURE_TICKS, SERIES, TOOLTIP, X_AXIS, Y_AXIS, dayTick } from "@/lib/chart";
-import { useFinePointer } from "@/lib/pointer";
-import {
-  ChartContainer,
-  ChartTooltip,
-  ChartTooltipContent,
-  type ChartConfig,
-} from "@/components/ui/chart";
+import { AXIS_TICK, CHART_CLASS, MEASURE_TICKS, SERIES, TAP_ONLY, X_AXIS, Y_AXIS, dayTick } from "@/lib/chart";
+import { DayTip } from "@/components/day-tip";
+import { ChartContainer, type ChartConfig } from "@/components/ui/chart";
 
 const weightConfig = {
   trendLb: { label: "Trend", color: "var(--primary)" },
@@ -34,10 +29,8 @@ export function WeightLines({
   goalWeight: number | null;
   unit: DisplayUnit;
 }) {
-  const hoverable = useFinePointer();
-
   return (
-    <ChartContainer config={weightConfig} className={`mt-3 ${CHART_CLASS}`}>
+    <ChartContainer config={weightConfig} className={`mt-3 ${CHART_CLASS}`} {...TAP_ONLY}>
       <LineChart accessibilityLayer data={points} margin={{ left: 0, right: 8, top: 4 }}>
         {/* Horizontal only. Vertical rules would divide a continuous span of
             days into boxes that mean nothing -- there is no week boundary in
@@ -66,37 +59,11 @@ export function WeightLines({
           />
         )}
 
-        {/* Only where a pointer can hover (S79 rule 3). The list underneath
-            is still the route to an exact number, and remains the only one
-            on a phone; this saves a mouse the trip. A day with no reading
-            shows the trend alone -- the formatter drops the null rather
-            than printing a label with nothing beside it. */}
-        {hoverable && (
-          <ChartTooltip
-            {...TOOLTIP}
-            content={
-              <ChartTooltipContent
-                labelFormatter={(value) => shortDate(String(value))}
-                formatter={(value, name, item) =>
-                  value == null ? null : (
-                    <>
-                      <div
-                        className="h-2.5 w-2.5 shrink-0 rounded-full"
-                        style={{ background: item.color }}
-                      />
-                      <span className="text-muted-foreground">
-                        {weightConfig[name as keyof typeof weightConfig]?.label ?? name}
-                      </span>
-                      <span className="ml-auto font-mono font-medium tabular-nums text-foreground">
-                        {Number(value).toFixed(1)} {unit}
-                      </span>
-                    </>
-                  )
-                }
-              />
-            }
-          />
-        )}
+        <DayTip
+          config={weightConfig}
+          show={(value) => `${value.toFixed(1)} ${unit}`}
+          missing={{ key: "weightLb", text: "No" }}
+        />
 
         {/* Readings first so the trend paints over them. Dots with no
             connecting line: the raw series is a scatter of observations, and

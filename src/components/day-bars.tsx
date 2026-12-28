@@ -1,9 +1,13 @@
 "use client";
 
 import { Bar, BarChart, CartesianGrid, Cell, Line, XAxis, YAxis } from "recharts";
-import { CHART_CLASS, X_AXIS, Y_AXIS, countDomain, dayTick } from "@/lib/chart";
+import { CHART_CLASS, TAP_ONLY, X_AXIS, Y_AXIS, countDomain, dayTick } from "@/lib/chart";
 import type { TrendPoint } from "@/lib/trends";
+import { DayTip } from "@/components/day-tip";
 import { ChartContainer, type ChartConfig } from "@/components/ui/chart";
+
+/** The day in question is a band here, not a point on a line. */
+const BAND_CURSOR = { fill: "var(--muted)", fillOpacity: 0.4 };
 
 /** S83/S84's bars, split from trends-screen.tsx so recharts loads after the page. */
 export function DayBars({
@@ -22,7 +26,11 @@ export function DayBars({
   goalValues: (number | null)[];
 }) {
   return (
-    <ChartContainer config={config} className={`mt-3 ${CHART_CLASS} [&_.recharts-line-curve]:gap-in-bars`}>
+    <ChartContainer
+      config={config}
+      className={`mt-3 ${CHART_CLASS} [&_.recharts-line-curve]:gap-in-bars`}
+      {...TAP_ONLY}
+    >
       <BarChart data={points} margin={{ left: 0, right: 8, top: 4 }} accessibilityLayer>
         <CartesianGrid vertical={false} />
         <XAxis dataKey="date" {...X_AXIS} tickFormatter={dayTick} />
@@ -69,8 +77,15 @@ export function DayBars({
           strokeDasharray="4 4"
           strokeWidth={1.5}
           dot={false}
+          activeDot={false}
           isAnimationActive={false}
           connectNulls={false}
+        />
+        <DayTip
+          config={config}
+          show={(value) => `${Math.round(value).toLocaleString()} ${dataKey === "kcal" ? "cal" : "g"}`}
+          missing={{ key: dataKey, text: "Nothing logged" }}
+          cursor={BAND_CURSOR}
         />
       </BarChart>
     </ChartContainer>

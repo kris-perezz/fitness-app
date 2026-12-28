@@ -30,10 +30,9 @@
  * 3. HOVER IS NEVER THE ONLY WAY TO A NUMBER. There is no hover on a phone,
  *    and a touch tooltip needing a long-press is a feature nobody discovers,
  *    so the exact numbers must already be on the screen -- labelled on the
- *    bar, listed under the chart -- or reachable by tap. Where a pointer CAN
- *    hover, a tooltip is the cheapest read there is, so charts add one behind
- *    `useFinePointer` (`lib/pointer.ts`): the rule asks the question rather
- *    than assuming every device answers it the phone's way.
+ *    bar -- or one tap or arrow key away, which is `DayTip` on every chart of
+ *    days. A mouse opens the same one by hovering. A tooltip that only repeats
+ *    figures already printed asks `useFinePointer` (`lib/pointer.ts`) first.
  * 4. THIN DATA IS A SENTENCE. Under a chart's own minimum, render an `Empty`
  *    saying what is missing rather than a two-point line dressed up as a trend.
  *    `enoughToPlot` is the check; the minimum belongs to the story.
@@ -150,6 +149,14 @@ export const TOOLTIP = {
   cursor: { stroke: "var(--border)", strokeWidth: 1 },
   isAnimationActive: false,
 } as const;
+
+/**
+ * For the container of a chart whose figures open on a tap. Recharts also opens
+ * them under a finger that is only scrolling past, and then leaves them there.
+ */
+export const TAP_ONLY = {
+  onTouchMoveCapture: (e: { stopPropagation: () => void }) => e.stopPropagation(),
+};
 
 /** A date-only string as an axis tick: "Sep 3", or "Sep 2025" outside this year. */
 export function dayTick(date: string): string {

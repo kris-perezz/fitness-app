@@ -7,7 +7,7 @@ import {
   CHART_CLASS,
   MEASURE_TICKS,
   SERIES,
-  TOOLTIP,
+  TAP_ONLY,
   X_AXIS,
   Y_AXIS,
   dayStamp,
@@ -16,16 +16,11 @@ import {
   measureDomain,
   stampDay,
 } from "@/lib/chart";
-import { useFinePointer } from "@/lib/pointer";
 import { MAX_PINS, MIN_LIFT_SESSIONS, TREND_DAYS, hasRepBand, repsOnly, shortDate, type LiftPoint } from "@/lib/training";
 import { cn } from "@/lib/utils";
 import { daysBetween, toDisplay, type DisplayUnit } from "@/lib/weight";
-import {
-  ChartContainer,
-  ChartTooltip,
-  ChartTooltipContent,
-  type ChartConfig,
-} from "@/components/ui/chart";
+import { DayTip } from "@/components/day-tip";
+import { ChartContainer, type ChartConfig } from "@/components/ui/chart";
 
 /** One lift's estimated max over time (S80), on the exercise screen. */
 const liftConfig = {
@@ -71,7 +66,6 @@ export function LiftChart({ points: stored, unit }: { points: LiftPoint[]; unit:
   const showRepBand = hasRepBand(points);
   const curveOf = (key: "trend" | "repBand") =>
     lineWithBreaks(points.filter((p) => p[key] !== null).map((p) => p.date), TREND_DAYS);
-  const hoverable = useFinePointer();
   const domain = measureDomain(
     points.flatMap((p) => [p.e1rm, p.repBand]),
     // Pounds, so a pound of air either side is invisible. Five gives the line
@@ -80,7 +74,7 @@ export function LiftChart({ points: stored, unit }: { points: LiftPoint[]; unit:
   );
 
   return (
-    <ChartContainer config={config} className={`mt-3 ${CHART_CLASS}`}>
+    <ChartContainer config={config} className={`mt-3 ${CHART_CLASS}`} {...TAP_ONLY}>
       <LineChart data={points} margin={{ left: 0, right: 8, top: 4 }} accessibilityLayer>
         <CartesianGrid vertical={false} />
         <XAxis {...TIME_AXIS} />
@@ -124,35 +118,8 @@ export function LiftChart({ points: stored, unit }: { points: LiftPoint[]; unit:
           />
         )}
 
-        {/* Rule 3 asks whether the pointer can hover, and this one can. The
-            exercise screen lists every session underneath, so on a phone the
-            numbers were never behind a gesture. */}
-        {hoverable && (
-          <ChartTooltip
-            {...TOOLTIP}
-            content={
-              <ChartTooltipContent
-                labelFormatter={(_, payload) => shortDate(String(payload[0]?.payload?.date))}
-                formatter={(value, name) =>
-                  value == null ? null : (
-                    <>
-                      <div
-                        className="h-2.5 w-2.5 shrink-0 rounded-full"
-                        style={{ background: `var(--color-${name})` }}
-                      />
-                      <span className="text-muted-foreground">
-                        {config[name as keyof typeof config]?.label ?? name}
-                      </span>
-                      <span className="ml-auto font-mono font-medium tabular-nums text-foreground">
-                        {Number(value)} {suffix}
-                      </span>
-                    </>
-                  )
-                }
-              />
-            }
-          />
-        )}
+        {/* The sessions listed below give the sets, not the estimates drawn here. */}
+        <DayTip config={config} show={(value) => `${value} ${suffix}`} />
       </LineChart>
     </ChartContainer>
   );
@@ -210,8 +177,6 @@ function LineInWords({ line, unit }: { line: { date: string; trend: number }[]; 
  * one pinned before it gains enough sessions to draw.
  */
 export function PinnedLiftsChart({ lifts, unit }: { lifts: PinnedLift[]; unit: DisplayUnit }) {
-  const hoverable = useFinePointer();
-
   const series = lifts.map((lift, i) => ({
     ...lift,
     key: `l${i}`,
@@ -246,7 +211,7 @@ export function PinnedLiftsChart({ lifts, unit }: { lifts: PinnedLift[]; unit: D
   return (
     <>
       {drawn.length > 0 ? (
-        <ChartContainer config={config} className={`mt-3 ${CHART_CLASS}`}>
+        <ChartContainer config={config} className={`mt-3 ${CHART_CLASS}`} {...TAP_ONLY}>
           <LineChart data={rows} margin={{ left: 0, right: 8, top: 4 }} accessibilityLayer aria-label="Pinned lifts">
             <CartesianGrid vertical={false} />
             <XAxis {...TIME_AXIS} />
@@ -266,32 +231,14 @@ export function PinnedLiftsChart({ lifts, unit }: { lifts: PinnedLift[]; unit: D
               />
             ))}
 
-            {hoverable && (
-              <ChartTooltip
-                {...TOOLTIP}
-                content={
-                  <ChartTooltipContent
-                    labelFormatter={(_, payload) => shortDate(String(payload[0]?.payload?.date))}
-                    formatter={(value, name, item) =>
-                      value == null ? null : (
-                        <>
-                          <LineSample
-                            color={item.color ?? "currentColor"}
-                            dashes={series.find((s) => s.key === name)?.dashes}
-                          />
-                          <span className="text-muted-foreground">
-                            {config[String(name)]?.label ?? name}
-                          </span>
-                          <span className="ml-auto font-mono font-medium tabular-nums text-foreground">
-                            {Number(value)} {unit}
-                          </span>
-                        </>
-                      )
-                    }
-                  />
-                }
-              />
-            )}
+            <DayTip
+              config={config}
+              show={(value) => `${value} ${unit}`}
+              mark={(key) => {
+                const s = drawn.find((other) => other.key === key);
+                return s && <LineSample color={s.color} dashes={s.dashes} />;
+              }}
+            />
           </LineChart>
         </ChartContainer>
       ) : (
