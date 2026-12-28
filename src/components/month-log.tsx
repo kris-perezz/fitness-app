@@ -207,24 +207,6 @@ export function MonthLog({
         <span className="text-sm font-medium">Month</span>
       </header>
 
-      {/* S89. Fixed order, restated here rather than only in each day's own
-          screen-reader label -- position, the legend and colour all carry
-          the same identity, so no one of the three is ever the only way to
-          tell the four rings apart. A dot's colour is identity, not a
-          verdict: the same token appears here whether the month ran over or
-          under, exactly as it does on every one of the month's days. */}
-      {strictMode && (
-        <div className="mb-2 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
-          {RING_LEGEND.map((ring) => (
-            <span key={ring.key} className="flex items-center gap-1">
-              <span aria-hidden className={cn("size-1.5 rounded-full", ring.dot)} />
-              <span>{ring.label}</span>
-              <span className="tabular-nums">{goalRange(shownGoals, ring)}</span>
-            </span>
-          ))}
-        </div>
-      )}
-
       {/* The two columns do not wait for the second month, so this one never moves aside for it. */}
       <Card
         className={cn(
@@ -249,10 +231,32 @@ export function MonthLog({
           components={wide ? { ...calendar.components, PreviousMonthButton: NoArrow } : calendar.components}
           className={cn(calendar.className, "lg:col-start-2")}
         />
+        {/* Place, name and colour all say which ring is which, so nobody has to go by colour. The colour
+            is never a verdict: it is the same on a day over its goal. */}
         {strictMode && (
-          <p className={cn(FIGURES, "text-center text-xs text-muted-foreground lg:col-span-2 lg:mt-3")}>
-            The number under a day is what you ate, in cal.
-          </p>
+          <div className="mt-2 w-full max-w-80 space-y-3 text-xs text-muted-foreground @max-[18.5rem]:px-2 lg:col-span-2">
+            <ul className="space-y-1">
+              {RING_LEGEND.map((ring) => {
+                const goal = goalRange(shownGoals, ring);
+                return (
+                  <li key={ring.key} className="flex items-baseline gap-2">
+                    <span aria-hidden className={cn("size-2 shrink-0 rounded-full", ring.dot)} />
+                    <span className="flex flex-1 flex-wrap justify-between gap-x-3">
+                      <span>
+                        <span className="text-foreground">{ring.label}</span>, {ring.place}
+                      </span>{" "}
+                      {goal && (
+                        <span className="tabular-nums">
+                          Goal <span>{goal}</span>
+                        </span>
+                      )}
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+            <p className={FIGURES}>The number under a day is what you ate, in cal.</p>
+          </div>
         )}
       </Card>
 

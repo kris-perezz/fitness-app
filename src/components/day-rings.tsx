@@ -36,6 +36,7 @@ const RING_ORDER = [
   {
     key: "calories",
     label: "Calories",
+    place: "outer ring",
     color: "var(--macro-calories)",
     dot: "bg-macro-calories",
     goal: "calorie_goal",
@@ -44,6 +45,7 @@ const RING_ORDER = [
   {
     key: "protein",
     label: "Protein",
+    place: "second ring",
     color: "var(--macro-protein)",
     dot: "bg-macro-protein",
     goal: "protein_goal_g",
@@ -52,6 +54,7 @@ const RING_ORDER = [
   {
     key: "carbs",
     label: "Carbs",
+    place: "third ring",
     color: "var(--macro-carbs)",
     dot: "bg-macro-carbs",
     goal: "carb_goal_g",
@@ -60,6 +63,7 @@ const RING_ORDER = [
   {
     key: "fat",
     label: "Fat",
+    place: "inner ring",
     color: "var(--macro-fat)",
     dot: "bg-macro-fat",
     goal: "fat_goal_g",
@@ -101,7 +105,7 @@ function shades(color: string) {
  */
 const OVER_SHADOW = "drop-shadow(0 0 1.5px var(--macro-edge))";
 
-/** The legend above the grid: same order, same tokens, as a row of dots. */
+/** The legend below the grid: same order, same tokens, one line per ring. */
 export const RING_LEGEND = RING_ORDER;
 
 /** "2,200 cal", or "2,200–2,400 cal" where the goal changed between these days. */

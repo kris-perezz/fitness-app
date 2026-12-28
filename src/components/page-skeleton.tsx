@@ -26,7 +26,7 @@ export function PageSkeleton({
   /** The full-width primary button the tab screens open with. */
   button?: boolean;
   split?: boolean;
-  /** Height class of a search field or legend that sits close to the first block. */
+  /** Height class of a search field that sits close to the first block. */
   lead?: `h-${number}`;
   /** Height classes, top to bottom. Written out in full, or Tailwind does not generate them. */
   blocks: `h-${number}`[];
