@@ -8,7 +8,7 @@ const H = "mt-6 text-xl font-semibold";
 export default function TermsPage() {
   return (
     <LegalPage title="Terms of Use">
-      <p className="text-muted-foreground">Last updated 2026-10-22</p>
+      <p className="text-muted-foreground">Last updated Oct 22, 2026</p>
 
       <h2 className={H}>Personal use</h2>
       <p>Jacked AF is for your own personal food and training tracking.</p>

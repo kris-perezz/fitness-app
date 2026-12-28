@@ -8,7 +8,7 @@ const H = "mt-6 text-xl font-semibold";
 export default function PrivacyPage() {
   return (
     <LegalPage title="Privacy Policy">
-      <p className="text-muted-foreground">Last updated 2026-10-22</p>
+      <p className="text-muted-foreground">Last updated Oct 22, 2026</p>
       <p>
         Jacked AF is a personal food and training log. This explains what it
         keeps about you and who handles it. It is written with Canadian privacy
