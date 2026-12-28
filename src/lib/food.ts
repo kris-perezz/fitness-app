@@ -284,15 +284,10 @@ const MEASURES = new Set(["g", "ml", "mg", "kg", "oz", "lb", "l", "tbsp", "tsp"]
 // Weighed entries store the spelled-out unit; a log row reads better short.
 const SHORT: Record<string, string> = { grams: "g", millilitres: "ml" };
 
-/**
- * "2 servings", "0.67 cup" -> "0.67 cups", "150 g". At most two decimals, and
- * the first word of a counting unit pluralised, so "serving (1/3 cup)" reads
- * "2 servings (1/3 cup)".
- */
-export function amountLabel(qty: number, unit: string): string {
-  const n = Math.round(qty * 100) / 100;
-  if (SHORT[unit]) return `${n} ${SHORT[unit]}`;
-  if (MEASURES.has(unit.toLowerCase()) || n === 1) return `${n} ${unit}`;
+/** The unit as it reads after `n`, for a screen that shows the number apart from it. */
+export function unitLabel(n: number, unit: string): string {
+  if (SHORT[unit]) return SHORT[unit];
+  if (MEASURES.has(unit.toLowerCase()) || n === 1) return unit;
   const [word, ...rest] = unit.split(" ");
   // A single trailing s is already plural ("slices"); "ss" is not ("glass").
   const plural = /(ss|x|ch|sh)$/i.test(word)
@@ -302,7 +297,17 @@ export function amountLabel(qty: number, unit: string): string {
       : /[^aeiou]y$/i.test(word)
       ? `${word.slice(0, -1)}ies`
       : `${word}s`;
-  return [`${n} ${plural}`, ...rest].join(" ");
+  return [plural, ...rest].join(" ");
+}
+
+/**
+ * "2 servings", "0.67 cup" -> "0.67 cups", "150 g". At most two decimals, and
+ * the first word of a counting unit pluralised, so "serving (1/3 cup)" reads
+ * "2 servings (1/3 cup)".
+ */
+export function amountLabel(qty: number, unit: string): string {
+  const n = Math.round(qty * 100) / 100;
+  return `${n} ${unitLabel(n, unit)}`;
 }
 
 /** The amount the catalog macros are quoted against, for display. */

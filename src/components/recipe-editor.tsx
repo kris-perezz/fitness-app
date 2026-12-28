@@ -2,7 +2,7 @@
 
 import { useRef, useState, useTransition } from "react";
 import { ChevronLeft, Copy, Plus, Trash2, TriangleAlert } from "lucide-react";
-import type { Food } from "@/lib/food";
+import { unitLabel, type Food } from "@/lib/food";
 import {
   totalMacros,
   perServingMacros,
@@ -468,7 +468,9 @@ function IngredientRow({ line }: { line: EditorLine }) {
   const macros = totalMacros([line]);
   // Reads the same either way: a per_100g food's unit IS g or ml, and a
   // per_unit food's is the thing being counted (open decision 3).
-  const unit = line.food.unit;
+  const unit = unitLabel(fault || qty.trim() === "" ? line.qty : Number(qty), line.food.unit);
+  // There is no room for the size in "servings (3/4 cup)", so only screen readers get it.
+  const [counted, size] = unit.split(/ (?=\()/);
 
   function commit(refuse: () => void) {
     const n = Number(qty);
@@ -541,7 +543,10 @@ function IngredientRow({ line }: { line: EditorLine }) {
               {...check.aria}
               className="h-11 w-16 text-base tabular-nums"
             />
-            <span className="max-w-12 shrink-0 truncate text-xs text-muted-foreground">{unit}</span>
+            <span className="max-w-12 shrink-0 truncate text-xs text-muted-foreground">
+              {counted}
+              {size && <span className="sr-only"> {size}</span>}
+            </span>
             <ConfirmAction
               title={`Remove ${line.food.name}?`}
               description="It comes out of the recipe's totals. Portions already logged keep the numbers they were logged with."
