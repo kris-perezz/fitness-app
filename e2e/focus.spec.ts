@@ -292,8 +292,9 @@ for (const [size, width] of [["phone", 390], ["desktop", 1280]] as const) {
     test(`F-202 the focus stays in ${view} on the way to ${step} and back, ${size} width`, async ({ page }) => {
       await page.setViewportSize({ width, height: 844 });
       const { area } = await openByKeyboard(page, view);
-      // It takes the focus a moment after the sheet opens.
       await expect(area.getByPlaceholder("Search for a food")).toBeFocused();
+      // It takes the focus once more a moment later, which would send the key below to it.
+      await page.waitForTimeout(500);
 
       for (const name of [step, "Back"]) {
         const button = area.getByRole("button", { name, exact: true });

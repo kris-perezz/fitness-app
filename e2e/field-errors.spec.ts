@@ -24,6 +24,11 @@ test.beforeEach(async ({ page }) => {
   await page.route("**/*", (route) => (route.request().method() === "POST" ? route.abort() : route.fallback()));
 });
 
+// Closing the page leaves its field, which saves an ingredient's amount too late to be held back.
+test.afterEach(async ({ page }) => {
+  await page.goto("about:blank");
+});
+
 const inSheet = (name: string) => (page: Page) => page.getByRole("dialog").getByRole("button", { name, exact: true });
 // The ingredient sheet lists no food until something is typed.
 const searchFood = (page: Page) => ({
