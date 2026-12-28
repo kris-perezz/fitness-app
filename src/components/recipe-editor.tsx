@@ -2,7 +2,7 @@
 
 import { useRef, useState, useTransition } from "react";
 import { ChevronLeft, Copy, Plus, Trash2, TriangleAlert } from "lucide-react";
-import { show, type Food } from "@/lib/food";
+import type { Food } from "@/lib/food";
 import {
   totalMacros,
   perServingMacros,
@@ -289,9 +289,9 @@ export function RecipeEditor({
             <div className="grid grid-cols-2 gap-2 text-center @2xs:grid-cols-4">
               {[
                 ["Calories", per.kcal.toLocaleString()],
-                ["Protein", `${per.protein_g} g`],
-                ["Carbs", `${per.carb_g} g`],
-                ["Fat", `${per.fat_g} g`],
+                ["Protein", `${round(per.protein_g)} g`],
+                ["Carbs", `${round(per.carb_g)} g`],
+                ["Fat", `${round(per.fat_g)} g`],
               ].map(([label, value]) => (
                 <div key={label}>
                   <div className="text-xl tabular-nums">{value}</div>
@@ -305,7 +305,7 @@ export function RecipeEditor({
             {cookedWeight !== null && cookedWeight > 0 && servingCount > 0
               ? ` (about ${round(cookedWeight / servingCount)} g)`
               : ""}
-            {" "}· fibre {per.fiber_g} g · sodium {per.sodium_mg.toLocaleString()} mg
+            {" "}· fibre {round(per.fiber_g)} g · sodium {per.sodium_mg.toLocaleString()} mg
           </p>
           <p className="mt-0.5 text-center text-xs text-muted-foreground">
             Whole dish {round(total.kcal).toLocaleString()} cal
@@ -521,7 +521,7 @@ function IngredientRow({ line }: { line: EditorLine }) {
           <ItemContent className="min-w-0 basis-32">
             <ItemTitle className="line-clamp-none font-normal whitespace-normal">{line.food.name}</ItemTitle>
             <ItemDescription className="text-xs">
-              {round(macros.kcal).toLocaleString()} cal · {show(macros.protein_g)} g protein
+              {round(macros.kcal).toLocaleString()} cal · {round(macros.protein_g)} g protein
             </ItemDescription>
           </ItemContent>
           <ItemActions className="shrink-0 gap-1">
