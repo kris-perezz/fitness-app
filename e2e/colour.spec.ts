@@ -2,9 +2,11 @@ import { readdirSync, readFileSync } from "node:fs";
 import { test, expect, type Page } from "./test";
 import { scanCode } from "../scripts/fix/measure/code.mjs";
 import { contrastOf } from "../scripts/fix/measure/contrast.mjs";
+import { collectShapes } from "../scripts/fix/measure/marks.mjs";
 import { OVERLAYS } from "../scripts/fix/measure/overlays.mjs";
 import * as paint from "../scripts/fix/measure/paint.mjs";
 import { SCREENS } from "../scripts/fix/measure/screens.mjs";
+import * as shown from "../scripts/fix/measure/shown.mjs";
 import { shot } from "./shots";
 
 const THEMES = ["dark", "light", "strawberry-matcha"];
@@ -380,6 +382,148 @@ for (const { where, width, height, text, list } of [
     );
   });
 }
+
+const wear = (page: Page, theme: string) =>
+  page.evaluate(
+    ([all, wanted]) => {
+      document.documentElement.classList.remove(...all);
+      document.documentElement.classList.add(wanted as string);
+    },
+    [THEMES, theme] as const,
+  );
+
+type Mark = { name: string; color: number[]; layers: number[][] };
+const faint = (marks: Mark[]) => [
+  ...new Set(marks.filter((mark) => contrastOf(mark) < 3).map((mark) => `${mark.name} ${contrastOf(mark).toFixed(2)}`)),
+];
+
+for (const view of ["log", "progress", "trends", "exercise"] as const) {
+  test(`F-105 every mark of the charts on ${view} has 3:1, in every theme`, async ({ page }) => {
+    for (const helper of [...Object.values(paint), ...Object.values(shown)]) {
+      await page.addInitScript(`globalThis.${helper.name} = ${helper}`);
+    }
+    await open(page, view, { [view]: { on: view } });
+    for (const theme of THEMES) {
+      await wear(page, theme);
+      await shot(page, `${view}-${theme}`, page.locator("main svg:not(.lucide)").first());
+      const marks: Mark[] = await page.locator("main").evaluate(collectShapes);
+      expect.soft(marks.length, `${theme}: marks`).toBeGreaterThan(1);
+      expect.soft(faint(marks), theme).toEqual([]);
+    }
+  });
+}
+
+/** Runs in the page with paint.mjs. Every circle of the rings in an area. The first of each radius is the empty track. */
+function readRings(area: Element) {
+  const { rgba, behind } = globalThis as unknown as {
+    rgba: (css: string) => number[];
+    behind: (el: Element) => { layers: number[][]; opacity: number };
+  };
+  return [...area.querySelectorAll("svg:has(> circle):not(.lucide)")].flatMap((svg) => {
+    const seen = new Set<string>();
+    return [...svg.querySelectorAll("circle")].map((circle) => {
+      const cs = getComputedStyle(circle);
+      const radius = circle.getAttribute("r")!;
+      const track = !seen.has(radius);
+      seen.add(radius);
+      const outside = !!circle.closest("[data-outside]");
+      const [r, g, b, a] = rgba(cs.stroke);
+      const { layers, opacity } = behind(circle);
+      const name = `${outside ? "other month" : "this month"} ${track ? "track" : "ring"} ${cs.stroke}`;
+      return { name, track, outside, look: cs.stroke, width: parseFloat(cs.strokeWidth), color: [r, g, b, a * opacity], layers };
+    });
+  });
+}
+
+test("F-105 the empty part of a ring has 3:1 and is thinner than the filled part, in every theme", async ({ context }) => {
+  await Promise.all(
+    (["log", "logmonth"] as const).map(async (view) => {
+      const page = await context.newPage();
+      for (const helper of Object.values(paint)) await page.addInitScript(`globalThis.${helper.name} = ${helper}`);
+      await open(page, view, { [view]: { on: view } });
+      for (const theme of THEMES) {
+        const what = `${view} ${theme}`;
+        await wear(page, theme);
+        const rings = await page.locator("main").evaluate(readRings);
+        const [tracks, filled] = [rings.filter((ring) => ring.track), rings.filter((ring) => !ring.track)];
+        expect.soft(tracks.length, `${what}: tracks`).toBeGreaterThan(0);
+        expect.soft(faint(tracks), `${what}: tracks`).toEqual([]);
+        const [thickest, thinnest] = [Math.max(...tracks.map((r) => r.width)), Math.min(...filled.map((r) => r.width))];
+        expect.soft(thickest / thinnest, `${what}: a track beside a filled ring`).toBeLessThanOrEqual(0.5);
+        if (view === "logmonth") {
+          await shot(page, `logmonth-${theme}`, page.locator("[data-slot=calendar]").first());
+          const others = filled.filter((ring) => ring.outside);
+          expect.soft(others.length, `${what}: rings of another month`).toBeGreaterThan(0);
+          expect.soft(faint(others), `${what}: rings of another month`).toEqual([]);
+          const own = new Set(filled.filter((ring) => !ring.outside).map((ring) => ring.look));
+          expect.soft(others.filter((ring) => own.has(ring.look) && ring.color[3] === 1).length, `${what}: looks like this month`).toBe(0);
+        }
+      }
+      await page.close();
+    }),
+  );
+});
+
+/** Runs in the page. Where the goal line crosses the bars of earlier days, in px of the window. */
+function crossings(chart: Element) {
+  const line = chart.querySelector<SVGPathElement>("path.recharts-line-curve")!;
+  const matrix = line.getScreenCTM()!;
+  const points = Array.from({ length: Math.ceil(line.getTotalLength()) + 1 }, (_, i) => line.getPointAtLength(i).matrixTransform(matrix));
+  const bars = [...chart.querySelectorAll(".recharts-bar-rectangle path")].slice(0, -1).map((bar) => bar.getBoundingClientRect());
+  return bars.flatMap(({ left, right, top }) => {
+    const on = points.filter(({ x }) => x > left + 1 && x < right - 1).map(({ y }) => y);
+    // A step inside the bar, or a bar that ends near the line, says nothing about crossing it.
+    if (on.length < 2 || Math.max(...on) - Math.min(...on) > 0.5 || top > on[0] - 6) return [];
+    return [{ from: left + 1, to: right - 1, y: on[0] }];
+  });
+}
+
+/** Runs in the page. The colours of a picture from 4 px above to 4 px below each crossing, one list per column of pixels. */
+async function columnsOf({ picture, places, scale }: { picture: string; places: ReturnType<typeof crossings>; scale: number }) {
+  const image = new Image();
+  image.src = `data:image/png;base64,${picture}`;
+  await image.decode();
+  const canvas = document.createElement("canvas");
+  [canvas.width, canvas.height] = [image.width, image.height];
+  const context = canvas.getContext("2d", { willReadFrequently: true })!;
+  context.drawImage(image, 0, 0);
+  return places.flatMap(({ from, to, y }) => {
+    const [first, last] = [Math.ceil(from * scale), Math.floor(to * scale)];
+    return Array.from({ length: last - first }, (_, i) => {
+      const { data } = context.getImageData(first + i, Math.round((y - 4) * scale), 1, 8 * scale);
+      return Array.from({ length: 8 * scale }, (_, row) => [...data.slice(row * 4, row * 4 + 3), 1]);
+    });
+  });
+}
+
+test.describe("in fine pixels", () => {
+  const scale = 3;
+  test.use({ deviceScaleFactor: scale });
+
+  test("F-105 the goal line on Trends can be seen where it crosses the bars, in every theme", async ({ page }) => {
+    await open(page, "trends");
+    for (const theme of THEMES) {
+      await wear(page, theme);
+      for (const title of ["Daily calories", "Daily protein"]) {
+        const what = `${theme}: ${title}`;
+        const card = page.locator("[data-slot=card]", { has: page.getByRole("heading", { name: title }) });
+        const chart = card.locator("[data-slot=chart]");
+        await chart.evaluate((el) => el.scrollIntoView({ block: "center" }));
+        await shot(page, `crossing-${title.split(" ")[1]}-${theme}`);
+        const places = await chart.evaluate(crossings);
+        expect.soft(places.length, `${what}: bars that the line crosses`).toBeGreaterThan(1);
+        const picture = (await page.screenshot()).toString("base64");
+        const columns = await page.evaluate(columnsOf, { picture, places, scale });
+        const seen = columns.filter((pixels) => {
+          const line = pixels[pixels.length / 2];
+          return Math.max(...pixels.map((color) => contrastOf({ color: line, layers: [color] }))) >= 3;
+        });
+        // Half of a dashed line is gaps, and the ends of a dash are blurred.
+        expect.soft(seen.length / columns.length, `${what}: share of the crossings where a dash shows`).toBeGreaterThan(0.35);
+      }
+    }
+  });
+});
 
 test("F-014 no component names a colour outside the theme", () => {
   const files = readdirSync("src", { recursive: true, encoding: "utf8" }).filter((file) => /\.tsx?$/.test(file));

@@ -1,0 +1,32 @@
+node scripts/fix/with-local-db.mjs test:e2e colour -g F-105 --workers=4 --fully-parallel --reporter=line
+Run on the code before the fix (3826a87). All six tests failed; the one that passed is the sign-in. Shortened, test data is invented.
+
+F-105 every mark of the charts on log has 3:1, in every theme
+    Error: dark                  "stroke stroke-calorie-track 2.15"
+    Error: light                 "stroke stroke-calorie-track 1.92"
+    Error: strawberry-matcha     "stroke stroke-calorie-track 1.21"
+
+F-105 every mark of the charts on exercise has 3:1, in every theme
+    Error: light                 "fill recharts-dot recharts-line-dot 2.46"
+    Error: strawberry-matcha     "fill recharts-dot recharts-line-dot 2.90"
+
+F-105 every mark of the charts on progress has 3:1, in every theme
+F-105 every mark of the charts on trends has 3:1, in every theme
+    Both failed in the same way.
+
+F-105 the empty part of a ring has 3:1 and is thinner than the filled part, in every theme
+    Error: a track beside a filled ring
+    Expected: <= 0.5
+    Received: 1
+    Error: logmonth strawberry-matcha: rings of another month
+    Expected: []
+    Received: eight rings between 1.58 and 1.97
+
+F-105 the goal line on Trends can be seen where it crosses the bars, in every theme
+    Error: dark: Daily calories: share of the crossings where a dash shows
+    Expected: > 0.35
+    Received: 0
+    The same for Daily protein in dark and Daily calories in light.
+
+  6 failed
+  1 passed
