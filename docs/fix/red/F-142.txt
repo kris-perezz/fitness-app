@@ -1,0 +1,15 @@
+node scripts/fix/with-local-db.mjs test:e2e --project=phone shadow shape focus.spec contrast targets account goals.spec size type.spec --workers=10 --fully-parallel --reporter=line
+Run before the fix of F-142, with the fix of F-079 in place, which does not touch names. Shortened to the messages.
+
+  1) [phone] › e2e\goals.spec.ts:17:5 › F-142 every info popover on Profile carries the name of the mark that opens it
+    Error: expect(locator).toHaveAccessibleName(expected) failed
+    Expected: "What strict mode does"
+    Received: ""
+    Error: expect(locator).toHaveAccessibleName(expected) failed
+    Expected: "How the macro split works"
+    Received: ""
+    Error: expect(locator).toHaveAccessibleName(expected) failed
+    Expected: "How the weight unit works"
+    Received: ""
+  1 failed
+  195 passed (1.9m)

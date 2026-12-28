@@ -163,7 +163,7 @@ The first number in `before → after` is how many review rows failed for this c
 | F-136 | Legal pages have no back button | review | NAV-03 | S2 | privacy, terms | D |  |  | open |  | 2 → |  |
 | F-140 | Calendar day buttons have names that do not contain the visible number | review | A11Y-01, A11Y-04 | S2 | logmonth, progress, train, whichday | D |  |  | open |  | 7 → |  |
 | F-141 | Weigh-in rows never read out the weight | review | A11Y-04 | S2 | progress | D |  |  | open |  | 1 → |  |
-| F-142 | Info popovers are dialogs without a name | review | A11Y-01, A11Y-04, A11Y-11 | S2 | goalshint | D |  |  | open |  | 3 → |  |
+| F-142 | Info popovers are dialogs without a name | review | A11Y-01, A11Y-04, A11Y-11 | S2 | goalshint | D | e2e/goals.spec.ts "F-142 every info popover on Profile carries the name of the mark that opens it" |  | red |  | 3 → |  |
 | F-143 | An open menu hides the page from screen readers but leaves its links focusable | review | A11Y-01, A11Y-11 | S2 | thememenu | D |  |  | open |  | 2 → |  |
 | F-159 | The log's main content takes just over 2.5 s on a slow phone | review | PRF-01, USA-13 | S2 | log | D |  |  | open |  | 2 → |  |
 | F-164 | Retrying a save after a lost reply can store it twice (may need a database change) | review | RES-07 | S2 | log, workout, addsheet, newrecipe, addingredient, exercisepicker | D |  |  | open |  | 6 → |  |
