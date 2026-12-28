@@ -1,0 +1,345 @@
+
+> fitness-app@0.1.0 test:e2e
+> playwright test --project=phone private -g F-166 --workers=4 --fully-parallel
+
+
+Running 6 tests using 4 workers
+
+  ok 1 [setup] › e2e\auth.setup.ts:3:6 › sign in and set targets (1.4s)
+  x  3 [phone] › e2e\private.spec.ts:29:7 › F-166 a food from a label in Save a food is marked as private before it is made (12.6s)
+  x  4 [phone] › e2e\private.spec.ts:29:7 › F-166 a new recipe is marked as private before it is made (12.7s)
+  ok 6 [phone] › e2e\private.spec.ts:51:5 › F-166 another account cannot see the foods, recipes and exercises somebody made (158ms)
+  x  2 [phone] › e2e\private.spec.ts:29:7 › F-166 a food from a label in the add sheet is marked as private before it is made (13.6s)
+  x  5 [phone] › e2e\private.spec.ts:29:7 › F-166 a new exercise is marked as private before it is made (13.5s)
+
+
+  1) [phone] › e2e\private.spec.ts:29:7 › F-166 a food from a label in Save a food is marked as private before it is made 
+
+    Error: 390 px, 100% text: in sight
+
+    expect(locator).toBeInViewport() failed
+
+    Locator: getByRole('dialog', { name: 'Save a food' }).getByText('Private', { exact: true })
+    Expected: in viewport
+    Timeout: 1000ms
+    Error: element(s) not found
+
+    Call log:
+      - 390 px, 100% text: in sight getByRole('dialog', { name: 'Save a food' }).getByText('Private', { exact: true }) with timeout 1000ms
+      - waiting for getByRole('dialog', { name: 'Save a food' }).getByText('Private', { exact: true })
+
+
+      35 |       await shot(page, `${form.file}-${width}`);
+      36 |       const mark = sheet.getByText("Private", { exact: true });
+    > 37 |       await expect.soft(mark, `${state}: in sight`).toBeInViewport({ ratio: 1, timeout: 1000 });
+         |                                                     ^
+      38 |       const cut = await mark.evaluateAll((all) =>
+      39 |         all.filter((el) => {
+      40 |           const words = document.createRange();
+        at D:\krper\00-Coding\fitness-app\e2e\private.spec.ts:37:53
+
+    Error: 320 px, 200% text: in sight
+
+    expect(locator).toBeInViewport() failed
+
+    Locator: getByRole('dialog', { name: 'Save a food' }).getByText('Private', { exact: true })
+    Expected: in viewport
+    Timeout: 1000ms
+    Error: element(s) not found
+
+    Call log:
+      - 320 px, 200% text: in sight getByRole('dialog', { name: 'Save a food' }).getByText('Private', { exact: true }) with timeout 1000ms
+      - waiting for getByRole('dialog', { name: 'Save a food' }).getByText('Private', { exact: true })
+
+
+      35 |       await shot(page, `${form.file}-${width}`);
+      36 |       const mark = sheet.getByText("Private", { exact: true });
+    > 37 |       await expect.soft(mark, `${state}: in sight`).toBeInViewport({ ratio: 1, timeout: 1000 });
+         |                                                     ^
+      38 |       const cut = await mark.evaluateAll((all) =>
+      39 |         all.filter((el) => {
+      40 |           const words = document.createRange();
+        at D:\krper\00-Coding\fitness-app\e2e\private.spec.ts:37:53
+
+    Error: 1440 px, 100% text: in sight
+
+    expect(locator).toBeInViewport() failed
+
+    Locator: getByRole('dialog', { name: 'Save a food' }).getByText('Private', { exact: true })
+    Expected: in viewport
+    Timeout: 1000ms
+    Error: element(s) not found
+
+    Call log:
+      - 1440 px, 100% text: in sight getByRole('dialog', { name: 'Save a food' }).getByText('Private', { exact: true }) with timeout 1000ms
+      - waiting for getByRole('dialog', { name: 'Save a food' }).getByText('Private', { exact: true })
+
+
+      35 |       await shot(page, `${form.file}-${width}`);
+      36 |       const mark = sheet.getByText("Private", { exact: true });
+    > 37 |       await expect.soft(mark, `${state}: in sight`).toBeInViewport({ ratio: 1, timeout: 1000 });
+         |                                                     ^
+      38 |       const cut = await mark.evaluateAll((all) =>
+      39 |         all.filter((el) => {
+      40 |           const words = document.createRange();
+        at D:\krper\00-Coding\fitness-app\e2e\private.spec.ts:37:53
+
+    Error Context: test-results\private-F-166-a-food-from--8bafd-s-private-before-it-is-made-phone\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\private-F-166-a-food-from--8bafd-s-private-before-it-is-made-phone\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\private-F-166-a-food-from--8bafd-s-private-before-it-is-made-phone\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [phone] › e2e\private.spec.ts:29:7 › F-166 a food from a label in the add sheet is marked as private before it is made 
+
+    Error: 390 px, 100% text: in sight
+
+    expect(locator).toBeInViewport() failed
+
+    Locator: getByRole('dialog', { name: /^Add to/ }).getByText('Private', { exact: true })
+    Expected: in viewport
+    Timeout: 1000ms
+    Error: element(s) not found
+
+    Call log:
+      - 390 px, 100% text: in sight getByRole('dialog', { name: /^Add to/ }).getByText('Private', { exact: true }) with timeout 1000ms
+      - waiting for getByRole('dialog', { name: /^Add to/ }).getByText('Private', { exact: true })
+
+
+      35 |       await shot(page, `${form.file}-${width}`);
+      36 |       const mark = sheet.getByText("Private", { exact: true });
+    > 37 |       await expect.soft(mark, `${state}: in sight`).toBeInViewport({ ratio: 1, timeout: 1000 });
+         |                                                     ^
+      38 |       const cut = await mark.evaluateAll((all) =>
+      39 |         all.filter((el) => {
+      40 |           const words = document.createRange();
+        at D:\krper\00-Coding\fitness-app\e2e\private.spec.ts:37:53
+
+    Error: 320 px, 200% text: in sight
+
+    expect(locator).toBeInViewport() failed
+
+    Locator: getByRole('dialog', { name: /^Add to/ }).getByText('Private', { exact: true })
+    Expected: in viewport
+    Timeout: 1000ms
+    Error: element(s) not found
+
+    Call log:
+      - 320 px, 200% text: in sight getByRole('dialog', { name: /^Add to/ }).getByText('Private', { exact: true }) with timeout 1000ms
+      - waiting for getByRole('dialog', { name: /^Add to/ }).getByText('Private', { exact: true })
+
+
+      35 |       await shot(page, `${form.file}-${width}`);
+      36 |       const mark = sheet.getByText("Private", { exact: true });
+    > 37 |       await expect.soft(mark, `${state}: in sight`).toBeInViewport({ ratio: 1, timeout: 1000 });
+         |                                                     ^
+      38 |       const cut = await mark.evaluateAll((all) =>
+      39 |         all.filter((el) => {
+      40 |           const words = document.createRange();
+        at D:\krper\00-Coding\fitness-app\e2e\private.spec.ts:37:53
+
+    Error: 1440 px, 100% text: in sight
+
+    expect(locator).toBeInViewport() failed
+
+    Locator: getByRole('dialog', { name: /^Add to/ }).getByText('Private', { exact: true })
+    Expected: in viewport
+    Timeout: 1000ms
+    Error: element(s) not found
+
+    Call log:
+      - 1440 px, 100% text: in sight getByRole('dialog', { name: /^Add to/ }).getByText('Private', { exact: true }) with timeout 1000ms
+      - waiting for getByRole('dialog', { name: /^Add to/ }).getByText('Private', { exact: true })
+
+
+      35 |       await shot(page, `${form.file}-${width}`);
+      36 |       const mark = sheet.getByText("Private", { exact: true });
+    > 37 |       await expect.soft(mark, `${state}: in sight`).toBeInViewport({ ratio: 1, timeout: 1000 });
+         |                                                     ^
+      38 |       const cut = await mark.evaluateAll((all) =>
+      39 |         all.filter((el) => {
+      40 |           const words = document.createRange();
+        at D:\krper\00-Coding\fitness-app\e2e\private.spec.ts:37:53
+
+    Error Context: test-results\private-F-166-a-food-from--5a175-s-private-before-it-is-made-phone\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\private-F-166-a-food-from--5a175-s-private-before-it-is-made-phone\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\private-F-166-a-food-from--5a175-s-private-before-it-is-made-phone\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  3) [phone] › e2e\private.spec.ts:29:7 › F-166 a new recipe is marked as private before it is made 
+
+    Error: 390 px, 100% text: in sight
+
+    expect(locator).toBeInViewport() failed
+
+    Locator: getByRole('dialog', { name: 'New recipe' }).getByText('Private', { exact: true })
+    Expected: in viewport
+    Timeout: 1000ms
+    Error: element(s) not found
+
+    Call log:
+      - 390 px, 100% text: in sight getByRole('dialog', { name: 'New recipe' }).getByText('Private', { exact: true }) with timeout 1000ms
+      - waiting for getByRole('dialog', { name: 'New recipe' }).getByText('Private', { exact: true })
+
+
+      35 |       await shot(page, `${form.file}-${width}`);
+      36 |       const mark = sheet.getByText("Private", { exact: true });
+    > 37 |       await expect.soft(mark, `${state}: in sight`).toBeInViewport({ ratio: 1, timeout: 1000 });
+         |                                                     ^
+      38 |       const cut = await mark.evaluateAll((all) =>
+      39 |         all.filter((el) => {
+      40 |           const words = document.createRange();
+        at D:\krper\00-Coding\fitness-app\e2e\private.spec.ts:37:53
+
+    Error: 320 px, 200% text: in sight
+
+    expect(locator).toBeInViewport() failed
+
+    Locator: getByRole('dialog', { name: 'New recipe' }).getByText('Private', { exact: true })
+    Expected: in viewport
+    Timeout: 1000ms
+    Error: element(s) not found
+
+    Call log:
+      - 320 px, 200% text: in sight getByRole('dialog', { name: 'New recipe' }).getByText('Private', { exact: true }) with timeout 1000ms
+      - waiting for getByRole('dialog', { name: 'New recipe' }).getByText('Private', { exact: true })
+
+
+      35 |       await shot(page, `${form.file}-${width}`);
+      36 |       const mark = sheet.getByText("Private", { exact: true });
+    > 37 |       await expect.soft(mark, `${state}: in sight`).toBeInViewport({ ratio: 1, timeout: 1000 });
+         |                                                     ^
+      38 |       const cut = await mark.evaluateAll((all) =>
+      39 |         all.filter((el) => {
+      40 |           const words = document.createRange();
+        at D:\krper\00-Coding\fitness-app\e2e\private.spec.ts:37:53
+
+    Error: 1440 px, 100% text: in sight
+
+    expect(locator).toBeInViewport() failed
+
+    Locator: getByRole('dialog', { name: 'New recipe' }).getByText('Private', { exact: true })
+    Expected: in viewport
+    Timeout: 1000ms
+    Error: element(s) not found
+
+    Call log:
+      - 1440 px, 100% text: in sight getByRole('dialog', { name: 'New recipe' }).getByText('Private', { exact: true }) with timeout 1000ms
+      - waiting for getByRole('dialog', { name: 'New recipe' }).getByText('Private', { exact: true })
+
+
+      35 |       await shot(page, `${form.file}-${width}`);
+      36 |       const mark = sheet.getByText("Private", { exact: true });
+    > 37 |       await expect.soft(mark, `${state}: in sight`).toBeInViewport({ ratio: 1, timeout: 1000 });
+         |                                                     ^
+      38 |       const cut = await mark.evaluateAll((all) =>
+      39 |         all.filter((el) => {
+      40 |           const words = document.createRange();
+        at D:\krper\00-Coding\fitness-app\e2e\private.spec.ts:37:53
+
+    Error Context: test-results\private-F-166-a-new-recipe-a5290-s-private-before-it-is-made-phone\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\private-F-166-a-new-recipe-a5290-s-private-before-it-is-made-phone\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\private-F-166-a-new-recipe-a5290-s-private-before-it-is-made-phone\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4) [phone] › e2e\private.spec.ts:29:7 › F-166 a new exercise is marked as private before it is made 
+
+    Error: 390 px, 100% text: in sight
+
+    expect(locator).toBeInViewport() failed
+
+    Locator: getByRole('dialog', { name: 'Add exercise' }).getByText('Private', { exact: true })
+    Expected: in viewport
+    Timeout: 1000ms
+    Error: element(s) not found
+
+    Call log:
+      - 390 px, 100% text: in sight getByRole('dialog', { name: 'Add exercise' }).getByText('Private', { exact: true }) with timeout 1000ms
+      - waiting for getByRole('dialog', { name: 'Add exercise' }).getByText('Private', { exact: true })
+
+
+      35 |       await shot(page, `${form.file}-${width}`);
+      36 |       const mark = sheet.getByText("Private", { exact: true });
+    > 37 |       await expect.soft(mark, `${state}: in sight`).toBeInViewport({ ratio: 1, timeout: 1000 });
+         |                                                     ^
+      38 |       const cut = await mark.evaluateAll((all) =>
+      39 |         all.filter((el) => {
+      40 |           const words = document.createRange();
+        at D:\krper\00-Coding\fitness-app\e2e\private.spec.ts:37:53
+
+    Error: 320 px, 200% text: in sight
+
+    expect(locator).toBeInViewport() failed
+
+    Locator: getByRole('dialog', { name: 'Add exercise' }).getByText('Private', { exact: true })
+    Expected: in viewport
+    Timeout: 1000ms
+    Error: element(s) not found
+
+    Call log:
+      - 320 px, 200% text: in sight getByRole('dialog', { name: 'Add exercise' }).getByText('Private', { exact: true }) with timeout 1000ms
+      - waiting for getByRole('dialog', { name: 'Add exercise' }).getByText('Private', { exact: true })
+
+
+      35 |       await shot(page, `${form.file}-${width}`);
+      36 |       const mark = sheet.getByText("Private", { exact: true });
+    > 37 |       await expect.soft(mark, `${state}: in sight`).toBeInViewport({ ratio: 1, timeout: 1000 });
+         |                                                     ^
+      38 |       const cut = await mark.evaluateAll((all) =>
+      39 |         all.filter((el) => {
+      40 |           const words = document.createRange();
+        at D:\krper\00-Coding\fitness-app\e2e\private.spec.ts:37:53
+
+    Error: 1440 px, 100% text: in sight
+
+    expect(locator).toBeInViewport() failed
+
+    Locator: getByRole('dialog', { name: 'Add exercise' }).getByText('Private', { exact: true })
+    Expected: in viewport
+    Timeout: 1000ms
+    Error: element(s) not found
+
+    Call log:
+      - 1440 px, 100% text: in sight getByRole('dialog', { name: 'Add exercise' }).getByText('Private', { exact: true }) with timeout 1000ms
+      - waiting for getByRole('dialog', { name: 'Add exercise' }).getByText('Private', { exact: true })
+
+
+      35 |       await shot(page, `${form.file}-${width}`);
+      36 |       const mark = sheet.getByText("Private", { exact: true });
+    > 37 |       await expect.soft(mark, `${state}: in sight`).toBeInViewport({ ratio: 1, timeout: 1000 });
+         |                                                     ^
+      38 |       const cut = await mark.evaluateAll((all) =>
+      39 |         all.filter((el) => {
+      40 |           const words = document.createRange();
+        at D:\krper\00-Coding\fitness-app\e2e\private.spec.ts:37:53
+
+    Error Context: test-results\private-F-166-a-new-exerci-4e90b-s-private-before-it-is-made-phone\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\private-F-166-a-new-exerci-4e90b-s-private-before-it-is-made-phone\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\private-F-166-a-new-exerci-4e90b-s-private-before-it-is-made-phone\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4 failed
+    [phone] › e2e\private.spec.ts:29:7 › F-166 a food from a label in Save a food is marked as private before it is made 
+    [phone] › e2e\private.spec.ts:29:7 › F-166 a food from a label in the add sheet is marked as private before it is made 
+    [phone] › e2e\private.spec.ts:29:7 › F-166 a new recipe is marked as private before it is made ─
+    [phone] › e2e\private.spec.ts:29:7 › F-166 a new exercise is marked as private before it is made 
+  2 passed (25.9s)
