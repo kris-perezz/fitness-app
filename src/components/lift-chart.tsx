@@ -170,7 +170,7 @@ const LIFT_STROKE = 2.5;
  */
 function LineSample({ color, dashes }: { color: string; dashes?: string }) {
   return (
-    <svg aria-hidden className="h-2.5 w-7 shrink-0">
+    <svg aria-hidden fill="none" className="h-2.5 w-7 shrink-0">
       <line x1="0" x2="100%" y1="50%" y2="50%" stroke={color} strokeWidth={LIFT_STROKE} strokeDasharray={dashes} />
     </svg>
   );
