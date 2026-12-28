@@ -14,6 +14,21 @@ test("F-129 the rate slider and the switches on Profile have a name", async ({ p
   await expect.soft(main.getByRole("switch", { name: "Adaptive expenditure", exact: true })).toHaveCount(1);
 });
 
+test("F-151 every figure of a thousand or more on Profile has a separator", async ({ page }) => {
+  await page.goto("/goals");
+  const main = page.locator("main:not([aria-busy])");
+  await expect(main.getByText(/^You burn about/)).toBeVisible();
+  const plain = () => main.evaluate((el) => (el as HTMLElement).innerText.match(/\d{4,}/g) ?? []);
+  await shot(page, "macros", main.locator("#carb_goal_g"));
+  expect.soft(await plain(), "figures without one").toEqual([]);
+  // The total follows the fields while they are typed in; nothing is saved.
+  await main.locator("#carb_goal_g").fill("500");
+  const grams = async (id: string) => Number(await main.locator(id).inputValue());
+  const total = (await grams("#protein_goal_g")) * 4 + 500 * 4 + (await grams("#fat_goal_g")) * 9;
+  const shown = `${Math.floor(total / 1000)},${String(total % 1000).padStart(3, "0")} cal`;
+  await expect.soft(main.getByText(shown, { exact: true })).toBeVisible();
+});
+
 test("F-142 every info popover on Profile carries the name of the mark that opens it", async ({ page }) => {
   await page.goto("/goals");
   const marks = page.locator("main:not([aria-busy]) button:has(svg.lucide-info)");

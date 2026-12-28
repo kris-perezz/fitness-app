@@ -235,7 +235,7 @@ The first number in `before → after` is how many review rows failed for this c
 | F-148 | Load and reps have no plus and minus buttons | review | GYM-08 | S3 | workout | D |  |  | open |  | 1 → |  |
 | F-149 | Add on My foods and New on Recipes exist only in the top corner | review | GYM-10 | S3 | foods, recipes | D |  |  | open |  | 2 → |  |
 | F-150 | Recipe macros mix whole numbers and decimals in one row | review | CNT-02 | S3 | recipe | D |  |  | open |  | 1 → |  |
-| F-151 | The macro total on Profile has no thousands separator | review | CNT-02 | S3 | goals | D |  |  | open |  | 1 → |  |
+| F-151 | The macro total on Profile has no thousands separator | review | CNT-02 | S3 | goals | D | e2e/goals.spec.ts "F-151 every figure of a thousand or more on Profile has a separator" |  | red |  | 1 → |  |
 | F-152 | Legal pages show the date as year-month-day numbers | review | CNT-03 | S3 | privacy, terms | D |  |  | open |  | 2 → |  |
 | F-153 | Food and exercise names mix capital styles | review | CNT-04 | S3 | foods, workout, addsheet, exercisepicker | D |  |  | open |  | 4 → |  |
 | F-154 | The buttons New and Past day are not verbs | review | CNT-05 | S3 | recipes, train | D |  |  | open |  | 2 → |  |

@@ -1,0 +1,16 @@
+node scripts/fix/with-local-db.mjs test:e2e --project=phone goals.spec -g F-151 --reporter=line
+Run before the fix. Shortened to the messages.
+
+  1) [phone] › e2e\goals.spec.ts:17:5 › F-151 every figure of a thousand or more on Profile has a separator
+    Error: figures without one
+    - Expected  - 1
+    + Received  + 3
+    - Array []
+    + Array [
+    +   "2200",
+    + ]
+    Error: expect(locator).toBeVisible() failed
+    Locator: locator('main:not([aria-busy])').getByText('3,304 cal', { exact: true })
+    Error: element(s) not found
+  1 failed
+  1 passed (21.4s)
