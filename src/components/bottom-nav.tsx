@@ -56,6 +56,23 @@ const TABS = [
 /** Routes that are not part of the signed-in app shell. */
 const CHROMELESS = ["/login", "/auth", "/reset-password"];
 
+/** A filled pill, because two greys are too close to tell the selected tab by. Every tab keeps room for it, so nothing moves. */
+function TabFace({ icon: Icon, label, active }: { icon: typeof Dumbbell; label: string; active: boolean }) {
+  return (
+    <>
+      <span
+        className={cn(
+          "flex h-6 w-full max-w-12 items-center justify-center rounded-full transition-colors",
+          active && "bg-primary text-primary-foreground",
+        )}
+      >
+        <Icon className="size-5" aria-hidden />
+      </span>
+      <span className="text-xs leading-none font-medium">{label}</span>
+    </>
+  );
+}
+
 export function BottomNav({ openWorkoutId: fromServer }: { openWorkoutId?: string | null }) {
   const pathname = usePathname();
   const firstPath = useRef(pathname);
@@ -127,17 +144,11 @@ export function BottomNav({ openWorkoutId: fromServer }: { openWorkoutId?: strin
               aria-current={active ? "page" : undefined}
               className={cn(
                 // 44px minimum target, which is the floor on both platforms.
-                "relative flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-lg py-1 transition-colors active:bg-accent",
-                // A dot as well as the colour. Foreground against
-                // muted-foreground is one step of grey, which is not enough to
-                // find at a glance and nothing at all in greyscale.
-                active
-                  ? "text-foreground after:absolute after:bottom-0 after:size-1 after:rounded-full after:bg-primary"
-                  : "text-muted-foreground",
+                "flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-lg py-0.5 transition-colors active:bg-accent",
+                active ? "text-foreground" : "text-muted-foreground",
               )}
             >
-              <Icon className="size-5" aria-hidden />
-              <span className="text-xs leading-none font-medium">{label}</span>
+              <TabFace icon={Icon} label={label} active={active} />
             </ScreenLink>
           </li>
         ))}
@@ -161,14 +172,11 @@ export function BottomNav({ openWorkoutId: fromServer }: { openWorkoutId?: strin
               label={label}
               aria-current={active ? "page" : undefined}
               className={cn(
-                "relative flex flex-col items-center justify-center gap-1 rounded-lg py-3 transition-colors hover:bg-accent",
-                active
-                  ? "text-foreground before:absolute before:inset-y-2 before:left-0 before:w-1 before:rounded-full before:bg-primary"
-                  : "text-muted-foreground",
+                "flex flex-col items-center justify-center gap-1 rounded-lg py-2 transition-colors hover:bg-accent",
+                active ? "text-foreground" : "text-muted-foreground",
               )}
             >
-              <Icon className="size-5" aria-hidden />
-              <span className="text-xs leading-none font-medium">{label}</span>
+              <TabFace icon={Icon} label={label} active={active} />
             </ScreenLink>
           </li>
         ))}
