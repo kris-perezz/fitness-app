@@ -97,9 +97,11 @@
      mapped back into its own gamut by the browser, which is the sRGB value
      that used to be hardcoded here. */
   --macro-calories: oklch(0.67 0.21 45);
-  --macro-protein: oklch(0.7 0.21 172);
+  /* Protein and fat are duller than the neon described above: a bright teal and a
+     bright amber cannot be seen well enough on a white card. */
+  --macro-protein: oklch(0.62 0.12 172);
   --macro-carbs: oklch(0.56 0.3 275);
-  --macro-fat: oklch(0.78 0.21 85);
+  --macro-fat: oklch(0.64 0.13 95);
   /* The empty part of every ring. As strong as a field's edge, and too close to some
      fills to be told from them by colour, so it is drawn thinner than they are. */
   --macro-track: var(--input);
