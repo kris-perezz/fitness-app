@@ -160,11 +160,27 @@ function drawable(points: LiftPoint[]): boolean {
   return points.filter((p) => p.e1rm !== null).length >= MIN_LIFT_SESSIONS;
 }
 
+/** One per pin, so that the lines can be told apart without seeing their colours. The first is solid. */
+const DASHES = [undefined, "8 4", "2 3", "10 3 2 3"] as const;
+const LIFT_STROKE = 2.5;
+
 /**
- * Every pinned lift on one chart, a colour each (S81).
+ * A piece of a lift's own line, as the key beside its name. Hand-rolled: the
+ * registry's `ChartLegend` draws a coloured square, which cannot show a dash.
+ */
+function LineSample({ color, dashes }: { color: string; dashes?: string }) {
+  return (
+    <svg aria-hidden className="h-2.5 w-7 shrink-0">
+      <line x1="0" x2="100%" y1="50%" y2="50%" stroke={color} strokeWidth={LIFT_STROKE} strokeDasharray={dashes} />
+    </svg>
+  );
+}
+
+/**
+ * Every pinned lift on one chart, a colour and a dash pattern each (S81).
  *
- * The colour follows the pin, not the drawable set, so a lift keeps its colour
- * when the one pinned before it gains enough sessions to draw.
+ * Both follow the pin, not the drawable set, so a lift keeps its line when the
+ * one pinned before it gains enough sessions to draw.
  */
 export function PinnedLiftsChart({ lifts, unit }: { lifts: PinnedLift[]; unit: DisplayUnit }) {
   const hoverable = useFinePointer();
@@ -174,6 +190,7 @@ export function PinnedLiftsChart({ lifts, unit }: { lifts: PinnedLift[]; unit: D
     key: `l${i}`,
     drawn: drawable(lift.points),
     color: `var(--lift-${i % MAX_PINS + 1})`,
+    dashes: DASHES[i % MAX_PINS],
   }));
   const drawn = series.filter((s) => s.drawn);
 
@@ -216,7 +233,8 @@ export function PinnedLiftsChart({ lifts, unit }: { lifts: PinnedLift[]; unit: D
                 dataKey={s.key}
                 type="linear"
                 stroke={`var(--color-${s.key})`}
-                strokeWidth={2.5}
+                strokeWidth={LIFT_STROKE}
+                strokeDasharray={s.dashes}
                 dot={false}
               />
             ))}
@@ -230,9 +248,9 @@ export function PinnedLiftsChart({ lifts, unit }: { lifts: PinnedLift[]; unit: D
                     formatter={(value, name, item) =>
                       value == null ? null : (
                         <>
-                          <div
-                            className="h-2.5 w-2.5 shrink-0 rounded-full"
-                            style={{ background: item.color }}
+                          <LineSample
+                            color={item.color ?? "currentColor"}
+                            dashes={series.find((s) => s.key === name)?.dashes}
                           />
                           <span className="text-muted-foreground">
                             {config[String(name)]?.label ?? name}
@@ -259,10 +277,11 @@ export function PinnedLiftsChart({ lifts, unit }: { lifts: PinnedLift[]; unit: D
       <ul className="mt-2 flex flex-wrap gap-x-4 text-sm">
         {series.map((s) => (
           <li key={s.id} className="flex items-center gap-2">
-            <span
-              className="h-2.5 w-2.5 shrink-0 rounded-full"
-              style={{ background: s.drawn ? s.color : "var(--muted-foreground)" }}
-            />
+            {s.drawn ? (
+              <LineSample color={s.color} dashes={s.dashes} />
+            ) : (
+              <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-muted-foreground" />
+            )}
             <ScreenLink
               href={`/exercise/${s.id}`}
               className={cn(
