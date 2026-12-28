@@ -25,6 +25,8 @@
  *    gap. What keeps that honest is that the readings it smooths are drawn on
  *    the same axes and still break, so a stretch of line with no dots beneath
  *    it already says nothing was measured there. One encoding, not two.
+ *    A model with a window, such as the best of the last six weeks, has no value
+ *    once a gap outlasts the window, so its line breaks there (`lineWithBreaks`).
  * 3. HOVER IS NEVER THE ONLY WAY TO A NUMBER. There is no hover on a phone,
  *    and a touch tooltip needing a long-press is a feature nobody discovers,
  *    so the exact numbers must already be on the screen -- labelled on the
@@ -165,4 +167,49 @@ export function dayStamp(date: string): number {
 /** The date-only string a `dayStamp` came from. */
 export function stampDay(stamp: number): string {
   return new Date(stamp).toISOString().slice(0, 10);
+}
+
+const DAY_MS = 86_400_000;
+
+/** Whether a line gets from day `n - 1` to day `n`, at most `longest` days later. */
+function joined(dates: string[], n: number, longest: number): boolean {
+  return n > 0 && n < dates.length && dayStamp(dates[n]) - dayStamp(dates[n - 1]) <= longest * DAY_MS;
+}
+
+/** Whether `lineWithBreaks` draws any line at all through these days, oldest first. */
+export function joins(dates: string[], longest: number): boolean {
+  return dates.some((_, n) => joined(dates, n, longest));
+}
+
+type Pen = Record<"moveTo" | "lineTo", (x: number, y: number) => void>;
+
+/**
+ * The `type` of a `Line` that breaks where two of its days are more than
+ * `longest` days apart. `dates` are the days on which the line has a value.
+ *
+ * A curve rather than null rows in the data, so that the line stays one path and
+ * the pointer never stops at a day nobody recorded. `alone` is half the width of
+ * the mark for a day between two breaks, for a chart that draws no dots.
+ */
+export function lineWithBreaks(dates: string[], longest: number, alone = 0) {
+  return (pen: Pen) => {
+    let n = 0;
+    return {
+      areaStart() {},
+      areaEnd() {},
+      lineStart() {},
+      lineEnd() {},
+      point(x: number, y: number) {
+        if (joined(dates, n, longest)) {
+          pen.lineTo(x, y);
+        } else if (alone === 0 || joined(dates, n + 1, longest)) {
+          pen.moveTo(x, y);
+        } else {
+          pen.moveTo(x - alone, y);
+          pen.lineTo(x + alone, y);
+        }
+        n += 1;
+      },
+    };
+  };
 }

@@ -17,13 +17,14 @@ import {
   hasLiftValue,
   repsOnly,
   trim,
+  TREND_DAYS,
   type LiftSession,
 } from "@/lib/training";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ShowMore, usePaged } from "@/components/show-more";
 import dynamic from "next/dynamic";
-import { CHART_CLASS } from "@/lib/chart";
+import { CHART_CLASS, joins } from "@/lib/chart";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { Item, ItemContent, ItemDescription, ItemTitle } from "@/components/ui/item";
 import { cn } from "@/lib/utils";
@@ -85,8 +86,12 @@ export function ExerciseScreen({
 
   const plottable = points.filter(hasLiftValue);
   const enough = enoughSessions(points);
-  // The chart joins these across the sessions between them, so two make a line and one is only a dot.
-  const longSessions = points.filter((p) => p.repBand !== null).length;
+  const longDays = points.filter((p) => p.repBand !== null).map((p) => p.date);
+  const longSets = joins(longDays, TREND_DAYS)
+    ? "The dashed line is sets"
+    : longDays.length === 1
+      ? "The separate dot is a set"
+      : "The separate dots are sets";
   const byReps = repsOnly(points);
   const marks = points.map((p) => (byReps ? p.reps : p.e1rm)).filter((v): v is number => v !== null);
   const show = (v: number) => (byReps ? `${v} reps` : `${trim(toDisplay(v, unit))} ${unit}`);
@@ -166,11 +171,10 @@ export function ExerciseScreen({
               <LiftChart points={points} unit={unit} />
             )}
 
-            {longSessions > 0 && enough && (
+            {longDays.length > 0 && enough && (
               <p className="mt-2 text-xs text-muted-foreground">
-                {longSessions === 1 ? "The separate dot is a set" : "The dashed line is sets"} of {REP_CAP + 1} to{" "}
-                {PLOT_REP_LIMIT} reps, kept separate because an estimated max from a long set is not comparable to one
-                from a heavy set.
+                {longSets} of {REP_CAP + 1} to {PLOT_REP_LIMIT} reps, kept separate because an estimated max from a long
+                set is not comparable to one from a heavy set.
               </p>
             )}
           </Card>

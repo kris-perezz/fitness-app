@@ -534,6 +534,13 @@ export type LiftSession = { date: string; sets: WorkoutSet[] };
 export const MIN_LIFT_SESSIONS = 4;
 
 /**
+ * One session's estimate swings with the rep scheme, so the line is the best
+ * estimate over the trailing six weeks. After a longer break there is no best to
+ * draw, so the lines of a lift stop and start again.
+ */
+export const TREND_DAYS = 42;
+
+/**
  * Every session containing one exercise, folded into chart points and set lists.
  *
  * MERGED BY DATE, not by slot. The same lift twice in one session -- heavy, then

@@ -3,9 +3,21 @@
 import { CartesianGrid, Line, LineChart, XAxis, YAxis } from "recharts";
 
 import { ScreenLink } from "@/components/screen-link";
-import { CHART_CLASS, MEASURE_TICKS, SERIES, TOOLTIP, X_AXIS, Y_AXIS, dayStamp, dayTick, measureDomain, stampDay } from "@/lib/chart";
+import {
+  CHART_CLASS,
+  MEASURE_TICKS,
+  SERIES,
+  TOOLTIP,
+  X_AXIS,
+  Y_AXIS,
+  dayStamp,
+  dayTick,
+  lineWithBreaks,
+  measureDomain,
+  stampDay,
+} from "@/lib/chart";
 import { useFinePointer } from "@/lib/pointer";
-import { MAX_PINS, MIN_LIFT_SESSIONS, hasRepBand, repsOnly, shortDate, type LiftPoint } from "@/lib/training";
+import { MAX_PINS, MIN_LIFT_SESSIONS, TREND_DAYS, hasRepBand, repsOnly, shortDate, type LiftPoint } from "@/lib/training";
 import { cn } from "@/lib/utils";
 import { daysBetween, toDisplay, type DisplayUnit } from "@/lib/weight";
 import {
@@ -30,12 +42,6 @@ const TIME_AXIS = {
   domain: ["dataMin", "dataMax"],
   tickFormatter: (t: number) => dayTick(stampDay(t)),
 } as const;
-
-/**
- * One session's estimate swings with the rep scheme, so the line is the best
- * estimate over the trailing six weeks and the sessions are dots beneath it.
- */
-const TREND_DAYS = 42;
 
 function withTrend<P extends LiftPoint>(points: P[]): (P & { trend: number | null })[] {
   return points.map((p, i) => {
@@ -63,6 +69,8 @@ export function LiftChart({ points: stored, unit }: { points: LiftPoint[]; unit:
   const suffix = byReps ? "reps" : unit;
   const config = byReps ? { ...liftConfig, e1rm: { ...liftConfig.e1rm, label: "Reps" } } : liftConfig;
   const showRepBand = hasRepBand(points);
+  const curveOf = (key: "trend" | "repBand") =>
+    lineWithBreaks(points.filter((p) => p[key] !== null).map((p) => p.date), TREND_DAYS);
   const hoverable = useFinePointer();
   const domain = measureDomain(
     points.flatMap((p) => [p.e1rm, p.repBand]),
@@ -93,7 +101,7 @@ export function LiftChart({ points: stored, unit }: { points: LiftPoint[]; unit:
           // session where the lift got weaker.
           connectNulls
           dataKey="trend"
-          type="linear"
+          type={curveOf("trend")}
           stroke="var(--color-trend)"
           strokeWidth={2.5}
           dot={false}
@@ -108,7 +116,7 @@ export function LiftChart({ points: stored, unit }: { points: LiftPoint[]; unit:
             {...SERIES}
             connectNulls
             dataKey="repBand"
-            type="linear"
+            type={curveOf("repBand")}
             stroke="var(--color-repBand)"
             strokeWidth={1.5}
             strokeDasharray="4 3"
@@ -163,6 +171,8 @@ function drawable(points: LiftPoint[]): boolean {
 /** One per pin, so that the lines can be told apart without seeing their colours. The first is solid. */
 const DASHES = [undefined, "8 4", "2 3", "10 3 2 3"] as const;
 const LIFT_STROKE = 2.5;
+/** Half the mark of a session between two long breaks, which no dot shows here. */
+const ALONE = 3;
 
 /**
  * A piece of a lift's own line, as the key beside its name. Hand-rolled: the
@@ -248,7 +258,7 @@ export function PinnedLiftsChart({ lifts, unit }: { lifts: PinnedLift[]; unit: D
                 {...SERIES}
                 connectNulls
                 dataKey={s.key}
-                type="linear"
+                type={lineWithBreaks(s.line.map((p) => p.date), TREND_DAYS, ALONE)}
                 stroke={`var(--color-${s.key})`}
                 strokeWidth={LIFT_STROKE}
                 strokeDasharray={s.dashes}
