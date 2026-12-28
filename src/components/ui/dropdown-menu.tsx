@@ -31,8 +31,31 @@ function DropdownMenuTrigger({
   )
 }
 
+/**
+ * Radix hides the page behind an open menu from screen readers, but leaves its controls focusable,
+ * so the focus could land on something that is never read out.
+ */
+function InertBehind() {
+  React.useEffect(() => {
+    let switchedOff: Element[] = []
+    let closed = false
+    // Radix marks what it hides in an effect of its own, which runs after this one.
+    queueMicrotask(() => {
+      if (closed) return
+      switchedOff = [...document.querySelectorAll("[data-aria-hidden=true]:not([inert])")]
+      for (const el of switchedOff) el.setAttribute("inert", "")
+    })
+    return () => {
+      closed = true
+      for (const el of switchedOff) el.removeAttribute("inert")
+    }
+  }, [])
+  return null
+}
+
 function DropdownMenuContent({
   className,
+  children,
   align = "start",
   sideOffset = 4,
   ...props
@@ -45,7 +68,10 @@ function DropdownMenuContent({
         align={align}
         className={cn("z-50 max-h-(--radix-dropdown-menu-content-available-height) w-(--radix-dropdown-menu-trigger-width) min-w-32 origin-(--radix-dropdown-menu-content-transform-origin) overflow-x-hidden overflow-y-auto rounded-lg bg-popover p-1 text-popover-foreground shadow-md ring-1 ring-foreground/10 duration-100 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-[state=closed]:overflow-hidden data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95", className )}
         {...props}
-      />
+      >
+        <InertBehind />
+        {children}
+      </DropdownMenuPrimitive.Content>
     </DropdownMenuPrimitive.Portal>
   )
 }
