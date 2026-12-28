@@ -387,7 +387,7 @@ export function LogScreen({
                               </ItemDescription>
                             </ItemContent>
                             <ItemActions className="shrink-0 text-sm tabular-nums text-muted-foreground">
-                              {withCommas(e.kcal)}
+                              {withCommas(e.kcal)} cal
                             </ItemActions>
                           </button>
                         </Item>

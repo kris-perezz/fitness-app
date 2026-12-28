@@ -136,10 +136,8 @@ export function CalorieRing({
           >
             {/* A fraction rather than a sentence: the figure above is what was
                 eaten and this is what it was against, which is the whole of
-                what the middle of a ring has room to say. The unit rides
-                along for a screen reader in both tones. */}
-            {caption ?? `/ ${goal.toLocaleString()}`}{" "}
-            <span className="sr-only">calories</span>
+                what the middle of a ring has room to say. */}
+            {caption ? `cal ${caption}` : `/ ${goal.toLocaleString()} cal`}
           </span>
         </div>
       </div>
@@ -151,8 +149,8 @@ export function CalorieRing({
       {tone === "strict" && goal > 0 && (
         <p className={cn("mt-2 text-xs font-medium tabular-nums", SAID[paint])}>
           {remaining < 0
-            ? `${Math.abs(remaining).toLocaleString()} over`
-            : `${remaining.toLocaleString()} left`}
+            ? `${Math.abs(remaining).toLocaleString()} cal over`
+            : `${remaining.toLocaleString()} cal left`}
         </p>
       )}
     </div>
