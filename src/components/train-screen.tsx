@@ -5,6 +5,7 @@ import {
   useEffect,
   useId,
   useOptimistic,
+  useRef,
   useState,
   useTransition,
   type Dispatch,
@@ -157,6 +158,8 @@ export function TrainScreen({
   const [asking, setAsking] = useState({ open: false, lifts: "" });
 
   const [pending, startTransition] = useTransition();
+  // Lifts whose last try failed, perhaps only on the way back, so they may be in the session already.
+  const unanswered = useRef(new Set<string>());
 
   // S26. A session left open from a previous day cannot absorb today's sets, so
   // it is closed where it stands rather than continued.
@@ -389,10 +392,13 @@ export function TrainScreen({
           setPicking(false);
           startTransition(async () => {
             addOptimisticName(exercise.name);
-            const res = await reach(addWorkoutExercise(workout.id, exercise.id));
-            // On failure the placeholder disappears with the transition, which
-            // is the honest outcome: the lift was not added.
-            if (res.error) toast.error(res.error);
+            const seen = unanswered.current.has(exercise.id) ? slots.map((slot) => slot.id) : undefined;
+            const res = await reach(addWorkoutExercise(workout.id, exercise.id, seen));
+            // On failure the placeholder disappears with the transition.
+            if (res.error) {
+              unanswered.current.add(exercise.id);
+              toast.error(res.error);
+            } else unanswered.current.delete(exercise.id);
           });
         }}
       />

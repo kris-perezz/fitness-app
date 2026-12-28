@@ -36,6 +36,7 @@ import {
   saveEntryAsFood,
   updateEntryQty,
 } from "@/app/actions";
+import { arrived } from "@/lib/once";
 import { reach } from "@/lib/reach";
 import { changeAndHandOn } from "@/lib/return-focus";
 import { useStretch } from "@/lib/stretch";
@@ -121,6 +122,7 @@ export function LogScreen({
   // The window, and everything in it. Grown outwards in place rather than
   // refetched, so a day already held is never asked for twice.
   const [entries, setEntries] = useState(initialEntries);
+  useEffect(() => arrived(entries.map((e) => e.id)), [entries]);
   // S60. Grown alongside `entries`, by the same fetch -- a day's goal is read
   // from the same window its food is, never fetched or filtered separately.
   const [dayGoals, setDayGoals] = useState(initialDayGoals);

@@ -32,6 +32,7 @@ import {
 } from "@/app/actions";
 import { firstKept, forgetKept } from "@/lib/kept";
 import { useKeptEdits, useKeptSave } from "@/lib/kept-edits";
+import { once } from "@/lib/once";
 import { post, reach } from "@/lib/reach";
 import { CNF_ATTRIBUTION, CNF_LICENCE_URL, type CnfHit } from "@/lib/cnf";
 import type { OffHit } from "@/lib/off";
@@ -748,7 +749,7 @@ function LabelStep({
     // With the step gone, nothing else on the screen says so.
     const announce = (food: Food) => toast.success(`Saved ${food.name}`);
     send(async () => {
-      const res = await reach(saveLabelFood(
+      const res = await once(`label ${barcode} ${form.name.trim()}`, (id) => saveLabelFood(
         {
           ...phase.draft,
           name: form.name.trim(),
@@ -766,6 +767,7 @@ function LabelStep({
           ) as LabelDraft["micros"],
         },
         barcode,
+        id,
       ));
       if (res.error || !res.food) {
         toast.error(res.error ?? "Could not save that food");

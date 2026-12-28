@@ -32,6 +32,7 @@ import {
   tooMuch,
 } from "@/lib/faults";
 import { toDayGoal, type DayGoal } from "@/lib/goals";
+import { BAD_ROW_ID, isRowId } from "@/lib/row-id";
 import { serverToday } from "@/lib/server-time";
 
 export type NewEntry = Macros & {
@@ -59,9 +60,12 @@ export type NewEntry = Macros & {
  * browser so that changing day is a filter rather than a fetch, which means a
  * new entry has to arrive as data -- a revalidate alone would leave the screen
  * showing the day it was already showing, minus the food just added.
+ *
+ * The browser names the row, so that a save whose answer was lost can be sent again: `once` in lib/once.ts.
  */
 export async function addEntry(
   entry: NewEntry,
+  id: string,
 ): Promise<{ entry: IntakeEntry | null; error: string | null }> {
   const supabase = await createClient();
   const user = await authUser(supabase);
@@ -69,9 +73,11 @@ export async function addEntry(
 
   const invalid = await validateEntry(entry);
   if (invalid) return { entry: null, error: invalid };
+  if (!isRowId(id)) return { entry: null, error: BAD_ROW_ID };
 
   // Named fields only: the browser's object is not trusted to carry nothing else.
   const row = {
+    id,
     user_id: user.id,
     log_date: entry.log_date,
     meal: entry.meal,
@@ -93,7 +99,7 @@ export async function addEntry(
 
   const { data, error } = await supabase
     .from("intake_entries")
-    .insert(row)
+    .upsert(row)
     .select(ENTRY_COLUMNS)
     .single();
   if (error) return { entry: null, error: plain(error) };
@@ -692,6 +698,7 @@ export async function addCnfFood(
 export async function saveLabelFood(
   draft: LabelDraft,
   barcode: string | null,
+  rowId: string,
 ): Promise<{ food: Food | null; error: string | null }> {
   const supabase = await createClient();
   const user = await authUser(supabase);
@@ -700,17 +707,18 @@ export async function saveLabelFood(
   // The serving was read off the panel and has no field, so nobody could repair it.
   const invalid = validateEdit({ ...draft, grams_per_unit: null });
   if (invalid) return { food: null, error: invalid };
+  if (!isRowId(rowId)) return { food: null, error: BAD_ROW_ID };
 
   const food: Food = {
     ...draft,
-    id: `label_${crypto.randomUUID()}`,
+    id: `label_${rowId}`,
     aliases: [],
     barcode,
     verified: true,
     source: "label",
   };
 
-  const { error } = await supabase.from("foods").insert({ ...food, created_by: user.id });
+  const { error } = await supabase.from("foods").upsert({ ...food, created_by: user.id });
   if (error) return { food: null, error: plain(error) };
 
   revalidatePath("/log");
@@ -1103,6 +1111,7 @@ export type RecipeIngredientRow = {
  */
 export async function createRecipe(
   details: RecipeDetails,
+  id: string,
 ): Promise<{ error: string | null; id: string | null }> {
   const supabase = await createClient();
   const user = await authUser(supabase);
@@ -1110,21 +1119,21 @@ export async function createRecipe(
 
   const invalid = validateDetails(details);
   if (invalid) return { error: invalid, id: null };
+  if (!isRowId(id)) return { error: BAD_ROW_ID, id: null };
 
-  const { data, error } = await supabase
+  const { error } = await supabase
     .from("recipes")
-    .insert({
+    .upsert({
+      id,
       user_id: user.id,
       name: details.name.trim(),
       servings: details.servings,
       cooked_weight_g: details.cooked_weight_g,
-    })
-    .select("id")
-    .single();
+    });
   if (error) return { error: plain(error), id: null };
 
   revalidatePath("/recipes");
-  return { error: null, id: data.id as string };
+  return { error: null, id };
 }
 
 /** Name / servings / cooked weight only; ingredients have their own actions. */
@@ -1165,10 +1174,12 @@ export async function updateRecipe(id: string, details: RecipeDetails) {
  */
 export async function duplicateRecipe(
   id: string,
+  copyId: string,
 ): Promise<{ error: string | null; id: string | null }> {
   const supabase = await createClient();
   const user = await authUser(supabase);
   if (!user) return { error: "Not signed in", id: null };
+  if (!isRowId(copyId)) return { error: BAD_ROW_ID, id: null };
 
   const { data: source, error: sourceError } = await supabase
     .from("recipes")
@@ -1186,19 +1197,21 @@ export async function duplicateRecipe(
     .order("sort_order", { ascending: true });
   if (linesError) return { error: plain(linesError), id: null };
 
-  const { data: copy, error: insertError } = await supabase
+  const { error: insertError } = await supabase
     .from("recipes")
-    .insert({
+    .upsert({
+      id: copyId,
       user_id: user.id,
       name: copyName(source.name as string),
       servings: source.servings as number,
       cooked_weight_g: source.cooked_weight_g as number | null,
-    })
-    .select("id")
-    .single();
+    });
   if (insertError) return { error: plain(insertError), id: null };
 
-  const copyId = copy.id as string;
+  // An earlier try whose answer was lost may have put them in already.
+  const { error: clearError } = await supabase.from("recipe_ingredients").delete().eq("recipe_id", copyId);
+  if (clearError) return { error: plain(clearError), id: null };
+
   const rows = (ingredients ?? []).map((row) => ({
     recipe_id: copyId,
     food_id: row.food_id as string,
@@ -1237,12 +1250,13 @@ export async function deleteRecipe(id: string) {
   return { error: null };
 }
 
-export async function addRecipeIngredient(recipeId: string, foodId: string, qty: number) {
+export async function addRecipeIngredient(recipeId: string, foodId: string, qty: number, id: string) {
   const supabase = await createClient();
   const user = await authUser(supabase);
   if (!user) return { error: "Not signed in" };
   const amountFault = rangeFault(qty, AMOUNT);
   if (amountFault) return { error: amountFault };
+  if (!isRowId(id)) return { error: BAD_ROW_ID };
 
   if (foodId === recipeFoodId(recipeId)) return { error: "A recipe can't include itself" };
 
@@ -1259,7 +1273,8 @@ export async function addRecipeIngredient(recipeId: string, foodId: string, qty:
     .maybeSingle();
   if (lastError) return { error: plain(lastError) };
 
-  const { error } = await supabase.from("recipe_ingredients").insert({
+  const { error } = await supabase.from("recipe_ingredients").upsert({
+    id,
     recipe_id: recipeId,
     food_id: foodId,
     qty,

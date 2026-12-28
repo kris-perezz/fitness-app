@@ -13,6 +13,7 @@ import { authUser, createClient, plain } from "@/lib/supabase/server";
 import { clearOpenWorkoutCookie, setOpenWorkoutCookie } from "@/lib/open-workout-cookie";
 import { setFaults, type Exercise, type SetType } from "@/lib/training";
 import { hasArrived, type SentAgain } from "@/lib/sent-sets";
+import { BAD_ROW_ID, isRowId } from "@/lib/row-id";
 import { serverToday } from "@/lib/server-time";
 
 type ServerClient = Awaited<ReturnType<typeof createClient>>;
@@ -148,12 +149,29 @@ export async function discardWorkout(id: string) {
  * cannot rewrite what past sessions say it was (S32 -- the same rule as S7 and
  * S19). They are copied inside the function, from the catalog, so the client
  * cannot assert what a lift trains.
+ *
+ * `seen` comes with a lift whose earlier try got no answer: the slots on the screen. The function names
+ * its rows itself, so a slot of this lift that is not among them is how that try shows.
  */
 export async function addWorkoutExercise(
   workoutId: string,
   exerciseId: string,
+  seen?: string[],
 ): Promise<{ error: string | null }> {
   const supabase = await createClient();
+
+  if (seen) {
+    const { data: held, error: heldError } = await supabase
+      .from("workout_exercises")
+      .select("id")
+      .eq("workout_id", workoutId)
+      .eq("exercise_id", exerciseId);
+    if (heldError) return { error: plain(heldError) };
+    if (held.some(({ id }) => !seen.includes(id as string))) {
+      revalidatePath("/train", "layout");
+      return { error: null };
+    }
+  }
 
   const { error } = await supabase.rpc("add_workout_exercise", {
     p_workout_id: workoutId,
@@ -302,7 +320,7 @@ export async function createExercise(input: {
   name: string;
   muscle_group: string;
   equipment: string | null;
-}): Promise<{ exercise: Exercise | null; error: string | null }> {
+}, rowId: string): Promise<{ exercise: Exercise | null; error: string | null }> {
   const supabase = await createClient();
   const user = await authUser(supabase);
   if (!user) return { exercise: null, error: "Not signed in" };
@@ -310,14 +328,15 @@ export async function createExercise(input: {
   const name = sentenceCase(input.name.trim());
   if (!name) return { exercise: null, error: "Name is required" };
   if (!input.muscle_group) return { exercise: null, error: "Muscle group is required" };
+  if (!isRowId(rowId)) return { exercise: null, error: BAD_ROW_ID };
 
   const { data, error } = await supabase
     .from("exercises")
-    .insert({
+    .upsert({
       // Slug plus a short random tail: two people inventing "Machine row" must
       // not collide on the primary key, and the seed set already owns the tidy
       // slugs.
-      id: `${slug(name)}_${crypto.randomUUID().slice(0, 8)}`,
+      id: `${slug(name)}_${rowId.slice(0, 8)}`,
       name,
       aliases: [],
       muscle_group: input.muscle_group,

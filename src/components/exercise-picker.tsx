@@ -6,7 +6,7 @@ import { searchExercises, EQUIPMENT, MUSCLE_GROUPS, type Exercise } from "@/lib/
 import { matchedAlias } from "@/lib/search";
 import { createExercise } from "@/app/training-actions";
 import { useKeptEdits, useKeptSave } from "@/lib/kept-edits";
-import { reach } from "@/lib/reach";
+import { once } from "@/lib/once";
 import { KeptNotice } from "@/components/kept-notice";
 import { SearchField } from "@/components/search-field";
 import { StepBack } from "@/components/step-back";
@@ -283,11 +283,11 @@ function CreateStep({
 
   function save() {
     send(async () => {
-      const res = await reach(createExercise({
+      const res = await once(`exercise ${name.trim()}`, (id) => createExercise({
         name,
         muscle_group: group,
         equipment: equipment || null,
-      }));
+      }, id));
       if (res.error || !res.exercise) {
         toast.error(res.error ?? "Could not create that exercise");
         return null;

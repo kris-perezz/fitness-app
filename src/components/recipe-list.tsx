@@ -1,11 +1,12 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { ChevronLeft, CookingPot, Plus } from "lucide-react";
 import { createRecipe, deleteRecipe } from "@/app/actions";
 import { ScreenLink } from "@/components/screen-link";
 import { NAME_LENGTH, lengthFault } from "@/lib/faults";
 import { useScreenRouter } from "@/lib/offline";
+import { arrived, once } from "@/lib/once";
 import { reach } from "@/lib/reach";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -47,6 +48,7 @@ export type RecipeSummary = {
 export function RecipeList({ recipes }: { recipes: RecipeSummary[] }) {
   const [naming, setNaming] = useState(false);
   const page = usePaged(recipes);
+  useEffect(() => arrived(recipes.map((r) => r.id)), [recipes]);
 
   // The back arrow in the header, as a gesture. Installed to a home screen
   // there is no browser edge-swipe to fall back on, so a stacked screen that
@@ -177,7 +179,9 @@ function NewRecipeSheet({
     startTransition(async () => {
       // Servings defaults to 1 -- a real number, correctable on the next
       // screen, and never zero, which the schema rejects outright.
-      const res = await reach(createRecipe({ name, servings: 1, cooked_weight_g: null }));
+      const res = await once(`recipe ${name.trim()}`, (id) =>
+        createRecipe({ name, servings: 1, cooked_weight_g: null }, id),
+      );
       if (res.error || !res.id) {
         toast.error(res.error ?? "Could not create that recipe");
         return;

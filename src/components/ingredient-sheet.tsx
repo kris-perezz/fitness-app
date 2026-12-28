@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import { amountLabel, scale, show, qtyLabel, basisLabel, type Food } from "@/lib/food";
 import { addRecipeIngredient, saveScannedFood } from "@/app/actions";
+import { once } from "@/lib/once";
 import { reach } from "@/lib/reach";
 import { FoodPicker, type PickerStep } from "@/components/food-picker";
 import { FoodSourceBadge } from "@/components/food-source-badge";
@@ -181,7 +182,9 @@ function IngredientQtyStep({
         }
       }
 
-      const res = await reach(addRecipeIngredient(recipeId, food.id, n));
+      const res = await once(`ingredient ${recipeId} ${food.id}`, (id) =>
+        addRecipeIngredient(recipeId, food.id, n, id),
+      );
       if (res.error) {
         toast.error(res.error);
         return;

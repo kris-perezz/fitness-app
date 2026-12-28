@@ -27,6 +27,7 @@ import { addEntry, saveScannedFood } from "@/app/actions";
 import type { DescribeResult } from "@/lib/describe";
 import { keepPhoto, keptPhoto } from "@/lib/kept";
 import { useKeptEdits, useKeptSave } from "@/lib/kept-edits";
+import { once } from "@/lib/once";
 import { post, reach } from "@/lib/reach";
 import { shortDate } from "@/lib/training";
 import { KeptNotice } from "@/components/kept-notice";
@@ -414,7 +415,7 @@ function QtyStep({
         }
       }
 
-      const res = await reach(addEntry({
+      const res = await once(`entry ${date} ${meal} ${food.id}`, (id) => addEntry({
         log_date: date,
         meal,
         food_id: food.id,
@@ -431,7 +432,7 @@ function QtyStep({
         micros: scaledMicros(food, scaleQty),
         sugar_g: scaledSugar(food, scaleQty),
         ...preview,
-      }));
+      }, id));
       if (res.error || !res.entry) {
         toast.error(res.error ?? "Could not add that.");
         return;
@@ -900,7 +901,7 @@ function CustomStep({
 
   function save() {
     send(async () => {
-      const res = await reach(addEntry({
+      const res = await once(`entry ${date} ${meal} described ${f.name}`, (id) => addEntry({
         log_date: date,
         meal,
         food_id: null,
@@ -920,7 +921,7 @@ function CustomStep({
         // applied to the path where the data never existed).
         micros: {},
         sugar_g: null,
-      }));
+      }, id));
       if (res.error || !res.entry) {
         toast.error(res.error ?? "Could not add that.");
         return null;

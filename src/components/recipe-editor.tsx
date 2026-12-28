@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { ChevronLeft, Copy, Plus, Trash2, TriangleAlert } from "lucide-react";
 import { unitLabel, type Food } from "@/lib/food";
 import {
@@ -22,6 +22,7 @@ import {
 import { AMOUNT, NAME_LENGTH, lengthFault, numberFault } from "@/lib/faults";
 import { forgetKept } from "@/lib/kept";
 import { useKeptEdits } from "@/lib/kept-edits";
+import { arrived, once } from "@/lib/once";
 import { reach } from "@/lib/reach";
 import { CheckedInput, useChecked, useRested } from "@/components/checked-input";
 import { IngredientSheet } from "@/components/ingredient-sheet";
@@ -101,6 +102,7 @@ export function RecipeEditor({
   const [adding, setAdding] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [pending, startTransition] = useTransition();
+  useEffect(() => arrived(lines.map((line) => line.id)), [lines]);
 
   const servingCount = Number(servings);
   const cookedWeight = cooked.trim() === "" ? null : Number(cooked);
@@ -169,7 +171,7 @@ export function RecipeEditor({
   function duplicate() {
     startTransition(async () => {
       if (!(await persist())) return;
-      const res = await reach(duplicateRecipe(recipe.id));
+      const res = await once(`copy ${recipe.id}`, (id) => duplicateRecipe(recipe.id, id));
       if (res.error || !res.id) {
         toast.error(res.error ?? "Could not copy that recipe");
         return;
