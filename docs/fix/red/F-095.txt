@@ -1,0 +1,17 @@
+F-095 on the code of a52987a: both tests failed. Shortened by hand.
+
+playwright test --project=phone icons -g F-095
+
+✖ F-095 a bin and an info mark have one size, 16 px, wherever they stand
+    expect(received).toEqual(["16px x 16px"])
+    log:      "20px x 20px"
+    recipes:  "20px x 20px"
+    recipe:   "20px x 20px", "16px x 16px"
+    goals:    "14px x 14px", "16px x 16px"
+    progress: "20px x 20px"
+    workout:  "20px x 20px", "16px x 16px"
+
+✖ F-095 the bin behind a food that is swiped away
+    Error: expect(locator).toHaveCSS(expected) failed
+    Expected: "16px"
+    Received: "20px"
