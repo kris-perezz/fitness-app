@@ -43,9 +43,9 @@ const TABS = [
   // Food, not a fifth destination: you go there to define a dish, and the dish
   // then shows up in the food list like anything else (S16).
   { href: "/log", label: "Food", icon: UtensilsCrossed, also: ["/recipes", "/foods", "/trends"] },
-  { href: "/train", label: "Train", icon: Dumbbell, also: [] },
+  { href: "/train", label: "Train", icon: Dumbbell, also: ["/exercise"] },
   { href: "/progress", label: "Progress", icon: TrendingUp, also: [] },
-  { href: "/goals", label: "Profile", icon: User, also: [] },
+  { href: "/goals", label: "Profile", icon: User, also: ["/privacy", "/terms"] },
 ] as const satisfies readonly {
   href: string;
   label: string;
