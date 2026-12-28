@@ -1,0 +1,21 @@
+node scripts/fix/shots.mjs F-156 before recipe.spec -g F-156 --workers=1 --reporter=line
+Run on the old code, before the fix. The test failed; the one that passed is the sign-in.
+Shortened: the calls and the context of each error are left out.
+The check that the amount stays beside the name was added after this run, for a first version of the fix that broke it.
+
+F-156 the unit of an ingredient agrees with its amount, also while it is typed
+    Error: expect(locator).toHaveText(expected) failed
+    Expected: "servings (3/4 cup)"
+    Received: "serving (3/4 cup)"
+    Error: 5 typed
+    Expected: "servings (3/4 cup)"
+    Received: "serving (3/4 cup)"
+    Error: 0.5 typed
+    Expected: "servings (3/4 cup)"
+    Received: "serving (3/4 cup)"
+    Error: the first word is cut
+    Expected: false
+    Received: true
+
+  1 failed
+  1 passed (44.0s)
