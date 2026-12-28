@@ -12,7 +12,7 @@ export function LegalPage({ title, children }: { title: string; children: React.
   const goBack = useBack("/goals");
 
   return (
-    <main className={cn(PAGE_MARGIN, BAR_ROOM, "mx-auto w-full max-w-md space-y-3 pt-1 text-base leading-relaxed wrap-anywhere md:max-w-2xl md:pt-8")}>
+    <main className={cn(PAGE_MARGIN, BAR_ROOM, "mx-auto w-full max-w-md space-y-3 pt-1 text-base leading-relaxed wrap-anywhere md:max-w-xl md:pt-8")}>
       <header className="flex items-center gap-1 py-1">
         {/* Names no screen, because it can return to Profile, to signing in or to the other legal page. */}
         <Button size="icon-xl" variant="ghost" aria-label="Back" onClick={goBack}>
