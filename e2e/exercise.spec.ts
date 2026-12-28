@@ -45,6 +45,52 @@ async function addSessions(reps: number[]) {
   })));
 }
 
+/** Parts of a set stand closer together than two sets of one line do. */
+function gapsInHistory(rows: Element[]) {
+  const boxOf = (node: Node, from: number, to: number) => {
+    const range = document.createRange();
+    range.setStart(node, from);
+    range.setEnd(node, to);
+    return range.getBoundingClientRect();
+  };
+  return rows.map((row) => {
+    const texts = document.createTreeWalker(row, NodeFilter.SHOW_TEXT);
+    const sets: { name: string; box: DOMRect }[] = [];
+    let dot = 0;
+    for (let node = texts.nextNode(); node; node = texts.nextNode()) {
+      const text = node.textContent!;
+      for (const { 0: name, index } of text.matchAll(/(?:[\d.]+ (?:lb|kg)|bodyweight) × \d+(?: · (?:\d+ RIR|to failure))?|Skipped/g))
+        sets.push({ name, box: boxOf(node, index, index + name.length) });
+      const at = text.indexOf(" · ");
+      if (at >= 0) dot = Math.max(dot, boxOf(node, at, at + 3).width);
+    }
+    const between = sets.slice(1).flatMap(({ box }, i) => {
+      const before = sets[i].box;
+      return box.top < before.bottom - 1 && box.left >= before.left ? [box.left - before.right] : [];
+    });
+    return { sets: sets.map(({ name }) => name), dot, between };
+  });
+}
+
+test("F-117 the sets of a session stand apart in the history of a lift", async ({ page }) => {
+  await page.goto("/exercise/bench_press", { waitUntil: "networkidle" });
+  const rows = page.locator("main li [data-slot=item-description]");
+  for (const [width, percent] of [[390, 100], [360, 100], [320, 100], [390, 200], [1024, 100]]) {
+    const state = `${percent}% text at ${width} px`;
+    await page.setViewportSize({ width, height: 844 });
+    await page.evaluate((size) => void (document.documentElement.style.fontSize = `${size}%`), percent);
+    await page.waitForTimeout(300);
+    const seen = await rows.evaluateAll(gapsInHistory);
+    expect.soft(seen.length, `${state}: sessions`).toBeGreaterThan(5);
+    expect.soft(Math.min(...seen.map(({ sets }) => sets.length)), `${state}: sets of a session`).toBeGreaterThan(1);
+    const close = seen.flatMap(({ sets, dot, between }) => (between.every((gap) => gap >= dot * 1.5) ? [] : [sets.join(" | ")]));
+    expect.soft(close, `${state}: sessions whose sets run together`).toEqual([]);
+    const past = await rows.evaluateAll((all) => all.filter((row) => row.scrollWidth > row.clientWidth).length);
+    expect.soft(past, `${state}: rows whose sets leave the card`).toBe(0);
+    await shot(page, `history-${percent}-${width}`, rows.first());
+  }
+});
+
 for (const { name, reps, dots, drawn } of [
   { name: "no long set", reps: [5, 5, 5, 5], dots: 0, drawn: false },
   { name: "one long set", reps: [5, 15, 5, 5], dots: 1, drawn: false },

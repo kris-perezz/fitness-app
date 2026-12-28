@@ -1,0 +1,26 @@
+node scripts/fix/shots.mjs F-117 before exercise.spec -g F-117 --workers=1 --reporter=line
+Run on the old code, before the fix. The test failed; the one that passed is the sign-in.
+Shortened: the same ten sessions of the test data are named at each width. A | stands between two sets.
+
+F-117 the sets of a session stand apart in the history of a lift
+    Error: 100% text at 390 px: sessions whose sets run together
+    - Array []
+    + Array [
+    +   "180 lb × 6 · 2 RIR | 180 lb × 6 · 1 RIR | 180 lb × 5",
+    +   "175 lb × 6 · 2 RIR | 175 lb × 6 · 1 RIR | 175 lb × 5 · to failure",
+    +   "170 lb × 6 · 2 RIR | 170 lb × 6 · 1 RIR | 170 lb × 5",
+    +   "165 lb × 6 · 2 RIR | 165 lb × 6 · 1 RIR | 165 lb × 5 · to failure",
+    +   "160 lb × 6 · 2 RIR | 160 lb × 6 · 1 RIR | 160 lb × 5",
+    +   "155 lb × 6 · 2 RIR | 155 lb × 6 · 1 RIR | 155 lb × 5 · to failure",
+    +   "160 lb × 6 · 2 RIR | 160 lb × 6 · 1 RIR | 160 lb × 5",
+    +   "155 lb × 6 · 2 RIR | 155 lb × 6 · 1 RIR | 155 lb × 5 · to failure",
+    +   "150 lb × 6 · 2 RIR | 150 lb × 6 · 1 RIR | 150 lb × 5",
+    +   "145 lb × 6 · 2 RIR | 145 lb × 6 · 1 RIR | 145 lb × 5 · to failure",
+    + ]
+    Error: 100% text at 360 px: sessions whose sets run together
+    Error: 100% text at 320 px: sessions whose sets run together
+    Error: 200% text at 390 px: sessions whose sets run together
+    Error: 100% text at 1024 px: sessions whose sets run together
+
+  1 failed
+  1 passed (17.2s)
