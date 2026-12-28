@@ -128,3 +128,30 @@ test("F-111 the calorie ring draws no arc on a day without calories", async ({ p
     await expect.soft(card.locator("svg circle"), kind).toHaveCount(1 + arcs);
   }
 });
+
+test("F-120 the word Today stands in the middle of the top of Food", async ({ page }) => {
+  await openDay(page, "2026-12-22");
+  for (const [width, percent] of [[412, 100], [390, 100], [360, 100], [320, 100], [390, 150], [1024, 100], [1440, 100]]) {
+    const state = `${percent}% text at ${width} px`;
+    await page.setViewportSize({ width, height: 844 });
+    await textSize(page, percent);
+    await page.waitForTimeout(300);
+    const { word, between, column } = await page.locator("main > header").evaluate((header) => {
+      const range = document.createRange();
+      const texts = document.createTreeWalker(header.querySelector("h1")!, NodeFilter.SHOW_TEXT);
+      range.selectNodeContents(texts.nextNode()!);
+      const middleOf = (from: { left: number }, to: { right: number }) => (from.left + to.right) / 2;
+      const arrow = (name: string) => header.querySelector(`[aria-label="${name}"]`)!.getBoundingClientRect();
+      const text = range.getBoundingClientRect();
+      const day = document.querySelector("main [data-slot=card]")!.getBoundingClientRect();
+      return {
+        word: middleOf(text, text),
+        between: middleOf(arrow("Previous day"), arrow("Next day")),
+        column: middleOf(day, day),
+      };
+    });
+    expect.soft(Math.abs(word - between), `${state}: off the middle of the arrows`).toBeLessThanOrEqual(2);
+    expect.soft(Math.abs(word - column), `${state}: off the middle of the ring's card`).toBeLessThanOrEqual(2);
+    await shot(page, `today-${percent}-${width}`);
+  }
+});
