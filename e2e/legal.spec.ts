@@ -40,6 +40,14 @@ for (const [view, link, title] of LEGAL) {
       expect.soft(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), `${state}: too wide`).toBeLessThanOrEqual(0);
     }
   });
+
+  test(`F-152 ${view} writes out the month of its date`, async ({ page }) => {
+    await open(page, SCREENS[view]);
+    await shot(page, view);
+    const updated = page.locator("main").getByText("Last updated");
+    await expect.soft(updated).toHaveText(/^Last updated [A-Z][a-z]{2} \d{1,2}, \d{4}$/, { timeout: 1000 });
+    await expect(page.locator("main").getByText(/\d{4}-\d{2}-\d{2}/), "dates in numbers").toHaveCount(0, { timeout: 1000 });
+  });
 }
 
 test.describe("signed out", () => {

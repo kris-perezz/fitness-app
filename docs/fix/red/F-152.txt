@@ -1,0 +1,18 @@
+node scripts/fix/shots.mjs F-152 before legal -g F-152 --workers=2 --fully-parallel --reporter=line
+Run on the old code, before the fix. Both tests failed; the one that passed is the sign-in. Shortened.
+
+  1) [phone] › e2e\legal.spec.ts › F-152 terms writes out the month of its date
+  2) [phone] › e2e\legal.spec.ts › F-152 privacy writes out the month of its date
+
+    Both with the same messages:
+
+    Error: expect(locator).toHaveText(expected) failed
+    Expected pattern: /^Last updated [A-Z][a-z]{2} \d{1,2}, \d{4}$/
+    Received string:  "Last updated 2026-10-22"
+
+    Error: dates in numbers
+    Expected: 0
+    Received: 1
+
+  2 failed
+  1 passed (15.3s)
