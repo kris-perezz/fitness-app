@@ -1,0 +1,40 @@
+node scripts/fix/with-local-db.mjs test:e2e --project=phone large-text -g F-080 --reporter=line
+Run on the old code, before the fix. Both tests failed; the one that passed is the sign-in.
+Shortened: the first and last messages of each test, without the lines of code around them.
+
+F-080 the top of workout shows its whole title at large text
+    Error: Today's session, 150% text at 390 px: cut
+    +   "Today's session",
+    Error: Today's session, 150% text at 390 px
+    +   "Today's session covers 12",
+    Error: Wed, Dec 24, 2025, 150% text at 390 px: cut
+    +   "Wed, Dec 24, 2025",
+    Error: Wed, Dec 24, 2025, 150% text at 390 px
+    +   "Wed, Dec 24, 2025 covers 12",
+    +   "Wed, Dec 24, 2025 covers sets",
+    Error: Yesterday, 200% text at 390 px: cut
+    +   "Yesterday",
+    ...
+    Error: Wed, Dec 24, 2025, 200% text at 320 px: cut
+    +   "Wed, Dec 24, 2025",
+    Error: Wed, Dec 24, 2025, 200% text at 320 px
+    +   "Wed, Dec 24, 2025 is past its edge",
+    +   "Wed, Dec 24, 2025 covers 12",
+    +   "Wed, Dec 24, 2025 covers sets",
+    +   "Wed, Dec 24, 2025 covers · 4,605 lb",
+    +   "· 4,605 lb is past its edge",
+
+F-080 the top of exercise shows its whole title at large text
+    Error: Single-arm chest-supported dumbbell row with a pause, 100% text at 390 px: cut
+    +   "Single-arm chest-supported dumbbell row with a pause",
+    Error: Single-arm chest-supported dumbbell row with a pause, 100% text at 390 px
+    +   "Single-arm chest-supported dumbbell row with a pause is past its edge",
+    +   "Single-arm chest-supported dumbbell row with a pause covers Unpin from Progress",
+    ...
+    Error: Schrägbankkurzhanteldrücken, 200% text at 320 px: cut
+    +   "Schrägbankkurzhanteldrücken",
+    Error: Schrägbankkurzhanteldrücken, 200% text at 320 px
+    +   "Schrägbankkurzhanteldrücken is past its edge",
+    +   "Schrägbankkurzhanteldrücken covers Unpin from Progress",
+    Error: Single-arm chest-supported dumbbell row with a pause, 200% text at 1024 px: cut
+    +   "Single-arm chest-supported dumbbell row with a pause",

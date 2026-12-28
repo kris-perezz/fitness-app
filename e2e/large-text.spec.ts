@@ -1060,6 +1060,38 @@ for (const percent of [100, 150, 200]) {
   });
 }
 
+for (const [screen, title, others] of [
+  ["workout", "Yesterday", ["Today's session", "Wed, Dec 24, 2025"]],
+  // One name with many words and one with a word too long for a line.
+  ["exercise", "Barbell bench press", ["Single-arm chest-supported dumbbell row with a pause", "Schrägbankkurzhanteldrücken"]],
+] as const) {
+  test(`F-080 the top of ${screen} shows its whole title at large text`, async ({ page }) => {
+    await open(page, screen);
+    const header = page.locator("main header");
+    const text = await header.getByText(title, { exact: true }).elementHandle();
+    for (const [width, percent] of [[390, 100], [360, 100], [320, 100], [390, 150], [390, 200], [360, 200], [320, 200], [1024, 200]]) {
+      await page.setViewportSize({ width, height: 844 });
+      await textSize(page, percent);
+      for (const [n, words] of [title, ...others].entries()) {
+        const state = `${words}, ${percent}% text at ${width} px`;
+        await text!.evaluate((el, name) => (el.textContent = name), words);
+        await page.waitForTimeout(100);
+        const { parts, faults } = await header.evaluate(faultsInCards);
+        const cut = await header.locator("*:not(svg, svg *)").evaluateAll((all) =>
+          all.filter((el) => el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).overflowX !== "visible").map((el) => el.textContent),
+        );
+        expect.soft(await page.evaluate(() => innerWidth), `${state}: width of the page`).toBe(width);
+        expect.soft(parts, `${state}: texts and icons`).toBeGreaterThanOrEqual(3);
+        expect.soft(cut, `${state}: cut`).toEqual([]);
+        expect.soft(faults, state).toEqual([]);
+        // One line of buttons and the space around it, as long as the title has the room.
+        if (percent === 100 && n === 0) expect.soft((await header.boundingBox())!.height, `${state}: height`).toBe(52);
+        await shot(page, `${screen}-${percent}-${width}-${n}`);
+      }
+    }
+  });
+}
+
 test("F-076 Progress shows all its words, figures and buttons at large text", async ({ page }) => {
   test.slow();
   const main = page.locator("main");
