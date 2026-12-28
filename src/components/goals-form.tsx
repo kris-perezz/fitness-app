@@ -588,7 +588,7 @@ export function GoalsForm({
                   the split always spends exactly the calories you set.
                 </FieldHint>
                 <span className="ml-auto text-xs tabular-nums text-muted-foreground">
-                  {caloriesOf(current)} cal
+                  {caloriesOf(current).toLocaleString()} cal
                 </span>
               </div>
               {/* The group is measured in rem, so large text puts the fields below each other. */}
