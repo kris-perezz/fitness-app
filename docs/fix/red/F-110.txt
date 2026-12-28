@@ -1,0 +1,35 @@
+node scripts/fix/shots.mjs F-110 before chart.spec -g F-110 --workers=6 --fully-parallel --reporter=line
+Run on the old code, before the fix. All 15 tests failed; the one that passed is the sign-in.
+Shortened: one of the errors of each kind.
+
+F-110 a tap on the chart of weight shows the figures of that day
+    Error: mark 37: figures
+    The tap opened nothing: no .recharts-tooltip-wrapper on the page.
+    The same for pinned lifts, a lift, calories and protein.
+
+F-110 the arrow keys go through every day of the chart of a lift
+    Error: figures once the chart has the focus
+
+    expect(locator).toBeVisible() failed
+
+    Locator: locator('[data-slot=card]').filter({ has: getByRole('heading', { name: 'Estimated 1RM' }) }).filter({ has: locator('svg.recharts-surface') }).locator('.recharts-tooltip-wrapper')
+    Expected: visible
+    Timeout: 10000ms
+    Error: element(s) not found
+    The same for weight, pinned lifts, calories and protein.
+
+F-110 the figures on the chart of weight stay inside the card, and scrolling does not open them
+    Error: weight, 100% text at 390 px, mark 1: figures
+
+    expect(locator).toBeVisible() failed
+
+    Locator: locator('[data-slot=card]').filter({ has: getByRole('heading', { name: 'Last 3 months' }) }).filter({ has: locator('svg.recharts-surface') }).locator('.recharts-tooltip-wrapper')
+    Expected: visible
+    Timeout: 10000ms
+    Error: element(s) not found
+    The same for the other four charts.
+
+Failures seen while the fix was unfinished, which show that the other checks work too:
+    weight, 200% text at 320 px, mark 1: past the card, by 49 px
+    weight, 100% text at 390 px: after a scroll, expected hidden, received visible (without TAP_ONLY)
+    mark 37: focus ring after a tap, expected "none", received "auto"
