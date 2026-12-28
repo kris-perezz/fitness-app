@@ -111,3 +111,20 @@ for (const { kind, date, changes, ring, below } of [
     }
   });
 }
+
+test("F-111 the calorie ring draws no arc on a day without calories", async ({ page }) => {
+  const kcal = (value: number): [RegExp, string][] => [[/\\"kcal\\":[\d.]+/g, `\\"kcal\\":${value}`]];
+  for (const { kind, date, changes, figure, arcs } of [
+    { kind: "nothing logged", date: "2026-12-09", changes: [], figure: "0", arcs: 0 },
+    { kind: "only foods without calories", date: "2026-12-22", changes: kcal(0), figure: "0", arcs: 0 },
+    { kind: "a few calories", date: "2026-12-22", changes: kcal(1), figure: /^[1-9]$/, arcs: 1 },
+    { kind: "an ordinary day", date: "2026-12-22", changes: [], figure: /^[\d,]{3,}$/, arcs: 1 },
+  ] as { kind: string; date: string; changes: [RegExp, string][]; figure: string | RegExp; arcs: number }[]) {
+    await openDay(page, date, changes);
+    const card = ringCard(page);
+    await expect(card.locator("svg + div > span").first(), `${kind}: figure`).toHaveText(figure);
+    await shot(page, `ring-${kind.replaceAll(" ", "-")}`, card.locator("svg"));
+    // The first circle is the empty track.
+    await expect.soft(card.locator("svg circle"), kind).toHaveCount(1 + arcs);
+  }
+});

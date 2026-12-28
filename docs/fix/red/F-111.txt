@@ -1,0 +1,16 @@
+node scripts/fix/shots.mjs F-111 before log.spec -g F-111 --reporter=line
+Run on the old code, before the fix. The test failed; the one that passed is the sign-in. Shortened.
+The first circle is the track. The second one is the arc, which showed as a dot.
+
+F-111 the calorie ring draws no arc on a day without calories
+    Error: nothing logged
+    expect(locator).toHaveCount(expected) failed
+    Expected: 1
+    Received: 2
+    Error: only foods without calories
+    expect(locator).toHaveCount(expected) failed
+    Expected: 1
+    Received: 2
+
+  1 failed
+  1 passed (37.6s)
