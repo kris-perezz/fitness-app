@@ -10,7 +10,11 @@ function drawnRows(chart: Element) {
   const figures = [...chart.querySelectorAll(".recharts-label-list text")].filter((el) => el.textContent);
   return [...chart.querySelectorAll(".recharts-yAxis-tick-labels .recharts-cartesian-axis-tick-value")].map((name) => {
     const figure = figures.find((el) => Math.abs(middle(el) - middle(name)) < 5);
-    return { muscle: name.textContent!, figure: figure?.textContent ?? null };
+    return {
+      muscle: name.textContent!,
+      figure: figure?.textContent ?? null,
+      gap: figure ? figure.getBoundingClientRect().left - name.getBoundingClientRect().right : null,
+    };
   });
 }
 
@@ -35,6 +39,26 @@ test("F-106 Sets per muscle can be heard, for every muscle and every month", asy
   // Its figures would be read a second time, and without their names.
   await expect.soft(chart, "the drawing is left out").toHaveAttribute("aria-hidden", "true");
   await expect.soft(chart.locator("[tabindex='0']"), "stops for the keyboard in the drawing").toHaveCount(0);
+});
+
+test("F-109 a muscle without sets shows a zero, and the chart says what that means", async ({ page }) => {
+  for (const [width, percent] of [[390, 100], [320, 100], [320, 200], [1024, 100]]) {
+    const state = `${percent}% text at ${width} px`;
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto("/train", { waitUntil: "networkidle" });
+    await page.evaluate((size) => void (document.documentElement.style.fontSize = `${size}%`), percent);
+    const card = page.locator("[data-slot=card]", { has: page.getByRole("heading", { name: /^Sets per muscle/ }) });
+    const chart = card.locator("[data-slot=chart]");
+    await expect(chart.locator(".recharts-bar-rectangle").first()).toBeVisible();
+    await page.waitForTimeout(1200);
+    await shot(page, `sets-${percent}-${width}`, chart);
+    const rows = await chart.evaluate(drawnRows);
+    expect(rows.length, `${state}: muscles in the chart`).toBe(17);
+    expect.soft(rows.filter(({ figure }) => figure === null).map(({ muscle }) => muscle), `${state}: rows without a figure`).toEqual([]);
+    expect.soft(rows.filter(({ figure }) => figure === "0").length, `${state}: muscles at zero`).toBeGreaterThan(0);
+    expect.soft(rows.filter(({ gap }) => gap !== null && gap < 4).map(({ muscle }) => muscle), `${state}: figures too close to a name`).toEqual([]);
+    await expect.soft(card.getByText("0 means no sets in December."), `${state}: what a zero means`).toBeVisible();
+  }
 });
 
 async function discardSession(page: Page) {

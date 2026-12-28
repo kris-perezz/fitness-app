@@ -1,0 +1,16 @@
+node scripts/fix/shots.mjs F-109 before train.spec -g F-109 --reporter=line
+Run on the code before the fix (37e8cc6). The test failed; the one that passed is the sign-in. Shortened.
+
+F-109 a muscle without sets shows a zero, and the chart says what that means
+    Error: 100% text at 390 px: rows without a figure
+    Expected: Array []
+    Received: Array ["Traps", "Adductors", "Core"]
+    Error: 100% text at 390 px: muscles at zero
+    Expected: > 0
+    Received:   0
+    Error: 100% text at 390 px: what a zero means
+    Expected: visible
+    Error: element(s) not found
+    The same three at 320 px, at 320 px with 200% text and at 1024 px.
+
+  1 failed
