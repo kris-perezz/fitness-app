@@ -1,0 +1,15 @@
+F-176 on the code of ae2bb02: 1 of 26 tests failed. Shortened by hand.
+The other screens and sheets were already fast enough, so their tests are guards that never failed. The last test
+shows that the method notices a late answer: a button that is busy for 300 ms counts as over 200.
+
+node scripts/fix/shots.mjs F-176 before response.spec -g F-176
+
+✖ F-176 every tap on thememenu is answered within 200 ms
+    open thememenu, tap 1 32, Dark 24, open thememenu, tap 1 16, Strawberry matcha 256
+
+    Error: Strawberry matcha: ms
+    expect(received).toBeLessThanOrEqual(expected)
+    Expected: <= 200
+    Received:    256
+
+The two runs before it gave 272 and 272. Only the first time in a freshly started browser is slow; after that it is 24.
