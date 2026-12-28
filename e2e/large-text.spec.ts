@@ -995,6 +995,71 @@ for (const [name, goal, unit] of [
   });
 }
 
+/** Scrolls a popover and names the lines of its text that never show in full on screen. */
+function linesOfPopover(popover: Element) {
+  const range = document.createRange();
+  // The inside of the paragraph, because the paragraph itself would count as one tall line.
+  range.selectNodeContents(popover.querySelector("p")!);
+  const linesNow = () => [...range.getClientRects()].filter((line) => line.width > 1);
+  const shows = ({ left, right, top, bottom }: DOMRect) => {
+    const y = (top + bottom) / 2;
+    const seen = [[left + 1, y], [right - 1, y], [left + 1, top + 4], [left + 1, bottom - 4]];
+    return seen.every(([px, py]) => popover.contains(document.elementFromPoint(px, py)));
+  };
+  const missed = new Set(linesNow().keys());
+  let most = 0;
+  for (let at = 0; at <= popover.scrollHeight - popover.clientHeight + 8; at += 8) {
+    popover.scrollTop = at;
+    const now = linesNow().map(shows);
+    now.forEach((shown, line) => shown && missed.delete(line));
+    most = Math.max(most, now.filter(Boolean).length);
+  }
+  popover.scrollTop = 0;
+  const { left, right, top, bottom } = popover.getBoundingClientRect();
+  return {
+    lines: linesNow().length,
+    missed: [...missed],
+    most,
+    // Clear of the edge too, or its rounded corners and outline are lost there.
+    onScreen: left >= 4 && top >= 4 && right <= document.documentElement.clientWidth - 4 && bottom <= innerHeight - 4,
+    scrolls: popover.scrollHeight > popover.clientHeight + 1,
+  };
+}
+
+for (const percent of [100, 150, 200]) {
+  test(`F-079 the info popovers on Profile stay on screen with all their text in reach at ${percent}% text`, async ({ page }) => {
+    await open(page, "goals");
+    const marks = page.locator("main button:has(svg.lucide-info)");
+    await expect(marks).toHaveCount(3);
+    const popover: Locator = OVERLAYS.goalshint.area(page);
+    for (const [width, height] of [[390, 844], [360, 640], [320, 568], [844, 390], [1024, 768]]) {
+      await page.setViewportSize({ width, height });
+      await textSize(page, percent);
+      for (const [index, mark] of (await marks.all()).entries()) {
+        const state = `${percent}% text at ${width} × ${height}, mark ${index + 1}`;
+        await mark.evaluate((el) => el.scrollIntoView({ block: "center" }));
+        await mark.click();
+        await popover.waitFor();
+        // The popover grows as it opens.
+        await page.waitForTimeout(300);
+        await shot(page, `hint-${percent}-${width}-${index + 1}`);
+        const { lines, missed, most, onScreen, scrolls } = await popover.evaluate(linesOfPopover);
+        expect.soft(onScreen, `${state}: on screen`).toBe(true);
+        expect.soft(missed, `${state}: lines out of reach`).toEqual([]);
+        expect.soft(most, `${state}: whole lines at once`).toBeGreaterThanOrEqual(Math.min(lines, 3));
+        expect.soft(await page.evaluate(() => innerWidth), `${state}: width of the page`).toBe(width);
+        if (scrolls) {
+          await page.keyboard.press("End");
+          const left = () => popover.evaluate((el) => el.scrollHeight - el.clientHeight - el.scrollTop);
+          await expect.soft.poll(left, `${state}: what the End key leaves below`).toBeLessThan(2);
+        }
+        await page.keyboard.press("Escape");
+        await popover.waitFor({ state: "hidden" });
+      }
+    }
+  });
+}
+
 test("F-076 Progress shows all its words, figures and buttons at large text", async ({ page }) => {
   test.slow();
   const main = page.locator("main");

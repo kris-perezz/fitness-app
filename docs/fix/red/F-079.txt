@@ -1,0 +1,30 @@
+node scripts/fix/with-local-db.mjs test:e2e --project=phone large-text -g F-079 --workers=3 --fully-parallel --reporter=line
+Run on the old code, before the fix. All three tests failed; the one that passed is the sign-in.
+Shortened: only the messages about lines out of reach are kept. The messages "on screen" and "whole lines at once" are
+left out; at 100% text "on screen" is the only one that failed. The numbers are the lines of the text, from 0.
+
+F-079 the info popovers on Profile stay on screen with all their text in reach at 150% text
+    Error: 150% text at 390 × 844, mark 1: lines out of reach    0, 4
+    Error: 150% text at 390 × 844, mark 2: lines out of reach    0, 1
+    Error: 150% text at 390 × 844, mark 3: lines out of reach    0
+    Error: 150% text at 360 × 640, mark 1: lines out of reach    0, 1, 2, 3, 4
+    Error: 150% text at 360 × 640, mark 2: lines out of reach    0, 1
+    Error: 150% text at 360 × 640, mark 3: lines out of reach    0
+    Error: 150% text at 320 × 568, mark 1: lines out of reach    0, 1, 2, 3, 4
+    Error: 150% text at 320 × 568, mark 2: lines out of reach    0, 1
+    Error: 150% text at 320 × 568, mark 3: lines out of reach    0
+
+F-079 the info popovers on Profile stay on screen with all their text in reach at 200% text
+    Error: 200% text at 390 × 844, mark 1: lines out of reach    0, 1, 2, 3, 4
+    Error: 200% text at 390 × 844, mark 2: lines out of reach    0, 1, 2
+    Error: 200% text at 390 × 844, mark 3: lines out of reach    0
+    Error: 200% text at 360 × 640, mark 1: lines out of reach    0, 1, 2, 3, 4
+    Error: 200% text at 360 × 640, mark 2: lines out of reach    0, 1, 2
+    Error: 200% text at 360 × 640, mark 3: lines out of reach    0
+    Error: 200% text at 320 × 568, mark 1: lines out of reach    0, 1, 2, 3, 4
+    Error: 200% text at 320 × 568, mark 2: lines out of reach    0, 1, 2
+    Error: 200% text at 320 × 568, mark 3: lines out of reach    0
+    Error: 200% text at 844 × 390, mark 1: lines out of reach    3, 4, 5
+
+  3 failed
+  1 passed (23.6s)
