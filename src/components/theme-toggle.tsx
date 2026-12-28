@@ -1,7 +1,7 @@
 "use client";
 
 import { useTheme } from "next-themes";
-import { Cherry, ChevronRight, Monitor, Moon, Sun } from "lucide-react";
+import { Cherry, ChevronDown, Monitor, Moon, Sun } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -38,7 +38,7 @@ export function ThemeToggle() {
           <Moon className="hidden size-4 dark:block" />
           Appearance
           {/* Only an ornament, so it gives way where large text needs the whole row. */}
-          <ChevronRight className="ml-auto hidden size-4 text-muted-foreground @min-[11rem]:block" />
+          <ChevronDown className="ml-auto hidden size-4 text-muted-foreground @min-[11rem]:block" />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="md:w-auto">
