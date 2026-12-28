@@ -1,0 +1,24 @@
+node scripts/fix/with-local-db.mjs test:e2e --project=phone month.spec -g F-100 --reporter=line --workers=3 --fully-parallel
+Run with src/ from before the fix. All three tests failed; the one that passed is the sign-in. Shortened.
+
+F-100 every day with rings shows its calories
+    Error: 390 px: days without a figure
+    - Array []
+    + Array [
+    +   "2026-11-29",
+    +   "2026-11-30",
+    +   "2026-12-01",
+    ... every day with rings up to
+    +   "2026-12-21",
+    (the output was cut here)
+
+F-100 a day of five digits fits, and large text never cuts a figure
+    Error: 100% text at 390 px: figures
+    Expected: > 15
+    Received:   0
+    The same at 360 and 320 px. The sizes with larger text passed, because nothing was shown there; they are guards.
+
+F-100 the legend gives the goal of every ring for the month on screen
+    Error: 2,200 cal
+    Error: element(s) not found
+    The same for 160 g, 230 g and 70 g in December, and for 2,200–2,400 cal, 150–160 g, 230–270 g and 70–78 g in November.
