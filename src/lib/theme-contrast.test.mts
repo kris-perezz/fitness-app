@@ -166,6 +166,20 @@ test("F-089 no pinned lift has the colour of a macro, of deleting or of another 
   assert.deepEqual(faintOf(lifts.map((lift): Pair => [lift, ["card"], MARK])), []);
 });
 
+// Dark is 0.21 apart and waits for colours of its own.
+test("F-092 the four macro colours are about equally bright in light and strawberry", () => {
+  const spread = (["light", "strawberry"] as const).map((theme) => {
+    const tokens = tokensOf(THEMES[theme]);
+    const lightness = ["calories", "protein", "carbs", "fat"].map((macro) => {
+      const parts = /^oklch\(([\d.]+) /.exec(tokens[`macro-${macro}`]);
+      assert.ok(parts, `${theme}: ${macro} is an oklch colour`);
+      return +parts[1];
+    });
+    return { theme, apart: +(Math.max(...lightness) - Math.min(...lightness)).toFixed(3) };
+  });
+  assert.deepEqual(spread.filter(({ apart }) => apart > 0.2), []);
+});
+
 test("ordinary and muted text and the focus ring stand out in every theme", () => {
   const pairs: Pair[] = [
     ["foreground", ["background", "card", "popover", "muted", "accent"], TEXT],

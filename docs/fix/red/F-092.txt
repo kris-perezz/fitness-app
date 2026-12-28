@@ -1,0 +1,8 @@
+node --test src/lib/theme-contrast.test.mts
+
+F-092 the four macro colours are about equally bright in light and strawberry
+    AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+    + [ { apart: 0.22, theme: 'light' } ]
+    - []
+
+  tests 9, pass 8, fail 1
