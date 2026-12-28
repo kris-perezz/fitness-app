@@ -42,7 +42,9 @@ function InertBehind() {
     // Radix marks what it hides in an effect of its own, which runs after this one.
     queueMicrotask(() => {
       if (closed) return
-      switchedOff = [...document.querySelectorAll("[data-aria-hidden=true]:not([inert])")]
+      // The guards at the ends of the page send Tab back into the menu.
+      const hidden = "[data-aria-hidden=true]:not([inert],[data-radix-focus-guard])"
+      switchedOff = [...document.querySelectorAll(hidden)]
       for (const el of switchedOff) el.setAttribute("inert", "")
     })
     return () => {
