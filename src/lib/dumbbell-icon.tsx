@@ -6,7 +6,8 @@
  * Satori -- what next/og uses to rasterise these -- walks plain JSX elements
  * and does not run a React component's stroke/size prop plumbing. This is the
  * icon's own path data, copied from lucide-react's dumbbell.mjs, so it is the
- * real Lucide glyph and not an approximation of one.
+ * real Lucide glyph and not an approximation of one. Its licence is in
+ * licences/lucide.txt and has to stay with it.
  *
  * Shared by app/icon.tsx and app/apple-icon.tsx: they are separate route files
  * by Next's convention, and must not drift into two different logos.

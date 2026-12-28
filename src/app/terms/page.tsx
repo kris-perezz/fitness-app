@@ -38,6 +38,19 @@ export default function TermsPage() {
         without warranties. Export your data if you want to keep a copy.
       </p>
 
+      <h2 className={H}>Icons</h2>
+      <p>
+        The icons are from{" "}
+        <a href="https://lucide.dev" target="_blank" rel="noreferrer" className="underline underline-offset-4">
+          Lucide
+        </a>
+        , used under its{" "}
+        <a href="/licences.txt" target="_blank" className="underline underline-offset-4">
+          licence
+        </a>
+        .
+      </p>
+
       <h2 className={H}>Contact</h2>
       <p>
         <a href="mailto:kris.ilijay.perez@gmail.com" className="underline underline-offset-4">

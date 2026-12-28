@@ -41,6 +41,7 @@ export async function proxy(request: NextRequest) {
     pathname === "/api/client-error" ||
     pathname === "/privacy" ||
     pathname === "/terms" ||
+    pathname === "/licences.txt" ||
     pathname === "/robots.txt";
 
   if (!user && !isPublic) {
