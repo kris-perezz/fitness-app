@@ -226,7 +226,7 @@ export function LogScreen({
     <>
       <main className={cn(PAGE_SPLIT_STACKED, NARROW_FIRST, "touch-pan-y")} {...swipe}>
         {/* The padding keeps the two arrows over the day's column instead of a screen apart. */}
-        <header className="flex flex-wrap items-center gap-1 py-1 lg:pr-[max(100%-22rem,55%)]">
+        <header className="@container flex flex-wrap items-center gap-1 py-1 lg:pr-[max(100%-22rem,55%)]">
           {/* One flex item, so that large text never leaves the arrow on a row without its day. */}
           <div className="flex min-w-0 grow items-center gap-1">
             <Button
@@ -244,7 +244,12 @@ export function LogScreen({
               <Button
                 variant="ghost"
                 asChild
-                className="h-auto min-h-11 w-full justify-center gap-1 px-1 text-base font-semibold tracking-[-0.01em] whitespace-normal"
+                className={cn(
+                  "h-auto min-h-11 w-full justify-center gap-1 px-1 text-base font-semibold tracking-[-0.01em] whitespace-normal",
+                  // As wide as the icon, to centre the word itself. Other days have a button beside them
+                  // and large text has no room, so neither gets it.
+                  date === today && "before:hidden before:w-4 before:content-[''] @[13rem]:before:block",
+                )}
               >
                 <ScreenLink href="/log/month" prefetch>
                   {label}
