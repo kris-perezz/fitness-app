@@ -77,3 +77,12 @@ for (const width of [390, 1440]) {
     });
   }
 }
+
+test("F-119 the arrow of Appearance points down, as on the other button that opens a menu", async ({ page }) => {
+  await open(page, SCREENS.goals);
+  const row = page.getByRole("button", { name: "Appearance" });
+  await row.scrollIntoViewIfNeeded();
+  await shot(page, "appearance");
+  await expect.soft(row.locator("svg.lucide-chevron-right"), "arrow to the right").toHaveCount(0);
+  await expect(row.locator("svg.lucide-chevron-down"), "arrow down").toBeVisible();
+});

@@ -1,0 +1,19 @@
+node scripts/fix/shots.mjs F-119 before menu.spec -g F-119 --workers=1 --reporter=line
+Run on the old code, before the fix. The test failed; the one that passed is the sign-in. Shortened.
+
+  1) [phone] › e2e\menu.spec.ts › F-119 the arrow of Appearance points down, as on the other button that opens a menu
+
+    Error: arrow to the right
+
+    Locator:  getByRole('button', { name: 'Appearance' }).locator('svg.lucide-chevron-right')
+    Expected: 0
+    Received: 1
+
+    Error: arrow down
+
+    Locator: getByRole('button', { name: 'Appearance' }).locator('svg.lucide-chevron-down')
+    Expected: visible
+    Error: element(s) not found
+
+  1 failed
+  1 passed (34.0s)
