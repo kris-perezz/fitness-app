@@ -12,7 +12,14 @@ import type { DayGoal } from "@/lib/goals";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Calendar } from "@/components/ui/calendar";
-import { DayRingsButton, RING_LEGEND, type DayRingInfo } from "@/components/day-rings";
+import {
+  DayRingsButton,
+  FIGURES,
+  FIGURES_DAY,
+  RING_LEGEND,
+  goalRange,
+  type DayRingInfo,
+} from "@/components/day-rings";
 import { NotLoaded } from "@/components/not-loaded";
 import { cn } from "@/lib/utils";
 import { CALENDAR_GRID, CALENDAR_PAD, DAY_MARK, PAGE, SURFACE } from "@/lib/ui";
@@ -138,6 +145,8 @@ export function MonthLog({
 
   const monthBefore = shiftMonth(month, -1);
   const held = from.slice(0, 7);
+  const shownMonths = wide ? [monthBefore, month] : [month];
+  const shownGoals = dayGoals.filter((goal) => shownMonths.includes(goal.log_date.slice(0, 7)));
 
   const calendar = {
     // Always six week rows -- see train-home.tsx's identical comment:
@@ -167,7 +176,10 @@ export function MonthLog({
     // ui/calendar.tsx (and the train/progress calendars) untouched.
     classNames: strictMode
       ? {
-          day: "group/day relative w-(--cell-size) h-15 shrink-0 rounded-(--cell-radius) p-0 text-center select-none",
+          day: cn(
+            FIGURES_DAY,
+            "group/day relative w-(--cell-size) shrink-0 rounded-(--cell-radius) p-0 text-center select-none",
+          ),
         }
       : undefined,
     components: strictMode
@@ -203,10 +215,11 @@ export function MonthLog({
           under, exactly as it does on every one of the month's days. */}
       {strictMode && (
         <div className="mb-2 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
-          {RING_LEGEND.map(({ key, label, dot }) => (
-            <span key={key} className="flex items-center gap-1">
-              <span aria-hidden className={cn("size-1.5 rounded-full", dot)} />
-              {label}
+          {RING_LEGEND.map((ring) => (
+            <span key={ring.key} className="flex items-center gap-1">
+              <span aria-hidden className={cn("size-1.5 rounded-full", ring.dot)} />
+              <span>{ring.label}</span>
+              <span className="tabular-nums">{goalRange(shownGoals, ring)}</span>
             </span>
           ))}
         </div>
@@ -236,6 +249,11 @@ export function MonthLog({
           components={wide ? { ...calendar.components, PreviousMonthButton: NoArrow } : calendar.components}
           className={cn(calendar.className, "lg:col-start-2")}
         />
+        {strictMode && (
+          <p className={cn(FIGURES, "text-center text-xs text-muted-foreground lg:col-span-2 lg:mt-3")}>
+            The number under a day is what you ate, in cal.
+          </p>
+        )}
       </Card>
 
       {month < held ? (

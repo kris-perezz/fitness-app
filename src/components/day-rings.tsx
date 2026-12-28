@@ -38,20 +38,33 @@ const RING_ORDER = [
     label: "Calories",
     color: "var(--macro-calories)",
     dot: "bg-macro-calories",
+    goal: "calorie_goal",
+    unit: "cal",
   },
   {
     key: "protein",
     label: "Protein",
     color: "var(--macro-protein)",
     dot: "bg-macro-protein",
+    goal: "protein_goal_g",
+    unit: "g",
   },
   {
     key: "carbs",
     label: "Carbs",
     color: "var(--macro-carbs)",
     dot: "bg-macro-carbs",
+    goal: "carb_goal_g",
+    unit: "g",
   },
-  { key: "fat", label: "Fat", color: "var(--macro-fat)", dot: "bg-macro-fat" },
+  {
+    key: "fat",
+    label: "Fat",
+    color: "var(--macro-fat)",
+    dot: "bg-macro-fat",
+    goal: "fat_goal_g",
+    unit: "g",
+  },
 ] as const;
 type RingKey = (typeof RING_ORDER)[number]["key"];
 
@@ -91,8 +104,23 @@ const OVER_SHADOW = "drop-shadow(0 0 1.5px var(--macro-edge))";
 /** The legend above the grid: same order, same tokens, as a row of dots. */
 export const RING_LEGEND = RING_ORDER;
 
+/** "2,200 cal", or "2,200–2,400 cal" where the goal changed between these days. */
+export function goalRange(goals: DayGoal[], { goal, unit }: (typeof RING_ORDER)[number]): string | null {
+  if (goals.length === 0) return null;
+  const values = goals.map((day) => Math.round(day[goal]));
+  const ends = [...new Set([Math.min(...values), Math.max(...values)])];
+  return `${ends.map((value) => value.toLocaleString()).join("–")} ${unit}`;
+}
+
 /**
- * A 40px mark in a 44px-wide, 60px-tall cell -- see `CALENDAR_GRID` in
+ * Shown where the calendar's card has room for five digits a day; from `lg` up two months share it.
+ * Larger text leaves none, and a figure cut in half misleads.
+ */
+export const FIGURES = "hidden max-lg:@min-[17.5rem]:block lg:@min-[37rem]:block";
+export const FIGURES_DAY = "h-15 max-lg:@min-[17.5rem]:h-19 lg:@min-[37rem]:h-19";
+
+/**
+ * A 40px mark in a 44px-wide, 76px-tall cell -- see `CALENDAR_GRID` in
  * lib/ui.ts for the width. Where the cell gets narrower, the mark follows.
  *
  * The stroke is what four rings have to be paid for out of 20px of radius,
@@ -269,6 +297,11 @@ export function DayRingsButton({
             );
           })}
         </svg>
+      )}
+      {info && (ratios || info.kcal > 0) && (
+        <span aria-hidden className={cn(FIGURES, "text-xs leading-none text-muted-foreground tabular-nums")}>
+          {Math.round(info.kcal).toLocaleString()}
+        </span>
       )}
     </Button>
   );
