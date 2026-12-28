@@ -148,7 +148,7 @@ The first number in `before → after` is how many review rows failed for this c
 | F-089 | Pinned lift lines differ only by colour and reuse the macro colours | review | COL-03, COL-04 | S2 | progress | D | e2e/exercise.spec.ts "F-089 the lines of the pinned lifts differ by more than colour, and the names show how" |  | open |  | 2 → 1 | 69280a7, 3e7de1d, bf9b47c |
 | F-090 | Some delete buttons are grey while others are red | review | COL-04 | S2 | recipe, weighin | D | e2e/colour.spec.ts "F-090 every button that deletes something is red, in every theme" |  | fixed |  | 2 → 0 | ad11a74, d162544 |
 | F-097 | The selected tab is marked only by a faint shade change and a tiny dot | review | SHP-08 | S2 | log, logmonth, foods, recipes, recipe, goals, progress, trends, train, workout, exercise, privacy, terms, notfound | D | e2e/colour.spec.ts "F-097 a filled shape marks the selected tab in ${where}, in every theme" |  | fixed |  | 14 → 0 | 437d9b8, 65683b8 |
-| F-098 | Chart axes and titles show no units | review | CHT-01, CNT-01 | S2 | progress, trends, exercise | D | e2e/exercise.spec.ts "F-098 the title of every chart says the unit of its axis"; e2e/exercise.spec.ts "F-098 a lift without a load is charted in reps, and its title says no weight" |  | red |  | 6 → |  |
+| F-098 | Chart axes and titles show no units | review | CHT-01, CNT-01 | S2 | progress, trends, exercise | D | e2e/exercise.spec.ts "F-098 the title of every chart says the unit of its axis"; e2e/exercise.spec.ts "F-098 a lift without a load is charted in reps, and its title says no weight" |  | fixed |  | 6 → 0 | ad07c9d, 12bc712 |
 | F-099 | The calorie ring and meal rows show no unit | review | CHT-01, CHT-10, CNT-01 | S2 | log | D |  |  | open |  | 3 → |  |
 | F-100 | The month rings show no numbers | review | CHT-01, CHT-10, CHT-11 | S2 | logmonth | D |  |  | open |  | 3 → |  |
 | F-101 | The month rings differ only by colour, and their legend sits outside the card | review | CHT-05, COL-03, VIS-02 | S2 | logmonth | D |  |  | open |  | 3 → |  |
@@ -162,7 +162,7 @@ The first number in `before → after` is how many review rows failed for this c
 | F-135 | Lift and legal pages light no tab | review | NAV-02 | S2 | exercise, privacy, terms | D |  |  | open |  | 3 → |  |
 | F-136 | Legal pages have no back button | review | NAV-03 | S2 | privacy, terms | D |  |  | open |  | 2 → |  |
 | F-140 | Calendar day buttons have names that do not contain the visible number | review | A11Y-01, A11Y-04 | S2 | logmonth, progress, train, whichday | D |  |  | open |  | 7 → |  |
-| F-141 | Weigh-in rows never read out the weight | review | A11Y-04 | S2 | progress | D | e2e/weigh.spec.ts "F-141 the name of a weigh-in row holds its day, weight and change" |  | red |  | 1 → |  |
+| F-141 | Weigh-in rows never read out the weight | review | A11Y-04 | S2 | progress | D | e2e/weigh.spec.ts "F-141 the name of a weigh-in row holds its day, weight and change" |  | fixed |  | 1 → 0 | 33e7092, c5d5ca4, 506c470 |
 | F-142 | Info popovers are dialogs without a name | review | A11Y-01, A11Y-04, A11Y-11 | S2 | goalshint | D | e2e/goals.spec.ts "F-142 every info popover on Profile carries the name of the mark that opens it" |  | fixed |  | 3 → 0 | 9949d1f, 804d4ea |
 | F-143 | An open menu hides the page from screen readers but leaves its links focusable | review | A11Y-01, A11Y-11 | S2 | thememenu | D |  |  | open |  | 2 → |  |
 | F-159 | The log's main content takes just over 2.5 s on a slow phone | review | PRF-01, USA-13 | S2 | log | D |  |  | open |  | 2 → |  |
