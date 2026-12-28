@@ -187,8 +187,11 @@ export function ExerciseScreen({
                   <Item size="sm" className="rounded-none px-4 py-3">
                     <ItemContent className="min-w-0">
                       <ItemTitle className="font-normal">{dayTitle(session.date, todayDate())}</ItemTitle>
-                      <ItemDescription className="text-xs tabular-nums">
-                        {session.sets.map((set) => setSummary(set, unit)).join(" · ")}
+                      {/* Space between sets, because a dot already stands between the parts of one. */}
+                      <ItemDescription className="flex flex-wrap gap-x-4 gap-y-1 text-xs tabular-nums">
+                        {session.sets.map((set) => (
+                          <span key={set.id}>{setSummary(set, unit)}</span>
+                        ))}
                       </ItemDescription>
                     </ItemContent>
                   </Item>
