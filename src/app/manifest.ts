@@ -21,6 +21,8 @@ export default function manifest(): MetadataRoute.Manifest {
     // chrome; a home-screen tile has to be an opaque square, so it is its own
     // image with the background this app actually uses.
     icons: [
+      { src: "/pwa-icon/192", sizes: "192x192", type: "image/png", purpose: "any" },
+      { src: "/pwa-icon/192", sizes: "192x192", type: "image/png", purpose: "maskable" },
       { src: "/pwa-icon", sizes: "512x512", type: "image/png", purpose: "any" },
       { src: "/pwa-icon", sizes: "512x512", type: "image/png", purpose: "maskable" },
     ],
