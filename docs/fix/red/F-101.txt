@@ -1,0 +1,10 @@
+node scripts/fix/shots.mjs F-101 before month.spec -g F-101 --reporter=line
+Run on the code before the fix (3be2eba). The test failed; the one that passed is the sign-in. Shortened.
+
+F-101 the legend stands in the card of the month and says which ring is which
+    Error: 100% text at 390 px: entries in the card
+    Expected: 4
+    Received: 0
+    The same at 320 px and 1024 px, and with 200% text at 390, 320 and 1024 px.
+
+  1 failed

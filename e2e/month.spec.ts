@@ -89,3 +89,38 @@ test("F-100 the legend gives the goal of every ring for the month on screen", as
   await goals(["2,200–2,400 cal", "150–160 g", "230–270 g", "70–78 g"]);
   await shot(page, "month-two-goals");
 });
+
+test("F-101 the legend stands in the card of the month and says which ring is which", async ({ page }) => {
+  await openMonth(page);
+  const card = page.locator("main [data-slot=card]", { has: page.locator("[data-slot=calendar]") });
+  const entries = card.locator("li");
+  const wanted = [/^Calories, outer ring\s*Goal 2,200/, /^Protein, second ring\s*Goal 1[56]0/, /^Carbs, third ring\s*Goal 230/, /^Fat, inner ring\s*Goal 70/];
+  for (const [width, percent] of [[390, 100], [320, 100], [390, 200], [320, 200], [1024, 100], [1024, 200]]) {
+    const state = `${percent}% text at ${width} px`;
+    await page.setViewportSize({ width, height: 844 });
+    await textSize(page, percent);
+    await page.waitForTimeout(600);
+    await shot(page, `legend-${percent}-${width}`, card.locator("ul"));
+    const seen = await entries.evaluateAll((all) =>
+      all.map((entry) => {
+        const box = entry.getBoundingClientRect();
+        const around = entry.closest("[data-slot=card]")!.getBoundingClientRect();
+        const range = document.createRange();
+        range.selectNodeContents(entry);
+        const words = range.getBoundingClientRect();
+        return {
+          text: (entry as HTMLElement).innerText,
+          top: box.top,
+          inside: words.width > 0 && words.left >= around.left && words.right <= around.right && words.bottom <= around.bottom,
+        };
+      }),
+    );
+    expect.soft(seen.length, `${state}: entries in the card`).toBe(4);
+    for (const [i, entry] of seen.entries()) {
+      expect.soft(entry.text, state).toMatch(wanted[i]);
+      expect.soft(entry.inside, `${state}: ${entry.text} is inside the card`).toBe(true);
+      if (i > 0) expect.soft(entry.top, `${state}: outer rings first`).toBeGreaterThan(seen[i - 1].top);
+    }
+    await expect.soft(page.locator("main .bg-macro-calories"), `${state}: legends`).toHaveCount(1);
+  }
+});
