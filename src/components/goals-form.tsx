@@ -98,7 +98,7 @@ function FieldHint({ label, children }: { label: string; children: React.ReactNo
           <Info className="size-3.5" />
         </Button>
       </PopoverTrigger>
-      <PopoverContent align="end" className="w-72">
+      <PopoverContent align="end" aria-label={label}>
         <PopoverDescription className="text-xs">{children}</PopoverDescription>
       </PopoverContent>
     </Popover>
