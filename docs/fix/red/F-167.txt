@@ -1,0 +1,20 @@
+node scripts/fix/shots.mjs F-167 before log.spec -g F-167 --reporter=line
+Run on the old code, before the fix. The one that passed is the sign-in.
+
+  1) [phone] › e2e\log.spec.ts › F-167 Describe says that an AI estimates and that it can be wrong
+
+    Error: 390 px
+    expect(locator).toBeInViewport() failed
+    Locator: getByRole('dialog', { name: /^Add to/ }).getByText(/\bAI\b/)
+    Expected: in viewport
+    Error: element(s) not found
+
+    Error: 390 px
+    expect(locator).toHaveText(expected) failed
+    Expected pattern: /\bwrong\b/
+    Error: element(s) not found
+
+    The same two errors at 360 px and at 1440 px.
+
+  1 failed
+  1 passed (42.7s)

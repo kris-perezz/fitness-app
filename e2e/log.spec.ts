@@ -129,6 +129,22 @@ test("F-111 the calorie ring draws no arc on a day without calories", async ({ p
   }
 });
 
+test("F-167 Describe says that an AI estimates and that it can be wrong", async ({ page }) => {
+  await openDay(page, "2026-12-22");
+  await page.getByRole("button", { name: /^Add food to/ }).first().click();
+  const sheet = page.getByRole("dialog", { name: /^Add to/ });
+  await sheet.getByRole("button", { name: "Describe" }).click();
+  await expect(sheet.getByRole("heading", { name: "Describe a food" })).toBeVisible();
+  const said = sheet.getByText(/\bAI\b/);
+  for (const [width, height] of [[390, 844], [360, 640], [1440, 900]]) {
+    await page.setViewportSize({ width, height });
+    await page.waitForTimeout(600);
+    await shot(page, `describe-${width}`);
+    await expect.soft(said, `${width} px`).toBeInViewport({ ratio: 1, timeout: 1000 });
+    await expect.soft(said, `${width} px`).toHaveText(/\bwrong\b/, { timeout: 1000 });
+  }
+});
+
 test("F-120 the word Today stands in the middle of the top of Food", async ({ page }) => {
   await openDay(page, "2026-12-22");
   for (const [width, percent] of [[412, 100], [390, 100], [360, 100], [320, 100], [390, 150], [1024, 100], [1440, 100]]) {
