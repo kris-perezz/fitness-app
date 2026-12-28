@@ -25,7 +25,7 @@ test.afterEach(async () => {
 });
 
 /** One session of the lift per date, each with a single set of that many reps. */
-async function addSessions(reps: number[]) {
+async function addSessions(reps: number[], load = (n: number) => 100 + n * 5) {
   const add = async (table: string, rows: object[]) => {
     const { data, error } = await db.from(table).insert(rows).select("id");
     if (error) throw new Error(`${table}: ${error.message}`);
@@ -41,7 +41,7 @@ async function addSessions(reps: number[]) {
     workout_id, exercise_id: LIFT, sort_order: 0, ...lift.data,
   })));
   await add("workout_sets", slots.map((workout_exercise_id, n) => ({
-    workout_exercise_id, set_index: 0, set_type: "straight", load_lb: 100 + n * 5, reps: reps[n], rir: 2,
+    workout_exercise_id, set_index: 0, set_type: "straight", load_lb: load(n), reps: reps[n], rir: 2,
   })));
 }
 
@@ -90,6 +90,82 @@ test.describe("four pinned lifts", () => {
       expect.soft(look.samples.length, `${theme}: samples`).toBe(4);
       expect.soft(look.samples.filter((width, i) => width < cycles[i]), `${theme}: samples that are too short`).toEqual([]);
     }
+  });
+});
+
+/** Each chart's title, the top figure of its axis, and the words at its top that leave the card's padding or meet. */
+function chartTops(charts: Element[]) {
+  return charts.map((chart) => {
+    const card = chart.closest("[data-slot=card]")!;
+    const title = card.querySelector("h2")!;
+    const inside = card.getBoundingClientRect();
+    const pad = parseFloat(getComputedStyle(card).paddingRight);
+    const boxes = [...title.parentElement!.children].map((el) => {
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      return { text: el.textContent, box: range.getBoundingClientRect() };
+    });
+    const faults = boxes.flatMap(({ text, box }, i) => [
+      ...(box.left < inside.left + pad - 1 || box.right > inside.right - pad + 1 ? [`"${text}" leaves its card`] : []),
+      ...(boxes.slice(i + 1).some(({ box: other }) =>
+        box.left < other.right - 1 && other.left < box.right - 1 && box.top < other.bottom - 1 && other.top < box.bottom - 1)
+        ? [`"${text}" covers its neighbour`] : []),
+    ]);
+    const ticks = [...card.querySelectorAll(".recharts-yAxis-tick-labels .recharts-cartesian-axis-tick-value")];
+    return {
+      title: title.textContent!,
+      top: Math.max(...ticks.map((tick) => Number(tick.textContent!.replaceAll(",", "")))),
+      faults,
+    };
+  });
+}
+
+test.describe("units of the charts", () => {
+  const setUnit = async (display_weight_unit: "lb" | "kg") => {
+    const { error } = await db.from("nutrition_settings").update({ display_weight_unit }).eq("user_id", user_id);
+    if (error) throw error;
+  };
+  test.afterEach(() => setUnit("lb"));
+
+  test("F-098 the title of every chart says the unit of its axis", async ({ page }) => {
+    test.slow();
+    const tops: Record<string, number[]> = { lb: [], kg: [] };
+    for (const unit of ["lb", "kg"] as const) {
+      await setUnit(unit);
+      for (const [path, units] of [
+        ["/progress", [unit, unit]],
+        ["/exercise/bench_press", [unit]],
+        ["/trends", ["cal", "g"]],
+      ] as const) {
+        for (const [width, percent] of [[390, 100], [320, 100], [320, 200], [1024, 100]]) {
+          const state = `${path} in ${unit}, ${percent}% text at ${width} px`;
+          await page.setViewportSize({ width, height: 844 });
+          await page.goto(path, { waitUntil: "networkidle" });
+          await page.evaluate((size) => void (document.documentElement.style.fontSize = `${size}%`), percent);
+          const charts = page.locator("main .recharts-surface");
+          await expect(charts, state).toHaveCount(units.length);
+          await page.waitForTimeout(300);
+          const seen = await charts.evaluateAll(chartTops);
+          expect.soft(seen.map(({ title }) => /\((\w+)\)$/.exec(title)?.[1] ?? `none in "${title}"`), state).toEqual([...units]);
+          expect.soft(seen.flatMap(({ faults }) => faults), `${state}: tops of the cards`).toEqual([]);
+          if (width === 390 && path !== "/trends") tops[unit].push(...seen.map(({ top }) => top));
+          for (const n of units.keys()) await shot(page, `${path.split("/")[1]}-${n + 1}-${unit}-${width}-${percent}`, charts.nth(n));
+        }
+      }
+    }
+    expect(tops.lb.length, "axes with a weight").toBe(3);
+    expect.soft(tops.kg.every((top, i) => top > 0 && top < tops.lb[i]), `the axes follow the unit: ${JSON.stringify(tops)}`).toBe(true);
+  });
+
+  test("F-098 a lift without a load is charted in reps, and its title says no weight", async ({ page }) => {
+    await addSessions([5, 6, 7, 8], () => 0);
+    await page.goto(`/exercise/${LIFT}`, { waitUntil: "networkidle" });
+    const charts = page.locator("main .recharts-surface");
+    await expect(charts).toHaveCount(1);
+    const [{ title, top }] = await charts.evaluateAll(chartTops);
+    expect(title).toBe("Best reps");
+    expect(top, "top of the axis").toBeGreaterThanOrEqual(8);
+    expect(top, "top of the axis").toBeLessThanOrEqual(20);
   });
 });
 

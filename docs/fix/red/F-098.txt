@@ -1,0 +1,27 @@
+node scripts/fix/shots.mjs F-098 before exercise.spec -g F-098 --workers=1 --reporter=line
+Run on the old code, before the fix. The first F-098 test failed at every width and text size, in lb and in kg.
+Shortened: one error per screen, and the first of the errors about words that leave their card at 200% text.
+
+F-098 the title of every chart says the unit of its axis
+    Error: /progress in lb, 100% text at 390 px
+    - Expected  - 2
+    + Received  + 2
+      Array [
+    -   "lb",
+    -   "lb",
+    +   "none in \"Last 3 months\"",
+    +   "none in \"Pinned lifts\"",
+      ]
+    Error: /progress in lb, 200% text at 320 px: tops of the cards
+    - Array []
+    + Array [
+    +   "\"Last 3 months\" leaves its card",
+    + ]
+    Error: /exercise/bench_press in kg, 100% text at 1024 px
+    -   "kg",
+    +   "none in \"Estimated 1RM\"",
+    Error: /trends in kg, 100% text at 390 px
+    -   "cal",
+    -   "g",
+    +   "none in \"Daily calories\"",
+    +   "none in \"Daily protein\"",
