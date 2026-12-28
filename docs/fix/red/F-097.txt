@@ -1,0 +1,19 @@
+node scripts/fix/shots.mjs F-097 before colour.spec -g F-097 --workers=1 --reporter=line
+Run on the old code, before the fix. All three tests failed; the one that passed is the sign-in.
+Shortened: every test reports the same error for each of its ten screens (log, logmonth, foods, recipes, recipe, trends,
+train, workout, progress, goals) in dark, light and strawberry-matcha, 30 errors per test. Nothing else failed.
+
+F-097 a filled shape marks the selected tab in the phone bar, in every theme
+F-097 a filled shape marks the selected tab in the phone bar at 200% text, in every theme
+F-097 a filled shape marks the selected tab in the desktop rail, in every theme
+    Error: trends dark: tabs with a clear mark
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Array [
+    -   "Food",
+    - ]
+    + Array []
+
+  3 failed
+  1 passed (31.0s)

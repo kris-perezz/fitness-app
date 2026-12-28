@@ -291,6 +291,96 @@ test("F-090 every button that deletes something is red, in every theme", async (
   );
 });
 
+/** Every screen that belongs to a tab, and that tab. Exercise, the legal pages and a missing page light none. */
+const TAB_OF: Partial<Record<keyof typeof SCREENS, string>> = {
+  log: "Food",
+  logmonth: "Food",
+  foods: "Food",
+  recipes: "Food",
+  recipe: "Food",
+  trends: "Food",
+  train: "Train",
+  workout: "Train",
+  progress: "Progress",
+  goals: "Profile",
+};
+
+/** Runs in the page with paint.mjs. The filled shapes inside each tab, and its icon, each with what lies behind it. */
+function readTabs(list: Element) {
+  type Fill = { color: number[]; layers: number[][] };
+  const { rgba, behind, fillOf } = globalThis as unknown as {
+    rgba: (css: string) => number[];
+    behind: (el: Element) => { layers: number[][]; opacity: number };
+    fillOf: (el: Element) => Fill[];
+  };
+  return {
+    height: list.getBoundingClientRect().height,
+    tabs: [...list.querySelectorAll("a")].map((tab) => {
+      const own = tab.getBoundingClientRect();
+      const marks = [tab, ...tab.querySelectorAll("*")].flatMap((el) => {
+        const box = el.getBoundingClientRect();
+        const drawn = ["::before", "::after"].flatMap((part) => {
+          const cs = getComputedStyle(el, part);
+          if (cs.content === "none") return [];
+          const area = parseFloat(cs.width) * parseFloat(cs.height);
+          return [{ color: rgba(cs.backgroundColor), layers: behind(el).layers, area, inside: true }];
+        });
+        const inside = box.left >= own.left - 0.5 && box.right <= own.right + 0.5 && box.top >= own.top - 0.5 && box.bottom <= own.bottom + 0.5;
+        return [...fillOf(el).map(({ color, layers }) => ({ color, layers, area: box.width * box.height, inside })), ...drawn];
+      });
+      const icon = tab.querySelector("svg")!;
+      return {
+        name: tab.textContent!.trim(),
+        current: tab.getAttribute("aria-current") === "page",
+        marks,
+        icon: { color: rgba(getComputedStyle(icon).color), layers: behind(icon).layers },
+      };
+    }),
+  };
+}
+
+for (const { where, width, height, text, list } of [
+  { where: "the phone bar", width: 390, height: 844, text: 1, list: "nav-bar" },
+  { where: "the phone bar at 200% text", width: 320, height: 640, text: 2, list: "nav-bar" },
+  { where: "the desktop rail", width: 1024, height: 768, text: 1, list: "nav-rail" },
+]) {
+  test(`F-097 a filled shape marks the selected tab in ${where}, in every theme`, async ({ context }) => {
+    await Promise.all(
+      Object.entries(TAB_OF).map(async ([name, tab]) => {
+        const page = await context.newPage();
+        for (const helper of Object.values(paint)) await page.addInitScript(`globalThis.${helper.name} = ${helper}`);
+        await page.setViewportSize({ width, height });
+        await open(page, name, { [name]: { on: name } });
+        await page.evaluate((size) => void (document.documentElement.style.fontSize = size), `${text * 100}%`);
+        for (const theme of THEMES) {
+          const what = `${name} ${theme}`;
+          await page.evaluate(
+            ([all, wanted]) => {
+              document.documentElement.classList.remove(...all);
+              document.documentElement.classList.add(wanted as string);
+            },
+            [THEMES, theme] as const,
+          );
+          const read = await page.locator(`[data-slot=${list}]`).evaluate(readTabs);
+          const clear = (mark: { color: number[]; layers: number[][]; area: number }) =>
+            mark.area >= 300 * text * text && contrastOf(mark) >= 3;
+          const marked = read.tabs.filter(({ marks }) => marks.some(clear)).map((one) => one.name);
+          expect.soft(marked, `${what}: tabs with a clear mark`).toEqual([tab]);
+          expect.soft(read.tabs.filter((one) => one.current).map((one) => one.name), `${what}: current page`).toEqual([tab]);
+          const outside = read.tabs.filter(({ marks }) => marks.some((mark) => !mark.inside)).map((one) => one.name);
+          expect.soft(outside, `${what}: marks that leave their tab`).toEqual([]);
+          const faint = read.tabs.filter(({ icon }) => contrastOf(icon) < 3).map((one) => one.name);
+          expect.soft(faint, `${what}: icons under 3:1`).toEqual([]);
+          // The end of every page keeps room for a bar of this height.
+          if (list === "nav-bar") expect.soft(read.height, `${what}: height of the bar`).toBeLessThanOrEqual(64 * text + 1.5);
+          if (["log", "progress"].includes(name)) await shot(page, `${name}-${width}-${theme}`);
+        }
+        await page.close();
+      }),
+    );
+  });
+}
+
 test("F-014 no component names a colour outside the theme", () => {
   const files = readdirSync("src", { recursive: true, encoding: "utf8" }).filter((file) => /\.tsx?$/.test(file));
   const sources = Object.fromEntries(
