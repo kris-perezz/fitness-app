@@ -181,6 +181,42 @@ for (const [view, { then, name }] of Object.entries(NUMBERS)) {
   });
 }
 
+const SHORT_NUMBERS: Record<string, [RegExp, string][]> = {
+  goals: [[/^Daily calories$/, "20000"], [/^Goal weight/, "1499.5"]],
+  weighin: [[/^Weight in/, "1499.5"]],
+};
+
+for (const [view, fields] of Object.entries(SHORT_NUMBERS)) {
+  test(`F-132 the fields for short numbers on ${view} are about as wide as their numbers`, async ({ page }) => {
+    const { on, press, area } = VIEWS[view];
+    for (const [width, percent] of [[390, 100], [320, 100], [320, 200], [1440, 100]]) {
+      await page.setViewportSize({ width, height: 844 });
+      await page.goto(SCREENS[on as keyof typeof SCREENS], { waitUntil: "networkidle" });
+      await page.locator("main:not([aria-busy])").waitFor();
+      await page.evaluate((size) => void (document.documentElement.style.fontSize = `${size}%`), percent);
+      for (const target of press) await target(page).click();
+      await page.waitForTimeout(800);
+      for (const [name, longest] of fields) {
+        const what = `${width} px, ${percent}% text, ${name}`;
+        const field = area(page).getByLabel(name);
+        await shot(page, `${view}-${width}-${percent}-${name.source.replace(/\W+/g, "")}`, field);
+        await field.fill(longest);
+        const box = await field.evaluate((input: HTMLInputElement) => {
+          const drawn = (input.closest("[data-slot=input-group]") ?? input).getBoundingClientRect();
+          return {
+            wide: (drawn.width * 16) / parseFloat(getComputedStyle(document.documentElement).fontSize),
+            cut: input.scrollWidth - input.clientWidth,
+            right: drawn.right,
+          };
+        });
+        expect.soft(box.wide, `${what}: px wide at 100% text`).toBeLessThanOrEqual(144);
+        expect.soft(box.cut, `${what}: px of the longest number cut`).toBeLessThanOrEqual(0);
+        expect.soft(box.right, `${what}: right edge`).toBeLessThanOrEqual(width);
+      }
+    }
+  });
+}
+
 test("F-201 the rate slider shows how far it is filled and how far it can go in every theme", async ({ page }) => {
   await page.goto(SCREENS.goals, { waitUntil: "networkidle" });
   const slider = page.locator("main:not([aria-busy]) [data-slot=slider]");

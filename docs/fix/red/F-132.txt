@@ -1,0 +1,32 @@
+node scripts/fix/shots.mjs F-132 before field.spec -g F-132 --workers=2 --fully-parallel --reporter=line
+Run on the old code, before the fix. Both tests failed; the one that passed is the sign-in.
+At 320 px with 200% text the fields passed, because the sheet and the card are narrow there.
+
+  1) [phone] › e2e\field.spec.ts › F-132 the fields for short numbers on weighin are about as wide as their numbers
+
+    Error: 390 px, 100% text, /^Weight in/: px wide at 100% text
+    Expected: <= 144
+    Received:    335
+
+    Error: 320 px, 100% text, /^Weight in/: px wide at 100% text
+    Received:    265
+
+    Error: 1440 px, 100% text, /^Weight in/: px wide at 100% text
+    Received:    470
+
+  2) [phone] › e2e\field.spec.ts › F-132 the fields for short numbers on goals are about as wide as their numbers
+
+    Error: 390 px, 100% text, /^Daily calories$/: px wide at 100% text
+    Received:    309
+
+    Error: 390 px, 100% text, /^Goal weight/: px wide at 100% text
+    Received:    309
+
+    Error: 320 px, 100% text, /^Daily calories$/ and /^Goal weight/: px wide at 100% text
+    Received:    239
+
+    Error: 1440 px, 100% text, /^Daily calories$/ and /^Goal weight/: px wide at 100% text
+    Received:    706
+
+  2 failed
+  1 passed (23.3s)
