@@ -1,0 +1,33 @@
+node scripts/fix/shots.mjs F-089 before exercise.spec -g F-089 --workers=1 --reporter=line
+Run on the old code, before the fix. The test failed; the one that passed is the sign-in.
+Shortened: dark and strawberry-matcha report the same three errors as light, with their own colours.
+
+F-089 the lines of the pinned lifts differ by more than colour, and the names show how
+    Error: light: different lines without colour, of none | none | none | none
+    Expected: 4
+    Received: 1
+    Error: light: the line beside each name
+    - Expected  - 16
+    + Received  +  4
+      Array [
+    -   Object { "dashes": "none", "stroke": "lab(46.0394 8.56909 -68.4233)" },
+    -   Object { "dashes": "none", "stroke": "lab(59.3937 46.3636 71.9601)" },
+    -   Object { "dashes": "none", "stroke": "lab(55.1861 -47.7175 -9.29689)" },
+    -   Object { "dashes": "none", "stroke": "lab(44.1621 60.8978 -50.5471)" },
+    +   null,
+    +   null,
+    +   null,
+    +   null,
+      ]
+    Error: light: samples
+    Expected: 4
+    Received: 0
+    Error: dark: different lines without colour, of none | none | none | none
+    Error: dark: the line beside each name
+    Error: dark: samples
+    Error: strawberry-matcha: different lines without colour, of none | none | none | none
+    Error: strawberry-matcha: the line beside each name
+    Error: strawberry-matcha: samples
+
+  1 failed
+  1 passed (17.8s)

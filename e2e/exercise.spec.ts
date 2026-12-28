@@ -45,6 +45,54 @@ async function addSessions(reps: number[]) {
   })));
 }
 
+/** With the two pins of the test data, as many as the app allows. */
+const MORE_PINS = ["romanian_deadlift", "overhead_press"];
+
+test.describe("four pinned lifts", () => {
+  const unpin = async () => {
+    const { error } = await db.from("pinned_exercises").delete().eq("user_id", user_id).in("exercise_id", MORE_PINS);
+    if (error) throw error;
+  };
+  test.beforeEach(async () => {
+    await unpin();
+    const { error } = await db.from("pinned_exercises").insert(MORE_PINS.map((exercise_id) => ({ user_id, exercise_id })));
+    if (error) throw error;
+  });
+  test.afterEach(unpin);
+
+  test("F-089 the lines of the pinned lifts differ by more than colour, and the names show how", async ({ page }) => {
+    await page.goto("/progress", { waitUntil: "networkidle" });
+    const card = page.locator("[data-slot=card]", { has: page.getByRole("heading", { name: "Pinned lifts" }) });
+    await expect(card.locator("path.recharts-line-curve")).toHaveCount(4);
+    for (const theme of ["light", "dark", "strawberry-matcha"]) {
+      await page.evaluate((name) => {
+        document.documentElement.classList.remove("light", "dark", "strawberry-matcha");
+        document.documentElement.classList.add(name);
+      }, theme);
+      await shot(page, `lifts-${theme}`, card);
+      const look = await card.evaluate((el) => {
+        const drawnAs = (line: Element | null) => {
+          if (!line) return null;
+          const { stroke, strokeDasharray } = getComputedStyle(line);
+          return { stroke, dashes: strokeDasharray.replaceAll("px", "") };
+        };
+        return {
+          lines: [...el.querySelectorAll("path.recharts-line-curve")].map(drawnAs),
+          names: [...el.querySelectorAll("li")].map((li) => drawnAs(li.querySelector("svg line"))),
+          samples: [...el.querySelectorAll("li svg")].map((svg) => svg.getBoundingClientRect().width),
+        };
+      });
+      const dashes = look.lines.map((line) => line!.dashes);
+      expect.soft(new Set(dashes).size, `${theme}: different lines without colour, of ${dashes.join(" | ")}`).toBe(4);
+      expect.soft(look.names, `${theme}: the line beside each name`).toEqual(look.lines);
+      // A sample shorter than its pattern would look like another line.
+      const cycles = dashes.map((d) => (d === "none" ? 0 : d.split(/[ ,]+/).reduce((sum, part) => sum + Number(part), 0)));
+      expect.soft(look.samples.length, `${theme}: samples`).toBe(4);
+      expect.soft(look.samples.filter((width, i) => width < cycles[i]), `${theme}: samples that are too short`).toEqual([]);
+    }
+  });
+});
+
 /** Parts of a set stand closer together than two sets of one line do. */
 function gapsInHistory(rows: Element[]) {
   const boxOf = (node: Node, from: number, to: number) => {
