@@ -164,7 +164,7 @@ The first number in `before → after` is how many review rows failed for this c
 | F-140 | Calendar day buttons have names that do not contain the visible number | review | A11Y-01, A11Y-04 | S2 | logmonth, progress, train, whichday | D |  |  | open |  | 7 → |  |
 | F-141 | Weigh-in rows never read out the weight | review | A11Y-04 | S2 | progress | D | e2e/weigh.spec.ts "F-141 the name of a weigh-in row holds its day, weight and change" |  | fixed |  | 1 → 0 | 33e7092, c5d5ca4, 506c470 |
 | F-142 | Info popovers are dialogs without a name | review | A11Y-01, A11Y-04, A11Y-11 | S2 | goalshint | D | e2e/goals.spec.ts "F-142 every info popover on Profile carries the name of the mark that opens it" |  | fixed |  | 3 → 0 | 9949d1f, 804d4ea |
-| F-143 | An open menu hides the page from screen readers but leaves its links focusable | review | A11Y-01, A11Y-11 | S2 | thememenu | D |  |  | open |  | 2 → |  |
+| F-143 | An open menu hides the page from screen readers but leaves its links focusable | review | A11Y-01, A11Y-11 | S2 | thememenu | D | e2e/menu.spec.ts "F-143 nothing behind the open ${view} takes the focus at ${width} px"; e2e/menu.spec.ts "F-143 Tab from nowhere leads into the open ${view} at ${width} px"; e2e/menu.spec.ts "F-143 the page works again once the ${view} is closed at ${width} px" |  | fixed |  | 2 → 0 | 6e684b1, 91cca53, 6361c61, c59f6b4 |
 | F-159 | The log's main content takes just over 2.5 s on a slow phone | review | PRF-01, USA-13 | S2 | log | D |  |  | open |  | 2 → |  |
 | F-164 | Retrying a save after a lost reply can store it twice (may need a database change) | review | RES-07 | S2 | log, workout, addsheet, newrecipe, addingredient, exercisepicker | D |  |  | open |  | 6 → |  |
 | F-166 | The app does not say which foods, recipes and exercises others can see | review | TRU-04 | S2 | foodsave, newrecipe, exercisepicker | D |  |  | open |  | 3 → |  |
@@ -218,7 +218,7 @@ The first number in `before → after` is how many review rows failed for this c
 | F-116 | The two chart cards on Progress place their controls differently | review | VIS-02 | S3 | progress | D | e2e/spacing.spec.ts "F-116 the two chart cards on Progress place what goes with their title alike" |  | fixed |  | 1 → 0 | 04a36e1, 9f5b0b5 |
 | F-117 | Sets run together in the lift history | review | VIS-02 | S3 | exercise | D | e2e/exercise.spec.ts "F-117 the sets of a session stand apart in the history of a lift" |  | fixed |  | 1 → 0 | 8edb720, 429dcab |
 | F-118 | Bottom sheets use two header layouts | review | VIS-03 | S3 | addsheet, entrydrawer, addingredient, exercisepicker | D |  |  | open |  | 4 → |  |
-| F-119 | The Appearance row's arrow suggests a new page but opens a menu | review | VIS-03 | S3 | thememenu | D |  |  | open |  | 1 → |  |
+| F-119 | The Appearance row's arrow suggests a new page but opens a menu | review | VIS-03 | S3 | thememenu | D | e2e/menu.spec.ts "F-119 the arrow of Appearance points down, as on the other button that opens a menu" |  | fixed |  | 1 → 0 | 224bbfb, e4a24ec |
 | F-122 | The log and the 404 page show no app name or mark | review | VIS-06 | S3 | log, notfound | D |  |  | open |  | 2 → |  |
 | F-123 | The entry drawer uses the browser's date field, with a different date format | review | CNT-03, VIS-11 | S3 | entrydrawer | D |  |  | open |  | 2 → |  |
 | F-125 | Saving a food from My foods shows no progress | review | INT-03 | S3 | foods | D |  |  | open |  | 1 → |  |
