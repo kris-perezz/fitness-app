@@ -259,7 +259,8 @@ export function ProgressHome({
     const entry = entries.find((e) => e.date === date);
     if (!entry) return;
     const commitNow = deleteWithUndo({
-      message: `Deleted ${shortDate(date)}`,
+      // The day as its row says it, and no more: at large text a third line is cut off.
+      message: `Deleted ${dayTitle(date, today)}`,
       hide: () => setEntries((prev) => prev.filter((e) => e.date !== date)),
       // The list sorts itself by date, so order does not need restoring.
       restore: () => setEntries((prev) => [...prev, entry]),
@@ -388,7 +389,14 @@ export function ProgressHome({
           </Empty>
         ) : (
           <ul className="divide-y divide-border">
-            {weighIns.visible.map((e) => (
+            {weighIns.visible.map((e) => {
+              const day = dayTitle(e.date, today);
+              const weight = `${toDisplay(e.weightLb, unit).toFixed(1)} ${unit}`;
+              const before = previousOf.get(e.date) ?? null;
+              // Converted BEFORE the subtraction, not after: a difference of pounds
+              // relabelled kg would be wrong by the conversion factor.
+              const change = deltaLabel(toDisplay(e.weightLb, unit), before === null ? null : toDisplay(before, unit));
+              return (
               <li key={e.date}>
                 {/* The weigh-in sheet keeps the Delete button it always had;
                     this is the shortcut past it for a reading typed wrong. */}
@@ -398,37 +406,26 @@ export function ProgressHome({
                       type="button"
                       onClick={() => openWeighIn(e.date)}
                       className="text-left"
-                      aria-label={`Edit ${shortDate(e.date)}`}
+                      aria-label={`Edit ${day}, ${weight}${change === null ? "" : `, change ${change}`}`}
                     >
                       {/* No min-w-0: the weight has to move below a day that does not fit beside it. */}
                       <ItemContent>
-                        <ItemTitle className="font-normal">{dayTitle(e.date, today)}</ItemTitle>
+                        <ItemTitle className="font-normal">{day}</ItemTitle>
                       </ItemContent>
                       <ItemActions className="shrink-0 items-baseline tabular-nums">
-                        <span className="text-sm">
-                          {toDisplay(e.weightLb, unit).toFixed(1)} {unit}
-                        </span>
+                        <span className="text-sm">{weight}</span>
                         {/* The delta is why the list is worth reading rather than
                             the chart: the chart shows the shape, these are the
                             numbers that made it. Muted, never coloured -- a gain
                             is not a failure and red would say it was (S78). */}
-                        <span className="text-xs text-muted-foreground">
-                          {/* Converted BEFORE the subtraction, not after: a
-                              difference of pounds relabelled kg would be wrong by
-                              the conversion factor. */}
-                          {deltaLabel(
-                            toDisplay(e.weightLb, unit),
-                            previousOf.get(e.date) != null
-                              ? toDisplay(previousOf.get(e.date)!, unit)
-                              : null,
-                          ) ?? "—"}
-                        </span>
+                        <span className="text-xs text-muted-foreground">{change ?? "—"}</span>
                       </ItemActions>
                     </button>
                   </Item>
                 </SwipeToDelete>
               </li>
-            ))}
+              );
+            })}
           </ul>
         )}
         <ShowMore paged={weighIns} />

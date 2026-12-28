@@ -38,8 +38,9 @@ const Toaster = ({ ...props }: ToasterProps) => {
         // Its own look has fixed px sizes and ignores the theme, so only its layout and motion stay.
         unstyled: true,
         classNames: {
+          // The sides are capped by the screen, as the page's are: large text needs the room for whole words.
           toast:
-            "flex w-(--width) items-center gap-2 rounded-lg border border-border bg-popover p-4 text-sm text-popover-foreground shadow-md focus-visible:ring-3! focus-visible:ring-ring has-data-button:py-2 has-data-button:pr-2 data-[expanded=false]:data-[front=false]:*:opacity-0",
+            "flex w-(--width) items-center gap-2 rounded-lg border border-border bg-popover px-[min(--spacing(4),5vw)] py-4 text-sm text-popover-foreground shadow-md focus-visible:ring-3! focus-visible:ring-ring has-data-button:py-2 has-data-button:pr-2 data-[expanded=false]:data-[front=false]:*:opacity-0",
           icon: "shrink-0",
           content: "min-w-0 flex-1",
           title: "font-medium",
