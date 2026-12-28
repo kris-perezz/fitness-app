@@ -1,0 +1,29 @@
+node scripts/fix/shots.mjs F-099 before log.spec -g F-099 --workers=4 --fully-parallel --reporter=line
+Run on the old code, before the fix. All four tests failed; the one that passed is the sign-in.
+Each fault below came back at all five sizes: 390 and 320 px at 100% and 200% text, and 1024 px.
+The output is shortened. The test data is invented.
+
+F-099 the calorie ring and the logged foods say cal, the largest goal
+    Error: 100% text at 390 px: in the ring
+    Expected pattern: /^[\d,]+ \/ 20,000 cal$/i
+    Received string:  "1,032 / 20,000 CALORIES"      ("calories" is there for screen readers only)
+    Error: 100% text at 390 px: below the ring
+    Expected pattern: /^1\d,\d{3} cal left$/
+    Received string:  "18,968 left"
+    Error: 100% text at 390 px: foods without a unit
+    - Array []
+    + "140", "190", "50", "297", "286", "69"
+
+F-099 the calorie ring and the logged foods say cal, a day far over its goal
+    Error: 200% text at 320 px: in the ring
+    Expected pattern: /^1\d,\d{3} \/ 2,200 cal$/i
+    Received string:  "14,034 / 2,200 CALORIES"
+    Error: 200% text at 320 px: below the ring
+    Expected pattern: /^1\d,\d{3} cal over$/
+    Received string:  "11,834 over"
+    Error: 200% text at 320 px: foods without a unit
+    - Array []
+    + "180", "110", "105", "12,610", "430", "325", "210", "64"
+
+F-099 the calorie ring and the logged foods say cal, a day in progress: failed in the same way
+F-099 the calorie ring and the logged foods say cal, strict mode off: failed in the same way
