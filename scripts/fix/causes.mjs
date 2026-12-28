@@ -140,6 +140,7 @@ export const CAUSES = [
   { id: "F-266", phase: "D", source: "run F-062", sev: "S3", title: "A browser test deletes a food entry of the test data for good, so a later test can fail (tests only)", rules: "", test: 'e2e/recent.spec.ts "F-059 Add ingredient offers the foods logged last before anything is typed at ${width} px"' },
   { id: "F-267", phase: "D", source: "critic C-3", sev: "S3", title: "Finish session, and Done on a finished workout, drop a half-typed set without a word", rules: "RES-04", screens: "workout" },
   { id: "F-265", phase: "D", source: "critic C-4", sev: "S3", title: "At 200% text, Duplicate and Delete on an edited recipe run off the screen and the page gets too wide", rules: "A11Y-06", screens: "recipe" },
+  { id: "F-268", phase: "D", source: "run F-097", sev: "S3", title: "Flaky: three browser tests failed once in a full run and pass otherwise, F-248 (two) and F-202 on Label in Save a food (tests only)", rules: "" },
 
   // Phase D: usability
   { id: "F-050", phase: "D", title: "The current theme is marked only by a slightly bolder word", fail: { "USA-01": "thememenu", "SHP-08": "thememenu", "TYP-05": "thememenu" } },
