@@ -67,3 +67,15 @@ test("F-069 beside the desktop rail the page keeps no room for a bottom bar", as
   expect(room).toBe(0);
   await expectClear(page, "goals", "goals-768");
 });
+
+for (const [view, tab] of [["exercise", "Train"], ["privacy", "Profile"], ["terms", "Profile"]] as const) {
+  test(`F-135 ${view} lights the tab it belongs to, ${tab}`, async ({ page }) => {
+    for (const { width, list } of [{ width: 390, list: "nav-bar" }, { width: 1024, list: "nav-rail" }]) {
+      await page.setViewportSize({ width, height: 844 });
+      await open(page, SCREENS[view]);
+      await shot(page, `${view}-${width}`);
+      const lit = page.locator(`[data-slot=${list}] a[aria-current=page]`);
+      expect.soft(await lit.allInnerTexts(), `${list}: lit tabs`).toEqual([tab]);
+    }
+  });
+}

@@ -1,0 +1,25 @@
+node scripts/fix/shots.mjs F-135 before nav-bar.spec -g F-135 --workers=1 --reporter=line
+Run on the old code, before the fix. All three tests failed; the one that passed is the sign-in.
+Shortened: every test reports the same error for the bar of a phone and for the rail of a desktop.
+
+F-135 exercise lights the tab it belongs to, Train
+    Error: nav-bar: lit tabs
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Array [
+    -   "Train",
+    - ]
+    + Array []
+
+F-135 privacy lights the tab it belongs to, Profile
+F-135 terms lights the tab it belongs to, Profile
+    Error: nav-bar: lit tabs
+
+    - Array [
+    -   "Profile",
+    - ]
+    + Array []
+
+  3 failed
+  1 passed (21.9s)

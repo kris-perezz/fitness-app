@@ -293,7 +293,7 @@ test("F-090 every button that deletes something is red, in every theme", async (
   );
 });
 
-/** Every screen that belongs to a tab, and that tab. Exercise, the legal pages and a missing page light none. */
+/** Every screen that belongs to a tab, and that tab. A missing page lights none. */
 const TAB_OF: Partial<Record<keyof typeof SCREENS, string>> = {
   log: "Food",
   logmonth: "Food",
@@ -303,8 +303,11 @@ const TAB_OF: Partial<Record<keyof typeof SCREENS, string>> = {
   trends: "Food",
   train: "Train",
   workout: "Train",
+  exercise: "Train",
   progress: "Progress",
   goals: "Profile",
+  privacy: "Profile",
+  terms: "Profile",
 };
 
 /** Runs in the page with paint.mjs. The filled shapes inside each tab, and its icon, each with what lies behind it. */
