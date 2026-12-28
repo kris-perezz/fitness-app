@@ -25,13 +25,13 @@ test.afterEach(async () => {
 });
 
 /** One session of the lift per date, each with a single set of that many reps. */
-async function addSessions(reps: number[], load = (n: number) => 100 + n * 5) {
+async function addSessions(reps: number[], load = (n: number) => 100 + n * 5, dates = DATES) {
   const add = async (table: string, rows: object[]) => {
     const { data, error } = await db.from(table).insert(rows).select("id");
     if (error) throw new Error(`${table}: ${error.message}`);
     return data.map(({ id }) => id as string);
   };
-  const workouts = await add("workouts", DATES.map((log_date) => ({
+  const workouts = await add("workouts", dates.map((log_date) => ({
     user_id, log_date, started_at: `${log_date}T18:00:00Z`, ended_at: `${log_date}T19:00:00Z`,
   })));
   added.push(...workouts);
@@ -208,6 +208,85 @@ test.describe("units of the charts", () => {
     expect(top, "top of the axis").toBeGreaterThanOrEqual(8);
     expect(top, "top of the axis").toBeLessThanOrEqual(20);
   });
+});
+
+/** Where each drawn line of a chart leaves room, as shares of its whole width. */
+function breaksInLines(card: Element) {
+  return [...card.querySelectorAll<SVGPathElement>("path.recharts-line-curve")].flatMap((line) => {
+    const length = line.getTotalLength();
+    if (getComputedStyle(line).stroke === "none" || length < 1) return [];
+    const xs = Array.from({ length: Math.ceil(length) + 1 }, (_, n) => line.getPointAtLength(Math.min(n, length)).x);
+    const width = xs[xs.length - 1] - xs[0];
+    return [xs.slice(1).map((x, n) => (x - xs[n]) / width).filter((share) => share > 0.05)];
+  });
+}
+
+for (const { path, title, lines } of [
+  { path: "/progress", title: "Pinned lifts", lines: 2 },
+  { path: "/exercise/bench_press", title: "Estimated 1RM", lines: 1 },
+  { path: "/exercise/lateral_raise", title: "Estimated 1RM", lines: 1 },
+]) {
+  test(`F-107 no line on ${path} crosses the weeks without training`, async ({ page }) => {
+    await page.goto(path, { waitUntil: "networkidle" });
+    const card = page.locator("[data-slot=card]", { has: page.getByRole("heading", { name: title }) });
+    await expect(card.locator("svg.recharts-surface")).toBeVisible();
+    await shot(page, path.split("/").pop()!, card);
+    const breaks = await card.evaluate(breaksInLines);
+    expect(breaks.length, "lines drawn").toBe(lines);
+    for (const [n, shares] of breaks.entries()) {
+      expect.soft(shares.length, `line ${n + 1}: breaks`).toBe(1);
+      // 44 of the 104 days or so that the test data covers.
+      expect.soft(shares[0], `line ${n + 1}: width of the break`).toBeGreaterThan(0.35);
+      expect.soft(shares[0], `line ${n + 1}: width of the break`).toBeLessThan(0.5);
+    }
+  });
+}
+
+test("F-107 a line joins sessions six weeks apart, and a session on its own keeps a mark", async ({ page }) => {
+  await addSessions([5, 5, 5, 5], undefined, ["2026-07-01", "2026-09-01", "2026-11-03", "2026-12-15"]);
+  const pin = await db.from("pinned_exercises").insert({ user_id, exercise_id: LIFT });
+  if (pin.error) throw pin.error;
+  try {
+    await page.goto("/progress", { waitUntil: "networkidle" });
+    const card = page.locator("[data-slot=card]", { has: page.getByRole("heading", { name: "Pinned lifts" }) });
+    await expect(card.locator("path.recharts-line-curve")).toHaveCount(3);
+    await shot(page, "sessions-alone", card);
+    const nth = await card.getByRole("listitem").evaluateAll(
+      (items, href) => items.findIndex((item) => item.querySelector("a")!.getAttribute("href") === href),
+      `/exercise/${LIFT}`,
+    );
+    const pieces = await card.locator("path.recharts-line-curve").nth(nth).evaluate((el) => {
+      const line = el as SVGPathElement;
+      const length = line.getTotalLength();
+      const xs = Array.from({ length: Math.ceil(length) + 1 }, (_, n) => line.getPointAtLength(Math.min(n, length)).x);
+      const starts = [0, ...xs.keys()].filter((n, i) => i === 0 || (n > 0 && xs[n] - xs[n - 1] > 10));
+      return starts.map((from, i) => xs[(starts[i + 1] ?? xs.length) - 1] - xs[from]);
+    });
+    expect(pieces.length, `pieces of the line, ${pieces.join(" | ")} px wide`).toBe(3);
+    for (const alone of pieces.slice(0, 2)) {
+      expect.soft(alone, "width of a session on its own").toBeGreaterThan(3);
+      expect.soft(alone, "width of a session on its own").toBeLessThan(12);
+    }
+    expect.soft(pieces[2], "width of the line that joins two sessions").toBeGreaterThan(40);
+  } finally {
+    const { error } = await db.from("pinned_exercises").delete().eq("user_id", user_id).eq("exercise_id", LIFT);
+    if (error) throw error;
+  }
+});
+
+test("F-107 long sets too far apart for a line are explained as separate dots", async ({ page }) => {
+  await addSessions([15, 5, 5, 15], undefined, ["2026-09-01", "2026-11-03", "2026-11-05", "2026-11-09"]);
+  await page.goto(`/exercise/${LIFT}`, { waitUntil: "networkidle" });
+  const card = page.locator("[data-slot=card]", { has: page.getByRole("heading", { name: "Estimated 1RM" }) });
+  await expect(card.locator("svg.recharts-surface")).toBeVisible();
+  await shot(page, "long-sets-apart", card);
+  await expect.soft(card.locator('circle[fill="var(--color-repBand)"]'), "dots of long sets").toHaveCount(2);
+  const length = await card.locator('path[stroke="var(--color-repBand)"]').evaluateAll((paths) =>
+    paths.reduce((sum, path) => sum + (path as SVGPathElement).getTotalLength(), 0),
+  );
+  expect.soft(length, "dashed line drawn").toBeLessThan(1);
+  await expect.soft(card.getByText("The separate dots are sets of 11 to 20 reps")).toBeVisible();
+  await expect.soft(card.getByText("The dashed line")).toHaveCount(0);
 });
 
 /** Parts of a set stand closer together than two sets of one line do. */

@@ -1,0 +1,44 @@
+node scripts/fix/shots.mjs F-107 before exercise.spec -g F-107 --workers=1 --reporter=line
+node --test src/lib/chart-breaks.test.mts
+Run on the old code, before the fix. All seven tests failed; the one that passed is the sign-in.
+Shortened: the first of the errors of each kind.
+
+F-107 no line on /progress crosses the weeks without training
+    Error: line 1: breaks
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 1
+    Received: 0
+
+    The same for line 2, and for the one line on /exercise/bench_press and on /exercise/lateral_raise.
+
+F-107 long sets too far apart for a line are explained as separate dots
+    Error: dashed line drawn
+
+    expect(received).toBeLessThan(expected)
+
+    Expected: < 1
+    Received:   271.2725524902344
+
+    Error: expect(locator).toBeVisible() failed
+    getByText('The separate dots are sets of 11 to 20 reps')
+
+    Error: expect(locator).toHaveCount(expected) failed
+    getByText('The dashed line')
+    Expected: 0
+    Received: 1
+
+  5 failed
+    [phone] F-107 no line on /progress crosses the weeks without training
+    [phone] F-107 no line on /exercise/bench_press crosses the weeks without training
+    [phone] F-107 no line on /exercise/lateral_raise crosses the weeks without training
+    [phone] F-107 a line joins sessions six weeks apart, and a session on its own keeps a mark
+    [phone] F-107 long sets too far apart for a line are explained as separate dots
+  1 passed (44.2s)
+
+F-107 a line joins days up to the longest gap and breaks after it
+F-107 a day alone between two breaks gets a short mark where asked
+    TypeError: lineWithBreaks is not a function
+
+  tests 2, pass 0, fail 2
