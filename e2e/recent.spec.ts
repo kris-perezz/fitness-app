@@ -73,6 +73,47 @@ test("F-059 the recent foods give way to a search and come back after it", async
   await expect.poll(() => names(sheet)).toEqual(before);
 });
 
+/** What the amount starts at, and the measure it is in where the food has a choice. */
+const STARTS: Record<"addsheet" | "addingredient", { food: string; amount: string; measure?: string }[]> = {
+  // As logged last in the test data; the last two foods were never logged.
+  addsheet: [
+    { food: "Butter", amount: "0.5", measure: "tbsp" },
+    { food: "Plain Greek yogurt 2%", amount: "1.5", measure: "servings" },
+    { food: "Fresh chicken breast (cooked)", amount: "180" },
+    { food: "Northfield Crunchy Oat & Honey Granola Bars", amount: "42", measure: "g" },
+    { food: "Harbour Lane Sparkling Lemon Drink", amount: "355", measure: "ml" },
+    { food: "Miso Paste", amount: "1", measure: "tbsp" },
+    { food: "Basa Fillet", amount: "100" },
+  ],
+  // As in the recipe it was used in last; the last two were eaten, but are in no recipe.
+  addingredient: [
+    { food: "Plain Greek yogurt 2%", amount: "2" },
+    { food: "Miso Paste", amount: "3" },
+    { food: "Chicken thigh, boneless skinless (roasted)", amount: "700" },
+    { food: "Butter", amount: "1" },
+    { food: "Fresh chicken breast (cooked)", amount: "100" },
+  ],
+};
+
+for (const view of ["addsheet", "addingredient"] as const) {
+  test(`F-130 the amount in ${view} starts from the last one used`, async ({ page }) => {
+    const sheet = await openPicker(page, view);
+    for (const { food, amount, measure } of STARTS[view]) {
+      await search(sheet).fill(food);
+      await sheet.getByRole("listitem").getByRole("button").filter({ hasText: food }).first().click();
+      const field = sheet.locator("#qty, #ingredient_qty");
+      await expect(field).toBeFocused();
+      await expect.soft(field, food).toHaveValue(amount, { timeout: 1000 });
+      if (measure) await expect.soft(sheet.getByRole("radio", { name: measure, exact: true }), food).toBeChecked({ timeout: 1000 });
+      if (food === STARTS[view][0].food) await shot(page, view);
+      // A second press on the same spot counts as a double click for a moment.
+      await page.waitForTimeout(600);
+      await sheet.getByRole("button", { name: "Back" }).click();
+      await page.waitForTimeout(600);
+    }
+  });
+}
+
 test.describe("an account without foods", () => {
   test.use({ storageState: { cookies: [], origins: [] } });
 

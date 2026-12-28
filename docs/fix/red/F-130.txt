@@ -1,0 +1,44 @@
+node scripts/fix/shots.mjs F-130 before recent.spec -g F-130 --workers=2 --fully-parallel --reporter=line
+Run on the old code, before the fix. Both tests failed; the one that passed is the sign-in.
+Shortened to the failures that were printed in full; the middle of the output was cut off.
+
+  1) [phone] › e2e\recent.spec.ts › F-130 the amount in addingredient starts from the last one used
+
+    Error: Plain Greek yogurt 2%
+    expect(locator).toHaveValue(expected) failed
+    Expected: "2"
+    Received: "1"
+
+    Error: Miso Paste
+    Expected: "3"
+    Received: "1"
+
+    Error: Chicken thigh, boneless skinless (roasted)
+    Expected: "700"
+    Received: "100"
+
+  2) [phone] › e2e\recent.spec.ts › F-130 the amount in addsheet starts from the last one used
+
+    Error: Harbour Lane Sparkling Lemon Drink
+    Expected: "355"
+    Received: "1"
+
+    Error: Harbour Lane Sparkling Lemon Drink
+    expect(locator).toBeChecked() failed
+    Locator:  getByRole('radio', { name: 'ml', exact: true })
+    Expected: checked
+    Received: unchecked
+
+  2 failed
+  1 passed (35.3s)
+
+node --test src/lib/last-amount.test.mts
+
+✖ F-130 the last portion is the one of the newest day, and the one added last on that day
+  TypeError: newestFirst is not a function
+✖ F-130 the last portion keeps the way it was measured
+  TypeError: lastPortion is not a function
+✖ F-130 there is no last portion when the food is new or is measured in something else by now
+  TypeError: lastPortion is not a function
+ℹ pass 0
+ℹ fail 3
