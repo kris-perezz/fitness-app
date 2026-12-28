@@ -1,0 +1,32 @@
+node scripts/fix/shots.mjs F-081 before legal -g F-081 --workers=2 --fully-parallel --reporter=line
+Run on the old code, before the fix. Both tests failed; the one that passed is the sign-in. Shortened: the lines
+were the same at 768, 1440 and 1920 px. At 390 px no line was too long.
+
+  1) [phone] › e2e\legal.spec.ts › F-081 no line of terms holds more than 75 characters
+
+    Error: 768 px: too long (the same at 1440 and 1920 px)
+    + "Calorie, nutrition and goal figures are approximations. They are not medical or dietary",
+    + "advice. Talk to a doctor or dietitian before changing your diet or training, especially if",
+    + "Estimates from meal descriptions and photos come from an AI model and can be off",
+    + "You are responsible for your account and your password, and for what you log.",
+    + "The service may change, or stop, at any time. It is provided as is, without warranties.",
+
+  2) [phone] › e2e\legal.spec.ts › F-081 no line of privacy holds more than 75 characters
+
+    Error: 768 px: too long (the same at 1440 and 1920 px)
+    + "Jacked AF is a personal food and training log. This explains what it keeps about you",
+    + "and who handles it. It is written with Canadian privacy law (PIPEDA) in mind.",
+    + "Your email address, used to sign you in. The things you log: food entries, foods and",
+    + "recipes you save, workouts and sets, weigh-ins, and your goals and settings.",
+    + "If you set up an automation on your phone to send health data, such as step counts,",
+    + "OpenAI receives what you ask it to estimate: the meal description you type, and a",
+    + "meal or food-label photo if you attach one. The photo is used for that estimate only.",
+    + "Health Canada's Canadian Nutrient File is queried for food data. We download its",
+    + "Open Food Facts receives the barcode you scan or the text you search for, with no",
+    + "Each of these providers handles data under its own policy, and some process it",
+    + "Only three kinds: your sign-in session, your time zone, and a marker for a workout",
+    + "You can export your data and delete your account from the Profile tab. Deleting your",
+    + "account removes your data. You can also ask to see or correct what we hold by",
+
+  2 failed
+  1 passed (16.9s)

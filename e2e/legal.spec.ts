@@ -48,6 +48,35 @@ for (const [view, link, title] of LEGAL) {
     await expect.soft(updated).toHaveText(/^Last updated [A-Z][a-z]{2} \d{1,2}, \d{4}$/, { timeout: 1000 });
     await expect(page.locator("main").getByText(/\d{4}-\d{2}-\d{2}/), "dates in numbers").toHaveCount(0, { timeout: 1000 });
   });
+
+  test(`F-081 no line of ${view} holds more than 75 characters`, async ({ page }) => {
+    for (const width of [390, 768, 1440, 1920]) {
+      await page.setViewportSize({ width, height: 900 });
+      await open(page, SCREENS[view]);
+      if (width > 390) await shot(page, `${view}-${width}`);
+      const lines = await page.locator("main p, main li").evaluateAll((blocks) =>
+        blocks.flatMap((block) => {
+          const found: { top: number; text: string }[] = [];
+          const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT);
+          for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+            for (let i = 0; i < node.textContent!.length; i++) {
+              const range = document.createRange();
+              range.setStart(node, i);
+              range.setEnd(node, i + 1);
+              const { top, width } = range.getBoundingClientRect();
+              if (width === 0) continue;
+              const last = found.at(-1);
+              if (last && Math.abs(last.top - top) < 4) last.text += node.textContent![i];
+              else found.push({ top, text: node.textContent![i] });
+            }
+          }
+          return found.map((line) => line.text.trim());
+        }),
+      );
+      expect.soft(lines.length, `${width} px: lines`).toBeGreaterThan(10);
+      expect.soft(lines.filter((line) => line.length > 75), `${width} px: too long`).toEqual([]);
+    }
+  });
 }
 
 test.describe("signed out", () => {
