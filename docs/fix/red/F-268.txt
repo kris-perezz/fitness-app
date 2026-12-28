@@ -1,0 +1,28 @@
+On freshly seeded data, with the src/ and the tests of 6f9fbea. The output is shortened. The app was not at fault in either case.
+
+A. The two F-248 tests: another test shrinks an ingredient of the test data for good.
+
+1. The stored ingredients of "Turkey and rice skillet" after seeding
+
+  ground_turkey 600, rice_jasmine 500, veg_stirfry_kirkland 400, oil_olive 1
+
+2. node scripts/fix/with-local-db.mjs test:e2e --project=phone field-errors --workers=8 --fully-parallel --repeat-each=16 --reporter=dot -g "a recipe never calls"
+
+  17 passed (24.3s)
+
+3. The same ingredients after it
+
+  ground_turkey 0.5, rice_jasmine 500, veg_stirfry_kirkland 400, oil_olive 1
+
+"F-235 a recipe never calls a right value wrong while it is typed" ends with .5 in the amount of the turkey. An amount is saved when its field is left. Closing the page leaves it, at a moment when the test no longer holds back what is sent. The tests about the yield then find 914.5 g of ingredients where they expect 1,514, and so 11% and 328% where they expect 7% and 198%.
+
+After the repair, the same 16 runs left the 600 g as they were.
+
+B. F-202 on Label in Save a food, desktop width: the search field takes the focus twice.
+
+At this width it has the focus as soon as the sheet opens, and takes it again after 120 ms. The test went on after the first time. When the second came between the focus on Label and the Enter of the same press, Enter went to the search field. A throwaway test at 1280 px put 150 ms between the two and pressed Label either at once or 700 ms after the search field had the focus:
+
+  x  foodsave Label focused 0 ms after the search field         3 of 3 failed: expect(locator).toBeHidden() failed
+  x  addingredient Label focused 0 ms after the search field    3 of 3 failed: expect(locator).toBeHidden() failed
+  ok foodsave Label focused 700 ms after the search field       3 of 3 passed
+  ok addingredient Label focused 700 ms after the search field  3 of 3 passed
