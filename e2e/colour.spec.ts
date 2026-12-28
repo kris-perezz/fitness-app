@@ -464,6 +464,29 @@ test("F-105 the empty part of a ring has 3:1 and is thinner than the filled part
   );
 });
 
+test("F-105 every ring of this month and its dot in the legend has 3:1, in every theme", async ({ page }) => {
+  for (const helper of Object.values(paint)) await page.addInitScript(`globalThis.${helper.name} = ${helper}`);
+  await open(page, "logmonth");
+  for (const theme of THEMES) {
+    await wear(page, theme);
+    const rings = await page.locator("main").evaluate(readRings);
+    const own = rings.filter((ring) => !ring.track && !ring.outside);
+    expect.soft(new Set(own.map((ring) => ring.look)).size, `${theme}: colours of rings`).toBeGreaterThanOrEqual(4);
+    expect.soft(faint(own), `${theme}: rings`).toEqual([]);
+    const dots: Mark[] = [];
+    for (const macro of ["calories", "protein", "carbs", "fat"]) {
+      const fills = await page.locator(`main .bg-macro-${macro}`).evaluate((el) => {
+        type Fill = { color: number[]; layers: number[][] };
+        return (globalThis as unknown as { fillOf: (el: Element) => Fill[] }).fillOf(el);
+      });
+      dots.push(...fills.map((fill) => ({ name: macro, ...fill })));
+    }
+    expect.soft(dots.length, `${theme}: dots`).toBeGreaterThanOrEqual(4);
+    expect.soft(faint(dots), `${theme}: dots`).toEqual([]);
+    await shot(page, `month-${theme}`, page.locator("main .bg-macro-fat"));
+  }
+});
+
 /** Runs in the page. Where the goal line crosses the bars of earlier days, in px of the window. */
 function crossings(chart: Element) {
   const line = chart.querySelector<SVGPathElement>("path.recharts-line-curve")!;

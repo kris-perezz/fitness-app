@@ -30,3 +30,18 @@ F-105 the goal line on Trends can be seen where it crosses the bars, in every th
 
   6 failed
   1 passed
+
+This month's rings and the dots of their legend, before protein and fat were darker in light:
+
+F-105 every ring of this month and its dot in the legend has 3:1, in every theme
+    Error: light: rings
+    Expected: []
+    Received: "this month ring lab(67.9393 -76.3197 10.6724) 2.24"
+              "this month ring oklch(0.693004 0.1785 85.0014) 2.76"
+              "this month ring lab(74.5228 19.5651 158.369) 2.01"
+    Error: light: dots
+    Expected: []
+    Received: "protein 2.24", "fat 2.01"
+
+  1 failed
+  1 passed
