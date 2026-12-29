@@ -25,6 +25,7 @@ function destination(): string {
 type Status = "idle" | "working" | "sent";
 
 const fieldLabel = "text-xs font-normal text-muted-foreground";
+const quietButton = "h-auto min-h-11 w-full py-2 whitespace-normal text-muted-foreground";
 
 export default function LoginPage() {
   const [mode, setMode] = useState<Mode>("password");
@@ -161,7 +162,7 @@ export default function LoginPage() {
           <Button
             type="button"
             variant="ghost"
-            className="w-full text-muted-foreground"
+            className={quietButton}
             onClick={() => {
               setStatus("idle");
               setError("");
@@ -238,7 +239,7 @@ export default function LoginPage() {
               <Button
                 type="button"
                 variant="ghost"
-                className="w-full text-muted-foreground"
+                className={quietButton}
                 onClick={() => {
                   setMode("reset");
                   setError("");
@@ -250,7 +251,7 @@ export default function LoginPage() {
             <Button
               type="button"
               variant="ghost"
-              className="w-full text-muted-foreground"
+              className={quietButton}
               onClick={() => {
                 setMode(mode === "email" || mode === "reset" ? "password" : "email");
                 setError("");
@@ -262,7 +263,7 @@ export default function LoginPage() {
             <Button
               type="button"
               variant="ghost"
-              className="w-full text-muted-foreground"
+              className={quietButton}
               onClick={() => {
                 setMode(mode === "signup" ? "password" : "signup");
                 setError("");
