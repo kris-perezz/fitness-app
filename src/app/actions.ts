@@ -1481,14 +1481,18 @@ async function republishRecipesUsing(
 
 export async function exportMyData(): Promise<{ error?: string; data?: Record<string, unknown> }> {
   const supabase = await createClient();
-  const user = await authUser(supabase);
+  // Asked of the auth server: the session's own copy can still hold an address that was changed.
+  const { data: account } = await supabase.auth.getUser();
+  const user = account.user;
   if (!user) return { error: "Sign in again" };
 
   // Paged because PostgREST caps a response at 1000 rows, and a year of entries is more.
-  const rows = async (table: string, column?: string) => {
+  // Sorted by key, or a row could move between two pages and be missed.
+  const rows = async (table: string, keys: string[], column?: string) => {
     const out: unknown[] = [];
     for (let from = 0; ; from += 1000) {
       let query = supabase.from(table).select("*").range(from, from + 999);
+      for (const key of keys) query = query.order(key);
       if (column) query = query.eq(column, user.id);
       const { data, error } = await query;
       if (error) return { data: null, error };
@@ -1496,32 +1500,41 @@ export async function exportMyData(): Promise<{ error?: string; data?: Record<st
       if (data.length < 1000) return { data: out, error: null };
     }
   };
-  const mine = (table: string, column = "user_id") => rows(table, column);
-  const all = (table: string) => rows(table);
+  const mine = (table: string, key: string, column = "user_id") => rows(table, [key], column);
+  const all = (table: string) => rows(table, ["id"]);
+  // These tables come from no migration, so a database may be without them.
+  const readings = async (table: string, keys: string[]) => {
+    const read = await rows(table, keys, "user_id");
+    return read.error?.code === "PGRST205" ? { data: [], error: null } : read;
+  };
   const results = await Promise.all([
-    mine("intake_entries"),
-    mine("foods", "created_by"),
+    mine("intake_entries", "id"),
+    mine("foods", "id", "created_by"),
     all("recipes"),
     all("recipe_ingredients"),
     all("workouts"),
     all("workout_exercises"),
     all("workout_sets"),
-    mine("exercises", "created_by"),
-    mine("weigh_ins"),
-    mine("nutrition_settings"),
-    mine("day_goals"),
-    mine("pinned_exercises"),
+    mine("exercises", "id", "created_by"),
+    mine("weigh_ins", "log_date"),
+    mine("nutrition_settings", "user_id"),
+    mine("day_goals", "log_date"),
+    mine("pinned_exercises", "exercise_id"),
+    readings("daily_steps", ["log_date"]),
+    readings("health_samples", ["metric", "measured_at"]),
   ]);
   const failed = results.find((r) => r.error);
   if (failed?.error) return { error: plain(failed.error) };
 
-  const [intake_entries, foods, recipes, recipe_ingredients, workouts, workout_exercises, workout_sets, exercises, weigh_ins, nutrition_settings, day_goals, pinned_exercises] =
+  const [intake_entries, foods, recipes, recipe_ingredients, workouts, workout_exercises, workout_sets, exercises, weigh_ins, nutrition_settings, day_goals, pinned_exercises, daily_steps, health_samples] =
     results.map((r) => r.data ?? []);
   return {
     data: {
       exported_at: new Date().toISOString(),
+      email: user.email,
       intake_entries, foods, recipes, recipe_ingredients, workouts, workout_exercises,
       workout_sets, exercises, weigh_ins, nutrition_settings, day_goals, pinned_exercises,
+      daily_steps, health_samples,
     },
   };
 }
