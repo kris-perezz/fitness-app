@@ -310,7 +310,7 @@ function SearchStep({
               </EmptyMedia>
               <EmptyTitle>Search your foods</EmptyTitle>
               <EmptyDescription>
-                {foods.length} saved, or scan a barcode to pull one in.
+                Or scan a barcode to pull one in.
               </EmptyDescription>
             </EmptyHeader>
           </Empty>
