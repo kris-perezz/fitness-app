@@ -217,6 +217,106 @@ for (const [name, { table, path, remove, row }] of Object.entries(DELETES)) {
   });
 }
 
+const tab = (page: Page, name: string) =>
+  page.getByRole("navigation", { name: "Sections" }).getByRole("link", { name }).filter({ visible: true }).click();
+
+/** To another tab and back, well within the time a delete waits. */
+const LEAVE: Record<keyof typeof DELETES, { away: (page: Page) => Promise<void>; back: (page: Page) => Promise<unknown> }> = {
+  "an entry": { away: (page) => tab(page, "Progress"), back: (page) => tab(page, "Food") },
+  "a weigh-in": { away: (page) => tab(page, "Food"), back: (page) => tab(page, "Progress") },
+  // Train opens the list of workouts, so the way back to one is the phone's Back.
+  "a set": { away: (page) => tab(page, "Progress"), back: (page) => page.goBack() },
+};
+
+for (const [name, { table, path, remove, row }] of Object.entries(DELETES)) {
+  const picture = name.replaceAll(" ", "-");
+  const { away, back } = LEAVE[name as keyof typeof DELETES];
+  const at = (page: Page) => page.waitForURL((url) => url.pathname === new URL(path, url).pathname);
+
+  async function removeAndLeave(page: Page) {
+    await remove(page);
+    await expect(row(page), "deleted").toHaveCount(0);
+    await away(page);
+    await page.waitForURL((url) => url.pathname !== new URL(path, url).pathname);
+    await main(page).waitFor();
+  }
+  async function comeBack(page: Page) {
+    await back(page);
+    await at(page);
+    await main(page).waitFor();
+    await settle(page);
+  }
+
+  test(`F-282 ${name} that was deleted stays away after a change of tab`, async ({ page }) => {
+    await removeAndLeave(page);
+    await comeBack(page);
+    await expect(undo(page), "the delete still waits").toBeVisible();
+    await shot(page, `${picture}-back-while-it-waits`);
+    await expect.soft(row(page), "while the delete waits").toHaveCount(0, { timeout: 1000 });
+    await page.mouse.move(0, 0);
+    await expect(undo(page)).toHaveCount(0, { timeout: 12_000 });
+    await expect.poll(summary, "what is stored").toEqual([`${table}: gone`]);
+    await settle(page);
+    await shot(page, `${picture}-once-it-is-gone`);
+    await expect.soft(row(page), "once it is gone").toHaveCount(0, { timeout: 1000 });
+  });
+
+  test(`F-282 Undo after a change of tab brings ${name} back on the screen that is open`, async ({ page }) => {
+    await removeAndLeave(page);
+    await comeBack(page);
+    await expect.soft(row(page), "while the delete waits").toHaveCount(0, { timeout: 1000 });
+    await undo(page).click();
+    await expect(row(page), "after Undo").toHaveCount(1);
+    // Longer than a delete waits.
+    await page.waitForTimeout(6000);
+    expect(await summary(), "what is stored").toEqual([]);
+    await expect(row(page), "later").toHaveCount(1);
+  });
+
+  test(`F-282 ${name} whose delete failed after a change of tab comes back and says why`, async ({ page }) => {
+    await failSaves(page);
+    await removeAndLeave(page);
+    await comeBack(page);
+    await expect.soft(row(page), "while the delete waits").toHaveCount(0, { timeout: 1000 });
+    await page.mouse.move(0, 0);
+    await expect(message(page, "No connection. Try again.")).toBeVisible({ timeout: 12_000 });
+    await expect(row(page), "after the failure").toHaveCount(1);
+    expect(await summary(), "what is stored").toEqual([]);
+  });
+
+  test(`F-282 ${name} whose delete was sent from another tab is gone on the way back`, async ({ page }) => {
+    await removeAndLeave(page);
+    await page.mouse.move(0, 0);
+    await expect(undo(page)).toHaveCount(0, { timeout: 12_000 });
+    await expect.poll(summary, "what is stored").toEqual([`${table}: gone`]);
+    await comeBack(page);
+    await expect(row(page)).toHaveCount(0);
+  });
+}
+
+test("F-282 a new weigh-in for a deleted day is not deleted by the old delete after a change of tab", async ({ page }) => {
+  const { remove, row } = DELETES["a weigh-in"];
+  await remove(page);
+  await LEAVE["a weigh-in"].away(page);
+  await page.waitForURL(/\/log/);
+  await main(page).waitFor();
+  await LEAVE["a weigh-in"].back(page);
+  await page.waitForURL(/\/progress/);
+  await main(page).waitFor();
+  await page.getByRole("button", { name: /December 21st, 2026/ }).click();
+  await settle(page);
+  await dialog(page).getByLabel(/^Weight in/).fill("161.3");
+  await dialog(page).getByRole("button", { name: /^(Weigh in|Save)$/ }).click();
+  await expect(dialog(page)).toHaveCount(0);
+  await expect(row(page), "on the screen").toContainText("161.3");
+  await page.mouse.move(0, 0);
+  // Longer than a delete waits.
+  await page.waitForTimeout(7000);
+  const all = await changes();
+  expect(all.map(({ table, is }) => [table, is && Number(is.weight_lb)])).toEqual([["weigh_ins", 161.3]]);
+  await expect(row(page), "later").toContainText("161.3");
+});
+
 const press = (page: Page, name: string | RegExp) => main(page).getByRole("button", { name, exact: true }).first().click();
 
 test("F-185 another amount changes the figures of that entry in proportion, and nothing else", async ({ page }) => {

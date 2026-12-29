@@ -1,0 +1,48 @@
+F-282 on the code of 31f312f: 10 of 13 tests failed. Shortened by hand. The other three are guards: a
+delete that was sent from another tab already counts on the way back, so they cannot fail first.
+
+playwright test --project=phone stored -g F-282 --workers=1
+
+x   F-282 an entry that was deleted stays away after a change of tab
+
+    Error: while the delete waits
+    Locator:  locator('main li button.text-left').filter({ hasText: 'Butter' })
+    Expected: 0
+    Received: 1
+
+    Error: once it is gone
+    Locator:  locator('main li button.text-left').filter({ hasText: 'Butter' })
+    Expected: 0
+    Received: 1
+
+x   F-282 Undo after a change of tab brings an entry back on the screen that is open
+x   F-282 an entry whose delete failed after a change of tab comes back and says why
+
+    Error: while the delete waits
+    Expected: 0
+    Received: 1
+
+ok  F-282 an entry whose delete was sent from another tab is gone on the way back
+
+x   the same three for a weigh-in
+ok  F-282 a weigh-in whose delete was sent from another tab is gone on the way back
+
+x   the same three for a set
+
+    Error: while the delete waits
+    Locator:  locator('main [data-slot=card]').filter({ has: getByRole('heading', { level: 2 }) }).first().getByRole('button', { name: 'Edit set 4' })
+    Expected: 0
+    Received: 1
+
+ok  F-282 a set whose delete was sent from another tab is gone on the way back
+
+x   F-282 a new weigh-in for a deleted day is not deleted by the old delete after a change of tab
+
+    Error: expect(received).toEqual(expected) // deep equality
+      Array [
+        Array [
+          "weigh_ins",
+    -     161.3,
+    +     null,
+        ],
+      ]
