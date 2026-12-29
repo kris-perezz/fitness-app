@@ -72,7 +72,7 @@ test("F-207 the button of a form keeps the focus when the answer is an error", a
     return route.fulfill({
       status: 422,
       headers: { "access-control-allow-origin": "*" },
-      json: { code: "same_password", message: "New password should be different from the old password." },
+      json: { error_code: "same_password", msg: "New password should be different from the old password." },
     });
   });
   await open(page, "/reset-password");

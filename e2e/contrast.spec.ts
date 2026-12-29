@@ -107,7 +107,7 @@ test("F-194 the error on the new-password page can be read on the strongest pink
       ? route.fulfill({
           status: 422,
           headers: { "access-control-allow-origin": "*" },
-          json: { code: "same_password", message: "New password should be different from the old password." },
+          json: { error_code: "same_password", msg: "New password should be different from the old password." },
         })
       : route.fallback(),
   );
