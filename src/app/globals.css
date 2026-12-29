@@ -365,6 +365,19 @@
   );
 }
 
+/* Drawing the field for the first time can take a quarter of a second, and the new colours would wait for it.
+   Hidden and not only clear, because the browser may prepare what is clear. */
+[data-theme-chosen] .orb-field {
+  animation: orb-arrive 0.4s 0.1s backwards;
+}
+
+@keyframes orb-arrive {
+  from {
+    visibility: hidden;
+    opacity: 0;
+  }
+}
+
 .orb-track {
   position: absolute;
   aspect-ratio: 1;
