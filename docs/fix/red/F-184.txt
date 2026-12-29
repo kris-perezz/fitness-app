@@ -1,0 +1,36 @@
+F-184 on the code of f086af0: 1 of 22 tests failed, on the fault the row already named. Shortened by
+hand. The other 21 are guards: an account without data passes them on the old code, so they cannot
+fail first.
+
+playwright test --project=phone empty.spec
+
+ok  F-184 food of an account without data can be read and used
+ok  ... and the same for a past day, month, my foods, recipes, a recipe, trends, profile, progress,
+    train, a workout, a lift, add food, describe, label, save a food, new recipe, add ingredient,
+    weigh in, which day and add exercise
+x   F-184 Set targets on Food stays on screen with all its words at large text
+
+    Error: 200% text at 390 px: end of the button
+    Expected: <= 355.5
+    Received:    368.765625
+
+    Error: 200% text at 360 px
+    + Array [
+    +   "Set targets is past the screen",
+    + ]
+
+    Error: 200% text at 360 px: end of the button
+    Expected: <= 327
+    Received:    367.265625
+
+    Error: 200% text at 320 px
+    + Array [
+    +   "Set targets is past the screen",
+    + ]
+
+    Error: 200% text at 320 px: end of the button
+    Expected: <= 289
+    Received:    365.265625
+
+  1 failed
+  22 passed (sign-in counted)
