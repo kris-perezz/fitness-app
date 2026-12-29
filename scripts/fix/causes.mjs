@@ -154,6 +154,8 @@ export const CAUSES = [
   { id: "F-279", phase: "D", source: "run F-184", sev: "S3", title: "At 200% text on a 320 px phone, Discard session runs off the screen and the page gets too wide", rules: "A11Y-06", screens: "workout" },
   { id: "F-280", phase: "D", source: "run F-184", sev: "S3", title: "At 200% text on a 320 px phone, the words of Add ingredient are wider than their button", rules: "A11Y-06", screens: "recipe" },
   { id: "F-281", phase: "D", source: "run F-184", sev: "S3", title: "The add sheet counts shared foods as saved: 94 saved for an account that has saved none", rules: "CNT-07", screens: "addsheet" },
+  { id: "F-282", phase: "D", source: "run F-185", sev: "S2", title: "Whoever leaves Food or Progress and comes back within five seconds of a delete sees the row again, and it stays after it is gone", rules: "", screens: "log progress" },
+  { id: "F-283", phase: "D", source: "run F-185", sev: "S3", title: "A set or a recipe that was deleted on another device can still be saved: a recipe says Saved, a set says nothing, and neither is stored", rules: "", screens: "workout recipe" },
 
   // Phase D: usability
   { id: "F-050", phase: "D", title: "The current theme is marked only by a slightly bolder word", fail: { "USA-01": "thememenu", "SHP-08": "thememenu", "TYP-05": "thememenu" } },
@@ -325,7 +327,7 @@ export const CAUSES = [
   { id: "F-182", phase: "D", source: "gap", title: "Check the empty day on the log", gap: { "VIS-09": "*" } },
   { id: "F-183", phase: "D", source: "gap", sev: "S2", title: "Check sign-in, password reset and creating an account" },
   { id: "F-184", phase: "D", source: "gap", sev: "S2", title: "Check every page with an empty account (known: Set targets on an empty Food page is cut off at 200% text)" },
-  { id: "F-185", phase: "D", source: "gap", sev: "S2", title: "Check saving, failed saves, undo and deleting" },
+  { id: "F-185", phase: "D", source: "gap", sev: "S2", title: "Check saving, failed saves, undo and deleting (found: Undo pressed after the app was left brought a row back on the screen only)" },
   { id: "F-186", phase: "D", source: "gap", sev: "S2", title: "Check the scan, label photo and AI estimate steps", test: "manual: needs a camera and a paid request", manual: "On a real phone, scan a barcode, photograph a label and describe a meal. Each step shows progress, can be cancelled, and fills in values that can be edited." },
   { id: "F-187", phase: "D", source: "gap", sev: "S2", title: "Check the app on a real phone", test: "manual: a simulated phone has no on-screen keyboard", manual: "Run the real phone, screen reader, gym use, 200% text and offline checks in section 10 of the plan." },
   { id: "F-188", phase: "D", source: "gap", sev: "S3", title: "Check strawberry and light themes at the widths and text sizes the review skipped" },
