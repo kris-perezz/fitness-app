@@ -1,0 +1,42 @@
+F-273 on the code of 0c46bbe: 4 of 4 tests failed. Shortened by hand. The other faults in the output are
+the same buttons at the other sizes.
+
+playwright test --project=phone sign-in -g F-273
+
+x   F-273 every button of signing in is 44 px tall and holds its words at large text
+
+    Error: signing-in at 390 px and 100% text
+    + Array [
+    +   "Forgot password? is 32 px tall",
+    +   "Email me a link instead is 32 px tall",
+    +   "Create an account is 32 px tall",
+    + ]
+
+    Error: signing-in at 320 px and 200% text
+    + Array [
+    +   "Email me a link instead spills its words",
+    + ]
+
+x   F-273 every button of creating an account is 44 px tall and holds its words at large text
+
+    Error: creating-an-account at 390 px and 100% text
+    + Array [
+    +   "Email me a link instead is 32 px tall",
+    +   "I already have an account is 32 px tall",
+    + ]
+
+x   F-273 every button of resetting a password is 44 px tall and holds its words at large text
+x   F-273 every button of asking for a link is 44 px tall and holds its words at large text
+
+    Error: asking-for-a-link at 360 px and 200% text
+    + Array [
+    +   "Use a password instead spills its words",
+    + ]
+
+    Error: asking-for-a-link-sent at 390 px and 100% text
+    + Array [
+    +   "Back is 32 px tall",
+    + ]
+
+  4 failed
+  1 passed (sign-in counted)

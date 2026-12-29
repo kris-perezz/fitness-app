@@ -64,6 +64,40 @@ async function expectPlainWords(page: Page, name: string, form: Form) {
   }
 }
 
+const FORMS = { "signing in": SIGN_IN, "creating an account": SIGN_UP, "resetting a password": RESET, "asking for a link": LINK };
+
+/** Lets the server say yes to everything, as if a mail had gone out. */
+const acceptAll = (page: Page) =>
+  page.route("**/auth/v1/**", (route) => route.fulfill({ status: 200, headers: { "access-control-allow-origin": "*" }, json: {} }));
+
+/** Buttons lower than a thumb needs, and those whose words leave the button or the screen. */
+function faultsInButtons(main: Element) {
+  return [...main.querySelectorAll("button")].flatMap((button) => {
+    const box = button.getBoundingClientRect();
+    const words = document.createRange();
+    words.selectNodeContents(button);
+    const { left, right, top, bottom } = words.getBoundingClientRect();
+    const faults: string[] = [];
+    if (box.height < 44) faults.push(`${button.textContent} is ${box.height} px tall`);
+    if (left < box.left || right > box.right || top < box.top || bottom > box.bottom) faults.push(`${button.textContent} spills its words`);
+    if (box.left < 0 || box.right > document.documentElement.clientWidth) faults.push(`${button.textContent} leaves the screen`);
+    return faults;
+  });
+}
+
+async function expectGoodButtons(page: Page, view: string) {
+  for (const [width, percent] of [[390, 100], [320, 100], [390, 200], [360, 200], [320, 200]]) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.evaluate((size) => void (document.documentElement.style.fontSize = `${size}%`), percent);
+    // A button animates its size.
+    await page.waitForTimeout(300);
+    const main = page.locator("main");
+    expect.soft(await main.getByRole("button").count(), `${view}: buttons`).toBeGreaterThan(0);
+    expect.soft(await main.evaluate(faultsInButtons), `${view} at ${width} px and ${percent}% text`).toEqual([]);
+    if (["390-100", "320-200"].includes(`${width}-${percent}`)) await shot(page, `${view}-${width}-${percent}`);
+  }
+}
+
 test("F-183 choosing a new password says in plain words what went wrong and keeps what was typed", async ({ page }) => {
   await expectPlainWords(page, "new-password", NEW_PASSWORD);
   await answerWith(page, { status: 422, code: "same_password" });
@@ -92,6 +126,19 @@ test.describe("signed out", () => {
       await answerWith(page, { status: 400, code: "email_address_invalid" });
       await submit(page, form);
       await expectMessage(page, form, "Check the email address.", "an address that cannot exist");
+    });
+  }
+
+  for (const [name, form] of Object.entries(FORMS)) {
+    test(`F-273 every button of ${name} is 44 px tall and holds its words at large text`, async ({ page }) => {
+      await fill(page, form);
+      const view = name.replaceAll(" ", "-");
+      await expectGoodButtons(page, view);
+      if (form === SIGN_IN) return;
+      await acceptAll(page);
+      await submit(page, form);
+      await page.getByRole("button", { name: "Back", exact: true }).waitFor();
+      await expectGoodButtons(page, `${view}-sent`);
     });
   }
 
