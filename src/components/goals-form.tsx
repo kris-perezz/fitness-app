@@ -672,29 +672,16 @@ export function GoalsForm({
                 Weight is always stored in pounds; the unit only changes what you read.
               </FieldHint>
             </div>
-            {/* Registry ToggleGroup, the same control the chart window and the
-                by-amount switch use -- two states with no default that is right
-                for everybody is a toggle, not a dropdown. */}
+            {/* A toggle and not a dropdown, because neither unit is the right default for everybody. */}
             <ToggleGroup
               type="single"
-              size="sm"
-              className="gap-0 bg-muted/60 p-0.5"
+              variant="outline"
               value={unit}
               onValueChange={(next) => next && switchUnit(next as DisplayUnit)}
               aria-label="Weight unit"
             >
-              <ToggleGroupItem
-                value="lb"
-                className="h-11 min-w-11 border-0 px-3 text-xs"
-              >
-                lb
-              </ToggleGroupItem>
-              <ToggleGroupItem
-                value="kg"
-                className="h-11 min-w-11 border-0 px-3 text-xs"
-              >
-                kg
-              </ToggleGroupItem>
+              <ToggleGroupItem value="lb" className="h-11 min-w-11">lb</ToggleGroupItem>
+              <ToggleGroupItem value="kg" className="h-11 min-w-11">kg</ToggleGroupItem>
             </ToggleGroup>
           </div>
         </FieldGroup>
