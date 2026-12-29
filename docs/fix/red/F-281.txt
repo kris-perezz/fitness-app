@@ -1,0 +1,18 @@
+F-281 on the code of bb08e79: all 3 tests failed. Shortened by hand.
+
+playwright test --project=phone empty.spec -g F-281 --workers=1
+
+x   F-281 add food does not count foods as saved for an account that saved none
+
+    Expected pattern: not /\d+ saved/
+    Received string: "Add to Breakfast ... Search your foods 94 saved, or scan a barcode to pull one in."
+
+x   F-281 save a food does not count foods as saved for an account that saved none
+
+    Expected pattern: not /\d+ saved/
+    Received string: "Save a food ... Search your foods 0 saved, or scan a barcode to pull one in."
+
+x   F-281 add ingredient does not count foods as saved for an account that saved none
+
+    Expected pattern: not /\d+ saved/
+    Received string: "Add ingredient ... Search your foods 94 saved, or scan a barcode to pull one in."

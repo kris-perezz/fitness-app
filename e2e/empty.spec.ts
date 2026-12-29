@@ -183,6 +183,18 @@ for (const [name, view] of Object.entries(VIEWS)) {
   });
 }
 
+for (const name of ["add food", "save a food", "add ingredient"]) {
+  test(`F-281 ${name} does not count foods as saved for an account that saved none`, async ({ page }) => {
+    const view = VIEWS[name];
+    await withRow(view.needs, async (id) => {
+      const sheet = await show(page, view, id);
+      await expect(sheet.getByText("Search your foods")).toBeVisible();
+      await shot(page, name.replaceAll(" ", "-"));
+      expect.soft(await sheet.innerText()).not.toMatch(/\d+ saved/);
+    });
+  });
+}
+
 test("F-184 Set targets on Food stays on screen with all its words at large text", async ({ page }) => {
   await open(page, "/log");
   const link = page.getByRole("link", { name: "Set targets" });
