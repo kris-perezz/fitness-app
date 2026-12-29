@@ -1,0 +1,30 @@
+F-071 on the code of c9cb9ed: all 9 tests failed. Shortened by hand.
+The part on the width of the search field passed at every width; it is a guard.
+
+playwright test --project=phone shelf -g F-071 --workers=1
+
+x   F-071 the badges of My foods share one edge and the search is as wide as the list at 390 px
+
+    Error: distances from the end of the row
+    Expected length: 1
+    Received array:  [106.6, 110.8, 83.2, 99, 153.7, 153.6, 155]
+
+x   ... at 320 px
+
+    Received array:  [36.6, 40.8, 177, 29, 83.7, 83.6, 85]
+
+x   ... at 1440 px
+
+    Received array:  [316.6, 320.8, 293.2, 309, 363.7, 363.6, 365]
+
+x   F-071 the badges of recent foods share one edge in addsheet at 390 px and at 320 px
+x   F-071 the badges of recent foods share one edge in foodsave at 390 px and at 320 px
+x   F-071 the badges of recent foods share one edge in addingredient at 390 px
+
+    Error: distances from the end of the row
+    Expected length: 1
+    Received array:  [155.1, 159.5, 164.9, 169.8, 140.8, 24.7, 154.8, 129]
+
+x   ... in addingredient at 320 px
+
+    Received array:  [85.1, 89.5, 94.9, 99.8, 70.8, 186.3, 84.8, 59]

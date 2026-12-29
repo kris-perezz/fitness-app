@@ -137,3 +137,46 @@ test("F-125 a scanned food says that it is being saved to My foods and can be tr
   await expect(page.getByText(`Saved ${PRODUCT.name}`)).toBeVisible();
   await expect(sheet).toHaveCount(0);
 });
+
+/** How far each badge in a list of foods stops short of the end of its row. */
+function badgeEnds(page: Page, area: string) {
+  return page.locator(`${area} li [data-slot=badge]`).filter({ visible: true }).evaluateAll((all) =>
+    all.map((badge) => {
+      const row = badge.closest("li")!.getBoundingClientRect();
+      return Math.round((row.right - badge.getBoundingClientRect().right) * 10) / 10;
+    }),
+  );
+}
+
+for (const width of [390, 320, 1440]) {
+  test(`F-071 the badges of My foods share one edge and the search is as wide as the list at ${width} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await open(page, SCREENS.foods);
+    await shot(page, `foods-${width}`);
+    const ends = await badgeEnds(page, "main");
+    expect(ends.length, "badges").toBeGreaterThan(3);
+    expect.soft([...new Set(ends)], "distances from the end of the row").toHaveLength(1);
+
+    const edges = (el: Element) => {
+      const { left, right } = el.getBoundingClientRect();
+      return { left, right };
+    };
+    const card = await page.locator("main [data-slot=card]").first().evaluate(edges);
+    expect.soft(await page.locator("main [data-slot=input-group]").evaluate(edges), "the search field").toEqual(card);
+  });
+}
+
+for (const view of ["addsheet", "foodsave", "addingredient"] as const) {
+  for (const width of [390, 320]) {
+    test(`F-071 the badges of recent foods share one edge in ${view} at ${width} px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 844 });
+      await open(page, SCREENS[OVERLAYS[view].on as keyof typeof SCREENS]);
+      for (const target of OVERLAYS[view].press) await target(page).click();
+      await expect(OVERLAYS[view].area(page).locator("li [data-slot=badge]").first()).toBeVisible();
+      await shot(page, `${view}-${width}`);
+      const ends = await badgeEnds(page, "[role=dialog]");
+      expect(ends.length, "badges").toBeGreaterThan(3);
+      expect.soft([...new Set(ends)], "distances from the end of the row").toHaveLength(1);
+    });
+  }
+}
