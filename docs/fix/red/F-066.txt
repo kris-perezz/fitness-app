@@ -1,0 +1,41 @@
+> playwright test --project=phone sheets.spec -g F-066 --workers=1
+
+Running 10 tests using 1 worker
+
+  ok  1 [setup] › e2e\auth.setup.ts:3:6 › sign in and set targets (1.4s)
+  x   2 [phone] › e2e\sheets.spec.ts:99:7 › F-066 the sheet addsheet opens and closes in at most 400 ms (4.4s)
+  x   3 [phone] › e2e\sheets.spec.ts:99:7 › F-066 the sheet entrydrawer opens and closes in at most 400 ms (3.7s)
+  x   4 [phone] › e2e\sheets.spec.ts:99:7 › F-066 the sheet foodsave opens and closes in at most 400 ms (4.3s)
+  x   5 [phone] › e2e\sheets.spec.ts:99:7 › F-066 the sheet newrecipe opens and closes in at most 400 ms (4.4s)
+  x   6 [phone] › e2e\sheets.spec.ts:99:7 › F-066 the sheet addingredient opens and closes in at most 400 ms (4.4s)
+  x   7 [phone] › e2e\sheets.spec.ts:99:7 › F-066 the sheet whichday opens and closes in at most 400 ms (3.9s)
+  x   8 [phone] › e2e\sheets.spec.ts:99:7 › F-066 the sheet weighin opens and closes in at most 400 ms (4.6s)
+  x   9 [phone] › e2e\sheets.spec.ts:99:7 › F-066 the sheet exercisepicker opens and closes in at most 400 ms (4.5s)
+  ok 10 [phone] › e2e\sheets.spec.ts:125:5 › F-066 a sheet does not slide for somebody who asked for less motion (2.7s)
+
+The first one; the messages shown for the others were the same. The middle of the output was cut off.
+
+    Error: opening (ms)
+
+    expect(received).toBeLessThanOrEqual(expected)
+
+    Expected: <= 400
+    Received:    500
+
+      108 |     const opening = await slides();
+      109 |     expect(opening.length, "movements while it opens").toBeGreaterThan(0);
+    > 110 |     expect.soft(Math.max(...opening), "opening (ms)").toBeLessThanOrEqual(SLIDE_MS);
+
+    Error: closing (ms)
+
+    expect(received).toBeLessThanOrEqual(expected)
+
+    Expected: <= 400
+    Received:    500
+
+      112 |     await page.keyboard.press("Escape");
+      113 |     await expect(area(page)).toBeHidden();
+    > 114 |     expect.soft(Math.max(0, ...(await slides())), "closing (ms)").toBeLessThanOrEqual(SLIDE_MS);
+
+  8 failed
+  2 passed (56.3s)

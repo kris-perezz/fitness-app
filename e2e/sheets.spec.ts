@@ -63,6 +63,79 @@ test("creating a recipe from the New sheet opens it", async ({ page }) => {
   await expect(page.getByText("TEST e2e recipe")).toHaveCount(0);
 });
 
+/** Sheets a phone slides in from the bottom edge. */
+const SLIDING = ["addsheet", "entrydrawer", "foodsave", "newrecipe", "addingredient", "whichday", "weighin", "exercisepicker"] as const;
+
+/** Longer than this and an opening sheet is something to wait for. */
+const SLIDE_MS = 400;
+
+type Slides = { slides: number[]; holdAt: number | null };
+
+/** Notes how long each movement of a sheet takes, and can hold it still at a moment for a picture. */
+async function watchSlides(page: Page) {
+  await page.addInitScript(() => {
+    const seen = window as unknown as Slides;
+    seen.slides = [];
+    seen.holdAt = null;
+    for (const start of ["transitionrun", "animationstart"]) {
+      document.addEventListener(
+        start,
+        ({ target }) => {
+          if (!(target instanceof Element) || !target.matches("[data-slot=drawer-content]")) return;
+          for (const movement of target.getAnimations()) {
+            seen.slides.push(Number(movement.effect!.getComputedTiming().endTime));
+            if (seen.holdAt === null) continue;
+            movement.pause();
+            movement.currentTime = seen.holdAt;
+          }
+        },
+        true,
+      );
+    }
+  });
+}
+
+for (const name of SLIDING) {
+  test(`F-066 the sheet ${name} opens and closes in at most ${SLIDE_MS} ms`, async ({ page }) => {
+    await watchSlides(page);
+    const { on, press, area } = OVERLAYS[name];
+    await open(page, SCREENS[on as keyof typeof SCREENS]);
+    const slides = () => page.evaluate(() => (window as unknown as Slides).slides.splice(0));
+
+    for (const target of press) await target(page).click();
+    await area(page).waitFor();
+    await page.waitForTimeout(700);
+    const opening = await slides();
+    expect(opening.length, "movements while it opens").toBeGreaterThan(0);
+    expect.soft(Math.max(...opening), "opening (ms)").toBeLessThanOrEqual(SLIDE_MS);
+
+    await page.keyboard.press("Escape");
+    await expect(area(page)).toBeHidden();
+    expect.soft(Math.max(0, ...(await slides())), "closing (ms)").toBeLessThanOrEqual(SLIDE_MS);
+
+    if (!process.env.SHOTS) return;
+    // Longer than a double click, or the press is ignored.
+    await page.waitForTimeout(700);
+    await page.evaluate(() => ((window as unknown as Slides).holdAt = 300));
+    for (const target of press) await target(page).click({ force: true });
+    await shot(page, `${name}-300-ms-after-it-starts`);
+  });
+}
+
+test("F-066 a sheet does not slide for somebody who asked for less motion", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await watchSlides(page);
+  for (const name of ["addsheet", "newrecipe"] as const) {
+    const { on, press, area } = OVERLAYS[name];
+    await open(page, SCREENS[on as keyof typeof SCREENS]);
+    for (const target of press) await target(page).click();
+    await area(page).waitFor();
+    await page.waitForTimeout(300);
+    const slides = await page.evaluate(() => (window as unknown as Slides).slides);
+    expect.soft(Math.max(0, ...slides), `${name} (ms)`).toBeLessThanOrEqual(1);
+  }
+});
+
 /** The seven places in a sheet to type in: how to get there, and what to type where. */
 const TYPING: Record<
   string,
