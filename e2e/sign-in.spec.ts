@@ -1,6 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import { test, expect, type Page } from "./test";
-import { open } from "./press";
+import { open, pressAndExpect } from "./press";
 import { shot } from "./shots";
 
 const EMAIL = "someone@example.test";
@@ -141,6 +141,48 @@ test.describe("signed out", () => {
       await expectGoodButtons(page, `${view}-sent`);
     });
   }
+
+  test("F-274 Forgot password? moves the focus to the title of what came", async ({ page }) => {
+    await open(page, "/login");
+    const title = page.getByRole("heading", { name: "Reset password", exact: true });
+    await pressAndExpect(page, page.getByRole("button", { name: "Forgot password?" }), "the title", title);
+    await shot(page, "forgot-password");
+    await page.keyboard.press("Tab");
+    await expect.soft(page.getByLabel("Email"), "Tab goes on to the first field").toBeFocused({ timeout: 1000 });
+  });
+
+  for (const [form, title, words] of [
+    [SIGN_UP, "Create an account", `Confirm ${EMAIL}. Open the link in that email to continue.`],
+    [RESET, "Reset password", `Sent to ${EMAIL}. Open the link in that email to choose a new password.`],
+    [LINK, "Sign in", `Sent to ${EMAIL}. Open the link in that email to continue.`],
+  ] as const) {
+    test(`F-274 ${form.submit} moves the focus to what came, and Back to the title`, async ({ page }) => {
+      await fill(page, form);
+      await acceptAll(page);
+      const back = page.getByRole("button", { name: "Back", exact: true });
+      const focused = page.locator("main :focus");
+      for (const how of ["key", "tap"]) {
+        const send = page.getByRole("button", { name: form.submit, exact: true });
+        if (how === "key") await send.press("Enter");
+        else await send.click();
+        await back.waitFor();
+        await expect.soft(focused, `${how}: what came`).toHaveText(words, { timeout: 1000 });
+        if (how === "key") await shot(page, `${form.submit.toLowerCase().replaceAll(" ", "-")}-sent`);
+        if (how === "key") await back.press("Enter");
+        else await back.click();
+        await expect.soft(page.getByRole("heading", { name: title, exact: true }), `${how}: the title`).toBeFocused({ timeout: 1000 });
+      }
+    });
+  }
+
+  test("F-274 a button that only changes its words keeps the focus", async ({ page }) => {
+    await open(page, "/login");
+    const button = (name: string) => page.getByRole("button", { name, exact: true });
+    await pressAndExpect(page, button("Email me a link instead"), "asking for a link", button("Use a password instead"));
+    await pressAndExpect(page, button("Use a password instead"), "back to the password", button("Email me a link instead"));
+    await pressAndExpect(page, button("Create an account"), "creating an account", button("I already have an account"));
+    await pressAndExpect(page, button("I already have an account"), "back to signing in", button("Create an account"));
+  });
 
   test("F-183 signing in says when the password is wrong or the address is not confirmed", async ({ page }) => {
     await fill(page, SIGN_IN);

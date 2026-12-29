@@ -1,0 +1,43 @@
+F-274 on the code of c255063: 4 of 5 tests failed. Shortened by hand. The fifth is a guard: the buttons
+that stay and only change their words already keep the focus.
+
+playwright test --project=phone sign-in -g F-274
+
+x   F-274 Forgot password? moves the focus to the title of what came
+
+    Error: the title
+    Locator:  getByRole('heading', { name: 'Reset password', exact: true })
+    Expected: focused
+    Received: inactive
+
+    Error: Tab goes on to the first field
+    Locator:  getByLabel('Email')
+    Expected: focused
+    Received: inactive
+
+x   F-274 Create account moves the focus to what came, and Back to the title
+
+    Error: key: what came
+    Locator: locator('main :focus')
+    Expected: "Confirm someone@example.test. Open the link in that email to continue."
+    Error: element(s) not found
+
+x   F-274 Send reset link moves the focus to what came, and Back to the title
+x   F-274 Send link moves the focus to what came, and Back to the title
+
+    Error: key: what came
+    Locator: locator('main :focus')
+    Expected: "Sent to someone@example.test. Open the link in that email to continue."
+    Error: element(s) not found
+
+    Error: key: the title
+    Locator:  getByRole('heading', { name: 'Sign in', exact: true })
+    Expected: focused
+    Received: inactive
+
+    Error: tap: what came, and tap: the title: the same
+
+ok  F-274 a button that only changes its words keeps the focus
+
+  4 failed
+  2 passed (sign-in counted)
