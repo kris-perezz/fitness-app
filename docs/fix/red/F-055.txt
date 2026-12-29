@@ -1,0 +1,34 @@
+F-055 on the code of 0a00f90: the test failed. Shortened by hand to the dark theme; light and strawberry differ in the same nine lines.
+
+playwright test --project=phone goals -g F-055 --workers=1
+
+x   F-055 the two groups of choices on Profile are drawn the same way
+
+    Error: dark
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected (Weight goal direction)
+    + Received (Weight unit)
+
+        "chosen":
+    -     "borderTopColor": "lab(44.32 0 0)",
+    +     "borderTopColor": "lab(100 0 0 / 0.1)",
+    -     "borderTopWidth": "1px",
+    +     "borderTopWidth": "0px",
+    -     "fontSize": "14px",
+    +     "fontSize": "12px",
+    -   "gap": 8,
+    +   "gap": 0,
+        "other":
+    -     "borderTopColor": "lab(44.32 0 0)",
+    +     "borderTopColor": "lab(100 0 0 / 0.1)",
+    -     "borderTopWidth": "1px",
+    +     "borderTopWidth": "0px",
+    -     "fontSize": "14px",
+    +     "fontSize": "12px",
+        "tray":
+    -     "backgroundColor": "rgba(0, 0, 0, 0)",
+    -     "paddingTop": "0px",
+    +     "backgroundColor": "oklab(0.268999 -0.0000026077 0.00000628829 / 0.6)",
+    +     "paddingTop": "2px",

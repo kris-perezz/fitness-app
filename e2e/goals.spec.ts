@@ -14,6 +14,46 @@ test("F-129 the rate slider and the switches on Profile have a name", async ({ p
   await expect.soft(main.getByRole("switch", { name: "Adaptive expenditure", exact: true })).toHaveCount(1);
 });
 
+/** How a group of choices is drawn: its box, and one chosen and one other choice in it. */
+function lookOfGroup(group: Element) {
+  const lookOf = (el: Element) => {
+    const { backgroundColor, color, borderTopWidth, borderTopColor, borderTopLeftRadius, fontSize, fontWeight, height } = getComputedStyle(el);
+    return { backgroundColor, color, borderTopWidth, borderTopColor, borderTopLeftRadius, fontSize, fontWeight, height };
+  };
+  const { backgroundColor, paddingTop } = getComputedStyle(group);
+  const [first, second] = [...group.children].map((el) => el.getBoundingClientRect());
+  return {
+    tray: { backgroundColor, paddingTop },
+    gap: Math.round(second.left - first.right),
+    chosen: lookOf(group.querySelector("[aria-checked=true]")!),
+    other: lookOf(group.querySelector("[aria-checked=false]")!),
+  };
+}
+
+test("F-055 the two groups of choices on Profile are drawn the same way", async ({ page }) => {
+  await page.goto("/goals");
+  const main = page.locator("main:not([aria-busy])");
+  const direction = main.getByRole("radiogroup", { name: "Weight goal direction" });
+  const unit = main.getByRole("radiogroup", { name: "Weight unit" });
+  await expect(direction.getByRole("radio", { checked: true })).toHaveCount(1);
+  await expect(unit.getByRole("radio", { checked: true })).toHaveCount(1);
+  await page.addStyleTag({ content: "*{transition:none!important}" });
+
+  const themes = ["dark", "light", "strawberry-matcha"];
+  for (const theme of themes) {
+    await page.evaluate(
+      ([all, name]) => {
+        document.documentElement.classList.remove(...all);
+        document.documentElement.classList.add(name as string);
+      },
+      [themes, theme] as const,
+    );
+    await shot(page, `direction-${theme}`, direction);
+    await shot(page, `unit-${theme}`, unit);
+    expect.soft(await unit.evaluate(lookOfGroup), theme).toEqual(await direction.evaluate(lookOfGroup));
+  }
+});
+
 test("F-151 every figure of a thousand or more on Profile has a separator", async ({ page }) => {
   await page.goto("/goals");
   const main = page.locator("main:not([aria-busy])");
