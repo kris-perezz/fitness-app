@@ -56,6 +56,29 @@ for (let from = 0; from < VIEWS.length; from += 7) {
   });
 }
 
+test("F-086 labels in capitals are short and share one letter spacing", async ({ page }) => {
+  let labels = 0;
+  for (const view of ["log", "progress", "train"] as const) {
+    await page.goto(SCREENS[view], { waitUntil: "networkidle" });
+    await page.locator("main:not([aria-busy])").waitFor();
+    await page.waitForTimeout(1800);
+    if (view !== "progress") await shot(page, view);
+    const found = await page.locator("main *").evaluateAll((all) =>
+      (all as HTMLElement[]).flatMap((el) => {
+        const own = [...el.childNodes].some((node) => node.nodeType === Node.TEXT_NODE && node.textContent!.trim());
+        const style = getComputedStyle(el);
+        if (!own || style.textTransform !== "uppercase") return [];
+        return [{ text: el.innerText, spacing: parseFloat(style.letterSpacing) / parseFloat(style.fontSize) }];
+      }),
+    );
+    labels += found.length;
+    const off = found.filter(({ spacing }) => Math.abs(spacing - 0.08) > 0.001);
+    expect.soft(off.map(({ text, spacing }) => `${text} ${spacing.toFixed(2)}em`), `${view}: spacing`).toEqual([]);
+    expect.soft(found.filter(({ text }) => text.length > 20).map(({ text }) => text), `${view}: too long`).toEqual([]);
+  }
+  expect(labels, "labels in capitals").toBeGreaterThan(5);
+});
+
 test("F-011 no class sets a font size of its own", () => {
   const files = readdirSync("src", { recursive: true, encoding: "utf8" })
     .filter((file) => /\.tsx?$/.test(file))

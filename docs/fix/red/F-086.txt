@@ -1,0 +1,20 @@
+F-086 on the code of 1efddb8: the test failed. Shortened by hand.
+
+playwright test --project=phone type.spec -g F-086 --workers=1
+
+x   F-086 labels in capitals are short and share one letter spacing
+
+    Error: log: spacing
+    - Array []
+    + Array [
+    +   "/ 2,200 CAL 0.10em",
+    +   "PROTEIN 0.06em",
+    +   "CARBS 0.06em",
+    +   "FAT 0.06em",
+    + ]
+
+    Error: train: too long
+    - Array []
+    + Array [
+    +   "SETS PER MUSCLE · DECEMBER",
+    + ]
