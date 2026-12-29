@@ -1,0 +1,10 @@
+F-053 on the code of ee8f1d7: the test failed. Shortened by hand.
+
+playwright test --project=phone shelf -g F-053 --workers=1
+
+x   F-053 the list of saved foods has one name in its link, its heading and its browser tab
+
+    Error: expect(page).toHaveTitle(expected) failed
+
+    Expected: "My foods · Jacked AF"
+    Received: "Foods · Jacked AF"
