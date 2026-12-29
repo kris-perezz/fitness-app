@@ -253,6 +253,25 @@ function buildWeighIns(user_id) {
   return rows;
 }
 
+const READING_HOURS = 1100;
+
+/** What a phone sends by itself. More readings than the 1000 rows the API gives in one answer. */
+function buildReadings(user_id) {
+  const first = Date.parse(SEED_TODAY) - READING_HOURS * 3_600_000;
+  return {
+    daily_steps: Array.from({ length: 45 }, (_, i) => ({
+      user_id, log_date: day(45 - i), steps: 6000 + ((i * 37) % 50) * 100, updated_at: at(day(45 - i), "23:50"),
+    })),
+    health_samples: Array.from({ length: READING_HOURS }, (_, i) => {
+      const measured_at = new Date(first + i * 3_600_000).toISOString();
+      return {
+        user_id, metric: "step_count", measured_at, log_date: measured_at.slice(0, 10), units: "count",
+        value: { qty: (i * 53) % 900 },
+      };
+    }),
+  };
+}
+
 /** Rows per table, parents before children, so inserting in key order satisfies every reference. */
 export function buildSeed(userId, { foods, exercises }) {
   return {
@@ -265,6 +284,7 @@ export function buildSeed(userId, { foods, exercises }) {
     ...buildFood(userId, foods),
     ...buildTraining(userId, exercises),
     weigh_ins: buildWeighIns(userId),
+    ...buildReadings(userId),
   };
 }
 

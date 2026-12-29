@@ -34,6 +34,8 @@ const OWNER = {
   weigh_ins: "user_id",
   day_goals: "user_id",
   pinned_exercises: "user_id",
+  daily_steps: "user_id",
+  health_samples: "user_id",
   exercises: "created_by",
   foods: "created_by",
 };
@@ -64,7 +66,7 @@ async function catalog(db, table, ids) {
 /** Reads one table back in full; the API caps a single response at 1000 rows. */
 async function readBack(db, table, rows) {
   const owner = "user_id" in rows[0] ? "user_id" : "created_by" in rows[0] ? "created_by" : null;
-  const order = "id" in rows[0] ? "id" : "log_date" in rows[0] ? "log_date" : Object.keys(rows[0])[1];
+  const order = ["id", "measured_at"].find((key) => key in rows[0]) ?? ("log_date" in rows[0] ? "log_date" : Object.keys(rows[0])[1]);
   const stored = [];
   for (let from = 0; ; from += 500) {
     let query = db.from(table).select("*").order(order).range(from, from + 499);

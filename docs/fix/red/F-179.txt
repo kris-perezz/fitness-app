@@ -1,0 +1,30 @@
+F-179 on the code of 30db619, with the test data of the test commit: the test failed. Shortened by hand.
+
+playwright test --project=phone export
+
+x  F-179 the export holds every kind of data the privacy page names, complete and nobody else's
+
+    Error: the email address
+    Expected: true
+    Received: false
+
+    Error: health data, such as step counts: rows of daily_steps
+    Expected: 45
+    Received: 0
+
+    Error: health data, such as step counts: rows of daily_steps that are missing or differ
+    Expected: 0
+    Received: 45
+
+    Error: health data, such as step counts: rows of health_samples
+    Expected: 1100
+    Received: 0
+
+    Error: health data, such as step counts: rows of health_samples that are missing or differ
+    Expected: 0
+    Received: 1100
+
+  1 failed
+
+Food entries, foods, recipes, workouts, sets, exercises, weigh-ins, goals and settings were complete
+already, so those checks are guards.
