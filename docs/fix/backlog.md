@@ -186,7 +186,7 @@ The first number in `before → after` is how many review rows failed for this c
 | F-052 | Strict mode and Adaptive expenditure are internal feature names | review | USA-02 | S3 | goals | D |  |  | open |  | 1 → |  |
 | F-053 | One place is called Food, My foods and Foods | review | CNT-09, NAV-09, USA-04 | S3 | foods | D | e2e/shelf.spec.ts "F-053 the list of saved foods has one name in its link, its heading and its browser tab" |  | fixed |  | 3 → 0 | 7ae6a80, c9cb9ed |
 | F-054 | Recipe amounts save by themselves while other fields wait for Save changes | review | USA-04 | S3 | recipe | D |  |  | open |  | 1 → |  |
-| F-055 | Two segmented controls on Profile look different | review | USA-04, VIS-03 | S3 | goals | D |  |  | open |  | 2 → |  |
+| F-055 | Two segmented controls on Profile look different | review | USA-04, VIS-03 | S3 | goals | D | e2e/goals.spec.ts "F-055 the two groups of choices on Profile are drawn the same way" |  | fixed |  | 2 → 0 | 8e9902b, 1d79f95 |
 | F-056 | The weigh-in button reads as a status and competes with the trend weight | review | CNT-05, USA-04, VIS-01, VIS-10 | S3 | progress | D |  |  | open |  | 4 → |  |
 | F-060 | Save a food opens on text about searching foods already saved | review | CNT-07 | S3 | foodsave | D |  |  | open |  | 1 → |  |
 | F-061 | The same caption is repeated under both Trends charts | review | USA-08 | S3 | trends | D |  |  | open |  | 1 → |  |
