@@ -71,3 +71,51 @@ test("F-004 the Open Food Facts badge in the add sheet looks like the others", a
     expect.soft(Object.keys(found), theme).toEqual(Object.keys(others[theme]));
   }
 });
+
+/** The stored names of sources, which say nothing to somebody who eats. */
+const INTERNAL = ["Label", "Manual", "Verified"];
+const badges = (area: Locator) => area.locator('[data-slot="badge"]').filter({ visible: true }).allInnerTexts();
+
+test("F-051 the badge of a food says in plain words where its figures come from", async ({ page }) => {
+  await page.goto("/foods");
+  const main = page.locator("main:not([aria-busy])");
+  await expect(main.getByRole("button", { name: GRANOLA })).toBeVisible();
+  await shot(page, "foods");
+  const saved = await badges(main);
+  expect.soft(saved.filter((words) => INTERNAL.includes(words)), "My foods").toEqual([]);
+  expect.soft(saved, "My foods").toEqual(expect.arrayContaining(["From label", "Entered by you"]));
+
+  await page.goto("/log");
+  await page.getByRole("button", { name: "Add food to Breakfast" }).click();
+  const sheet = page.getByRole("dialog");
+  await expect(sheet.locator('[data-slot="badge"]').first()).toBeVisible();
+  await shot(page, "addsheet");
+  const recent = await badges(sheet);
+  expect.soft(recent.filter((words) => INTERNAL.includes(words)), "the add sheet").toEqual([]);
+  expect.soft(recent, "the add sheet").toContain("From package");
+
+  await page.goto("/log");
+  await page.locator("main li button.text-left").first().click();
+  await expect(sheet.locator('[data-slot="badge"]').first()).toBeVisible();
+  await shot(page, "entry");
+  expect.soft(await badges(sheet), "a logged food").toEqual(["From package"]);
+});
+
+for (const width of [390, 320]) {
+  test(`F-051 the buttons that search a catalog say what they find at ${width} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto("/log");
+    await page.getByRole("button", { name: "Add food to Breakfast" }).click();
+    const sheet = page.getByRole("dialog");
+    await sheet.getByPlaceholder("Search for a food").fill("Northfield");
+    const searches = sheet.getByRole("button", { name: /^Search / });
+    await expect(searches).toHaveCount(2);
+    await shot(page, `search-${width}`, searches);
+    expect.soft(await searches.allInnerTexts()).toEqual([
+      "Search Health Canada for basic foods",
+      "Search Open Food Facts for packaged foods",
+    ]);
+    const spilling = await searches.evaluateAll((all) => all.filter((b) => b.scrollWidth > b.clientWidth).length);
+    expect.soft(spilling, "buttons narrower than their words").toBe(0);
+  });
+}

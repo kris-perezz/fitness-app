@@ -1,0 +1,34 @@
+F-051 on the code of bb08e79: all 3 tests failed. Shortened by hand.
+
+playwright test --project=phone badge.spec -g F-051 --workers=1
+
+x   F-051 the badge of a food says in plain words where its figures come from
+
+    Error: My foods
+    - Array []
+    + Array [ "Label", "Manual" ]
+
+    Error: My foods
+    Expected: ArrayContaining ["From label", "Entered by you"]
+    Received: ["Open Food Facts", "Open Food Facts", "Label", "Manual", "Recipe", "Recipe", "Recipe"]
+
+    Error: the add sheet
+    - Array []
+    + Array [ "Verified", "Verified", "Verified", "Verified", "Verified", "Verified", "Label", "Verified" ]
+
+    Error: the add sheet
+    Expected value: "From package"
+    Received array: ["Verified", "Verified", "Verified", "Verified", "Verified", "Verified", "Label", "Verified"]
+
+    Error: a logged food
+    -   "From package"
+    +   "Verified"
+
+x   F-051 the buttons that search a catalog say what they find at 390 px
+x   F-051 the buttons that search a catalog say what they find at 320 px
+
+    Both with the same error:
+    -   "Search Health Canada for basic foods"
+    -   "Search Open Food Facts for packaged foods"
+    +   "Search Health Canada"
+    +   "Search Open Food Facts"
