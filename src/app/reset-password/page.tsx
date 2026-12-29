@@ -6,6 +6,7 @@ import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { authFault } from "@/lib/auth-fault";
 import { PAGE_MARGIN } from "@/lib/ui";
 import { cn } from "@/lib/utils";
 
@@ -20,8 +21,13 @@ export default function ResetPasswordPage() {
     setWorking(true);
     setError("");
     const { error } = await createClient().auth.updateUser({ password });
+    // Without a login no try can work, so on to where a new link is sent.
+    if (error?.name === "AuthSessionMissingError" && navigator.onLine) {
+      // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+      return location.assign("/login?error=link");
+    }
     if (error) {
-      setError(error.message);
+      setError(authFault(error));
       setWorking(false);
       return;
     }

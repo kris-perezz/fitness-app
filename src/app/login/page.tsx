@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import type { EmailOtpType } from "@supabase/supabase-js";
+import { authFault } from "@/lib/auth-fault";
 import { safeNext } from "@/lib/next-path";
 import { PAGE_MARGIN } from "@/lib/ui";
 import { cn } from "@/lib/utils";
@@ -68,7 +69,7 @@ export default function LoginPage() {
     setError("");
 
     const { error } = await createClient().auth.signInWithPassword({ email, password });
-    if (error) return fail(error.code === "invalid_credentials" ? "Wrong email or password." : error.message);
+    if (error) return fail(authFault(error));
     // A full reload, not router.push(): the browser client has just written the
     // session cookie, and only a fresh document request makes the server read it
     // and render as the signed-in user. A client-side navigation would keep the
@@ -88,7 +89,7 @@ export default function LoginPage() {
     const { error } = await createClient().auth.resetPasswordForEmail(email, {
       redirectTo: confirmUrl("/reset-password"),
     });
-    if (error) return fail(error.message);
+    if (error) return fail(authFault(error));
     setSent("recovery");
     setStatus("sent");
   }
@@ -102,7 +103,7 @@ export default function LoginPage() {
       email,
       options: { emailRedirectTo: confirmUrl(next) },
     });
-    if (error) return fail(error.message);
+    if (error) return fail(authFault(error));
     setSent("email");
     setStatus("sent");
   }
@@ -123,7 +124,7 @@ export default function LoginPage() {
       password,
       options: { emailRedirectTo: confirmUrl(next) },
     });
-    if (error) return fail(error.message);
+    if (error) return fail(authFault(error));
 
     // A session here means the project confirms addresses on sight, so there is
     // nothing to wait for. Otherwise the address has to be confirmed first.
