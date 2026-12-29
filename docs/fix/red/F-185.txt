@@ -1,0 +1,44 @@
+F-185 on the code of ff06512: 3 of 32 tests failed, all on one fault. Shortened by hand. The other 29
+are guards: saving, failed saves, Undo and deleting already do on the old code what they check, so
+they cannot fail first.
+
+playwright test --project=phone stored
+
+ok  F-185 an entry that was deleted is as it was after Undo
+ok  F-185 an entry that was deleted is gone for good, and nothing else with it
+ok  F-185 an entry whose delete failed comes back and says why
+x   F-185 an entry deleted before the app was left is not offered back once it is gone
+
+    Error: Undo is offered for what is gone
+    Expected: false
+    Received: true
+
+    Error: shown although it is gone
+    Locator:  locator('main li button.text-left').filter({ hasText: 'Butter' })
+    Expected: 0
+    Received: 1
+
+ok  ... the same three for a weigh-in
+x   F-185 a weigh-in deleted before the app was left is not offered back once it is gone
+
+    Error: Undo is offered for what is gone
+    Expected: false
+    Received: true
+
+    Error: shown although it is gone
+    Locator:  getByRole('button', { name: /^Edit Yesterday/ })
+    Expected: 0
+    Received: 1
+
+ok  ... the same three for a set
+x   F-185 a set deleted before the app was left is not offered back once it is gone
+
+    Error: Undo is offered for what is gone
+    Expected: false
+    Received: true
+
+ok  the 13 tests of what is stored after a change or a delete
+ok  the 7 tests of a save that fails
+
+  3 failed
+  30 passed (sign-in counted)
