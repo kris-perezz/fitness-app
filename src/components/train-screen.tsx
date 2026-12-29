@@ -63,7 +63,7 @@ import {
   type FormPlace,
   type TypedSet,
 } from "@/lib/set-draft";
-import { deleteWithUndo } from "@/lib/undo";
+import { deleteWithUndo, useDeleted } from "@/lib/undo";
 import { stayWhileOffline, useScreenRouter } from "@/lib/offline";
 import { refused, useChecked } from "@/components/checked-input";
 import { afterPress } from "@/lib/after-press";
@@ -503,12 +503,12 @@ function SlotSection({
    * the refreshed server data arrives, so a failed write corrects itself rather
    * than leaving a set that was never saved.
    *
-   * `hidden` is the other direction: sets deleted behind an Undo toast, gone
+   * `deleted` is the other direction: sets deleted behind an Undo toast, gone
    * from the screen but not yet from the server.
    */
-  const [hidden, setHidden] = useState<string[]>([]);
+  const deleted = useDeleted();
   const [sets, applyOptimistic] = useOptimistic(
-    slot.sets.filter((set) => !hidden.includes(set.id)),
+    slot.sets.filter((set) => !deleted(set.id)),
     (current: WorkoutSet[], action: { kind: "add"; set: WorkoutSet }) => [...current, action.set],
   );
 
@@ -695,9 +695,8 @@ function SlotSection({
                         const id = editing.id;
                         setEditing(null);
                         deleteWithUndo({
+                          key: id,
                           message: `Deleted set ${editing.set_index + 1}`,
-                          hide: () => setHidden((prev) => [...prev, id]),
-                          restore: () => setHidden((prev) => prev.filter((h) => h !== id)),
                           commit: () => reach(deleteSet(id)),
                         });
                       }}

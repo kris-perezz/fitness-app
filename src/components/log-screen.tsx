@@ -41,7 +41,7 @@ import { reach } from "@/lib/reach";
 import { changeAndHandOn } from "@/lib/return-focus";
 import { useStretch } from "@/lib/stretch";
 import { dayTitle, shortDate } from "@/lib/training";
-import { deleteWithUndo } from "@/lib/undo";
+import { deleteWithUndo, useDeleted } from "@/lib/undo";
 import { ScreenLink } from "@/components/screen-link";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -121,8 +121,10 @@ export function LogScreen({
 
   // The window, and everything in it. Grown outwards in place rather than
   // refetched, so a day already held is never asked for twice.
-  const [entries, setEntries] = useState(initialEntries);
-  useEffect(() => arrived(entries.map((e) => e.id)), [entries]);
+  const [loaded, setEntries] = useState(initialEntries);
+  useEffect(() => arrived(loaded.map((e) => e.id)), [loaded]);
+  const deleted = useDeleted();
+  const entries = useMemo(() => loaded.filter((e) => !deleted(e.id)), [loaded, deleted]);
   // S60. Grown alongside `entries`, by the same fetch -- a day's goal is read
   // from the same window its food is, never fetched or filtered separately.
   const [dayGoals, setDayGoals] = useState(initialDayGoals);
@@ -207,12 +209,9 @@ export function LogScreen({
   // Shared by the swipe on a row and the Delete button in the entry detail --
   // one place decides what a removed entry does to the window on screen.
   function removeEntry(entry: Entry) {
-    const at = entries.findIndex((e) => e.id === entry.id);
     deleteWithUndo({
+      key: entry.id,
       message: `Deleted ${entry.name}`,
-      hide: () => setEntries((prev) => prev.filter((e) => e.id !== entry.id)),
-      restore: () =>
-        setEntries((prev) => [...prev.slice(0, at), entry, ...prev.slice(at)]),
       commit: () => reach(deleteEntry(entry.id)),
     });
   }

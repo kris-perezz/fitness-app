@@ -1,7 +1,7 @@
 "use client";
 
 import { isMonth, useUrlParam } from "@/lib/url-state";
-import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { useEffect, useMemo, useState, useTransition } from "react";
 import { Scale, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -37,7 +37,7 @@ import { WEIGH_IN, numberFault } from "@/lib/faults";
 import { reach } from "@/lib/reach";
 import { useChecked } from "@/components/checked-input";
 import { useStretch, type Stretch } from "@/lib/stretch";
-import { deleteWithUndo } from "@/lib/undo";
+import { deleteWithUndo, sendDelete, useDeleted, writtenAgain } from "@/lib/undo";
 import { NotLoaded } from "@/components/not-loaded";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -123,7 +123,9 @@ export function ProgressHome({
   /** S81. Oldest pin first. None is a normal state, not an empty one. */
   pinned: PinnedLift[];
 }) {
-  const [entries, setEntries] = useState(initialEntries);
+  const [loaded, setEntries] = useState(initialEntries);
+  const deleted = useDeleted();
+  const entries = useMemo(() => loaded.filter((e) => !deleted(e.date)), [loaded, deleted]);
   const [from, setFrom] = useState(loadedFrom);
   const [month, setMonth] = useUrlParam("month", today.slice(0, 7), isMonth(today));
   const [windowParam, setWindowKey] = useUrlParam("window", DEFAULT_CHART_WINDOW, (v) =>
@@ -246,28 +248,21 @@ export function ProgressHome({
     onRight: () => setMonth(shiftMonth(month, -1)),
   });
 
-  // The gesture's own path to the same delete the weigh-in sheet offers. It
-  // drops the row from the window in place, exactly as the sheet's `onDeleted`
-  // does, so the chart and the calendar follow without a refetch.
-  const parkedDeletes = useRef(new Map<string, () => void>());
   function openWeighIn(date: string) {
-    parkedDeletes.current.get(date)?.();
-    parkedDeletes.current.delete(date);
+    sendDelete(date);
     setEditing(date);
   }
 
+  // Shared by the swipe on a row and the Delete button in the sheet. The chart
+  // and the calendar follow without a refetch.
   function removeWeighIn(date: string) {
-    const entry = entries.find((e) => e.date === date);
-    if (!entry) return;
-    const commitNow = deleteWithUndo({
+    if (!byDate.has(date)) return;
+    deleteWithUndo({
+      key: date,
       // The day as its row says it, and no more: at large text a third line is cut off.
       message: `Deleted ${dayTitle(date, today)}`,
-      hide: () => setEntries((prev) => prev.filter((e) => e.date !== date)),
-      // The list sorts itself by date, so order does not need restoring.
-      restore: () => setEntries((prev) => [...prev, entry]),
       commit: () => reach(deleteWeighIn(date)),
     });
-    parkedDeletes.current.set(date, commitNow);
   }
 
   return (
@@ -451,9 +446,10 @@ export function ProgressHome({
         // route, so a refresh would re-render it for a fact this screen is
         // holding anyway. Same call as the train tab made when it stopped
         // refreshing after every set action.
-        onSaved={(entry) =>
-          setEntries((prev) => [...prev.filter((e) => e.date !== entry.date), entry])
-        }
+        onSaved={(entry) => {
+          setEntries((prev) => [...prev.filter((e) => e.date !== entry.date), entry]);
+          writtenAgain(entry.date);
+        }}
         onDelete={removeWeighIn}
       />
     </>
