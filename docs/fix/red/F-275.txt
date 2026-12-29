@@ -1,0 +1,33 @@
+F-275 on the code of f3c0b0e: 3 of 3 tests failed. Shortened by hand.
+
+playwright test --project=phone sign-in -g F-275
+
+x   F-275 the message about a link that no longer works is gone after a reload
+
+    Error: the address
+    Expected: "/login"
+    Received: "/login?error=link"
+
+    Error: after a reload
+    Locator:  locator('main').getByRole('alert')
+    Expected: 0
+    Received: 1
+
+x   F-275 the message about an error in the address is gone after a reload
+
+    Error: the address
+    Expected: "/login?next=%2Ftrain"
+    Received: "/login?error=link&next=%2Ftrain"
+
+    Error: after a reload: the same
+
+x   F-275 the message about an error behind the address is gone after a reload
+
+    Error: the address
+    Expected: "/login?next=%2Ftrain"
+    Received: "/login?next=%2Ftrain#error=access_denied"
+
+    Error: after a reload: the same
+
+  3 failed
+  1 passed (sign-in counted)

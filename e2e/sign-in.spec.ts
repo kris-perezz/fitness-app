@@ -184,6 +184,28 @@ test.describe("signed out", () => {
     await pressAndExpect(page, button("I already have an account"), "back to signing in", button("Create an account"));
   });
 
+  for (const [name, from, address] of [
+    ["a link that no longer works", "/auth/confirm?token_hash=used&type=recovery", "/login"],
+    ["an error in the address", "/login?error=link&next=%2Ftrain", "/login?next=%2Ftrain"],
+    ["an error behind the address", "/login?next=%2Ftrain#error=access_denied", "/login?next=%2Ftrain"],
+  ]) {
+    test(`F-275 the message about ${name} is gone after a reload`, async ({ page }) => {
+      await open(page, from);
+      const message = page.locator("main").getByRole("alert");
+      await expect(message).toHaveText(EXPIRED);
+      // The router writes the address too, a moment after the page.
+      await page.waitForTimeout(1000);
+      const { pathname, search, hash } = new URL(page.url());
+      expect.soft(pathname + search + hash, "the address").toBe(address);
+      await expect.soft(message, "the message stays until then").toHaveText(EXPIRED);
+
+      await page.reload({ waitUntil: "networkidle" });
+      await expect(page.getByRole("heading", { name: "Sign in", exact: true })).toBeVisible();
+      await expect.soft(message, "after a reload").toHaveCount(0);
+      await shot(page, `${name.replaceAll(" ", "-")}-reloaded`);
+    });
+  }
+
   test("F-183 signing in says when the password is wrong or the address is not confirmed", async ({ page }) => {
     await fill(page, SIGN_IN);
     // The server's own answer, because nobody has this address.
