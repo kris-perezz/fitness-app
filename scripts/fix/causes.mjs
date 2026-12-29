@@ -148,6 +148,12 @@ export const CAUSES = [
   { id: "F-273", phase: "D", source: "run F-183", sev: "S2", title: "On sign-in, the quiet buttons such as Forgot password? are 32 px tall, and at 200% text on a narrow phone their words are wider than the button", rules: "INT-01 A11Y-06", screens: "login" },
   { id: "F-274", phase: "D", source: "run F-183", sev: "S3", title: "On sign-in, Forgot password?, sending a link and Back lose the keyboard focus, and nothing tells a screen reader what came", rules: "A11Y-02", screens: "login" },
   { id: "F-275", phase: "D", source: "run F-183", sev: "S4", title: "After a used link, the address of sign-in keeps its error, so the message comes back on every reload", rules: "", screens: "login" },
+  { id: "F-276", phase: "D", source: "run F-184", sev: "S2", title: "Set targets on Food leads a new account to Profile, where no target can be set until Strict mode is turned on", rules: "", screens: "log goals" },
+  { id: "F-277", phase: "D", source: "run F-184", sev: "S3", title: "At 200% text on a 320 px phone, the last tab of the bottom bar, Profile, is cut off on every screen", rules: "A11Y-06" },
+  { id: "F-278", phase: "D", source: "run F-184", sev: "S3", title: "At 200% text on a 320 px phone, Add on My foods and New on Recipes run off the screen and the page gets too wide", rules: "A11Y-06", screens: "foods recipes" },
+  { id: "F-279", phase: "D", source: "run F-184", sev: "S3", title: "At 200% text on a 320 px phone, Discard session runs off the screen and the page gets too wide", rules: "A11Y-06", screens: "workout" },
+  { id: "F-280", phase: "D", source: "run F-184", sev: "S3", title: "At 200% text on a 320 px phone, the words of Add ingredient are wider than their button", rules: "A11Y-06", screens: "recipe" },
+  { id: "F-281", phase: "D", source: "run F-184", sev: "S3", title: "The add sheet counts shared foods as saved: 94 saved for an account that has saved none", rules: "CNT-07", screens: "addsheet" },
 
   // Phase D: usability
   { id: "F-050", phase: "D", title: "The current theme is marked only by a slightly bolder word", fail: { "USA-01": "thememenu", "SHP-08": "thememenu", "TYP-05": "thememenu" } },
