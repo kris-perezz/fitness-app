@@ -1,0 +1,36 @@
+F-125 on the code of c9cb9ed: both tests failed. Shortened by hand.
+
+playwright test --project=phone shelf -g F-125 --workers=1
+
+x   F-125 a food found by name shows that it is being saved to My foods and is sent once
+
+    Error: while it is saved
+    expect(locator).toBeVisible() failed
+    Locator: the result "Made-up crackers", its status "Loading"
+    Error: element(s) not found
+
+    Error: while it is saved
+    expect(locator).toBeDisabled() failed
+    Expected: disabled
+    Received: enabled
+
+    Error: saves after a second press
+    Expected: 1
+    Received: 2
+
+x   F-125 a scanned food says that it is being saved to My foods and can be tried again
+
+    Error: while it is saved
+    expect(locator).toBeFocused() failed
+    Locator: "Saving Made-up crackers" in the sheet
+    Error: element(s) not found
+
+    Error: after it failed
+    expect(locator).toBeVisible() failed
+    Locator: "No connection. Try again." in the sheet
+    Error: element(s) not found
+
+    Error: after it failed
+    expect(locator).toBeFocused() failed
+    Locator: the button "Try again"
+    Error: element(s) not found
