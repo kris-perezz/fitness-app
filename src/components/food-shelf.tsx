@@ -184,7 +184,7 @@ export function FoodShelf({ foods }: { foods: Food[] }) {
                             <span>
                               {Math.round(f.kcal).toLocaleString()} cal per {basisLabel(f)}
                             </span>
-                            <FoodSourceBadge source={f.source} />
+                            <FoodSourceBadge source={f.source} className="ml-auto" />
                           </ItemDescription>
                         </ItemContent>
                       </button>
