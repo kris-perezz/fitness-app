@@ -59,7 +59,11 @@ export default function LoginPage() {
     if (hash.get("error") || query.get("error")) {
       setError(LINK_ERROR);
       const keep = query.get("next");
-      history.replaceState(null, "", keep ? `${location.pathname}?next=${encodeURIComponent(keep)}` : location.pathname);
+      const clean = keep ? `${location.pathname}?next=${encodeURIComponent(keep)}` : location.pathname;
+      // Later, because the router notices a changed address only once its own effects have run,
+      // and until then it puts the old one back.
+      const timer = setTimeout(() => history.replaceState(null, "", clean), 0);
+      return () => clearTimeout(timer);
     }
   }, []);
 
