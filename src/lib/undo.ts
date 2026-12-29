@@ -35,8 +35,13 @@ export function deleteWithUndo({
       toast.error(res.error);
     });
   }
+  function commitNow() {
+    finish();
+    // The message stops counting down while nobody looks, and Undo can no longer take the delete back.
+    toast.dismiss(id);
+  }
   function onHidden() {
-    if (document.visibilityState === "hidden") finish();
+    if (document.visibilityState === "hidden") commitNow();
   }
   document.addEventListener("visibilitychange", onHidden);
 
@@ -45,6 +50,8 @@ export function deleteWithUndo({
     action: {
       label: "Undo",
       onClick: () => {
+        // Still there to press while the message fades out.
+        if (settled) return;
         settled = true;
         document.removeEventListener("visibilitychange", onHidden);
         restore();
@@ -54,8 +61,5 @@ export function deleteWithUndo({
     onDismiss: finish,
   });
 
-  return () => {
-    finish();
-    toast.dismiss(id);
-  };
+  return commitNow;
 }
