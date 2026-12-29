@@ -3,7 +3,7 @@ import type { Food } from "@/lib/food";
 import { toMicros } from "@/lib/micros";
 import { FoodShelf } from "@/components/food-shelf";
 
-export const metadata = { title: "Foods" };
+export const metadata = { title: "My foods" };
 
 export const dynamic = "force-dynamic";
 
