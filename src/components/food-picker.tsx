@@ -446,9 +446,9 @@ function CnfSection({ query, onPick }: { query: string; onPick: (food: Food) => 
   if (hits === null) {
     return (
       <div className="px-5 py-4">
-        <Button variant="outline" className="h-auto min-h-11 w-full py-1 whitespace-normal" onClick={search} disabled={pending}>
+        <Button variant="outline" className="h-auto min-h-11 w-full py-1 text-balance whitespace-normal" onClick={search} disabled={pending}>
           {pending ? <Spinner /> : <Leaf className="size-4" />}
-          Search Health Canada
+          Search Health Canada for basic foods
         </Button>
         <SearchError message={error} />
       </div>
@@ -568,9 +568,9 @@ function OffSection({
   if (hits === null) {
     return (
       <div className="border-t border-border px-5 py-4">
-        <Button variant="outline" className="h-auto min-h-11 w-full py-1 whitespace-normal" onClick={search} disabled={pending}>
+        <Button variant="outline" className="h-auto min-h-11 w-full py-1 text-balance whitespace-normal" onClick={search} disabled={pending}>
           {pending ? <Spinner /> : <Barcode className="size-4" />}
-          Search Open Food Facts
+          Search Open Food Facts for packaged foods
         </Button>
         <SearchError message={error} />
       </div>

@@ -93,11 +93,11 @@ export function sourceRank(source: FoodSource): number {
 export function sourceLabel(source: FoodSource): string {
   switch (source) {
     case "label":
-      return "Label";
+      return "From label";
     case "seed":
-      return "Verified";
+      return "From package";
     case "manual":
-      return "Manual";
+      return "Entered by you";
     case "off":
       return "Open Food Facts";
     case "cnf":
