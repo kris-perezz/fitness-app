@@ -302,8 +302,8 @@ export function LogScreen({
         </nav>
 
         {needsTargets && (
-          <Card className={cn(SURFACE, SURFACE_PAD, "flex-row items-center justify-between gap-3")}>
-            <div>
+          <Card className={cn(SURFACE, SURFACE_PAD, "flex-row flex-wrap items-center justify-between gap-3")}>
+            <div className="min-w-28 flex-1">
               <p className="text-sm font-medium">Set your targets</p>
               <p className="text-xs text-muted-foreground">Calories and protein, in Profile.</p>
             </div>
