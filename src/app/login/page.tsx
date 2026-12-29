@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ScreenLink } from "@/components/screen-link";
 import { createClient } from "@/lib/supabase/client";
 import { Alert } from "@/components/ui/alert";
@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import type { EmailOtpType } from "@supabase/supabase-js";
 import { authFault } from "@/lib/auth-fault";
 import { safeNext } from "@/lib/next-path";
+import { changeAndHandOn, useAnswerFocus } from "@/lib/return-focus";
 import { PAGE_MARGIN } from "@/lib/ui";
 import { cn } from "@/lib/utils";
 
@@ -26,6 +27,7 @@ type Status = "idle" | "working" | "sent";
 
 const fieldLabel = "text-xs font-normal text-muted-foreground";
 const quietButton = "h-auto min-h-11 w-full py-2 whitespace-normal text-muted-foreground";
+const focusable = "rounded-lg outline-offset-4 outline-ring focus-visible:outline-3";
 
 export default function LoginPage() {
   const [mode, setMode] = useState<Mode>("password");
@@ -36,6 +38,8 @@ export default function LoginPage() {
   /** Which email is waiting to be opened, so the wait screen can name it. */
   const [sent, setSent] = useState<EmailOtpType>("email");
   const [next, setNext] = useState("/log");
+  const title = useRef<HTMLHeadingElement>(null);
+  const waiting = useAnswerFocus<HTMLParagraphElement>(status === "sent");
 
   // Supabase reports link failures in the fragment, which never reaches the
   // server. Read it here, then strip it so a refresh does not re-show it.
@@ -142,7 +146,7 @@ export default function LoginPage() {
 
   return (
     <main className={cn(PAGE_MARGIN, "mx-auto flex min-h-dvh w-full max-w-sm flex-col justify-center")}>
-      <h1 className="text-xl font-semibold tracking-tight">
+      <h1 ref={title} tabIndex={-1} className={cn(focusable, "w-fit text-xl font-semibold tracking-tight")}>
         {mode === "signup" ? "Create an account" : mode === "reset" ? "Reset password" : "Sign in"}
       </h1>
 
@@ -151,7 +155,7 @@ export default function LoginPage() {
            built-in email sender cannot carry one: customising a template needs
            custom SMTP, so the box asked for six digits nothing ever sent. */
         <div className="mt-4 space-y-5">
-          <p className="text-sm text-muted-foreground">
+          <p ref={waiting} tabIndex={-1} className={cn(focusable, "text-sm text-muted-foreground")}>
             {sent === "signup" ? "Confirm " : "Sent to "}
             <span className="text-foreground">{email}</span>.{" "}
             {sent === "recovery"
@@ -163,10 +167,16 @@ export default function LoginPage() {
             type="button"
             variant="ghost"
             className={quietButton}
-            onClick={() => {
-              setStatus("idle");
-              setError("");
-            }}
+            onClick={(e) =>
+              changeAndHandOn(
+                e.currentTarget,
+                () => {
+                  setStatus("idle");
+                  setError("");
+                },
+                title.current,
+              )
+            }
           >
             Back
           </Button>
@@ -240,10 +250,16 @@ export default function LoginPage() {
                 type="button"
                 variant="ghost"
                 className={quietButton}
-                onClick={() => {
-                  setMode("reset");
-                  setError("");
-                }}
+                onClick={(e) =>
+                  changeAndHandOn(
+                    e.currentTarget,
+                    () => {
+                      setMode("reset");
+                      setError("");
+                    },
+                    title.current,
+                  )
+                }
               >
                 Forgot password?
               </Button>
