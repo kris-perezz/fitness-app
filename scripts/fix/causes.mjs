@@ -145,6 +145,9 @@ export const CAUSES = [
   { id: "F-270", phase: "D", source: "run F-109", sev: "S3", title: "Flaky: with six workers, F-013 on shadows failed in two full runs, and one other test beside it each time finds its page closed (tests only)", rules: "" },
   { id: "F-271", phase: "D", source: "run F-089", sev: "S3", title: "Flaky: with six workers, F-254 on a corrected estimate failed once, probably because the test types the fat before the estimate has arrived (tests only)", rules: "" },
   { id: "F-272", phase: "D", source: "run F-130", sev: "S3", title: "Flaky: with twelve workers, F-236 at 768 px with 300 ms between the presses failed once on addingredient, perhaps because the busy PC stretched the pause past the 500 ms of a double click (tests only)", rules: "" },
+  { id: "F-273", phase: "D", source: "run F-183", sev: "S2", title: "On sign-in, the quiet buttons such as Forgot password? are 32 px tall, and at 200% text on a narrow phone their words are wider than the button", rules: "INT-01 A11Y-06", screens: "login" },
+  { id: "F-274", phase: "D", source: "run F-183", sev: "S3", title: "On sign-in, Forgot password?, sending a link and Back lose the keyboard focus, and nothing tells a screen reader what came", rules: "A11Y-02", screens: "login" },
+  { id: "F-275", phase: "D", source: "run F-183", sev: "S4", title: "After a used link, the address of sign-in keeps its error, so the message comes back on every reload", rules: "", screens: "login" },
 
   // Phase D: usability
   { id: "F-050", phase: "D", title: "The current theme is marked only by a slightly bolder word", fail: { "USA-01": "thememenu", "SHP-08": "thememenu", "TYP-05": "thememenu" } },
