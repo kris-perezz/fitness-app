@@ -130,7 +130,7 @@ export function CalorieRing({
           <span
             // This line pushes the figure off centre, so its height and gap
             // are part of the fit in lib/ring.ts.
-            className="mt-1 text-xs uppercase tracking-[0.1em] text-muted-foreground"
+            className="mt-1 text-xs uppercase tracking-[0.08em] text-muted-foreground"
           >
             {/* A fraction rather than a sentence: the figure above is what was
                 eaten and this is what it was against, which is the whole of

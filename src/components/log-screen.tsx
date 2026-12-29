@@ -515,7 +515,7 @@ function MacroMeter({
     // and the three of them then read across as one run-on string. Bounds and a
     // stack are what separate them.
     <div className="py-1 text-center">
-      <div className="text-xs uppercase tracking-[0.06em] text-muted-foreground">
+      <div className="text-xs uppercase tracking-[0.08em] text-muted-foreground">
         {label}
       </div>
       <div className={cn("mt-1 text-xl font-semibold leading-none tabular-nums", paintClass)}>
