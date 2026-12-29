@@ -16,10 +16,11 @@ type Status =
   | { kind: "starting" }
   | { kind: "scanning" }
   | { kind: "looking-up" }
+  | { kind: "saving"; name: string }
   // The camera is unavailable for a reason the user has to act on, so the
   // message stays on screen instead of bouncing them out with a toast.
   | { kind: "blocked"; message: string }
-  // The code read fine and the lookup did not; kept so a retry needs no rescan.
+  // The code read fine and the lookup or the save did not; kept so a retry needs no rescan.
   | { kind: "failed"; code: string; message: string };
 
 /**
@@ -47,7 +48,8 @@ export function BarcodeScanner({
   onMiss,
   onBack,
 }: {
-  onFood: (food: Food) => void;
+  /** A promise when the food is saved right away; it holds what went wrong, or null. */
+  onFood: (food: Food) => void | Promise<string | null>;
   /** A readable code no database knows. The label is the way forward (S2). */
   onMiss: (barcode: string) => void;
   onBack: () => void;
@@ -56,7 +58,7 @@ export function BarcodeScanner({
   const [status, setStatus] = useState<Status>({ kind: "starting" });
   const [typed, setTyped] = useState("");
   const live = useRef(true);
-  const progressRef = useAnswerFocus(status.kind === "looking-up");
+  const progressRef = useAnswerFocus(status.kind === "looking-up" || status.kind === "saving");
   const retryRef = useAnswerFocus<HTMLButtonElement>(status.kind === "failed");
 
   async function lookup(code: string) {
@@ -66,7 +68,11 @@ export function BarcodeScanner({
 
     if (res.source === "catalog" || res.source === "remote") {
       // Never logs directly -- the existing quantity/meal step is the confirm.
-      handlers.current.onFood(res.food);
+      const saving = handlers.current.onFood(res.food);
+      if (!saving) return;
+      setStatus({ kind: "saving", name: res.food.name });
+      const fault = await saving;
+      if (fault && live.current) setStatus({ kind: "failed", code, message: fault });
       return;
     }
     // A miss is not a dead end: the code scanned fine, no database has the
@@ -247,11 +253,13 @@ export function BarcodeScanner({
             >
               {status.kind === "looking-up"
                 ? "Looking up that barcode"
-                : status.kind === "starting"
-                  ? "Starting the camera"
-                  : // There is no shutter button: the decoder reads every frame,
-                    // so the only instruction that helps is where to point it.
-                    "Hold the barcode inside the frame. It scans on its own."}
+                : status.kind === "saving"
+                  ? `Saving ${status.name}`
+                  : status.kind === "starting"
+                    ? "Starting the camera"
+                    : // There is no shutter button: the decoder reads every frame,
+                      // so the only instruction that helps is where to point it.
+                      "Hold the barcode inside the frame. It scans on its own."}
             </p>
           </>
         )}

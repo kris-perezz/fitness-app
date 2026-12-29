@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { useMemo, useState } from "react";
 import { ChevronLeft, Package, Plus } from "lucide-react";
 import { saveScannedFood } from "@/app/actions";
 import { reach } from "@/lib/reach";
@@ -56,7 +56,6 @@ export function FoodShelf({ foods }: { foods: Food[] }) {
   const [step, setStep] = useState<PickerStep | null>(null);
   const [snap, setSnap] = useState<number | string | null>(SNAP_POINTS[0]);
   const [editing, setEditing] = useState<Food | null>(null);
-  const [, startSave] = useTransition();
 
   // Unfiltered, the shelf is a LIST rather than a search: `searchNamed` scores
   // nothing against an empty query and returns nothing, which is right where a
@@ -96,16 +95,14 @@ export function FoodShelf({ foods }: { foods: Food[] }) {
       setEditing(food);
       return;
     }
-    startSave(async () => {
-      if (scanned) {
-        const res = await reach(saveScannedFood(food));
-        if (res.error) {
-          toast.error(res.error);
-          return;
-        }
-      }
+    const done = () => {
       setStep(null);
       toast.success(`Saved ${food.name}`);
+    };
+    if (!scanned) return done();
+    return reach(saveScannedFood(food)).then(({ error }) => {
+      if (!error) done();
+      return error;
     });
   }
 

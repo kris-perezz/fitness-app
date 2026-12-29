@@ -87,6 +87,12 @@ export type PickerStep =
   | { kind: "scan" }
   | { kind: "label"; barcode: string | null };
 
+/**
+ * A promise when the caller saves the food right away. It holds what went wrong, or null, and the
+ * picker shows progress until then, because its rows and its scanner are what is on screen.
+ */
+export type PickFood = (food: Food, scanned: boolean) => void | Promise<string | null>;
+
 /** A label read for a barcode is kept under it, so that it never comes back for another packet. */
 const LABELS = "edits:label:";
 
@@ -109,7 +115,7 @@ export function FoodPicker({
    * Open Food Facts result is assembled in memory and has never been written,
    * and anything referencing it by id has to save the catalog row first (S3).
    */
-  onPick: (food: Food, scanned: boolean) => void;
+  onPick: PickFood;
   /** Omitted where typing a one-off makes no sense, which hides the button. */
   onCustom?: () => void;
   /** The caller is showing a step of its own. The search stays mounted so
@@ -203,7 +209,7 @@ function SearchStep({
    * Food Facts row is assembled in memory and has to be written before an
    * entry can reference it.
    */
-  onPick: (food: Food, scanned: boolean) => void;
+  onPick: PickFood;
   onScan: () => void;
   onLabel: () => void;
   onCustom?: () => void;
@@ -522,7 +528,7 @@ function OffSection({
   onPick,
 }: {
   query: string;
-  onPick: (food: Food, scanned: boolean) => void;
+  onPick: PickFood;
 }) {
   const [hits, setHits] = useState<OffHit[] | null>(null);
   const answer = useAnswerFocus(hits !== null);
@@ -542,26 +548,26 @@ function OffSection({
     });
   };
 
+  /** Hands the food on, and returns what went wrong. */
+  const add = async (hit: OffHit) => {
+    const res = await reach(lookupBarcode(hit.barcode));
+    if (res.source === "error") return res.error ?? "Could not add that food.";
+    // The search index knew this product and the product endpoint does not,
+    // or it carries no usable nutrition after all. Nothing the user can act
+    // on, so say what happened rather than opening an empty form.
+    if (res.source === "miss" || !res.food) return "Open Food Facts has no nutrition for that product.";
+    // `scanned` for a remote row, which has never been written -- the same
+    // contract the barcode scanner hands back. A catalog row is already
+    // there and must not be re-saved.
+    return onPick(res.food, res.source === "remote");
+  };
+
   const choose = (hit: OffHit) => {
     setPicking(hit.barcode);
     startTransition(async () => {
-      const res = await reach(lookupBarcode(hit.barcode));
+      const fault = await add(hit);
       setPicking(null);
-      if (res.source === "error") {
-        toast.error(res.error ?? "Could not add that food.");
-        return;
-      }
-      // The search index knew this product and the product endpoint does not,
-      // or it carries no usable nutrition after all. Nothing the user can act
-      // on, so say what happened rather than opening an empty form.
-      if (res.source === "miss" || !res.food) {
-        toast.error("Open Food Facts has no nutrition for that product.");
-        return;
-      }
-      // `scanned` for a remote row, which has never been written -- the same
-      // contract the barcode scanner hands back. A catalog row is already
-      // there and must not be re-saved.
-      onPick(res.food, res.source === "remote");
+      if (fault) toast.error(fault);
     });
   };
 
